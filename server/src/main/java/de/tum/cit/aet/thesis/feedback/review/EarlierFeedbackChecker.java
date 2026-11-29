@@ -129,10 +129,9 @@ public class EarlierFeedbackChecker {
 			if (!seen.add(entry.ref())) {
 				continue;
 			}
-			String status = verdict.status() == null ? "" : verdict.status().strip().toUpperCase(Locale.ROOT);
-			switch (status) {
-				case "RESOLVED" -> resolved.add(entry.ref());
-				case "PERSISTS" -> {
+			switch (verdict.status()) {
+				case RESOLVED -> resolved.add(entry.ref());
+				case PERSISTS -> {
 					String quote = strip(verdict.quote());
 					if (quote != null && !Grounding.isGrounded(pages, quote)) {
 						// A recurrence the model cannot point at is not one we can show the student;
@@ -143,8 +142,8 @@ public class EarlierFeedbackChecker {
 					persists.add(entry.ref());
 					followUps.add(new FollowUp(entry.ref(), toFinding(entry, verdict, quote, pages)));
 				}
-				default -> {
-					// UNCLEAR or an unknown token: no claim either way.
+				case UNCLEAR -> {
+					// No claim either way; an unknown token was already read as this.
 				}
 			}
 		}
