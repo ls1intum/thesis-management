@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.feedback.service;
 
 import de.tum.cit.aet.thesis.feedback.dto.AIFeedbackDraftDTO;
+import de.tum.cit.aet.thesis.feedback.model.EarlierFeedback;
 import de.tum.cit.aet.thesis.feedback.model.Finding;
 import de.tum.cit.aet.thesis.feedback.model.Location;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisFeedbackCategory;
@@ -10,6 +11,8 @@ import org.slf4j.LoggerFactory;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Turns a model's {@link Finding} into the shape thesis feedback uses: one plain-text string, a
@@ -21,6 +24,18 @@ import java.util.Locale;
  */
 final class FeedbackMapper {
 	private static final Logger log = LoggerFactory.getLogger(FeedbackMapper.class);
+
+	private static final String FOLLOW_UP_LEAD = "Follow-up to ";
+	private static final String DEFERRAL_LEAD = "Discuss with your supervisor: this issue keeps recurring after earlier "
+			+ "feedback ";
+
+	/**
+	 * The reference {@link #toFollowUpDraft} puts in front of a follow-up or deferral. The quoted
+	 * excerpt is bounded, so a text that merely starts like one is not consumed whole.
+	 */
+	private static final Pattern REFERENCE_PREFIX = Pattern.compile(
+			Pattern.quote(FOLLOW_UP_LEAD) + "\".{1,200}?\": "
+					+ "|" + Pattern.quote(DEFERRAL_LEAD) + "\\(\".{1,200}?\"\\)\\. ");
 
 	private FeedbackMapper() {
 	}
@@ -63,6 +78,37 @@ final class FeedbackMapper {
 
 		// Defensive fallback: shouldn't happen since the LLM contract requires a title.
 		return sb.isEmpty() ? "AI feedback finding" : sb.toString();
+	}
+
+	/**
+	 * Maps a recurring defect to a draft linked to the entry it follows up. The text names the
+	 * original entry, so the link survives anywhere the text is shown without the UI's badge.
+	 *
+	 * @param finding  the restated defect
+	 * @param original the earlier, completed entry whose defect recurs
+	 * @param deferred whether the defect is handed to the supervisor rather than restated again
+	 * @return the draft
+	 */
+	static AIFeedbackDraftDTO toFollowUpDraft(Finding finding, EarlierFeedback original, boolean deferred) {
+		String reference = "\"" + IterationComparison.excerpt(original.text()) + "\"";
+		String prefix = deferred
+				? DEFERRAL_LEAD + "(" + reference + "). "
+				: FOLLOW_UP_LEAD + reference + ": ";
+		ThesisFeedbackCategory category = toCategory(finding.category());
+		ThesisFeedbackSeverity severity = toSeverity(finding.severity());
+		return new AIFeedbackDraftDTO(prefix + toFeedbackText(finding), category, severity, original.id(), deferred);
+	}
+
+	/**
+	 * Drops the reference a follow-up or deferral text opens with, leaving the restated defect.
+	 * Text without such a prefix, including one a supervisor rewrote, is returned unchanged.
+	 *
+	 * @param text the entry's text, whitespace already collapsed
+	 * @return the text without its leading reference
+	 */
+	static String stripReference(String text) {
+		Matcher matcher = REFERENCE_PREFIX.matcher(text);
+		return matcher.lookingAt() && matcher.end() < text.length() ? text.substring(matcher.end()) : text;
 	}
 
 	private static void append(StringBuilder sb, String value, String separator) {

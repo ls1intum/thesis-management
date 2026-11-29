@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import de.tum.cit.aet.thesis.feedback.entity.jsonb.CategoryGuidelines;
 import de.tum.cit.aet.thesis.feedback.entity.jsonb.StructuredGuidelines;
+import de.tum.cit.aet.thesis.feedback.model.EarlierFeedback;
 import de.tum.cit.aet.thesis.feedback.model.ReviewCategory;
 import de.tum.cit.aet.thesis.feedback.model.ReviewResult;
 import de.tum.cit.aet.thesis.feedback.model.ReviewType;
@@ -183,6 +184,26 @@ class AgenticReviewerTest {
 		ReviewRequest request = new ReviewRequest(ReviewType.PROPOSAL, GUIDELINES, document, progress);
 
 		assertThatThrownBy(() -> reviewer.review(request)).isInstanceOf(IllegalStateException.class);
+	}
+
+	@Test
+	void anAgentThatOnlyResolvedEarlierFeedbackKeepsThoseResolutions() {
+		EarlierFeedback completed = new EarlierFeedback("E1", java.util.UUID.randomUUID(), "Number the figures.",
+				"FIGURES", "MINOR", java.time.Instant.parse("2026-10-01T10:00:00Z"), 0, false);
+		AgenticReviewer reviewer = reviewerRunning((toolbox, meter) -> {
+			call(toolbox, "get_earlier_feedback", "{}");
+			call(toolbox, "mark_resolved", "{\"ref\": \"E1\"}");
+			throw new IllegalStateException("504 Gateway Timeout");
+		});
+		when(pdfService.extractTextFromPdf(any(Resource.class))).thenReturn(PAGES);
+
+		// No category was checked, but the comparison verdict is real and must not be thrown away.
+		ReviewResult result = reviewer.review(
+				new ReviewRequest(ReviewType.PROPOSAL, GUIDELINES, document, progress, List.of(completed)));
+
+		assertThat(result.resolvedRefs()).containsExactly("E1");
+		assertThat(result.normalizedScore()).isNull();
+		assertThat(result.summary()).startsWith("Incomplete review:");
 	}
 
 	@Test
