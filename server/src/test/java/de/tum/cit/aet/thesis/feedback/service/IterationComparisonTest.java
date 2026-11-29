@@ -186,6 +186,33 @@ class IterationComparisonTest {
 	}
 
 	@Test
+	void deferringAFollowUpNamesItsDefectNotItsOwnReference() {
+		EarlierFeedback followUpEntry = new EarlierFeedback("E1", UUID.randomUUID(),
+				"Follow-up to \"Proposal exceeds allowed length — The document spans 12 pages…\": "
+						+ "Proposal exceeds allowed length — It still spans 12 pages.",
+				"COMPLETENESS", "CRITICAL", T0, 1, false);
+		IterationComparison.Compared compared = new IterationComparison(summaryRepository, 1)
+				.apply(result(List.of(), List.of(followUp("E1")), List.of()),
+						new IterationComparison.Baseline(List.of(followUpEntry), null, T0));
+
+		String expected = "\"Proposal exceeds allowed length — It still spans 12 pages.\"";
+		assertThat(compared.drafts().getFirst().feedback())
+				.startsWith("Discuss with your supervisor: this issue keeps recurring after earlier feedback ("
+						+ expected + "). ")
+				.doesNotContain("Follow-up to");
+		assertThat(compared.result().summary()).contains(expected).doesNotContain("Follow-up to");
+	}
+
+	@Test
+	void anExcerptKeepsTextThatOnlyResemblesAReference() {
+		assertThat(IterationComparison.excerpt("Follow-up to the meeting: add a related work section."))
+				.isEqualTo("Follow-up to the meeting: add a related work section.");
+		assertThat(IterationComparison.excerpt("Discuss with your supervisor: this issue keeps recurring after "
+				+ "earlier feedback (\"Too long\"). Shorten chapter 2."))
+				.isEqualTo("Shorten chapter 2.");
+	}
+
+	@Test
 	void anAlreadyDeferredDefectRaisesNoFurtherEntryButIsNamedInTheSummary() {
 		IterationComparison.Compared compared = new IterationComparison(summaryRepository, 1)
 				.apply(result(List.of(), List.of(followUp("E1")), List.of()),

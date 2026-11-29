@@ -283,11 +283,15 @@ public class IterationComparison {
 	/**
 	 * A short excerpt of an entry's text, for the follow-up that names it.
 	 *
+	 * <p>An entry that is itself a follow-up or a deferral starts with the reference to its own
+	 * original. That prefix is dropped, or naming the follow-up would nest one quote inside another
+	 * and spend the excerpt on the reference rather than on the defect.
+	 *
 	 * @param text the entry's text
 	 * @return the excerpt
 	 */
 	static String excerpt(String text) {
-		String flat = text.strip().replaceAll("\\s+", " ");
+		String flat = FeedbackMapper.stripReference(text.strip().replaceAll("\\s+", " "));
 		return flat.length() <= ORIGINAL_EXCERPT_LENGTH ? flat : flat.substring(0, ORIGINAL_EXCERPT_LENGTH).strip() + "…";
 	}
 }
