@@ -351,7 +351,7 @@ public class AIFeedbackService {
 
 		IterationComparison.Compared compared = iterationComparison.apply(result, baseline);
 		return new Reviewed(compared.result(), compared.drafts(), document.versionId(), compared.resolvedIds(),
-				baseline.capturedAt());
+				baseline.nextCutoff(result.comparisonSkipped()));
 	}
 
 	private static ThesisFeedbackType toFeedbackType(ReviewType reviewType) {

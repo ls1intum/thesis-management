@@ -55,7 +55,8 @@ public final class IncompleteCoverage {
 				? warning
 				: warning + "\n\n" + result.summary();
 
-		return new ReviewResult(null, null, summary, result.findings(), result.followUps(), result.resolvedRefs());
+		return new ReviewResult(null, null, summary, result.findings(), result.followUps(), result.resolvedRefs(),
+				result.comparisonSkipped());
 	}
 
 	/**
@@ -75,7 +76,8 @@ public final class IncompleteCoverage {
 		String summary = result.summary() == null || result.summary().isBlank()
 				? warning
 				: warning + "\n\n" + result.summary();
-		return new ReviewResult(null, null, summary, result.findings(), result.followUps(), result.resolvedRefs());
+		return new ReviewResult(null, null, summary, result.findings(), result.followUps(), result.resolvedRefs(),
+				result.comparisonSkipped());
 	}
 
 	/**
@@ -94,6 +96,6 @@ public final class IncompleteCoverage {
 		String summary = result.summary() == null || result.summary().isBlank()
 				? EARLIER_FEEDBACK_UNCHECKED
 				: result.summary() + "\n\n" + EARLIER_FEEDBACK_UNCHECKED;
-		return result.withSummary(summary);
+		return result.withComparisonSkipped(summary);
 	}
 }

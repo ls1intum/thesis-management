@@ -134,9 +134,9 @@ public class AgenticReviewer implements ThesisReviewer {
 				ReviewCategory.values().length));
 
 		if (missing.size() == ReviewCategory.values().length && result.findings().isEmpty()
-				&& result.followUps().isEmpty()) {
+				&& result.followUps().isEmpty() && result.resolvedRefs().isEmpty()) {
 			// Nothing was checked and nothing was found: there is no review here to qualify, only a
-			// failure to report as one.
+			// failure to report as one. A comparison verdict alone is a result worth keeping.
 			throw new IllegalStateException("Agentic review produced no findings and checked no category");
 		}
 		if (!missing.isEmpty()) {

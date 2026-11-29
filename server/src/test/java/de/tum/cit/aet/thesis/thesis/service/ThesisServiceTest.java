@@ -521,4 +521,35 @@ class ThesisServiceTest {
 		org.mockito.Mockito.verify(thesisFeedbackRepository, org.mockito.Mockito.never()).save(any());
 		org.mockito.Mockito.verify(thesisFeedbackRepository, org.mockito.Mockito.never()).saveAndFlush(any());
 	}
+
+	@Test
+	void requestChanges_onlyTheOneSuccessorIndexIsReportedAsAConcurrentFollowUp() {
+		ThesisFeedback original = new ThesisFeedback();
+		original.setId(UUID.randomUUID());
+		original.setType(ThesisFeedbackType.THESIS);
+		original.setFeedback("Original");
+		original.setCompletedAt(java.time.Instant.now());
+		testThesis.setFeedback(new ArrayList<>(List.of(original)));
+		when(thesisFeedbackRepository.findFollowedUpIds(any())).thenReturn(List.of());
+		when(thesisFeedbackRepository.findCompletedIds(any())).thenReturn(List.of(original.getId()));
+		List<RequestChangesPayload.RequestedChange> followUp = List.of(
+				new RequestChangesPayload.RequestedChange("Follow-up", false, null, null, null, original.getId(), false));
+
+		when(thesisFeedbackRepository.saveAndFlush(any())).thenThrow(new org.springframework.dao.DataIntegrityViolationException(
+				"insert failed", new RuntimeException("duplicate key value violates unique constraint \"uq_thesis_feedback_follows_up_id\"")));
+		assertThrows(ResourceAlreadyExistsException.class, () -> thesisService.requestChanges(testThesis,
+				ThesisFeedbackType.THESIS, followUp, ThesisFeedbackSource.HUMAN, null));
+
+		// The parent was deleted meanwhile: a different failure, not "another follow-up was saved".
+		org.springframework.dao.DataIntegrityViolationException foreignKey = new org.springframework.dao.DataIntegrityViolationException(
+				"insert failed", new RuntimeException("violates foreign key constraint \"fk_thesis_feedback_follows_up\""));
+		org.mockito.Mockito.reset(thesisFeedbackRepository);
+		when(thesisFeedbackRepository.findFollowedUpIds(any())).thenReturn(List.of());
+		when(thesisFeedbackRepository.findCompletedIds(any())).thenReturn(List.of(original.getId()));
+		when(thesisFeedbackRepository.saveAndFlush(any())).thenThrow(foreignKey);
+		org.springframework.dao.DataIntegrityViolationException thrown = assertThrows(
+				org.springframework.dao.DataIntegrityViolationException.class, () -> thesisService.requestChanges(testThesis,
+						ThesisFeedbackType.THESIS, followUp, ThesisFeedbackSource.HUMAN, null));
+		assertEquals(foreignKey, thrown);
+	}
 }

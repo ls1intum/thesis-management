@@ -71,6 +71,7 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -81,6 +82,9 @@ import java.util.stream.Collectors;
 @Service
 public class ThesisService {
 	private static final Logger log = LoggerFactory.getLogger(ThesisService.class);
+
+	/** The index that allows each feedback entry at most one follow-up. */
+	private static final String FOLLOW_UP_UNIQUE_INDEX = "uq_thesis_feedback_follows_up_id";
 
 	private final ThesisRoleRepository thesisRoleRepository;
 	private final ThesisRepository thesisRepository;
@@ -756,6 +760,11 @@ public class ThesisService {
 					// a conflict, rather than at commit with an opaque error. The whole batch rolls back.
 					feedback = thesisFeedbackRepository.saveAndFlush(feedback);
 				} catch (DataIntegrityViolationException e) {
+					// Only the one-successor index means a concurrent follow-up; any other violation,
+					// such as the parent being deleted meanwhile, is a different failure.
+					if (!violates(e, FOLLOW_UP_UNIQUE_INDEX)) {
+						throw e;
+					}
 					throw new ResourceAlreadyExistsException(
 							"Another follow-up to the same feedback entry was just saved. Please reload and try again.");
 				}
@@ -782,6 +791,21 @@ public class ThesisService {
 	 * unset until a document exists.
 	 */
 	/** The opening of a feedback text, for naming an entry in an error message. */
+	/**
+	 * Whether a failed write violated the named constraint. Reads Hibernate's constraint name where
+	 * it has one, and otherwise the database's message, which names the constraint as well.
+	 */
+	private static boolean violates(DataIntegrityViolationException e, String constraint) {
+		for (Throwable cause = e; cause != null; cause = cause.getCause()) {
+			if (cause instanceof org.hibernate.exception.ConstraintViolationException violation
+					&& violation.getConstraintName() != null) {
+				return violation.getConstraintName().equalsIgnoreCase(constraint);
+			}
+		}
+		String message = e.getMostSpecificCause().getMessage();
+		return message != null && message.toLowerCase(Locale.ROOT).contains(constraint);
+	}
+
 	private static String abbreviate(String text) {
 		String flat = text == null ? "" : text.strip().replaceAll("\\s+", " ");
 		return flat.length() <= 60 ? flat : flat.substring(0, 60).strip() + "…";

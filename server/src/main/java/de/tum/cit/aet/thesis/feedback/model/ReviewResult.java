@@ -24,6 +24,8 @@ import java.util.Objects;
  *                     {@code null}
  * @param resolvedRefs refs of completed earlier entries whose defect this version no longer
  *                     shows; never {@code null}
+ * @param comparisonSkipped whether earlier feedback existed but was not compared with this
+ *                     version, so the review says nothing about which entries were checked
  */
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record ReviewResult(
@@ -32,7 +34,8 @@ public record ReviewResult(
 		String summary,
 		List<Finding> findings,
 		List<FollowUp> followUps,
-		List<String> resolvedRefs
+		List<String> resolvedRefs,
+		@JsonInclude(JsonInclude.Include.NON_DEFAULT) Boolean comparisonSkipped
 ) {
 	/** Canonicalizes the lists: a model may omit them or put nulls in them. */
 	public ReviewResult {
@@ -42,6 +45,8 @@ public record ReviewResult(
 				: followUps.stream().filter(Objects::nonNull).toList();
 		resolvedRefs = resolvedRefs == null ? List.of()
 				: resolvedRefs.stream().filter(Objects::nonNull).toList();
+		// Boxed only so a serialized result from before the flag existed still reads; never null.
+		comparisonSkipped = Boolean.TRUE.equals(comparisonSkipped);
 	}
 
 	/**
@@ -54,6 +59,21 @@ public record ReviewResult(
 	 */
 	public ReviewResult(AssessmentCategory assessment, Integer score, String summary, List<Finding> findings) {
 		this(assessment, score, summary, findings, List.of(), List.of());
+	}
+
+	/**
+	 * A result whose comparison against earlier feedback, if any was due, took place.
+	 *
+	 * @param assessment   the overall verdict
+	 * @param score        the 0-100 quality score
+	 * @param summary      the summary
+	 * @param findings     the findings
+	 * @param followUps    the recurring defects
+	 * @param resolvedRefs the refs of the entries this version resolved
+	 */
+	public ReviewResult(AssessmentCategory assessment, Integer score, String summary, List<Finding> findings,
+			List<FollowUp> followUps, List<String> resolvedRefs) {
+		this(assessment, score, summary, findings, followUps, resolvedRefs, false);
 	}
 
 	/**
@@ -75,7 +95,7 @@ public record ReviewResult(
 	 * @return the copy
 	 */
 	public ReviewResult withSummary(String newSummary) {
-		return new ReviewResult(assessment, score, newSummary, findings, followUps, resolvedRefs);
+		return new ReviewResult(assessment, score, newSummary, findings, followUps, resolvedRefs, comparisonSkipped);
 	}
 
 	/**
@@ -86,6 +106,16 @@ public record ReviewResult(
 	 * @return the copy
 	 */
 	public ReviewResult withComparison(List<FollowUp> newFollowUps, List<String> newResolvedRefs) {
-		return new ReviewResult(assessment, score, summary, findings, newFollowUps, newResolvedRefs);
+		return new ReviewResult(assessment, score, summary, findings, newFollowUps, newResolvedRefs, comparisonSkipped);
+	}
+
+	/**
+	 * A copy marked as not compared against earlier feedback, keeping everything else.
+	 *
+	 * @param newSummary the summary, which should say so
+	 * @return the copy
+	 */
+	public ReviewResult withComparisonSkipped(String newSummary) {
+		return new ReviewResult(assessment, score, newSummary, findings, followUps, resolvedRefs, true);
 	}
 }

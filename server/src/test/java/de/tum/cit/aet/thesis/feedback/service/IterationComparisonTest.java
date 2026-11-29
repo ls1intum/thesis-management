@@ -81,6 +81,30 @@ class IterationComparisonTest {
 	}
 
 	@Test
+	void aReopenedEntryStaysInTheBaselineBesideItsFollowUp() {
+		ThesisFeedback reopened = feedback("Original", T0, null, null);
+		ThesisFeedback followUp = feedback("Follow-up", T0.plusSeconds(20), T0.plusSeconds(30), reopened.getId());
+
+		// The student is working on the original again; the review must know, or it raises it anew.
+		List<EarlierFeedback> entries = IterationComparison.selectEntries(List.of(reopened, followUp));
+
+		assertThat(entries).extracting(EarlierFeedback::text).containsExactly("Original", "Follow-up");
+		assertThat(entries.getFirst().completed()).isFalse();
+	}
+
+	@Test
+	void theCutoffOnlyAdvancesWhenTheComparisonHappened() {
+		Instant previous = T0.plusSeconds(100);
+		Instant captured = T0.plusSeconds(500);
+
+		assertThat(new IterationComparison.Baseline(List.of(), previous, captured).nextCutoff(false)).isEqualTo(captured);
+		// An entry completed between the two was never checked; the next review must still see it as new.
+		assertThat(new IterationComparison.Baseline(List.of(), previous, captured).nextCutoff(true)).isEqualTo(previous);
+		// Nothing to fall back to: the earliest instant, since a stored null reads as a legacy row.
+		assertThat(new IterationComparison.Baseline(List.of(), null, captured).nextCutoff(true)).isEqualTo(Instant.EPOCH);
+	}
+
+	@Test
 	void aChainIsWalkedToItsEndHoweverLongAndACycleStillTerminates() {
 		List<ThesisFeedback> chain = new ArrayList<>();
 		chain.add(feedback("Entry 0", T0, T0, null));

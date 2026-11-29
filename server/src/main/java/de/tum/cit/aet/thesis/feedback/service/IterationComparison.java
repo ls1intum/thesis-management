@@ -95,6 +95,22 @@ public class IterationComparison {
 		public Baseline {
 			entries = entries == null ? List.of() : List.copyOf(entries);
 		}
+
+		/**
+		 * The cutoff the next review compares against. It advances to this baseline's capture time
+		 * only when the comparison happened: an entry completed before a failed comparison was never
+		 * checked, so it must still be acknowledgeable by the next one that succeeds.
+		 *
+		 * @param comparisonSkipped whether this review's comparison did not take place
+		 * @return the cutoff to store; {@link Instant#EPOCH} when no comparison has happened yet,
+		 *         since a stored {@code null} reads as a summary from before cutoffs were recorded
+		 */
+		public Instant nextCutoff(boolean comparisonSkipped) {
+			if (!comparisonSkipped) {
+				return capturedAt;
+			}
+			return lastReviewAt != null ? lastReviewAt : Instant.EPOCH;
+		}
 	}
 
 	/**
@@ -161,7 +177,9 @@ public class IterationComparison {
 				.thenComparing(entry -> entry.getCompletedAt() != null ? entry.getCompletedAt() : entry.getRequestedAt(),
 						Comparator.nullsLast(Comparator.reverseOrder()));
 		List<ThesisFeedback> selected = byId.values().stream()
-				.filter(entry -> !followedUp.contains(entry.getId()))
+				// A followed-up entry is represented by its follow-up — unless it was reopened, in
+				// which case it is open work the review must know about, like any other open entry.
+				.filter(entry -> !followedUp.contains(entry.getId()) || entry.getCompletedAt() == null)
 				.filter(entry -> entry.getFeedback() != null && !entry.getFeedback().isBlank())
 				.sorted(priority)
 				.limit(MAX_ENTRIES)
