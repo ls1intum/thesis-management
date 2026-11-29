@@ -66,6 +66,9 @@ class ThesisControllerTest extends BaseIntegrationTest {
 	private AIReviewSummaryRepository aiReviewSummaryRepository;
 
 	@Autowired
+	private org.springframework.transaction.PlatformTransactionManager transactionManager;
+
+	@Autowired
 	private ThesisFeedbackRepository thesisFeedbackRepository;
 
 	@Autowired
@@ -599,6 +602,33 @@ class ThesisControllerTest extends BaseIntegrationTest {
 					.andExpect(status().isConflict());
 
 			assertThat(thesisFeedbackRepository.findAll()).extracting(f -> f.getFeedback()).containsExactly("Still open");
+		}
+
+		@Test
+		void completedParentCheck_seesAReopeningCommittedElsewhereWhileTheEntityIsLoaded() throws Exception {
+			UUID thesisId = createTestThesis("Reopened during review thesis");
+			postFeedback(thesisId, createRandomAdminAuthentication(),
+					new RequestChangesPayload.RequestedChange("Original", true, null, null, null))
+					.andExpect(status().isOk());
+			UUID parentId = thesisFeedbackRepository.findAll().getFirst().getId();
+
+			new org.springframework.transaction.support.TransactionTemplate(transactionManager).executeWithoutResult(tx -> {
+				// The review's persistence context: the entry is loaded, completed, before the model runs.
+				var loaded = thesisFeedbackRepository.findById(parentId).orElseThrow();
+				assertThat(loaded.getCompletedAt()).isNotNull();
+
+				// Meanwhile the student re-opens it, committed from another persistence context.
+				java.util.concurrent.CompletableFuture.runAsync(() -> {
+					var reopened = thesisFeedbackRepository.findById(parentId).orElseThrow();
+					reopened.setCompletedAt(null);
+					thesisFeedbackRepository.save(reopened);
+				}).join();
+
+				// An entity lookup hands back the stale managed instance...
+				assertThat(thesisFeedbackRepository.findAllById(List.of(parentId)).getFirst().getCompletedAt()).isNotNull();
+				// ...while the predicate query the save path uses sees the re-opening.
+				assertThat(thesisFeedbackRepository.findCompletedIds(List.of(parentId))).isEmpty();
+			});
 		}
 
 		private org.springframework.test.web.servlet.ResultActions postFeedback(UUID thesisId, String auth,

@@ -701,14 +701,12 @@ public class ThesisService {
 		Set<UUID> takenParents = requestedParents.isEmpty()
 				? new HashSet<>()
 				: new HashSet<>(thesisFeedbackRepository.findFollowedUpIds(requestedParents));
-		// Read from the database rather than the thesis entity, which the automatic flow loaded before
-		// a minute-long review started.
+		// Asked of the database as a predicate, not read off entities: the automatic flow loaded these
+		// entries before a minute-long review started, and an entity lookup would return those same
+		// managed instances with their old completion state even if the student re-opened one since.
 		Set<UUID> completedParents = requestedParents.isEmpty()
 				? Set.of()
-				: thesisFeedbackRepository.findAllById(requestedParents).stream()
-						.filter(parent -> parent.getCompletedAt() != null)
-						.map(ThesisFeedback::getId)
-						.collect(Collectors.toSet());
+				: new HashSet<>(thesisFeedbackRepository.findCompletedIds(requestedParents));
 		List<RequestChangesPayload.RequestedChange> changesToSave = new ArrayList<>();
 		for (var requestedChange : requestedChanges) {
 			UUID parent = requestedChange.followsUpId();

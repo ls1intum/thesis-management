@@ -482,7 +482,7 @@ class ThesisServiceTest {
 		testThesis.setFeedback(new ArrayList<>(List.of(original)));
 		when(currentUserProvider.getUser()).thenReturn(testUser);
 		when(thesisFeedbackRepository.findFollowedUpIds(any())).thenReturn(List.of(original.getId()));
-		when(thesisFeedbackRepository.findAllById(any())).thenReturn(List.of(original));
+		when(thesisFeedbackRepository.findCompletedIds(any())).thenReturn(List.of(original.getId()));
 		when(thesisFeedbackRepository.save(any(ThesisFeedback.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
 		// Another review linked the entry first. Failing here would throw away this review's other
@@ -508,7 +508,7 @@ class ThesisServiceTest {
 		original.setCompletedAt(java.time.Instant.now());
 		testThesis.setFeedback(new ArrayList<>(List.of(original)));
 		when(thesisFeedbackRepository.findFollowedUpIds(any())).thenReturn(List.of());
-		when(thesisFeedbackRepository.findAllById(any())).thenReturn(List.of(original));
+		when(thesisFeedbackRepository.findCompletedIds(any())).thenReturn(List.of(original.getId()));
 
 		// Two follow-ups to the same entry in one batch: the second would be a second root.
 		ResourceAlreadyExistsException error = assertThrows(ResourceAlreadyExistsException.class,
