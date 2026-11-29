@@ -142,8 +142,8 @@ public class EarlierFeedbackChecker {
 					persists.add(entry.ref());
 					followUps.add(new FollowUp(entry.ref(), toFinding(entry, verdict, quote, pages)));
 				}
-				case UNCLEAR -> {
-					// No claim either way; an unknown token was already read as this.
+				default -> {
+					// UNCLEAR, which an unknown token was already read as: no claim either way.
 				}
 			}
 		}
