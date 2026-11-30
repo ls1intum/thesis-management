@@ -157,7 +157,7 @@ and then runs the review without the checklist.
 | Limit | Value |
 | --- | --- |
 | Pages per reviewed PDF | 120 |
-| Earlier feedback entries compared per review | 60 most recent |
+| Earlier feedback entries compared per review | 60: open entries first, then the most recently completed |
 | Characters per note import | 20,000 |
 | Entries per note import | 100 |
 | Characters classified per entry | 2,000 (longer text is cut) |
@@ -172,6 +172,8 @@ and then runs the review without the checklist.
 | "…guidelines could not be turned into review rules" | The last **Save & process** failed. The reason is shown on the guidelines card. |
 | "…not assigned to a research group" | Assign the thesis to a research group. |
 | Review stops after about a minute | `OPENAI_TIMEOUT` is too low, or a proxy between server and LLM endpoint closes idle connections. |
-| A red row in the progress checklist | One category call failed. The review finishes without it; check the server log for the endpoint's error. |
+| A red category row in the progress checklist | That category's call failed. The review finishes without it; check the server log for the endpoint's error. |
+| A red **Checking earlier feedback** row | The comparison call failed. The review finishes without follow-ups or resolved entries, and the next review compares again. |
+| A red **Consolidating findings** row | The final merge call failed. The whole review fails and nothing is saved; the user sees an error and can retry. Check the server log. |
 | Reviews ignore figures | The model is not detected as vision-capable. Set `AI_REVIEW_INCLUDE_IMAGES=true` if it accepts images. |
 | Endpoint rejects requests with an encoding error | Usually a PDF with broken font mappings. The server already replaces invalid characters; check the log for the failing document. |
