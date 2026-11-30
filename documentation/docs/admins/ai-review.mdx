@@ -40,8 +40,10 @@ with `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and `OPENAI_CHAT_MODEL`.
 What the model needs:
 
 - **A context window large enough for a whole document.** Each review call
-  receives the extracted text of every page, plus the group's rules for that
-  call's category. A thesis can run to 120 pages.
+  receives the extracted text of every page, plus the category's built-in
+  task rules and the group's rules for that category. A category the group
+  wrote no rules for is reviewed against the built-in task rules alone. A
+  thesis can run to 120 pages.
 - **Reliable JSON output.** Every call asks for a structured answer. Smaller
   models that drift from the requested format produce fewer findings.
 - **Optional image input.** If the model accepts images, each page is also
@@ -79,7 +81,7 @@ them.
 | --- | --- | --- |
 | `AI_REVIEWER` | `category-fan-out` | `category-fan-out` runs one call per category concurrently, then merges. `agentic` lets one agent decide which tools to call and how deep to go. `single-prompt` checks everything in one call. |
 | `AI_AGENT_MAX_TURNS` | `40` | Upper limit on model turns for `agentic`. |
-| `AI_VERIFY_FINDINGS` | `true` | Re-checks each category's findings against its rules before merging. Drops findings that quote text not in the document or enforce rules the guidelines do not contain. One extra call per category with findings. |
+| `AI_VERIFY_FINDINGS` | `true` | Re-checks each category's findings before merging. Drops findings that quote text not in the document, or that enforce a rule found in neither the category's built-in task rules nor the group's guidelines. One extra call per category with findings. |
 
 All variables are also listed in [Configuration](./configuration).
 
@@ -111,7 +113,8 @@ covered, and wall-clock time. Use it to track token usage and latency.
 **Sent to the LLM endpoint**
 
 - For a review: the extracted text of the uploaded PDF, and page images when
-  enabled; the research group's processed rules; and, on later versions, the
+  enabled; the built-in task rules and the research group's processed rules;
+  and, on later versions, the
   text of earlier feedback entries for that document.
 - For guideline processing: the raw guidelines text.
 - For classification and note import: the text the supervisor typed or pasted.

@@ -19,11 +19,14 @@ Two things must be in place:
 1. **The deployment has AI features enabled.** If it does not, none of the
    AI buttons appear. This is set by the platform admin; see
    [AI Review (admin guide)](/admin/ai-review).
-2. **Your research group has saved its writing guidelines.** The AI checks
-   documents only against the rules your group enters. Until a group lead
-   saves guidelines that process successfully, every AI button answers with a
-   message that AI review is not set up yet. See
-   [AI Review Guidelines](./ai-review-guidelines).
+2. **Your research group has saved its writing guidelines.** The review is
+   split into fixed categories (structure, bibliography, figures, writing
+   style, and so on). Each category is checked against the platform's
+   built-in checks for that category plus the rules your group entered for
+   it. A category your group wrote no rules for is checked with the built-in
+   checks alone. Until a group lead saves guidelines that process
+   successfully, every AI button answers with a message that AI review is not
+   set up yet. See [AI Review Guidelines](./ai-review-guidelines).
 
 ## What the AI Can Do
 
@@ -149,8 +152,9 @@ The student guide for this feature is [AI Feedback](/students/ai-feedback).
 
 ## Good Practice
 
-- **Read before you save.** The AI can misread a figure, miss context, or
-  report something your group does not actually require. Delete drafts you
+- **Read before you save.** The AI can misread a figure or miss context.
+  It can also raise a built-in check your group does not apply, in a category
+  your group wrote no rules for. Delete drafts you
   would not have written yourself.
 - **Use the score as a trend, not a grade.** It is the AI's view of one
   version. Comparing scores between versions shows progress, but it is not
@@ -158,5 +162,6 @@ The student guide for this feature is [AI Feedback](/students/ai-feedback).
 - **Encourage students to run the review first.** Then your own reading can
   focus on content, argument, and method rather than formatting and citations.
 - **Fix the guidelines, not the findings.** If the AI keeps raising the same
-  wrong issue, the rule behind it is probably unclear. Ask your group lead to
+  wrong issue, the rule behind it is probably unclear, or the category falls
+  back to built-in checks because your group has no rules for it. Ask your group lead to
   refine it under [AI Review Guidelines](./ai-review-guidelines).
