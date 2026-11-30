@@ -1,0 +1,138 @@
+---
+title: AI Feedback
+sidebar_position: 3
+description: How to get AI feedback on your proposal or thesis, read the results, and work through them across several versions.
+---
+
+# AI Feedback
+
+Before you send your proposal or thesis to your supervisor, you can have an AI
+reviewer check it against your research group's writing guidelines. The
+feedback lands in the same checklist your supervisor uses, so you work through
+it the same way you work through their requested changes.
+
+:::info The AI does not grade you
+AI feedback is a writing aid. Your supervisor and examiner decide whether your
+proposal is accepted and how your thesis is graded. They can see every AI
+entry, and which ones you ticked off, but the score the AI gives is not part of
+your grade.
+:::
+
+## When You Can Use It
+
+The **Get AI Feedback** button appears:
+
+- in the **Proposal** section while your thesis is in the _Proposal_ state, and
+- in the **Writing** section while your thesis is in the _Writing_ state.
+
+The review always checks the **file you uploaded most recently**. Upload your
+current version first, then press the button.
+
+The button is missing if your deployment does not offer AI features. If
+pressing it shows a message that AI review is not set up for your research
+group, your group has not entered its writing guidelines yet. Ask your
+examiner or research group lead to do that.
+
+## Running a Review
+
+Press **Get AI Feedback**. A review takes a few minutes. While it runs, a
+checklist under the button shows each part of the document the AI checks, one
+row per review area (structure, bibliography, figures, writing style, and so
+on). A green tick means that part is done.
+
+![Progress checklist under the "Get AI Feedback" button while a review is running](/img/screenshots/student-18-ai-review-progress.png)
+
+Keep the page open until the results appear. If one of the rows turns red,
+that area could not be checked this time. The rest of the review still
+finishes, and you can run it again later.
+
+## Reading the Results
+
+When the review finishes, two things appear in the **Feedback** area of the
+section.
+
+**The summary box** at the top shows:
+
+- an **Overall Score** out of 100,
+- a one-line assessment: _Good_, _Acceptable_, or _Needs work_,
+- a short summary of what is already strong and what still needs work, and
+- which version the review looked at and when it ran, for example
+  _AI review of v2_ followed by the date.
+
+The summary always describes one specific upload. Once you upload a newer
+version, the box disappears until you run a review on that version.
+
+**The feedback table** lists one row per issue. Each row has:
+
+- a **severity** badge: `CRITICAL` (must fix before submitting), `MAJOR`
+  (should fix), `MINOR` (nice to fix), or `SUGGESTION` (optional),
+- a **category** badge, such as Structure, Citation, Writing, or Figures,
+- the **AI** source badge, so you can tell it apart from feedback your
+  supervisor wrote, and
+- a **version** badge (`v1`, `v2`, …) naming the upload the issue was found in.
+
+Most entries also name the page and section the issue is on, for example
+`(Page 5, Bibliography)`.
+
+![Feedback area after the first AI review: score summary and four AI entries with severity, category, and version badges](/img/screenshots/student-17-ai-feedback.png)
+
+Above the table, the progress bar counts how many entries you have addressed.
+Use the search box, the category filter, and the open/resolved filter to work
+through one kind of issue at a time.
+
+## Working Through the Feedback
+
+1. Fix the issue in your document.
+2. Tick the entry's checkbox. This marks it as addressed. Untick it if you
+   change your mind.
+3. When you have worked through the list, upload the new version.
+4. Run **Get AI Feedback** again to check the new version.
+
+Only tick an entry once you have actually fixed it. The next review checks
+every ticked entry against your new upload, as described below.
+
+## Reviewing a Newer Version
+
+When you run the review on a newer upload, the AI does not start from scratch.
+It compares the new version with the feedback you already have:
+
+| Earlier entry | What the new review does |
+| --- | --- |
+| Still **open** (not ticked) | Nothing new. The entry is already on your list. |
+| **Ticked** and the issue is gone | Lists it under **Resolved since the last review** in the summary box. |
+| **Ticked** but the issue is still there | Adds a **Follow-up** entry. It explains the issue in more detail and shows an example of how the passage could look once it is fixed. |
+| Followed up already, and the issue is **still there** | Adds a **Discuss with supervisor** entry instead of explaining it again. Some issues are easier to clear up in a conversation. |
+
+Hover over a **Follow-up** or **Discuss with supervisor** badge to see the
+earlier entry it refers to.
+
+![Feedback after reviewing the second version: one resolved entry in the summary, a follow-up with its tooltip open, and a "Discuss with supervisor" entry](/img/screenshots/student-19-ai-feedback-iteration.png)
+
+Earlier entries stay on the list with their old version badge, so you can see
+the full history of your document.
+
+When you see a **Discuss with supervisor** entry, bring it up at your next
+meeting or in the comments on your thesis page.
+
+## Tips
+
+- **Upload first, then review.** The review only ever sees the file that is
+  currently uploaded.
+- **Treat the AI as a first reader, not the final word.** It can misread a
+  figure or miss context. If an entry is wrong, leave a comment for your
+  supervisor rather than changing correct text to please the AI.
+- **Start with `CRITICAL` and `MAJOR`.** Use the category filter to fix one
+  kind of issue at a time.
+- **Run the review before you ask your supervisor to look.** Your supervisor
+  can then spend the meeting on content instead of formatting and citations.
+
+## Common Messages
+
+| Message | What it means |
+| --- | --- |
+| _AI review is not set up for your research group yet._ | Your group has not entered its writing guidelines. Ask your examiner or group lead. |
+| _AI review is not available yet because your research group's writing guidelines could not be turned into review rules._ | The guidelines need revising. Ask your examiner or group lead. |
+| _AI review is not available for this thesis because it is not assigned to a research group._ | Ask your examiner or supervisor to assign the thesis to a research group. |
+| _Thesis has no uploaded proposal_ / _no uploaded thesis document_ | Upload your file first. |
+| _PDF has … pages, which exceeds the maximum of 120._ | The review handles at most 120 pages. |
+| _AI reviews can only be run while the thesis is in the proposal or writing phase._ | The review is only available during these two phases. |

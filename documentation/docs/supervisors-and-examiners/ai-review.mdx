@@ -1,0 +1,162 @@
+---
+title: AI Review
+sidebar_position: 5
+description: How supervisors and examiners use the AI review — drafting feedback, importing reading notes, classifying entries, and following students' progress across versions.
+---
+
+# AI Review
+
+The AI review helps with the repetitive part of giving feedback: checking a
+proposal or thesis against your group's writing rules, turning reading notes
+into clean feedback entries, and picking a category and severity for each one.
+You stay in control. Nothing the AI drafts for you reaches the student until
+you save it.
+
+## Before You Start
+
+Two things must be in place:
+
+1. **The deployment has AI features enabled.** If it does not, none of the
+   AI buttons appear. This is set by the platform admin; see
+   [AI Review (admin guide)](/admin/ai-review).
+2. **Your research group has saved its writing guidelines.** The AI checks
+   documents only against the rules your group enters. Until a group lead
+   saves guidelines that process successfully, every AI button answers with a
+   message that AI review is not set up yet. See
+   [AI Review Guidelines](./ai-review-guidelines).
+
+## What the AI Can Do
+
+| Feature | Where | Who | What it does |
+| --- | --- | --- | --- |
+| **Get AI Feedback** | Proposal / Writing section | Student | Reviews the student's latest upload and saves the findings as feedback marked `AI`. |
+| **Generate with AI** | Request Changes dialog | Supervisor, Examiner | Reviews the latest upload and adds the findings to the dialog as editable drafts. |
+| **Import notes** | Request Changes dialog | Supervisor, Examiner | Splits your reading notes into one feedback entry per issue. |
+| **Classify** | Request Changes dialog | Supervisor, Examiner | Suggests a category and severity for entries you wrote yourself. |
+
+All four use the same feedback checklist described in
+[Feedback System](./supervisor-examiner-guide#8-feedback-system).
+
+## Drafting Feedback with AI
+
+1. Open the thesis and press **Request Changes** in the Proposal section (or,
+   during writing, the Writing section).
+2. Press **Generate with AI**. The review takes a few minutes. A checklist
+   under the button shows each review area as it finishes.
+3. When the review is done, a summary box appears above the new entries. It
+   shows:
+   - the **Overall Score** out of 100 and a one-line assessment
+     (_Good_, _Acceptable_, or _Needs work_),
+   - a short written summary,
+   - the earlier entries the student has **resolved since the last review**,
+     and
+   - how many findings fall into each category.
+4. Below the summary, each finding is an **editable draft entry**, most severe
+   first. For each one you can:
+   - reword or shorten the text,
+   - change the category or severity,
+   - delete it with the trash icon.
+5. Add your own entries with **Add Entry** if you like. AI drafts and your
+   own entries can be saved together.
+6. Press **Request Changes** to save. Nothing is saved before that.
+
+![Request Changes dialog after "Generate with AI" on a second proposal version: score, a resolved entry, and editable drafts including a follow-up and a "Discuss with supervisor" entry](/img/screenshots/staff-19-request-changes-ai-drafts.png)
+
+Entries you save from AI drafts are marked `AI + Instructor`, whether or not
+you changed them. Students can always tell which entries a person approved.
+
+:::note Your preview does not change what the student sees
+**Generate with AI** shows the score and summary only to you, inside the
+dialog. The score box on the student's thesis page comes from the student's
+own **Get AI Feedback** runs.
+:::
+
+### The checklist above the drafts
+
+At the top of the dialog, every feedback entry that already exists for this
+document is listed as a checkbox. Tick the entries you consider resolved, or
+untick one to reopen it. These changes are saved together with the new entries.
+
+## Following Progress Across Versions
+
+When a review runs on a newer upload, the AI compares it with the feedback
+the document already has, including entries you wrote by hand:
+
+| Earlier entry | What the review does |
+| --- | --- |
+| Still **open** | Nothing new. The student already has the entry. |
+| **Ticked off** and the issue is gone | Lists it under **Resolved since the last review**. |
+| **Ticked off** but the issue is still there | Adds a **Follow-up** entry that explains the issue in more depth, with an example of the fixed passage. |
+| Followed up already, and the issue is **still there** | Adds a **Discuss with supervisor** entry instead of explaining it again. |
+
+A **Discuss with supervisor** entry means written feedback has not been
+enough, so it is a good topic for your next meeting. Hover over the badge to
+see which earlier entry it refers to.
+
+This works the same way for drafts you generate and for the student's own
+runs. How many follow-ups an issue gets before it is handed to you depends on
+the deployment (one by default).
+
+## Importing Reading Notes
+
+If you read the document on paper or in a PDF viewer and took shorthand
+notes, you can turn them into feedback entries in one go:
+
+1. In the Request Changes dialog, press **Import notes**.
+2. Paste your notes. Shorthand is fine: _"p. 4 fig 2 unreadable, and Smith not
+   cited"_ becomes two entries.
+
+   ![Import notes panel with shorthand reading notes pasted in](/img/screenshots/staff-20-import-notes.png)
+
+3. Press **Import**. Each issue becomes its own entry. Where your note says
+   enough to judge, the entry also gets a category and severity. Otherwise
+   those fields stay empty for you to fill in.
+
+   ![Request Changes dialog after importing notes, with one classified entry per issue](/img/screenshots/staff-21-import-notes-result.png)
+
+4. Review the entries, edit as needed, and press **Request Changes**.
+
+Entries from imported notes count as your own feedback: they are saved
+without an AI badge. One import takes up to 20,000 characters and produces at
+most 100 entries. If you close the dialog with notes that have not been
+imported yet, the platform asks before discarding them.
+
+## Classifying Your Own Entries
+
+Picking a category and severity for every entry is tedious. With AI features
+enabled:
+
+- the **magic-wand** icon next to an entry suggests a category and severity
+  for that entry, and
+- **Classify all** does the same for every entry that is still missing one.
+
+The suggestions only fill in the dropdowns. Change them freely before saving.
+If you edit an entry while its suggestion is still loading, the suggestion is
+discarded so it cannot overwrite your change. Classification looks only at the
+entry's text, not at the document, so it also works for feedback types other
+than proposal and thesis.
+
+## What Students See
+
+- Entries the student generated themselves carry the `AI` badge. Nobody
+  reviewed them, so expect the occasional miss.
+- Entries you saved from AI drafts carry `AI + Instructor`.
+- Entries you wrote or imported carry no source badge.
+- The score box shows the result of the student's most recent own review of
+  the current upload. It disappears when the student uploads a newer version.
+
+The student guide for this feature is [AI Feedback](/students/ai-feedback).
+
+## Good Practice
+
+- **Read before you save.** The AI can misread a figure, miss context, or
+  report something your group does not actually require. Delete drafts you
+  would not have written yourself.
+- **Use the score as a trend, not a grade.** It is the AI's view of one
+  version. Comparing scores between versions shows progress, but it is not
+  calibrated against your grading scheme.
+- **Encourage students to run the review first.** Then your own reading can
+  focus on content, argument, and method rather than formatting and citations.
+- **Fix the guidelines, not the findings.** If the AI keeps raising the same
+  wrong issue, the rule behind it is probably unclear. Ask your group lead to
+  refine it under [AI Review Guidelines](./ai-review-guidelines).

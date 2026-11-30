@@ -444,7 +444,13 @@ Once saved, entries that came out of the AI pipeline are tagged as
 `AI + Instructor` (source `AI_REVIEWED_BY_HUMAN`) so it is always clear which
 comments were machine-drafted and which were typed by a human.
 
-![Request Changes dialog after clicking "Generate with AI" — assessment banner and editable AI drafts](/img/screenshots/staff-19-request-changes-ai-drafts.png)
+![Request Changes dialog after clicking "Generate with AI" — score, summary, and editable AI drafts](/img/screenshots/staff-19-request-changes-ai-drafts.png)
+
+The same dialog can also split your reading notes into entries (**Import
+notes**) and suggest a category and severity for entries you typed
+(**Classify all** and the magic-wand icon). On newer versions the AI follows
+up on feedback the student ticked off but did not fix. See
+[AI Review](./ai-review) for the full walkthrough.
 
 ### 8.3 What Appears on the Feedback Overview
 
@@ -453,8 +459,10 @@ classification the dialog captures:
 
 - **Severity** and **category** badges next to each row.
 - A **source** badge — no badge for a plain instructor entry, `AI` for a
-  row that a student generated with the auto endpoint, `AI + Instructor` for
-  drafts you accepted from the preview dialog.
+  row that a student generated with **Get AI Feedback**, `AI + Instructor`
+  for drafts you accepted from the dialog.
+- A **Follow-up** or **Discuss with supervisor** badge on AI entries that
+  report an issue from an earlier, ticked-off entry as still present.
 - A **version** badge (`v1`, `v2`, …) pinning the row to the proposal or
   thesis file revision it was written against, so a later upload does not
   silently reassign feedback to a newer version.
