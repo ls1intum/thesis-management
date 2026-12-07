@@ -46,7 +46,7 @@
     "@mantine/core": "9.8.2",
     "@mantine/dates": "9.8.2",
     "@mantine/dropzone": "9.8.2",
-    "@mantine/form": "9.8.2",
+    "@mantine/form": "9.8.3",
     "@mantine/hooks": "9.8.2",
     "@mantine/notifications": "9.8.2",
     "@mantine/tiptap": "9.8.2",
