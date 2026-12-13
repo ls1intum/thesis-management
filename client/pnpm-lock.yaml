@@ -184,7 +184,7 @@ settings:
 overrides:
   oxlint>oxlint-tsgolint: '-'
   minimatch: 11.0.9
-  brace-expansion: 5.1.0
+  brace-expansion: 5.1.4
   yaml: 2.9.1
   picomatch@<4: 2.3.2
   picomatch@>=4: 4.0.7
