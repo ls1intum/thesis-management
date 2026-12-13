@@ -8,13 +8,13 @@ the custom domain <https://docs.thesis.aet.cit.tum.de/> (see
 ## Prerequisites
 
 This site uses **pnpm**, pinned via the repository's `packageManager` field.
-Enable it once via corepack:
+Enable it once via Corepack. Node.js 26 or newer is required; Node.js 25+ no longer bundles
+Corepack, so install it first:
 
 ```bash
+npm install --global corepack
 corepack enable
 ```
-
-Node.js 20 or newer is required.
 
 ## Local development
 

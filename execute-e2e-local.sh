@@ -39,11 +39,13 @@ ok()   { echo -e "${GREEN}[e2e]${NC} $*"; }
 warn() { echo -e "${YELLOW}[e2e]${NC} $*"; }
 err()  { echo -e "${RED}[e2e]${NC} $*"; }
 
-# Ensure pnpm is available (via corepack, shipped with Node >=16.10).
+# Ensure pnpm is available via Corepack. Node 25+ no longer bundles Corepack, so install it
+# from npm when it is missing.
 if ! command -v pnpm >/dev/null 2>&1; then
   log "pnpm not on PATH — enabling Corepack..."
-  corepack enable >/dev/null 2>&1 || {
-    err "Failed to enable Corepack. Install pnpm manually: npm install -g pnpm"
+  { command -v corepack >/dev/null 2>&1 || npm install --global corepack >/dev/null 2>&1; } &&
+    corepack enable >/dev/null 2>&1 || {
+    err "Failed to enable Corepack. Run: npm install --global corepack && corepack enable"
     exit 1
   }
 fi

@@ -1,8 +1,9 @@
-FROM node:24.24.0-alpine AS build
+FROM node:26.15.0-alpine AS build
 WORKDIR /app
 ENV CI=1
 ENV HUSKY=0
-RUN corepack enable
+# Node 25+ no longer bundles Corepack, so install a pinned copy.
+RUN npm install --global corepack@0.37.0 && corepack enable
 
 # Copy dependency files first for layer caching:
 #   - scripts/ so the preinstall pnpm-only guard can find check-pnpm.js
