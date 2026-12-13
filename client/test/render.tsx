@@ -8,7 +8,9 @@ interface ProvidersProps {
 }
 
 const Providers = ({ children }: ProvidersProps) => (
-  <MantineProvider defaultColorScheme='light'>{children}</MantineProvider>
+  <MantineProvider defaultColorScheme='light' env='test'>
+    {children}
+  </MantineProvider>
 )
 
 /**
