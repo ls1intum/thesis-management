@@ -1,0 +1,67 @@
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { renderHook, waitFor } from '@testing-library/react'
+import { useAllTopics } from '@/core/hooks/fetcher'
+
+const doRequest = vi.hoisted(() => vi.fn())
+const showSimpleError = vi.hoisted(() => vi.fn())
+
+vi.mock('@/core/requests/request', () => ({ doRequest }))
+vi.mock('@/core/utils/notification', () => ({ showSimpleError }))
+
+// Calls the doRequest callback with the given response, the way the real helper does.
+const respondWith = (response: unknown) => {
+  doRequest.mockImplementation(
+    (_url: string, _options: unknown, callback: (res: unknown) => void) => {
+      callback(response)
+      return () => {}
+    },
+  )
+}
+
+describe('useAllTopics', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  test('returns the topics of the response', async () => {
+    respondWith({
+      ok: true,
+      status: 200,
+      data: {
+        content: [{ topicId: 't1' }],
+        pageNumber: 0,
+        pageSize: 1000,
+        totalElements: 1,
+        totalPages: 1,
+        last: true,
+      },
+    })
+
+    const { result } = renderHook(() => useAllTopics())
+
+    await waitFor(() => expect(result.current).toEqual([{ topicId: 't1' }]))
+  })
+
+  // The server omits empty lists from its JSON. Without a fallback the hook stayed `undefined`,
+  // which callers read as "still loading", so the applications page never loaded (#1470).
+  test('returns an empty list when the response has no content', async () => {
+    respondWith({
+      ok: true,
+      status: 200,
+      data: { pageNumber: 0, pageSize: 500, totalElements: 0, totalPages: 0, last: true },
+    })
+
+    const { result } = renderHook(() => useAllTopics())
+
+    await waitFor(() => expect(result.current).toEqual([]))
+  })
+
+  test('returns an empty list and shows an error when the request fails', async () => {
+    respondWith({ ok: false, status: 500, data: { message: 'boom' } })
+
+    const { result } = renderHook(() => useAllTopics())
+
+    await waitFor(() => expect(result.current).toEqual([]))
+    expect(showSimpleError).toHaveBeenCalled()
+  })
+})
