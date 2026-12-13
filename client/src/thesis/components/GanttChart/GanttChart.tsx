@@ -233,9 +233,19 @@ const GanttChart = (props: IGanttChartProps) => {
                               style={{
                                 cursor: onItemClick ? 'pointer' : undefined,
                               }}
-                              onMouseEnter={() => setPopover(`${item.groupId}-${item.id}`)}
-                              onMouseLeave={() => setPopover(undefined)}
-                              onClick={() => onItemClick?.(item)}
+                              // The popover is a hover preview, so only a mouse opens it. On a
+                              // touch screen a tap fires an emulated mouseenter but no mouseleave,
+                              // which left the popover open on top of the preview modal.
+                              onPointerEnter={(e) => {
+                                if (e.pointerType === 'mouse') {
+                                  setPopover(`${item.groupId}-${item.id}`)
+                                }
+                              }}
+                              onPointerLeave={() => setPopover(undefined)}
+                              onClick={() => {
+                                setPopover(undefined)
+                                onItemClick?.(item)
+                              }}
                             >
                               {columns.map((column, index) => (
                                 <div
