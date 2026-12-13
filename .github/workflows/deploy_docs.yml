@@ -49,7 +49,16 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build website
-        run: pnpm build
+        # Docusaurus reports some problems only as warnings and still succeeds, for example an image
+        # it cannot read or a broken Markdown link. `pnpm start` prints the same warnings while
+        # writing the documentation, so fail here before they pile up.
+        run: |
+          set -o pipefail
+          pnpm build 2>&1 | tee "$RUNNER_TEMP/docs-build.log"
+          if grep -E '^\[(WARNING|ERROR)\]' "$RUNNER_TEMP/docs-build.log"; then
+            echo "::error::The documentation build logged warnings (listed above). Fix them before merging."
+            exit 1
+          fi
 
       - name: Upload Pages artifact
         if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
