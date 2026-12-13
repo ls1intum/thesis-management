@@ -17,17 +17,17 @@ if [ -n "$STAGED_JAVA_FILES" ]; then
     done
 fi
 
-# Run ESLint on staged client files
+# Run Oxlint and Prettier on staged client files
 STAGED_CLIENT_FILES=$(git diff --cached --name-only --diff-filter=d | grep '^client/src/.*\.\(ts\|tsx\|js\|jsx\)$' || true)
 
 if [ -n "$STAGED_CLIENT_FILES" ]; then
-    echo "Running ESLint on staged client files..."
+    echo "Running Oxlint and Prettier on staged client files..."
 
-    # Strip the client/ prefix since ESLint runs from the client directory
+    # Strip the client/ prefix since the linters run from the client directory
     CLIENT_RELATIVE_FILES=$(echo "$STAGED_CLIENT_FILES" | sed 's|^client/||')
 
-    if ! (cd client && pnpm exec eslint --fix $CLIENT_RELATIVE_FILES); then
-        echo "ESLint failed. Please fix the issues and try again."
+    if ! (cd client && pnpm exec oxlint --fix $CLIENT_RELATIVE_FILES && pnpm exec prettier --write $CLIENT_RELATIVE_FILES); then
+        echo "Linting failed. Please fix the issues and try again."
         exit 1
     fi
 

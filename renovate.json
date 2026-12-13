@@ -3,12 +3,5 @@
   "extends": [
     "config:recommended"
   ],
-  "minimumReleaseAge": "24 hours",
-  "packageRules": [
-    {
-      "description": "typescript-eslint requires typescript <6.1.0, and TypeScript 7.0 ships without the compiler API that typescript-eslint relies on (planned for 7.1). Stay on 6.0.x until typescript-eslint supports 7.",
-      "matchPackageNames": ["typescript"],
-      "allowedVersions": "<6.1.0"
-    }
-  ]
+  "minimumReleaseAge": "24 hours"
 }

@@ -40,7 +40,7 @@ const ApplicationRejectButton = (props: IApplicationRejectButtonProps) => {
 
   useEffect(() => {
     form.reset()
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- form is redefined each render; only reset when the modal toggles
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is redefined each render; only reset when the modal toggles
   }, [confirmationModal])
 
   if (

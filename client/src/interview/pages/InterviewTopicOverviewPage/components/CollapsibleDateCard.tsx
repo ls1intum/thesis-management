@@ -58,7 +58,7 @@ const CollapsibleDateCard = ({
     if (addNewSlots) {
       addNewSlots(allSlots)
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- allSlots is derived from slotRanges each render; addNewSlots is recreated by parent — re-running on those would loop
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- allSlots is derived from slotRanges each render; addNewSlots is recreated by parent — re-running on those would loop
   }, [slotRanges])
 
   const createSlotsForRange = (
@@ -152,7 +152,7 @@ const CollapsibleDateCard = ({
     // 3) pick longest non-overlapping ranges
     candidates.sort((a, b) => b.length - a.length)
 
-    const used = new Array(n).fill(false)
+    const used = Array.from({ length: n }, () => false)
     const chosenRanges: CandidateRange[] = []
 
     for (const cand of candidates) {
@@ -257,7 +257,7 @@ const CollapsibleDateCard = ({
     if (slots && slots.length > 0) {
       setSlotRanges(buildSlotRanges(slots))
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- mount-only seeding from initial slots prop; subsequent edits flow through state
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only seeding from initial slots prop; subsequent edits flow through state
   }, [])
 
   const updateAllLocations = (newLocation: string, locationType: 'Onsite' | 'Online') => {
@@ -370,7 +370,7 @@ const CollapsibleDateCard = ({
             ) : (
               <Stack justify='flex-start' align={'flex-start'}>
                 {slotRanges.map((slotRange, index) => (
-                  // eslint-disable-next-line @eslint-react/no-array-index-key -- slot ranges are in-progress drafts without stable ids; position is the identity
+                  // eslint-disable-next-line react/no-array-index-key -- slot ranges are in-progress drafts without stable ids; position is the identity
                   <Stack key={`slot-range-${date}-${index}`} w={'100%'} gap={'0.75rem'}>
                     <Group justify='space-between' align='center'>
                       <Text fw={500} size={'xs'} c={'dimmed'}>

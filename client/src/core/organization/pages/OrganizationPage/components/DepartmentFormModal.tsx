@@ -46,7 +46,7 @@ const DepartmentFormModal = ({
       form.resetDirty()
       form.clearErrors()
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- form is stable; only re-seed when the modal opens for another department
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-seed when the modal opens for another department
   }, [opened, department])
 
   return (

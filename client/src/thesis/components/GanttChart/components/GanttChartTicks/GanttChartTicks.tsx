@@ -129,7 +129,7 @@ const GanttChartTicks = () => {
         ticksElement.replaceChildren()
       }
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- filteredRange/getTimelineLeftPosition come from context and change together; filteredRangeKey captures the relevant value change
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- filteredRange/getTimelineLeftPosition come from context and change together; filteredRangeKey captures the relevant value change
   }, [filteredRangeKey, currentTime])
 
   return <div className={classes.timelineHeader} ref={ticksRef}></div>

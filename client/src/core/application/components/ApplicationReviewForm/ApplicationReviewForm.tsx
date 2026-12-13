@@ -146,7 +146,7 @@ const ApplicationReviewForm = (props: IApplicationReviewFormProps) => {
         },
       )
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- intentionally re-initialize form only when switching applications
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally re-initialize form only when switching applications
   }, [application?.applicationId])
 
   const [loading, setLoading] = useState(false)
@@ -179,7 +179,7 @@ const ApplicationReviewForm = (props: IApplicationReviewFormProps) => {
         },
       )
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- debounced comment auto-save; form and onUpdate are stable for the lifetime of this application
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced comment auto-save; form and onUpdate are stable for the lifetime of this application
   }, [debouncedComment, application?.applicationId])
 
   const onAccept = async (values: IApplicationReviewForm) => {

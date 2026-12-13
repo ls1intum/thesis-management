@@ -3,11 +3,25 @@ allowBuilds:
 
 # Pin transitive dependency versions across the entire dep tree. These
 # eliminate older / vulnerable copies that ship as transitive deps of
-# eslint, vitest, etc.
+# vite, vitest, jsdom, etc.
+# tsrs 7.1.0-rc.4 (published 2026-12-12) is used before pnpm's 24-hour release cooldown has
+# passed. The exception is pinned to these exact versions; remove it once they are older.
+minimumReleaseAgeExclude:
+  - '@tsrs/darwin-arm64@7.1.0-rc.4'
+  - '@tsrs/darwin-x64@7.1.0-rc.4'
+  - '@tsrs/linux-arm64-gnu@7.1.0-rc.4'
+  - '@tsrs/linux-arm64-musl@7.1.0-rc.4'
+  - '@tsrs/linux-x64-gnu@7.1.0-rc.4'
+  - '@tsrs/linux-x64-musl@7.1.0-rc.4'
+  - '@tsrs/win32-arm64@7.1.0-rc.4'
+  - '@tsrs/win32-x64@7.1.0-rc.4'
+  - tsrs@7.1.0-rc.4
+
 overrides:
-  ajv: 8.20.0
+  # Oxlint's type-aware rules run on tsrs; drop its optional tsgolint peer, which would
+  # otherwise be installed alongside but never used.
+  oxlint>oxlint-tsgolint: '-'
   minimatch: 11.0.9
-  flatted: 3.4.4
   # GHSA-rgw5-rvv9-x895 (brace-expansion ReDoS via unbounded intermediate)
   brace-expansion: 5.1.0
   yaml: 2.9.1
@@ -18,13 +32,8 @@ overrides:
   # the family version so the range cannot drift ahead of @tiptap/core.
   '@tiptap/extension-bubble-menu': 3.35.0
   '@tiptap/extension-floating-menu': 3.35.0
-  # GHSA-ph9p-34f9-6g65 (tmp path traversal, via patch-package)
-  tmp@<0.2.6: 0.2.7
   # GHSA-4cwx-7wf7-3272 (+ GHSA-vmh5-mc38-953g / GHSA-hm92-r4w5-c3mj +4) (undici cross-user info disclosure / Set-Cookie / cache / SOCKS5, via jsdom)
   undici@<7.29.0: 8.13.1
-  # GHSA-5jgf-p345-68v8 / GHSA-fph4-wmhf-6fwf / GHSA-f65p-4m7j-42xc / GHSA-jqff-g426-hqxp
-  # (fast-uri host confusion + SSRF, on top of GHSA-7p8r-x3mc-p8w7 / GHSA-v2hh-gcrm-f6hx, via ajv)
-  fast-uri@<3.1.6: 4.2.4
   # GHSA-fxqj-rqcc-2cmp (postcss sourceMappingURL arbitrary read, transitive via vitest>vite)
   postcss@<8.5.23: 8.5.33
   # GHSA-vp8m-p9jh-q5pm (+ 6 more) (undici 8.x, via jsdom)
