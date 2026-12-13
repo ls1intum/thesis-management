@@ -30,6 +30,7 @@ import UserInformationRow from '@/core/user/components/UserInformationRow/UserIn
 import DeleteMemberModal from '@/core/group/pages/ResearchGroupSettingPage/components/MemberSettings/DeleteMemberModal'
 import { ResearchGroupSettingsCard } from '@/core/group/pages/ResearchGroupSettingPage/components/ResearchGroupSettingsCard'
 import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
+import type { PaginationResponse } from '@/core/requests/responses/pagination'
 
 interface IResearchGroupMembersProps {
   researchGroupData: IResearchGroup | undefined
@@ -53,7 +54,7 @@ const ResearchGroupMembers = ({ researchGroupData }: IResearchGroupMembersProps)
 
     setMembersLoading(true)
 
-    doRequest<{ content: ILightUser[] }>(
+    doRequest<PaginationResponse<ILightUser>>(
       `/v2/research-groups/${researchGroupData.id}/members`,
       {
         method: 'GET',
@@ -61,7 +62,7 @@ const ResearchGroupMembers = ({ researchGroupData }: IResearchGroupMembersProps)
       },
       (res) => {
         if (res.ok) {
-          setMembers(res.data.content)
+          setMembers(res.data.content ?? [])
         } else {
           showSimpleError(getApiResponseErrorMessage(res))
         }
