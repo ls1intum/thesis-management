@@ -6,11 +6,15 @@ on:
     paths:
       - documentation/**
       - .github/workflows/deploy_docs.yml
+      - .github/actions/setup-node-pnpm/**
+      - .node-version
   push:
     branches: [develop]
     paths:
       - documentation/**
       - .github/workflows/deploy_docs.yml
+      - .github/actions/setup-node-pnpm/**
+      - .node-version
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
