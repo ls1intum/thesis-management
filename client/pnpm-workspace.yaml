@@ -1,9 +1,3 @@
-allowBuilds:
-  '@parcel/watcher': true
-
-# Pin transitive dependency versions across the entire dep tree. These
-# eliminate older / vulnerable copies that ship as transitive deps of
-# vite, vitest, jsdom, etc.
 # tsrs 7.1.0-rc.4 (published 2026-12-12) is used before pnpm's 24-hour release cooldown has
 # passed. The exception is pinned to these exact versions; remove it once they are older.
 minimumReleaseAgeExclude:
@@ -17,14 +11,13 @@ minimumReleaseAgeExclude:
   - '@tsrs/win32-x64@7.1.0-rc.4'
   - tsrs@7.1.0-rc.4
 
+# Pin transitive dependency versions across the entire dep tree. These
+# eliminate older / vulnerable copies that ship as transitive deps of
+# vite, vitest, jsdom, etc.
 overrides:
   # Oxlint's type-aware rules run on tsrs; drop its optional tsgolint peer, which would
   # otherwise be installed alongside but never used.
   oxlint>oxlint-tsgolint: '-'
-  minimatch: 11.0.9
-  # GHSA-rgw5-rvv9-x895 (brace-expansion ReDoS via unbounded intermediate)
-  brace-expansion: 5.1.0
-  yaml: 2.9.1
   picomatch@<4: 2.3.2
   picomatch@>=4: 4.0.7
   # @tiptap/react pulls its menu extensions in as optionalDependencies with a
@@ -36,8 +29,6 @@ overrides:
   undici@<7.29.0: 8.14.1
   # GHSA-fxqj-rqcc-2cmp (postcss sourceMappingURL arbitrary read, transitive via vitest>vite)
   postcss@<8.5.23: 8.5.35
-  # GHSA-vp8m-p9jh-q5pm (+ 6 more) (undici 8.x, via jsdom)
-  undici@>=8.0.0 <8.10.2: 8.13.1
   # postcss-selector-parser quadratic selector parsing
   postcss-selector-parser@<7.1.7: 7.2.1
   # prosemirror-view paste handling lacks schema attribute validation (CVE-2026-104847, via @tiptap/pm)

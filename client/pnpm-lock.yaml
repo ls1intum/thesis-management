@@ -183,16 +183,12 @@ settings:
 
 overrides:
   oxlint>oxlint-tsgolint: '-'
-  minimatch: 11.0.9
-  brace-expansion: 5.1.0
-  yaml: 2.9.1
   picomatch@<4: 2.3.2
   picomatch@>=4: 4.0.7
   '@tiptap/extension-bubble-menu': 3.35.2
   '@tiptap/extension-floating-menu': 3.35.2
   undici@<7.29.0: 8.14.1
   postcss@<8.5.23: 8.5.35
-  undici@>=8.0.0 <8.10.2: 8.13.1
   postcss-selector-parser@<7.1.7: 7.2.1
   prosemirror-view@<1.42.3: 1.44.0
 
@@ -2047,7 +2043,7 @@ packages:
       sugarss: ^5.0.0
       terser: ^5.16.0
       tsx: ^4.8.1
-      yaml: 2.9.1
+      yaml: ^2.4.2
     peerDependenciesMeta:
       '@types/node':
         optional: true
