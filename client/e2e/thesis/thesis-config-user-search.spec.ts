@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, hideWebpackOverlay, navigateTo, navigateToThesisConfig } from '../helpers'
+import { authStatePath, hideDevServerOverlay, navigateTo, navigateToThesisConfig } from '../helpers'
 
 test.describe('Thesis Configuration - User search filters by role', () => {
   test.use({ storageState: authStatePath('supervisor') })
@@ -9,7 +9,7 @@ test.describe('Thesis Configuration - User search filters by role', () => {
 
     // Navigate to the standalone Configuration page for thesis 1
     await navigateToThesisConfig(page, '00000000-0000-4000-d000-000000000001')
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
 
     const studentTextbox = page.getByRole('combobox', { name: 'Student(s)' })
     await expect(studentTextbox).toBeVisible({ timeout: 15_000 })
@@ -71,7 +71,7 @@ test.describe('Thesis Configuration - Lazy user fetching', () => {
 
       // Navigating to the configuration URL should redirect the student back to the thesis page
       await navigateTo(page, '/theses/00000000-0000-4000-d000-000000000001/configuration')
-      await hideWebpackOverlay(page)
+      await hideDevServerOverlay(page)
       await expect(page).toHaveURL(/\/theses\/00000000-0000-4000-d000-000000000001$/, {
         timeout: 15_000,
       })
@@ -100,7 +100,7 @@ test.describe('Thesis Configuration - Lazy user fetching', () => {
 
       // Navigate to the standalone configuration page which renders the UserMultiSelect components
       await navigateToThesisConfig(page, '00000000-0000-4000-d000-000000000001')
-      await hideWebpackOverlay(page)
+      await hideDevServerOverlay(page)
 
       // No /v2/users requests should have been made yet (lazy fetching)
       expect(userRequests).toHaveLength(0)

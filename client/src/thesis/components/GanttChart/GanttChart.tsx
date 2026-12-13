@@ -1,4 +1,4 @@
-import * as classes from '@/thesis/components/GanttChart/GanttChart.module.css'
+import classes from '@/thesis/components/GanttChart/GanttChart.module.css'
 import type { ArrayElement } from '@/core/utils/array'
 import { arrayUnique } from '@/core/utils/array'
 import type { ReactNode, CSSProperties } from 'react'

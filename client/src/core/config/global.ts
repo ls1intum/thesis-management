@@ -17,7 +17,7 @@ const parseEnvironment = (value: string | undefined): Environment | undefined =>
 }
 
 const getEnvironmentVariable = <T = string>(key: string, useJson = false): T | undefined => {
-  const value = process.env[key] ?? window.RUNTIME_ENVIRONMENT_VARIABLES?.[key]
+  const value = __BUILD_TIME_ENV__[key] ?? window.RUNTIME_ENVIRONMENT_VARIABLES?.[key]
 
   if (!value) {
     return undefined

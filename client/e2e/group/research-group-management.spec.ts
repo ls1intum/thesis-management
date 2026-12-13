@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, hideWebpackOverlay, navigateTo } from '../helpers'
+import { authStatePath, hideDevServerOverlay, navigateTo } from '../helpers'
 
 test.describe('Research Group Management - Admin', () => {
   test.use({ storageState: authStatePath('admin') })
@@ -8,7 +8,7 @@ test.describe('Research Group Management - Admin', () => {
     test.setTimeout(90_000)
 
     await navigateTo(page, '/research-groups')
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
     await expect(page.getByRole('heading', { name: /research groups/i })).toBeVisible({
       timeout: 15_000,
     })
@@ -86,7 +86,7 @@ test.describe('Research Group Management - Admin Settings', () => {
 
   test('admin can view and edit group settings', async ({ page }) => {
     await navigateTo(page, aseSettingsUrl)
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
 
     // Verify page heading
     await expect(page.getByRole('heading', { name: /research group settings/i })).toBeVisible({
@@ -123,7 +123,7 @@ test.describe('Research Group Management - Admin Settings', () => {
 
   test('admin can view group members', async ({ page }) => {
     await navigateTo(page, aseSettingsUrl)
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
     await expect(page.getByRole('heading', { name: /research group settings/i })).toBeVisible({
       timeout: 15_000,
     })

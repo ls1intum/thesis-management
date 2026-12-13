@@ -231,25 +231,27 @@ export function getSupervisorCommentsAccordion(page: Page) {
 }
 
 /**
- * Permanently suppress the webpack-dev-server error overlay that intercepts pointer events.
- * The overlay can appear at any time (e.g., ResizeObserver errors during accordion expansion),
- * so this installs a MutationObserver that auto-hides it whenever it's added to the DOM.
+ * Permanently suppress the Vite dev server error overlay that intercepts pointer events.
+ * The overlay can appear at any time while running against `pnpm dev`, so this installs a
+ * MutationObserver that auto-hides it whenever it's added to the DOM. CI and
+ * execute-e2e-local.sh test the production build, where the overlay never exists.
  * Safe to call multiple times — the observer is only installed once per page.
  */
-export async function hideWebpackOverlay(page: Page) {
+export async function hideDevServerOverlay(page: Page) {
   await page.evaluate(() => {
-    if ((window as any).__webpackOverlayObserver) return
+    if ((window as any).__devServerOverlayObserver) return
 
     const hide = () => {
-      const iframe = document.getElementById('webpack-dev-server-client-overlay')
-      if (iframe) (iframe as HTMLElement).style.display = 'none'
+      document.querySelectorAll<HTMLElement>('vite-error-overlay').forEach((overlay) => {
+        overlay.style.display = 'none'
+      })
     }
 
     hide()
 
     const observer = new MutationObserver(hide)
     observer.observe(document.body, { childList: true, subtree: true })
-    ;(window as any).__webpackOverlayObserver = observer
+    ;(window as any).__devServerOverlayObserver = observer
   })
 }
 

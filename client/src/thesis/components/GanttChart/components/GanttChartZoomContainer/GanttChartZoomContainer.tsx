@@ -1,6 +1,6 @@
 import type { TouchEvent, Touch, WheelEvent, PropsWithChildren } from 'react'
 import { useEffect, useRef } from 'react'
-import * as classes from '@/thesis/components/GanttChart/GanttChart.module.css'
+import classes from '@/thesis/components/GanttChart/GanttChart.module.css'
 import type { DateRange } from '@/thesis/components/GanttChart/context'
 import { useGanttChartContext } from '@/thesis/components/GanttChart/context'
 

@@ -27,6 +27,8 @@
     "src/**/*.jsx",
     "src/**/*.js",
     "test/**/*.ts",
-    "test/**/*.tsx"
+    "test/**/*.tsx",
+    "vite.config.mts",
+    "vitest.config.ts"
   ]
 }

@@ -167,8 +167,8 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
 
       # Build the client and serve it as a static bundle. Running production
-      # output (instead of webpack-dev-server) avoids the dev-mode error
-      # overlay iframe that occasionally intercepts clicks during e2e tests.
+      # output (instead of the Vite dev server) avoids the dev-mode error
+      # overlay that occasionally intercepts clicks during e2e tests.
       - name: Build client
         working-directory: ./client
         run: pnpm build
