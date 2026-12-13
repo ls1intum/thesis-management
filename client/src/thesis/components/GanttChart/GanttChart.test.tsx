@@ -28,10 +28,18 @@ const renderChart = (onItemClick = vi.fn()) => {
   return onItemClick
 }
 
+const getRow = () => {
+  const row = screen.getByText('Student Name').parentElement
+  if (!row) {
+    throw new Error('Gantt chart row not found')
+  }
+  return row
+}
+
 describe('GanttChart item popover', () => {
   it('opens on mouse hover and closes when the pointer leaves', () => {
     renderChart()
-    const row = screen.getByText('Student Name').parentElement!
+    const row = getRow()
 
     fireEvent.pointerEnter(row, { pointerType: 'mouse' })
     expect(screen.getByText('Popover preview')).toBeInTheDocument()
@@ -42,7 +50,7 @@ describe('GanttChart item popover', () => {
 
   it('does not open on a touch tap, which only emulates hover', () => {
     const onItemClick = renderChart()
-    const row = screen.getByText('Student Name').parentElement!
+    const row = getRow()
 
     fireEvent.pointerEnter(row, { pointerType: 'touch' })
     fireEvent.mouseEnter(row)
@@ -54,7 +62,7 @@ describe('GanttChart item popover', () => {
 
   it('closes when the item is clicked, so it cannot cover the opened preview', () => {
     const onItemClick = renderChart()
-    const row = screen.getByText('Student Name').parentElement!
+    const row = getRow()
 
     fireEvent.pointerEnter(row, { pointerType: 'mouse' })
     expect(screen.getByText('Popover preview')).toBeInTheDocument()
