@@ -51,7 +51,7 @@ overrides:
   # stack overflows, via css-select). 8.x is ESM-only; css-select 4/5 load it through require(esm).
   css-what@<8.1.0: 8.1.0
   # GHSA-ghv9-86vm-4v8m / GHSA-w3gc-668g-rf8f / GHSA-m6qr-m48x-3xhh (cross-spawn)
-  cross-spawn@>=7.0.0 <7.1.1: 7.1.1
+  cross-spawn@>=7.0.0 <7.1.1: 7.1.2
   # GHSA-g84c-rxfj-3j2c (webpack-dev-middleware, via webpack-dev-server)
   webpack-dev-middleware@<7.4.6: 7.4.6
   # GHSA-v36f-rjg3-3v46 (+ 8 more) (websocket-driver, via sockjs in the dev server)
