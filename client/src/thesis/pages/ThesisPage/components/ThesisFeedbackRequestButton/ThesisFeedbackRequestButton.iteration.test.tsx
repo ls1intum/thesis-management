@@ -26,6 +26,7 @@ vi.mock('@/core/requests/request', () => requestMock)
 vi.mock('@/core/requests/handler', () => handlerMock)
 vi.mock('@/core/utils/notification', () => notifyMock)
 vi.mock('@/core/config/global', () => configMock)
+vi.mock('@/core/hooks/authentication', () => ({ useLoggedInUser: () => ({ userId: 'user-1' }) }))
 vi.mock('@/core/hooks/useReviewProgress', () => ({
   useReviewProgress: () => ({ steps: [], total: 0, start: vi.fn(), stop: vi.fn() }),
 }))
@@ -63,6 +64,7 @@ const okResponse = <T,>(data: T) => ({ ok: true as const, status: 200, data })
 
 describe('ThesisFeedbackRequestButton — follow-ups from an AI preview', () => {
   beforeEach(() => {
+    window.sessionStorage.clear()
     vi.clearAllMocks()
   })
 

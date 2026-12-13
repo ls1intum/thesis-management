@@ -26,6 +26,7 @@ vi.mock('@/core/requests/request', () => requestMock)
 vi.mock('@/core/requests/handler', () => handlerMock)
 vi.mock('@/core/utils/notification', () => notifyMock)
 vi.mock('@/core/config/global', () => configMock)
+vi.mock('@/core/hooks/authentication', () => ({ useLoggedInUser: () => ({ userId: 'user-1' }) }))
 
 vi.mock('@/thesis/providers/ThesisProvider/hooks', () => ({
   useLoadedThesisContext: () => ({
@@ -58,6 +59,7 @@ const severityInput = () => screen.getByRole('combobox', { name: 'Severity' })
 
 describe('ThesisFeedbackRequestButton — AI classification', () => {
   beforeEach(() => {
+    window.sessionStorage.clear()
     vi.clearAllMocks()
     handlerMock.getApiResponseErrorMessage.mockReturnValue('Something went wrong')
   })
@@ -186,6 +188,7 @@ describe('ThesisFeedbackRequestButton — AI classification', () => {
 // blob and appends whatever entries come back, labelled or not.
 describe('ThesisFeedbackRequestButton — note import', () => {
   beforeEach(() => {
+    window.sessionStorage.clear()
     vi.clearAllMocks()
     handlerMock.getApiResponseErrorMessage.mockReturnValue('Something went wrong')
   })
@@ -353,6 +356,7 @@ describe('ThesisFeedbackRequestButton — note import', () => {
 // or a severity, which is what a freshly imported reading pass looks like.
 describe('ThesisFeedbackRequestButton — bulk classification', () => {
   beforeEach(() => {
+    window.sessionStorage.clear()
     vi.clearAllMocks()
     handlerMock.getApiResponseErrorMessage.mockReturnValue('Something went wrong')
   })
