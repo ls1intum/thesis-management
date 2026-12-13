@@ -4,6 +4,19 @@ allowBuilds:
 # Pin transitive dependency versions across the entire dep tree. These
 # eliminate older / vulnerable copies that ship as transitive deps of
 # vite, vitest, jsdom, etc.
+# tsrs 7.1.0-rc.4 (published 2026-12-12) is used before pnpm's 24-hour release cooldown has
+# passed. The exception is pinned to these exact versions; remove it once they are older.
+minimumReleaseAgeExclude:
+  - '@tsrs/darwin-arm64@7.1.0-rc.4'
+  - '@tsrs/darwin-x64@7.1.0-rc.4'
+  - '@tsrs/linux-arm64-gnu@7.1.0-rc.4'
+  - '@tsrs/linux-arm64-musl@7.1.0-rc.4'
+  - '@tsrs/linux-x64-gnu@7.1.0-rc.4'
+  - '@tsrs/linux-x64-musl@7.1.0-rc.4'
+  - '@tsrs/win32-arm64@7.1.0-rc.4'
+  - '@tsrs/win32-x64@7.1.0-rc.4'
+  - tsrs@7.1.0-rc.4
+
 overrides:
   # Oxlint's type-aware rules run on tsrs; drop its optional tsgolint peer, which would
   # otherwise be installed alongside but never used.

@@ -92,7 +92,7 @@
     "postcss-preset-mantine": "1.18.0",
     "prettier": "3.10.1",
     "rollup-plugin-visualizer": "7.3.0",
-    "tsrs": "7.1.0-rc.3",
+    "tsrs": "7.1.0-rc.4",
     "typescript": "7.1.1-rc",
     "vite": "8.4.2",
     "vitest": "5.1.2"

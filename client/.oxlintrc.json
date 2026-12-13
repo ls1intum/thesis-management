@@ -9,7 +9,9 @@
   // compiler errors, so one Oxlint run covers type-aware linting and type checking.
   "options": {
     "typeAware": true,
-    "typeCheck": true
+    "typeCheck": true,
+    // ESLint reported unused disable comments by default; keep that check.
+    "reportUnusedDisableDirectives": "warn"
   },
   "env": {
     "browser": true,
@@ -22,9 +24,32 @@
   },
   "ignorePatterns": ["build/**", "coverage/**", "e2e/**", "playwright-report/**", "test-results/**"],
   "rules": {
+    // Rules from the presets the ESLint setup extended (js `recommended`, typescript-eslint
+    // `recommended`, @eslint-react `recommended-typescript`) that Oxlint's `correctness`
+    // category does not include, at the severity ESLint used.
+    "no-array-constructor": "error",
+    "no-case-declarations": "error",
+    "no-empty": "error",
+    "no-fallthrough": "error",
+    "no-prototype-builtins": "error",
+    "no-regex-spaces": "error",
+    "preserve-caught-error": "error",
+    "typescript/ban-ts-comment": "error",
+    "typescript/no-empty-object-type": "error",
+    "typescript/no-namespace": "error",
+    "typescript/no-require-imports": "error",
+    "typescript/no-unnecessary-type-constraint": "error",
+    "typescript/no-unsafe-function-type": "error",
+    "react/jsx-key": ["error", { "checkKeyMustBeforeSpread": true }],
+    "react/no-namespace": "error",
+    "react/jsx-no-comment-textnodes": "warn",
+    "react/jsx-no-script-url": "warn",
+    "react/no-clone-element": "warn",
+
     "typescript/no-shadow": "error",
 
-    // Type-aware rules (see `options.typeAware` above). These catch entire classes of bugs that the type system alone can't detect.
+    // Type-aware rules (see `options.typeAware` above).
+    // These catch entire classes of bugs that the type system alone can't detect.
     // `await-thenable` is `error` because awaiting a non-Promise is always wrong.
     // `no-floating-promises` and `no-misused-promises` are `warn` for now: the legacy
     // codebase has many fire-and-forget calls (`doRequest` with callback) that need
@@ -114,6 +139,7 @@
       },
       "rules": {
         "no-console": "off",
+        "typescript/no-require-imports": "off",
         "typescript/prefer-nullish-coalescing": "off",
         "typescript/prefer-optional-chain": "off"
       }
