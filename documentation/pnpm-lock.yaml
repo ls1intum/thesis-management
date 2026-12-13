@@ -207,7 +207,7 @@ overrides:
   cross-spawn@>=7.0.0 <7.1.1: 7.1.2
   webpack-dev-middleware@<7.4.6: 7.4.6
   websocket-driver@<0.8.3: 0.8.3
-  ws@>=7.0.0 <7.5.14: 7.5.14
+  ws@>=7.0.0 <7.5.14: 7.5.15
   ws@>=8.0.0 <8.23.0: 8.23.2
   terser@>=5.0.0 <5.51.3: 5.51.3
 
@@ -5939,8 +5939,8 @@ packages:
   write-file-atomic@3.0.3:
     resolution: {integrity: sha512-AvHcyZ5JnSfq3ioSyjrBkH9yW4m7Ayk8/9My/DD9onKeu/94fwrMocemO2QAJFAlnnDN+ZDS+ZjAR5ua1/PV/Q==}
 
-  ws@7.5.14:
-    resolution: {integrity: sha512-u9Oi2nQ8SZnTUAf6spLLKF5TyqoG3Nbbrd4ai6Sjo4P24bycDewhQqtNMIg4bFpnpH/TD4qk4IuAVhT0HIIqug==}
+  ws@7.5.15:
+    resolution: {integrity: sha512-BJnqpJuX9+Jc4vWQXoqKT7rjr5k5kc6PfFjtc8MeMgZGRaEBVcMwOpXqh5JIfSnm27PDlllxHggyUvB8CSMM1g==}
     engines: {node: '>=8.3.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -13122,7 +13122,7 @@ snapshots:
       opener: 1.5.2
       picocolors: 1.1.1
       sirv: 2.0.4
-      ws: 7.5.14
+      ws: 7.5.15
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -13276,7 +13276,7 @@ snapshots:
       signal-exit: 3.0.7
       typedarray-to-buffer: 3.1.5
 
-  ws@7.5.14: {}
+  ws@7.5.15: {}
 
   ws@8.23.2: {}
 
