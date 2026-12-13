@@ -182,6 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
+  oxlint>oxlint-tsgolint: '-'
   minimatch: 11.0.9
   brace-expansion: 5.1.0
   yaml: 2.9.1
@@ -334,10 +335,7 @@ importers:
         version: 4.4.0
       oxlint:
         specifier: 1.97.0
-        version: 1.97.0(oxlint-tsgolint@7.0.2009)
-      oxlint-tsgolint:
-        specifier: 7.0.2009
-        version: 7.0.2009
+        version: 1.97.0
       postcss:
         specifier: 8.5.33
         version: 8.5.33
@@ -350,6 +348,9 @@ importers:
       rollup-plugin-visualizer:
         specifier: 7.3.0
         version: 7.3.0(rolldown@1.4.0)
+      tsrs:
+        specifier: 7.1.0-rc.3
+        version: 7.1.0-rc.3
       typescript:
         specifier: 7.1.1-rc
         version: 7.1.1-rc
@@ -516,36 +517,6 @@ packages:
 
   '@oxc-project/types@0.161.0':
     resolution: {integrity: sha512-9vJdwWhmlmA/bqykS4fdREI7aDvCjoYucXAB8ARsIZWFLx/1NeNXhTPgQab6ZuDp99exJXBlY1mY/oJf7rXYqg==}
-
-  '@oxlint-tsgolint/darwin-arm64@7.0.2009':
-    resolution: {integrity: sha512-yPUFODKwEHNvSI54M6samyEAkjwe+Tt+MgPy5k6f2tojZ1YIEufwubkY7B8Ry2EJ3uOBGwO+lrHTfd3d3/LNeg==}
-    cpu: [arm64]
-    os: [darwin]
-
-  '@oxlint-tsgolint/darwin-x64@7.0.2009':
-    resolution: {integrity: sha512-D2LJsW2RaIcG3bi0qL3e1VMIx6xEM6xeYaoXBScOCdxsJNkaGTOMfGOgZcTlm8vk2HnsCU4DPS10MgV1PMhxAw==}
-    cpu: [x64]
-    os: [darwin]
-
-  '@oxlint-tsgolint/linux-arm64@7.0.2009':
-    resolution: {integrity: sha512-8rKl7j0naU4pIU7+N5hk3S6TLqQLP46LLnNcj5x5P2eDEjL8CpBsWMmuEB/NdYKV3R8CQ/RZuO8dr8TXXvvLmg==}
-    cpu: [arm64]
-    os: [linux]
-
-  '@oxlint-tsgolint/linux-x64@7.0.2009':
-    resolution: {integrity: sha512-VHD84yifxfJuaDq51SHWxqBfZ7h2JJ1HCvk8nKTOBtWmkFeBBLgh29gHdHrZVitR39FO07mdSatne6VUyCATfQ==}
-    cpu: [x64]
-    os: [linux]
-
-  '@oxlint-tsgolint/win32-arm64@7.0.2009':
-    resolution: {integrity: sha512-2P7oJtofm6NJZ62TaEB89sexWDom0kpExL6ILBKN+F1Vwwrog1vrobeNQqCBwMSZw0kN0Uvfb711xUVidLqv0Q==}
-    cpu: [arm64]
-    os: [win32]
-
-  '@oxlint-tsgolint/win32-x64@7.0.2009':
-    resolution: {integrity: sha512-DoJefH72ocXA2URCd07or65X0bR0UV1nTaJd6zFL6g3rHW3t4Ob/hsvRFRAPT4N/ufrfGXkcXxOEWUTsh6U5yg==}
-    cpu: [x64]
-    os: [win32]
 
   '@oxlint/binding-android-arm-eabi@1.97.0':
     resolution: {integrity: sha512-5uklqjkask/3kyCF7I3rVFm2BcjaytqwDIjGRU1uuW3FrpC5/xrXcY5hsrT8fIfr4IihBU2JBUkVn3fGFDtSTg==}
@@ -1087,6 +1058,58 @@ packages:
 
   '@tiptap/starter-kit@3.35.0':
     resolution: {integrity: sha512-8+RCgXBlI6rqARCr5RP9Jn73CxNFIuGyh3u2nxcs87QN15xzCKzZWlIBDE4fb9Y2ieWX06QZ9Lx34YjbzwoGLQ==}
+
+  '@tsrs/darwin-arm64@7.1.0-rc.3':
+    resolution: {integrity: sha512-VqaX+IVxA2LZB1A8jdT033uvbGm4CnXecCGWrtN/Rfudb3pTAGP4GgXg+EEOG3sIHHESIpBTv+CfW2euSQhrUA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@tsrs/darwin-x64@7.1.0-rc.3':
+    resolution: {integrity: sha512-MrfgBulYiIP0rVdSvfcvmheVZeJk7Wg0+aB/y7H8uO5gpNVHDoZqnhc9cHat2UExmhoBdBc4xSSz2/5gq6IOTA==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@tsrs/linux-arm64-gnu@7.1.0-rc.3':
+    resolution: {integrity: sha512-A+9jJhnGV0e8dPetYm5NFIkmmW78briV3ltMNqgjbHhZPF/ZCez1NgDBTCI3KEPdaEa1vV7dNnDhZHAcKiZcEQ==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@tsrs/linux-arm64-musl@7.1.0-rc.3':
+    resolution: {integrity: sha512-yZx6LYjx60/Zzsv8q6PWN+AQsmljziHKqak8Z4jqY0pzeuaBr4sy4ln4zxOg8gvlDcyoLAEhG8k2UfDRP/+Rbg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@tsrs/linux-x64-gnu@7.1.0-rc.3':
+    resolution: {integrity: sha512-Fa607AdEY+9fCCSW1afVH1G6xCCbApKYCwFAjDQW63AbJrIs8JQpHbPHxYb2MXg5li8zkjDBqkMYTGE0wcH3yg==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@tsrs/linux-x64-musl@7.1.0-rc.3':
+    resolution: {integrity: sha512-ffVLT9SI7EkO1j5MbvvLodDEQ6LuIH8e7sIysXUxW6TjBRPbeXJXilUm8wv1eNjhvQJgjGXB5SP8WyUl1Lnr1g==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@tsrs/win32-arm64@7.1.0-rc.3':
+    resolution: {integrity: sha512-rBT0z/mkpE/nyfi5mODMfcWU4xSInFDeQERjK0YVpRUa26x/HI0CCZ/kfL4nYnuNGQrW+4N0U+Pr5pBe1weKAw==}
+    engines: {node: '>=16.20.0'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@tsrs/win32-x64@7.1.0-rc.3':
+    resolution: {integrity: sha512-E8cMXl1VWfCZGW+FJO80o/QVrTLHYKtwkV4o/+AfOB7mHLghTNqbRUzO9KduVi98JnnvxqkJ6GsgbJWlA4bN0A==}
+    engines: {node: '>=16.20.0'}
+    cpu: [x64]
+    os: [win32]
 
   '@types/aria-query@5.0.4':
     resolution: {integrity: sha512-rfT93uj5s0PRL7EzccGMs3brplhcrghnDoV26NqKhCAS1hVo+WdNsPvE/yb6ilfr5hi2MEk6d5EWJTKdxg8jVw==}
@@ -1836,20 +1859,13 @@ packages:
   orderedmap@2.1.1:
     resolution: {integrity: sha512-TvAWxi0nDe1j/rtMcWcIj94+Ffe6n7zhow33h40SKxmsmozs6dz/e+EajymfoFcHd7sxNn8yHM8839uixMOV6g==}
 
-  oxlint-tsgolint@7.0.2009:
-    resolution: {integrity: sha512-KlIxq6cR8+O71Q9iUyFbkFat98FPfKwXMUIYXl91sdD2Cb4vBCDzviB9Yafk9OyUmYMGpqiDegn+aaGwHYCiog==}
-    hasBin: true
-
   oxlint@1.97.0:
     resolution: {integrity: sha512-0BSyNQtxjPxmp1e+suEfyKdNtT6b8oaMyeQy1kf1dO4slkJq2JOgdKsLGXBTZRtTtjXKhC6rEkkd731+6u4law==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
-      oxlint-tsgolint: '>=7.0.2008'
       vite-plus: '*'
     peerDependenciesMeta:
-      oxlint-tsgolint:
-        optional: true
       vite-plus:
         optional: true
 
@@ -2246,6 +2262,11 @@ packages:
   tslib@2.8.1:
     resolution: {integrity: sha512-oJFu94HQb+KVduSUQL7wnpmqnfmLsOA/nAh6b6EH0wCEoK0/mPeXU6c3wKDV83MkOuHPRHtSXKKU99IBazS/2w==}
 
+  tsrs@7.1.0-rc.3:
+    resolution: {integrity: sha512-PBSkEbJ2uKCIKYRMxzC9kDyDJtnSj6aKkRNQ37YBSJg/GoCcyigQI85byvIkQYmqDuOHK0nkcClTeDdGUn87NA==}
+    engines: {node: '>=16.20.0'}
+    hasBin: true
+
   type-fest@5.10.0:
     resolution: {integrity: sha512-NoSdpq/WEiAg5sjmBkmV/hfxv6HJH4NqPNrqjtSO5CwRmpsDfaf4begxW34KdJykH/l1yHtwBWQkCRdoXO8mPA==}
     engines: {node: '>=20'}
@@ -2589,24 +2610,6 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@oxc-project/types@0.161.0': {}
-
-  '@oxlint-tsgolint/darwin-arm64@7.0.2009':
-    optional: true
-
-  '@oxlint-tsgolint/darwin-x64@7.0.2009':
-    optional: true
-
-  '@oxlint-tsgolint/linux-arm64@7.0.2009':
-    optional: true
-
-  '@oxlint-tsgolint/linux-x64@7.0.2009':
-    optional: true
-
-  '@oxlint-tsgolint/win32-arm64@7.0.2009':
-    optional: true
-
-  '@oxlint-tsgolint/win32-x64@7.0.2009':
-    optional: true
 
   '@oxlint/binding-android-arm-eabi@1.97.0':
     optional: true
@@ -3020,6 +3023,30 @@ snapshots:
       '@tiptap/extension-underline': 3.35.0(@tiptap/core@3.35.0(@tiptap/pm@3.35.0))
       '@tiptap/extensions': 3.35.0(@tiptap/core@3.35.0(@tiptap/pm@3.35.0))(@tiptap/pm@3.35.0)
       '@tiptap/pm': 3.35.0
+
+  '@tsrs/darwin-arm64@7.1.0-rc.3':
+    optional: true
+
+  '@tsrs/darwin-x64@7.1.0-rc.3':
+    optional: true
+
+  '@tsrs/linux-arm64-gnu@7.1.0-rc.3':
+    optional: true
+
+  '@tsrs/linux-arm64-musl@7.1.0-rc.3':
+    optional: true
+
+  '@tsrs/linux-x64-gnu@7.1.0-rc.3':
+    optional: true
+
+  '@tsrs/linux-x64-musl@7.1.0-rc.3':
+    optional: true
+
+  '@tsrs/win32-arm64@7.1.0-rc.3':
+    optional: true
+
+  '@tsrs/win32-x64@7.1.0-rc.3':
+    optional: true
 
   '@types/aria-query@5.0.4': {}
 
@@ -3630,16 +3657,7 @@ snapshots:
 
   orderedmap@2.1.1: {}
 
-  oxlint-tsgolint@7.0.2009:
-    optionalDependencies:
-      '@oxlint-tsgolint/darwin-arm64': 7.0.2009
-      '@oxlint-tsgolint/darwin-x64': 7.0.2009
-      '@oxlint-tsgolint/linux-arm64': 7.0.2009
-      '@oxlint-tsgolint/linux-x64': 7.0.2009
-      '@oxlint-tsgolint/win32-arm64': 7.0.2009
-      '@oxlint-tsgolint/win32-x64': 7.0.2009
-
-  oxlint@1.97.0(oxlint-tsgolint@7.0.2009):
+  oxlint@1.97.0:
     optionalDependencies:
       '@oxlint/binding-android-arm-eabi': 1.97.0
       '@oxlint/binding-android-arm64': 1.97.0
@@ -3660,7 +3678,6 @@ snapshots:
       '@oxlint/binding-win32-arm64-msvc': 1.97.0
       '@oxlint/binding-win32-ia32-msvc': 1.97.0
       '@oxlint/binding-win32-x64-msvc': 1.97.0
-      oxlint-tsgolint: 7.0.2009
 
   pako@1.0.11: {}
 
@@ -4090,6 +4107,17 @@ snapshots:
       punycode: 2.3.1
 
   tslib@2.8.1: {}
+
+  tsrs@7.1.0-rc.3:
+    optionalDependencies:
+      '@tsrs/darwin-arm64': 7.1.0-rc.3
+      '@tsrs/darwin-x64': 7.1.0-rc.3
+      '@tsrs/linux-arm64-gnu': 7.1.0-rc.3
+      '@tsrs/linux-arm64-musl': 7.1.0-rc.3
+      '@tsrs/linux-x64-gnu': 7.1.0-rc.3
+      '@tsrs/linux-x64-musl': 7.1.0-rc.3
+      '@tsrs/win32-arm64': 7.1.0-rc.3
+      '@tsrs/win32-x64': 7.1.0-rc.3
 
   type-fest@5.10.0:
     dependencies:

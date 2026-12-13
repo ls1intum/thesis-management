@@ -4,6 +4,13 @@
   "categories": {
     "correctness": "error"
   },
+  // Type information comes from tsrs (the Rust port of the TypeScript checker), which Oxlint
+  // uses automatically when the package is installed. `typeCheck` also reports TypeScript
+  // compiler errors, so one Oxlint run covers type-aware linting and type checking.
+  "options": {
+    "typeAware": true,
+    "typeCheck": true
+  },
   "env": {
     "browser": true,
     "es2024": true
@@ -17,8 +24,7 @@
   "rules": {
     "typescript/no-shadow": "error",
 
-    // Type-aware rules (run with `oxlint --type-aware`, backed by tsgolint on the TypeScript 7
-    // Go compiler). These catch entire classes of bugs that the type system alone can't detect.
+    // Type-aware rules (see `options.typeAware` above). These catch entire classes of bugs that the type system alone can't detect.
     // `await-thenable` is `error` because awaiting a non-Promise is always wrong.
     // `no-floating-promises` and `no-misused-promises` are `warn` for now: the legacy
     // codebase has many fire-and-forget calls (`doRequest` with callback) that need

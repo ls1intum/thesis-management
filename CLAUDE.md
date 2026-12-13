@@ -14,7 +14,7 @@ The client uses **pnpm** (pinned via `packageManager` in `client/package.json`).
 - **Install dependencies**: `cd client && pnpm install`
 - **Run dev server**: `cd client && pnpm dev`
 - **Build**: `cd client && pnpm build` (type check with `tsc`, then `vite build` into `client/build`)
-- **Lint**: `cd client && pnpm lint` (type-aware Oxlint plus Prettier; `pnpm lint:fix` applies fixes)
+- **Lint**: `cd client && pnpm lint` (Oxlint with type-aware rules and type checking via tsrs, plus Prettier; `pnpm lint:fix` applies fixes)
 - **Type check**: `cd client && pnpm typecheck` (ignore mantine-datatable type errors)
 
 ### E2E Tests (Playwright)

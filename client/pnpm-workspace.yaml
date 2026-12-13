@@ -5,6 +5,9 @@ allowBuilds:
 # eliminate older / vulnerable copies that ship as transitive deps of
 # vite, vitest, jsdom, etc.
 overrides:
+  # Oxlint's type-aware rules run on tsrs; drop its optional tsgolint peer, which would
+  # otherwise be installed alongside but never used.
+  oxlint>oxlint-tsgolint: '-'
   minimatch: 11.0.9
   # GHSA-rgw5-rvv9-x895 (brace-expansion ReDoS via unbounded intermediate)
   brace-expansion: 5.1.0

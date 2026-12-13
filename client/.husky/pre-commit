@@ -26,7 +26,7 @@ if [ -n "$STAGED_CLIENT_FILES" ]; then
     # Strip the client/ prefix since the linters run from the client directory
     CLIENT_RELATIVE_FILES=$(echo "$STAGED_CLIENT_FILES" | sed 's|^client/||')
 
-    if ! (cd client && pnpm exec oxlint --type-aware --fix $CLIENT_RELATIVE_FILES && pnpm exec prettier --write $CLIENT_RELATIVE_FILES); then
+    if ! (cd client && pnpm exec oxlint --fix $CLIENT_RELATIVE_FILES && pnpm exec prettier --write $CLIENT_RELATIVE_FILES); then
         echo "Linting failed. Please fix the issues and try again."
         exit 1
     fi
