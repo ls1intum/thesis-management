@@ -42,6 +42,12 @@ java {
 }
 
 repositories {
+	// Maven Central mirror in the TUM AET infrastructure, tried first. CI runners share IP addresses,
+	// so Maven Central often rejects them with HTTP 429 (Too Many Requests).
+	maven {
+		name = "reposilite"
+		url = "https://reposilite.aet.cit.tum.de/releases"
+	}
 	mavenCentral()
 }
 
