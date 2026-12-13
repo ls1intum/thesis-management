@@ -10,7 +10,7 @@ This file provides guidance for Claude Code when working with this repository.
 - **Format code**: `cd server && ./gradlew spotlessApply`
 
 ### Client (React + Vite)
-The client needs Node.js 26 and uses **pnpm** (pinned via `packageManager` in `client/package.json`). Node.js 25+ no longer bundles Corepack: run `npm install --global corepack && corepack enable` once to make pnpm available.
+The client needs Node.js 26 (exact version in `.node-version`, read by CI via `.github/actions/setup-node-pnpm` and passed to `client.Dockerfile` as `NODE_VERSION`; keep the Dockerfile's default in step) and uses **pnpm** (pinned via `packageManager` in `client/package.json`). Node.js 25+ no longer bundles Corepack: run `npm install --global corepack && corepack enable` once to make pnpm available.
 - **Install dependencies**: `cd client && pnpm install`
 - **Run dev server**: `cd client && pnpm dev`
 - **Build**: `cd client && pnpm build` (type check with `tsc`, then `vite build` into `client/build`)

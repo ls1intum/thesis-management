@@ -1,4 +1,7 @@
-FROM node:26.15.0-alpine AS build
+# Keep the default in step with .node-version, the version CI and local development use. The image
+# build in CI passes the value from that file.
+ARG NODE_VERSION=26.15.0
+FROM node:${NODE_VERSION}-alpine AS build
 WORKDIR /app
 ENV CI=1
 ENV HUSKY=0
