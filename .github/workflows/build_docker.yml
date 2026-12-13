@@ -201,7 +201,8 @@ jobs:
       - name: Read the Node.js version
         if: ${{ steps.changed-files.outputs.any_changed == 'true' }}
         id: node-version
-        run: echo "version=$(tr -d '[:space:]' < .node-version)" >> "$GITHUB_OUTPUT"
+        # setup-node also accepts a leading "v" (v26.15.0), the Docker image tags do not.
+        run: echo "version=$(tr -d '[:space:]' < .node-version | sed 's/^v//')" >> "$GITHUB_OUTPUT"
 
       - name: Build and push Docker Image
         if: ${{ steps.changed-files.outputs.any_changed == 'true' }}
