@@ -75,11 +75,18 @@ public class AccessManagementService {
 	}
 
 	/**
-	 * Assigns the student group to the given user in the database.
+	 * Assigns the student group to the given user in the database, unless the user is an advisor or
+	 * supervisor. The student group is exclusive with those roles (see {@link #assignAdvisorRole} and
+	 * {@link #assignSupervisorRole}): a staff member who also had it would be treated as a student,
+	 * for example see every research group and lose access to creating theses in their own.
 	 *
 	 * @param user the user to assign the student group to
 	 */
 	public void addStudentGroup(User user) {
+		if (user.hasAnyGroup("advisor", "supervisor")) {
+			return;
+		}
+
 		addGroup(user, "student");
 	}
 
