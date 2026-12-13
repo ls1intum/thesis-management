@@ -88,7 +88,7 @@
     "jsdom": "31.0.1",
     "linkifyjs": "4.4.0",
     "oxlint": "1.97.0",
-    "postcss": "8.5.33",
+    "postcss": "8.5.35",
     "postcss-preset-mantine": "1.18.0",
     "prettier": "3.10.1",
     "rollup-plugin-visualizer": "7.3.0",
