@@ -47,3 +47,17 @@ overrides:
   source-map-js@<1.2.2: 1.2.4
   # tinypool prototype-pollution gadget to RCE (via @docusaurus/core)
   tinypool@<2.1.2: 2.2.0
+  # GHSA-4x64-245j-54h4 / GHSA-2xp8-p559-r942 / GHSA-9j36-46c5-8qff (css-what CSS injection and
+  # stack overflows, via css-select). 8.x is ESM-only; css-select 4/5 load it through require(esm).
+  css-what@<8.1.0: 8.1.0
+  # GHSA-ghv9-86vm-4v8m / GHSA-w3gc-668g-rf8f / GHSA-m6qr-m48x-3xhh (cross-spawn)
+  cross-spawn@>=7.0.0 <7.1.1: 7.1.1
+  # GHSA-g84c-rxfj-3j2c (webpack-dev-middleware, via webpack-dev-server)
+  webpack-dev-middleware@<7.4.6: 7.4.6
+  # GHSA-v36f-rjg3-3v46 (+ 8 more) (websocket-driver, via sockjs in the dev server)
+  websocket-driver@<0.8.3: 0.8.3
+  # GHSA-37g9-w4hg-h9qr (ws 7.x and 8.x)
+  ws@>=7.0.0 <7.5.14: 7.5.14
+  ws@>=8.0.0 <8.23.0: 8.23.2
+  # GHSA-6jpm-p5cq-9q44 (terser)
+  terser@>=5.0.0 <5.51.3: 5.51.3
