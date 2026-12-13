@@ -40,7 +40,7 @@ pnpm dev
 
 The application is now available at http://localhost:3100. Log in with any [test user](#test-users-and-roles) (password = username).
 
-> The client uses **pnpm** (pinned via the `packageManager` field in `client/package.json`). Run `corepack enable` once after installing Node.js to make `pnpm` available — Corepack ships with Node ≥16.10 and will activate the pinned version automatically.
+> The client needs **Node.js 26** and uses **pnpm** (pinned via the `packageManager` field in `client/package.json`). Node.js 25 and newer no longer bundle Corepack, so run `npm install --global corepack` and then `corepack enable` once to make `pnpm` available. Corepack then activates the pinned version automatically.
 
 ### Local Dev Ports
 
