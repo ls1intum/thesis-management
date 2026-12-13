@@ -71,7 +71,7 @@ const ReplacePresentationModal = (props: IReplacePresentationModalProps) => {
   useEffect(() => {
     form.validateField('location')
     form.validateField('streamUrl')
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- form is redefined each render; intentionally re-validate only on value changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is redefined each render; intentionally re-validate only on value changes
   }, [form.values.streamUrl, form.values.location])
 
   useEffect(() => {
@@ -96,7 +96,7 @@ const ReplacePresentationModal = (props: IReplacePresentationModalProps) => {
     }
 
     form.reset()
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- form is stable across renders; resetting on form identity change would loop
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable across renders; resetting on form identity change would loop
   }, [opened, presentation])
 
   const [replacing, onReplacePresentation] = useThesisUpdateAction(

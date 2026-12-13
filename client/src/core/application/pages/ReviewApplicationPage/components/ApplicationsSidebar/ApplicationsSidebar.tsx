@@ -102,7 +102,7 @@ const ApplicationsSidebar = (props: IApplicationsSidebarProps) => {
           : (applications.content ?? [])[0],
       )
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- onSelect is recreated by the parent each render; applications identity is tracked via applicationIdsKey
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onSelect is recreated by the parent each render; applications identity is tracked via applicationIdsKey
   }, [page, startAtLastApplication, isSmallScreen, applicationIdsKey])
 
   return (

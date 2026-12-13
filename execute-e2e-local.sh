@@ -178,10 +178,10 @@ log "Starting server (dev profile)..."
 save_pid "server" $!
 
 # ---------------------------------------------------------------------------
-# 3. Client static bundle (production webpack output)
+# 3. Client static bundle (production Vite output)
 # ---------------------------------------------------------------------------
-# E2E tests run against the production build, not webpack-dev-server. The
-# dev server's error overlay iframe occasionally intercepts clicks during
+# E2E tests run against the production build, not the Vite dev server. The
+# dev server's error overlay occasionally intercepts clicks during
 # tests; serving the prod bundle eliminates that class of flakes entirely.
 
 if is_port_open 3100; then

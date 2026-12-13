@@ -22,7 +22,7 @@ const ConfirmationButton = createPolymorphicComponent<'button', IConfirmationBut
   ({
     confirmationTitle,
     confirmationText,
-    confirmationAdditionalInformation: confirmationAdditionalInformation,
+    confirmationAdditionalInformation,
     children,
     onClick,
     ref,
@@ -40,7 +40,7 @@ const ConfirmationButton = createPolymorphicComponent<'button', IConfirmationBut
         >
           <Stack>
             <Text>{confirmationText}</Text>
-            {confirmationAdditionalInformation && confirmationAdditionalInformation}
+            {confirmationAdditionalInformation}
             <Group grow>
               <Button variant='outline' color='red' onClick={() => setOpened(false)}>
                 Cancel

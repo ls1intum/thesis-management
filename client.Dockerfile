@@ -1,14 +1,12 @@
-FROM node:24.22.3-alpine AS build
+FROM node:24.24.0-alpine AS build
 WORKDIR /app
 ENV CI=1
 ENV HUSKY=0
 RUN corepack enable
 
 # Copy dependency files first for layer caching:
-#   - patches/ so patch-package can apply patches during postinstall
 #   - scripts/ so the preinstall pnpm-only guard can find check-pnpm.js
 COPY client/package.json client/pnpm-lock.yaml client/pnpm-workspace.yaml ./
-COPY client/patches/ ./patches/
 COPY client/scripts/ ./scripts/
 RUN pnpm install --frozen-lockfile
 
@@ -16,7 +14,7 @@ RUN pnpm install --frozen-lockfile
 COPY client/ ./
 RUN pnpm build
 
-FROM nginx:1.31.10-alpine
+FROM nginx:1.31.11-alpine
 
 # Install runtime libraries required by the node binary
 RUN apk add --no-cache libstdc++ libgcc

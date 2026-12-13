@@ -51,7 +51,7 @@ Local development ports deviate from typical ports (typically +100) to avoid con
 | PostgreSQL | 5444 |
 | Keycloak | 8181 |
 | Spring Boot Server | 8180 |
-| Webpack Dev Server | 3100 |
+| Vite Dev Server | 3100 |
 | Mailpit SMTP | 1125 |
 | Mailpit Web UI | 8125 |
 
@@ -202,7 +202,7 @@ Two endpoints are exposed by `ReviewController`:
 **Notes for local dev**
 
 - The `dev` profile already sets `thesis-management.ai.enabled: true`, so `./gradlew bootRun --args='--spring.profiles.active=dev'` exposes the endpoints. Point `spring.ai.openai.*` at a reachable LLM for real responses.
-- The flag is shared with the client: `pnpm dev` defaults `AI_FEATURES_ENABLED` to `true` (webpack `DefinePlugin`) so the AI buttons show up against the dev server without any extra setup. Set `AI_FEATURES_ENABLED=false` in the shell before `pnpm dev` to hide them again. Production images read the value at container start via `runtime-env.js`, so it must be forwarded to **both** the `server` and `client` services in `docker-compose.prod.yml`.
+- The flag is shared with the client: `pnpm dev` defaults `AI_FEATURES_ENABLED` to `true` (Vite `define` in `client/vite.config.mts`) so the AI buttons show up against the dev server without any extra setup. Set `AI_FEATURES_ENABLED=false` in the shell before `pnpm dev` to hide them again. Production images read the value at container start via `runtime-env.js`, so it must be forwarded to **both** the `server` and `client` services in `docker-compose.prod.yml`.
 - The `test` profile keeps the flag off by default; the tests that exercise the controller (`ReviewControllerTest`) re-enable it via `@TestPropertySource` and mock `AIFeedbackService`.
 - The E2E screenshot pipeline mocks `/v2/ai-review/auto` and `/v2/ai-review/preview` at the network layer (`page.route`) so shots do not depend on a reachable LLM.
 - Spring AI's `OpenAiChatAutoConfiguration` instantiates `openAiChatModel` eagerly whenever the Spring AI jars are on the classpath, regardless of this flag. That is why `application.yml` ships a non-empty `OPENAI_API_KEY` placeholder and the test config sets a stub key — neither is used unless the flag is on, but both are needed so the autoconfig can build the bean.
@@ -663,7 +663,7 @@ An alternative approach is to run the server and client in Docker containers dur
 
 - **Speed (major advantage of native):** Docker image builds add significant time. The server Dockerfile runs a full Gradle build inside a multi-stage image (JDK build stage → JRE runtime stage), and the client Dockerfile runs `pnpm install` + `pnpm build` and copies the output into an nginx image. Without layer caching, this adds 5-10 minutes. Additionally, the Docker build workflow (`build_docker.yml`) currently runs in **parallel** with E2E tests. If E2E tests depended on those images, they would become **sequential** — E2E couldn't start until both images were built and loaded. With native processes, `gradlew bootRun` compiles and starts in one step, and the client uses the same `pnpm build` output that production ships — just served by `serve@14` instead of nginx, with no Docker image load step in between.
 
-- **Production fidelity (main advantage of Docker):** The native E2E flow already exercises the production-mode bundle (minified JS, no HMR) and runs `generate-runtime-env.js` against it, so it catches most webpack/runtime-env regressions. What it does **not** exercise is the nginx layer: `try_files` SPA fallback, gzip/cache headers, and any custom `nginx.conf` directives. `serve@14 -s` does its own SPA fallback for client-side routing, but the configurations are not identical. The server also differs: `bootRun` uses the full JDK with dev tooling, while production runs a packaged JAR on a minimal JRE.
+- **Production fidelity (main advantage of Docker):** The native E2E flow already exercises the production-mode bundle (minified JS, no HMR) and runs `generate-runtime-env.js` against it, so it catches most bundling/runtime-env regressions. What it does **not** exercise is the nginx layer: `try_files` SPA fallback, gzip/cache headers, and any custom `nginx.conf` directives. `serve@14 -s` does its own SPA fallback for client-side routing, but the configurations are not identical. The server also differs: `bootRun` uses the full JDK with dev tooling, while production runs a packaged JAR on a minimal JRE.
 
 - **Why the fidelity gap is acceptable here:** The nginx config is a simple SPA setup that rarely changes. Spring Boot JAR vs `bootRun` differences are negligible for functional testing. E2E tests exercise application logic (UI flows, API interactions, authentication), not infrastructure routing. Any Docker-specific issues (broken Dockerfile, bad nginx config) are still caught by the parallel `build_docker.yml` job — just not by the E2E tests themselves.
 

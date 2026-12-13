@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import fs from 'fs'
 import path from 'path'
-import { authStatePath, hideWebpackOverlay, navigateTo } from '../helpers'
+import { authStatePath, hideDevServerOverlay, navigateTo } from '../helpers'
 
 const API_BASE = process.env.SERVER_URL ?? 'http://localhost:8180'
 
@@ -215,7 +215,7 @@ test.describe('Authenticated avatar loading', () => {
     // Navigate to the Browse Theses page which renders AvatarUserList for
     // students, supervisors, and examiners in the table columns.
     await navigateTo(page, '/theses')
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
     await expect(page.getByRole('heading', { name: /browse theses/i })).toBeVisible({
       timeout: 15_000,
     })

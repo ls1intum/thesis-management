@@ -4,7 +4,7 @@ plugins {
 	id "checkstyle"
 	id "jacoco"
 	id "com.github.andygoossens.modernizer" version "1.15.0"
-	id "com.gorylenko.gradle-git-properties" version "4.0.1"
+	id "com.gorylenko.gradle-git-properties" version "4.0.2"
 	id "org.springframework.boot" version "4.2.0"
 	id "io.spring.dependency-management" version "1.1.7"
 	id "io.github.ben-manes.versions" version "0.67.0"
@@ -13,7 +13,7 @@ plugins {
 }
 
 group = "de.tum.cit.aet.thesis"
-version = "4.12.4"
+version = "4.12.5"
 description = "Thesis Management"
 
 // The explicit Tomcat and Netty version overrides that previously pulled security
@@ -95,7 +95,7 @@ dependencies {
 	implementation "org.postgresql:postgresql:42.7.15"
 
 	implementation "commons-io:commons-io:2.22.0"
-	implementation "org.mnode.ical4j:ical4j:4.4.0"
+	implementation "org.mnode.ical4j:ical4j:4.5.0"
 	implementation "com.itextpdf:itext-core:9.8.1"
 	implementation "com.itextpdf:html2pdf:6.3.4"
 	implementation "com.auth0:java-jwt:4.6.2"
@@ -133,7 +133,7 @@ dependencies {
 
 	testImplementation "com.github.dasniko:testcontainers-keycloak:4.4.1"
 
-	testImplementation "com.icegreen:greenmail-junit5:2.1.15"
+	testImplementation "com.icegreen:greenmail-junit5:2.1.17"
 	testImplementation "org.wiremock:wiremock-standalone:3.13.2"
 
 	testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
@@ -183,7 +183,7 @@ spotless {
 
 
 checkstyle {
-	toolVersion = "14.4.0"
+	toolVersion = "14.5.0"
 	configFile = file("config/checkstyle/checkstyle.xml")
 	maxWarnings = 0
 }

@@ -139,7 +139,7 @@ const ThesisConfigSection = () => {
 
   useEffect(() => {
     form.validate()
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- form is stable; only re-validate when the relevant fields change
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-validate when the relevant fields change
   }, [form.values.startDate, form.values.endDate, form.values.states])
 
   // The study program is saved on its own; applying its response must not throw away unsaved edits of the form
@@ -169,7 +169,7 @@ const ThesisConfigSection = () => {
     } else {
       form.reset()
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- form is stable; only re-seed when the thesis prop changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-seed when the thesis prop changes
   }, [thesis])
 
   useEffect(() => {
@@ -220,7 +220,7 @@ const ThesisConfigSection = () => {
         }
       },
     )
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- mount-only fetch of research groups; form/admin flag/thesis researchGroup are read but should not retrigger the request
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only fetch of research groups; form/admin flag/thesis researchGroup are read but should not retrigger the request
   }, [])
 
   const [closing, onClose] = useThesisUpdateAction(async () => {

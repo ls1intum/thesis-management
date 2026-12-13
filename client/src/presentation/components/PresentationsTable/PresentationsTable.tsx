@@ -220,7 +220,7 @@ const PresentationsTable = <T extends IThesisPresentation | IPublishedPresentati
         )
       },
     },
-    ...(extraColumns ?? {}),
+    ...extraColumns,
   }
 
   return (
