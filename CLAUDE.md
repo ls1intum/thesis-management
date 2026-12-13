@@ -9,13 +9,13 @@ This file provides guidance for Claude Code when working with this repository.
 - **Run tests**: `cd server && ./gradlew test`
 - **Format code**: `cd server && ./gradlew spotlessApply`
 
-### Client (React + Webpack)
+### Client (React + Vite)
 The client uses **pnpm** (pinned via `packageManager` in `client/package.json`). Run `corepack enable` once to make pnpm available.
 - **Install dependencies**: `cd client && pnpm install`
 - **Run dev server**: `cd client && pnpm dev`
-- **Build**: `cd client && pnpm build`
+- **Build**: `cd client && pnpm build` (type check with `tsc`, then `vite build` into `client/build`)
 - **Lint**: `cd client && pnpm exec eslint src/`
-- **Type check**: `cd client && pnpm exec tsc --noEmit` (ignore mantine-datatable type errors)
+- **Type check**: `cd client && pnpm typecheck` (ignore mantine-datatable type errors)
 
 ### E2E Tests (Playwright)
 - **Run locally**: `./execute-e2e-local.sh` (starts all services automatically)
@@ -25,7 +25,7 @@ The client uses **pnpm** (pinned via `packageManager` in `client/package.json`).
 ## Architecture
 
 - **Server**: Spring Boot 4, Java 25, PostgreSQL, Keycloak for auth, Liquibase for migrations
-- **Client**: React 19, TypeScript, Mantine UI, Webpack
+- **Client**: React 19, TypeScript, Mantine UI, Vite
 - **Deployment**: Docker multi-platform images (amd64/arm64), deployed via GitHub Actions
 
 ## Local Dev Ports
@@ -37,7 +37,7 @@ Local development uses non-standard ports to avoid conflicts with other projects
 | PostgreSQL | 5444 |
 | Keycloak | 8181 |
 | Spring Boot Server | 8180 |
-| Webpack Dev Server | 3100 |
+| Vite Dev Server | 3100 |
 | Mailpit SMTP | 1125 |
 | Mailpit Web UI | 8125 |
 

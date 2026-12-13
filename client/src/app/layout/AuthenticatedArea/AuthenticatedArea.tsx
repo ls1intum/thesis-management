@@ -15,7 +15,7 @@ import {
   Text,
   Tooltip,
 } from '@mantine/core'
-import * as classes from '@/app/layout/AuthenticatedArea/AuthenticatedArea.module.css'
+import classes from '@/app/layout/AuthenticatedArea/AuthenticatedArea.module.css'
 import { Link, useLocation, useNavigationType } from 'react-router'
 import { useDebouncedValue, useDisclosure } from '@mantine/hooks'
 import {

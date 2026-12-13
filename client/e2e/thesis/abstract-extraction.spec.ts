@@ -3,7 +3,7 @@ import {
   authStatePath,
   navigateTo,
   expandAccordion,
-  hideWebpackOverlay,
+  hideDevServerOverlay,
   createAbstractTestPdfBuffer,
 } from '../helpers'
 
@@ -48,7 +48,7 @@ test.describe('Abstract auto-extraction - Student', () => {
     test.setTimeout(120_000)
 
     await navigateTo(page, THESIS_1_URL)
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
     await expect(page.getByRole('heading', { name: /automated code review/i })).toBeVisible({
       timeout: 30_000,
     })

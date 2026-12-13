@@ -1,5 +1,5 @@
 import { useGanttChartContext } from '@/thesis/components/GanttChart/context'
-import * as classes from '@/thesis/components/GanttChart/GanttChart.module.css'
+import classes from '@/thesis/components/GanttChart/GanttChart.module.css'
 import { useEffect, useRef } from 'react'
 
 const GanttChartTicks = () => {
