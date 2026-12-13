@@ -19,6 +19,12 @@
       "matchDepTypes": ["pnpm-workspace.overrides"],
       "groupName": "documentation overrides",
       "schedule": ["before 6am"]
+    },
+    {
+      "description": "Update the Node.js version in .node-version and the default in the client Dockerfile together, so the image keeps building with the version CI uses.",
+      "matchFileNames": [".node-version", "client.Dockerfile"],
+      "matchDepNames": ["node"],
+      "groupName": "Node.js"
     }
   ]
 }
