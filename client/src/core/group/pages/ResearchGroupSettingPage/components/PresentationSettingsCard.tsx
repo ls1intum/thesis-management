@@ -79,7 +79,7 @@ const PresentationSettingsCard = ({
     // a different group would unmount/remount this tree) and
     // `setPresentationDurationSettings` is a stable setter from the parent —
     // both are intentionally omitted from the dependency list.
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- see comment above
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above
   }, [debouncedDuration, presentationDurationSettings])
 
   return (

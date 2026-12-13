@@ -1,0 +1,116 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "react", "unicorn", "oxc"],
+  "categories": {
+    "correctness": "error"
+  },
+  "env": {
+    "browser": true,
+    "es2024": true
+  },
+  "settings": {
+    "react": {
+      "version": "19.3"
+    }
+  },
+  "ignorePatterns": ["build/**", "coverage/**", "e2e/**", "playwright-report/**", "test-results/**"],
+  "rules": {
+    "typescript/no-shadow": "error",
+
+    // Type-aware rules (run with `oxlint --type-aware`, backed by tsgolint on the TypeScript 7
+    // Go compiler). These catch entire classes of bugs that the type system alone can't detect.
+    // `await-thenable` is `error` because awaiting a non-Promise is always wrong.
+    // `no-floating-promises` and `no-misused-promises` are `warn` for now: the legacy
+    // codebase has many fire-and-forget calls (`doRequest` with callback) that need
+    // case-by-case review. Promote to `error` once the warning backlog is cleared.
+    "typescript/await-thenable": "error",
+    "typescript/no-floating-promises": "warn",
+    "typescript/no-misused-promises": "warn",
+    "typescript/no-unnecessary-type-assertion": "warn",
+    "typescript/prefer-nullish-coalescing": "warn",
+    "typescript/prefer-optional-chain": "warn",
+
+    // Code-quality rules (no type info needed)
+    "typescript/consistent-type-imports": "warn",
+    "typescript/no-non-null-assertion": "warn",
+    "typescript/no-explicit-any": "warn",
+    "eqeqeq": ["error", "smart"],
+    "no-throw-literal": "error",
+    // Allow `!!x` since it is idiomatic and preserves TypeScript narrowing in
+    // `&&` chains (Boolean(x) does not narrow). Still flags `+x`, `~x.indexOf()`, `'' + x`.
+    "no-implicit-coercion": ["warn", { "boolean": false }],
+    "no-console": ["warn", { "allow": ["warn", "error", "info"] }],
+
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
+    "react/no-array-index-key": "warn",
+    // Raw HTML must go through DOMPurify; each sanctioned use carries a disable comment.
+    "react/no-danger": "warn",
+
+    // Intentionally disabled.
+    // `set-state-in-effect` is overly aggressive: the project legitimately sets
+    // state from async data fetches inside useEffect, which is the canonical
+    // React pattern (see react.dev "You Might Not Need an Effect" — the carve-out
+    // for fetching/subscriptions still applies).
+    "react/set-state-in-effect": "off",
+    // `purity`, `refs`, `immutability` and `preserve-manual-memoization` are React Compiler
+    // hints (e.g. flagging `new Date()` and `localStorage.getItem()` during render). The project
+    // doesn't use React Compiler; these reads are intentional and safe in our context.
+    "react/purity": "off",
+    "react/refs": "off",
+    "react/immutability": "off",
+    "react/preserve-manual-memoization": "off",
+    // Type-aware correctness rules that the previous ESLint setup did not enable. Turning them
+    // on is a separate clean-up (31 findings, mostly `string | 'literal'` unions).
+    "typescript/no-redundant-type-constituents": "off",
+    "typescript/no-useless-default-assignment": "off",
+    "typescript/unbound-method": "off",
+    "typescript/restrict-template-expressions": "off",
+    "typescript/no-base-to-string": "off",
+
+    // Forbid `useMantineColorScheme` outside of the dedicated toggle component.
+    // The hook returns the *stored preference* — which can be 'auto' — so code
+    // like `colorScheme === 'dark' ? darkColor : lightColor` silently picks the
+    // light branch when the user is on 'auto' with a dark system theme. See #1016.
+    // For reading the resolved scheme, use `useComputedColorScheme` instead; it
+    // returns the actually rendered 'light' or 'dark'. The only legitimate uses
+    // of `useMantineColorScheme` are `setColorScheme` / `toggleColorScheme` /
+    // `clearColorScheme`, which the override below permits in the toggle UI.
+    "no-restricted-imports": [
+      "error",
+      {
+        "paths": [
+          {
+            "name": "@mantine/core",
+            "importNames": ["useMantineColorScheme"],
+            "message": "Use `useComputedColorScheme` instead — it resolves 'auto' to the actually rendered 'light' or 'dark'. `useMantineColorScheme` returns the stored preference ('light' | 'dark' | 'auto') and silently breaks branching in auto mode (see #1016). If you need to set/toggle the scheme, add an override for your file in .oxlintrc.json."
+          }
+        ]
+      }
+    ]
+  },
+  "overrides": [
+    {
+      // ColorSchemeToggleButton is the only legitimate consumer of `useMantineColorScheme`:
+      // it needs `toggleColorScheme` / `clearColorScheme`, and it handles the 'auto' value
+      // explicitly via the `prefers-color-scheme` media query.
+      "files": ["src/core/components/ColorSchemeToggleButton/ColorSchemeToggleButton.tsx"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    },
+    {
+      // Build / tooling scripts that run under Node directly (no bundler).
+      "files": ["scripts/**", "public/generate-runtime-env.js", "test/**/*.mjs", "*.config.*"],
+      "env": {
+        "browser": false,
+        "node": true
+      },
+      "rules": {
+        "no-console": "off",
+        "typescript/prefer-nullish-coalescing": "off",
+        "typescript/prefer-optional-chain": "off"
+      }
+    }
+  ]
+}

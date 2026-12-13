@@ -33,7 +33,7 @@ const InterviewTopicOverviewPage = () => {
 
   useEffect(() => {
     fetchInterviewProcess()
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- mount-only initial fetch
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only initial fetch
   }, [])
 
   return processCompleted !== null ? (

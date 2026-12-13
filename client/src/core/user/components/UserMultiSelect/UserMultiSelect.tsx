@@ -102,7 +102,7 @@ export const UserMultiSelect = (props: IUserMultiSelectProps) => {
         }
       },
     )
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- `selected` is read inside setData updater to preserve picks; refetching when selection changes would loop
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `selected` is read inside setData updater to preserve picks; refetching when selection changes would loop
   }, [groupsKey, debouncedSearchValue, fetchVersion, disabled])
 
   // Combine fetched data with initialUsers so selected options are always visible,

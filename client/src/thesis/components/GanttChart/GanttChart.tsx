@@ -145,7 +145,7 @@ const GanttChart = (props: IGanttChartProps) => {
       getTimelineWidth,
       isVisible,
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- range/minRange are arrays; joined keys below capture changes deterministically
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- range/minRange are arrays; joined keys below capture changes deterministically
   }, [data, currentTime, rangeKey, minRangeKey, initialRangeDuration])
 
   const { getTimelineLeftPosition, getTimelineWidth, isVisible } = contextValue
@@ -205,7 +205,7 @@ const GanttChart = (props: IGanttChartProps) => {
                     onClick={() =>
                       setCollapsedGroups((prev) =>
                         prev.includes(group.groupId)
-                          ? [...prev.filter((x) => x !== group.groupId)]
+                          ? prev.filter((x) => x !== group.groupId)
                           : [...prev, group.groupId],
                       )
                     }

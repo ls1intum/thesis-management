@@ -75,7 +75,7 @@ const ThesesProvider = (props: PropsWithChildren<IThesesProviderProps>) => {
         setTheses(res.data)
       },
     )
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- filters.states/types are tracked via joined keys below to avoid identity-based reruns
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- filters.states/types are tracked via joined keys below to avoid identity-based reruns
   }, [fetchAll, page, limit, sort, filterStatesKey, filterTypesKey, debouncedSearch])
 
   const contextState = useMemo<IThesesContext>(() => {
