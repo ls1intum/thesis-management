@@ -48,7 +48,7 @@ import {
 } from '@/thesis/utils/feedbackLabels'
 import type { AIAssessment } from '@/thesis/utils/feedbackLabels'
 import { useLoggedInUser } from '@/core/hooks/authentication'
-import { formatDate } from '@/core/utils/format'
+import { formatDateTime } from '@/core/utils/format'
 import {
   clearFeedbackDraft,
   feedbackDraftKey,
@@ -732,7 +732,8 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
                   {restoredDraftAt !== undefined && (
                     <Group justify='space-between' wrap='nowrap'>
                       <Text size='sm' c='dimmed'>
-                        Restored your unsaved draft from {formatDate(new Date(restoredDraftAt))}.
+                        Restored your unsaved draft from {formatDateTime(new Date(restoredDraftAt))}
+                        .
                       </Text>
                       <Button
                         size='compact-sm'
