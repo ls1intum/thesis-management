@@ -152,7 +152,6 @@ const ApplicationData = (props: IApplicationDataProps) => {
               url={`/v2/users/${application.user.userId}/cv`}
               filename={formatApplicationFilename(application, 'CV', 'file.pdf')}
               type='pdf'
-              aspectRatio={16 / 11}
               key={application.user.userId}
             />
           )}
@@ -161,7 +160,6 @@ const ApplicationData = (props: IApplicationDataProps) => {
               url={`/v2/users/${application.user.userId}/examination-report`}
               filename={formatApplicationFilename(application, 'Examination Report', 'file.pdf')}
               type='pdf'
-              aspectRatio={16 / 11}
               key={application.user.userId}
             />
           )}
@@ -170,7 +168,6 @@ const ApplicationData = (props: IApplicationDataProps) => {
               url={`/v2/users/${application.user.userId}/degree-report`}
               filename={formatApplicationFilename(application, 'Degree Report', 'file.pdf')}
               type='pdf'
-              aspectRatio={16 / 11}
               key={application.user.userId}
             />
           )}

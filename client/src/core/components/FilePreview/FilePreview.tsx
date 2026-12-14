@@ -7,6 +7,7 @@ import { getAdjustedFileType } from '@/core/utils/file'
 interface IFilePreviewProps {
   file: File
   type: UploadFileType
+  // Shape of image previews. PDF previews are page-shaped (see PDF_PAGE_RATIO).
   aspectRatio?: number
   // Fill the parent's height instead of keeping an aspect ratio, and show the PDF viewer's own
   // toolbar (zoom, page navigation). Used by the full-screen view.
@@ -15,6 +16,12 @@ interface IFilePreviewProps {
   // checked (AuthenticatedFilePreview).
   exactType?: boolean
 }
+
+// A4 portrait. PDF previews used to be wide and short boxes (16:6 to 16:9) that showed only a strip
+// of the first page (#699); a page-shaped box shows a whole page at the viewer's fit-to-width zoom.
+const PDF_PAGE_RATIO = 1 / Math.SQRT2
+// Keep the whole page on screen: below the header and the preview's buttons.
+const PDF_MAX_HEIGHT = 'calc(100dvh - 220px)'
 
 const FilePreview = (props: IFilePreviewProps) => {
   const { file, type, aspectRatio = 16 / 9, fill = false, exactType = false } = props
@@ -55,6 +62,24 @@ const FilePreview = (props: IFilePreviewProps) => {
     return (
       <Box h='100%' style={{ display: 'flex', justifyContent: 'center' }}>
         {content}
+      </Box>
+    )
+  }
+
+  if (adjustedType === 'pdf') {
+    return (
+      <Box
+        data-testid='pdf-page-preview'
+        style={{
+          // As wide as the page fits, but never taller than the screen allows: then narrower,
+          // so a whole page stays visible instead of being cut off.
+          width: `min(100%, calc(${PDF_MAX_HEIGHT} * ${PDF_PAGE_RATIO}))`,
+          aspectRatio: `${PDF_PAGE_RATIO}`,
+          margin: '0 auto',
+          display: 'flex',
+        }}
+      >
+        <iframe title={file.name} style={{ border: 0, width: '100%', height: '100%' }} src={url} />
       </Box>
     )
   }

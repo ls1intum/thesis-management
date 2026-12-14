@@ -86,7 +86,6 @@ const ThesisProposalSection = () => {
                   proposals.length,
                 )}
                 type='pdf'
-                aspectRatio={16 / 6}
                 actionButton={
                   ((access.student && thesis.state === ThesisState.PROPOSAL) ||
                     access.supervisor) &&
