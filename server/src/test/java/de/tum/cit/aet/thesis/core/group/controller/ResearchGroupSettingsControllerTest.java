@@ -156,6 +156,41 @@ class ResearchGroupSettingsControllerTest extends BaseIntegrationTest {
 							.content(payload))
 					.andExpect(status().isBadRequest());
 		}
+
+		@Test
+		void saveSettings_EmailSignature_IsTrimmedAndStored() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Signature Group", head.universityId());
+
+			String payload = objectMapper.writeValueAsString(Map.of(
+					"emailSettings", Map.of("emailSignature", "  Kind regards,\nThe Example Chair  ")
+			));
+			String response = mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(payload))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			assertThat(objectMapper.readTree(response).get("emailSettings").get("emailSignature").asString())
+					.isEqualTo("Kind regards,\nThe Example Chair");
+		}
+
+		@Test
+		void saveSettings_TooLongEmailSignature_ReturnsBadRequest() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Long Signature Group", head.universityId());
+
+			String payload = objectMapper.writeValueAsString(Map.of(
+					"emailSettings", Map.of("emailSignature",
+							"x".repeat(ResearchGroupSettingsController.MAX_EMAIL_SIGNATURE_LENGTH + 1))
+			));
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(payload))
+					.andExpect(status().isBadRequest());
+		}
 	}
 
 	@Nested

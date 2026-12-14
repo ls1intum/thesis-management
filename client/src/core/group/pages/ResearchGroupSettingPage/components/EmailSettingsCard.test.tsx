@@ -17,7 +17,7 @@ describe('EmailSettingsCard', () => {
   })
 
   // The server replaces `emailSettings` as a unit. A save that leaves out the signature would
-  // therefore clear a signature that was configured through the API.
+  // therefore clear the stored one.
   test('sends the stored email signature back when only the notification email changes', async () => {
     const user = userEvent.setup()
 
@@ -31,7 +31,7 @@ describe('EmailSettingsCard', () => {
       />,
     )
 
-    const input = screen.getByRole('textbox')
+    const input = screen.getByRole('textbox', { name: /notification email/ })
     await user.clear(input)
     await user.type(input, 'new@example.edu')
     await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -59,7 +59,7 @@ describe('EmailSettingsCard', () => {
       />,
     )
 
-    const input = screen.getByRole('textbox')
+    const input = screen.getByRole('textbox', { name: /notification email/ })
     await user.clear(input)
     await user.type(input, 'new@example.edu')
     await user.click(screen.getByRole('button', { name: 'Save' }))
@@ -72,5 +72,55 @@ describe('EmailSettingsCard', () => {
       (options as { data: { emailSettings: { emailSignature?: unknown } } }).data.emailSettings
         .emailSignature ?? null,
     ).toBeNull()
+  })
+
+  test('saves an edited signature, trimmed, with its line breaks', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <EmailSettingsCard researchgroupEmailSettings={{}} setResearchgroupEmailSettings={vi.fn()} />,
+    )
+
+    const signature = screen.getByRole('textbox', { name: /Email signature/ })
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await user.type(signature, '  Kind regards,{Enter}Chair of Example Studies  ')
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    const [, options] = vi.mocked(doRequest).mock.calls[0]
+    expect(options).toMatchObject({
+      data: { emailSettings: { emailSignature: 'Kind regards,\nChair of Example Studies' } },
+    })
+  })
+
+  test('clearing the signature restores the default', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <EmailSettingsCard
+        researchgroupEmailSettings={{ emailSignature: 'Kind regards' }}
+        setResearchgroupEmailSettings={vi.fn()}
+      />,
+    )
+
+    await user.clear(screen.getByRole('textbox', { name: /Email signature/ }))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+
+    const [, options] = vi.mocked(doRequest).mock.calls[0]
+    expect(
+      (options as { data: { emailSettings: { emailSignature: unknown } } }).data.emailSettings
+        .emailSignature,
+    ).toBeNull()
+  })
+
+  test('rejects a signature longer than the server accepts', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(
+      <EmailSettingsCard researchgroupEmailSettings={{}} setResearchgroupEmailSettings={vi.fn()} />,
+    )
+
+    const signature = screen.getByRole('textbox', { name: /Email signature/ })
+    await user.click(signature)
+    await user.paste('x'.repeat(1001))
+
+    expect(await screen.findByText(/under 1000 characters/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
 })
