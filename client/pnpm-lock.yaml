@@ -183,7 +183,7 @@ settings:
 
 overrides:
   oxlint>oxlint-tsgolint: '-'
-  picomatch@<4: 2.3.2
+  picomatch@<4: 4.0.7
   picomatch@>=4: 4.0.7
   '@tiptap/extension-bubble-menu': 3.35.2
   '@tiptap/extension-floating-menu': 3.35.2
@@ -1385,7 +1385,7 @@ packages:
     resolution: {integrity: sha512-tIbYtZbucOs0BRGqPJkshJUYdL+SDH7dVM8gjy+ERp3WAUjLEFJE+02kanyHtwjWOnwrKYBiwAmM0p4kLJAnXg==}
     engines: {node: '>=12.0.0'}
     peerDependencies:
-      picomatch: 2.3.2
+      picomatch: 4.0.7
     peerDependenciesMeta:
       picomatch:
         optional: true

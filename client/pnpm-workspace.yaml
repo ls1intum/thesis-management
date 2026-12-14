@@ -5,7 +5,7 @@ overrides:
   # Oxlint's type-aware rules run on tsrs; drop its optional tsgolint peer, which would
   # otherwise be installed alongside but never used.
   oxlint>oxlint-tsgolint: '-'
-  picomatch@<4: 2.3.2
+  picomatch@<4: 4.0.7
   picomatch@>=4: 4.0.7
   # @tiptap/react pulls its menu extensions in as optionalDependencies with a
   # caret range, but they peer-require an exact @tiptap/core match. Pin them to
