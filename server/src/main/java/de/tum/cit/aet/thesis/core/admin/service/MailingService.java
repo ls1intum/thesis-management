@@ -45,6 +45,10 @@ import java.util.UUID;
 /** Service for composing and sending email notifications for applications, theses, interviews, and presentations. */
 @Service
 public class MailingService {
+
+	/** Names of the personal notification settings (settings page, "Notifications"). */
+	public static final String NOTIFICATION_APPLICATION_REVIEW_REMINDER = "application-review-reminder";
+	public static final String NOTIFICATION_AUTOMATIC_REJECT_REMINDER = "automatic-reject-reminder";
 	private static final Logger log = LoggerFactory.getLogger(MailingService.class);
 
 	private final MailDeliveryService mailDelivery;
@@ -284,7 +288,7 @@ public class MailingService {
 		applyGroupSignature(mailBuilder, user.getResearchGroup());
 		mailBuilder
 				.addPrimaryRecipient(user)
-				.addNotificationName("unreviewed-application-reminder")
+				.addNotificationName(NOTIFICATION_APPLICATION_REVIEW_REMINDER)
 				.fillPlaceholder("unreviewedApplications", String.valueOf(unreviewedApplications))
 				.fillPlaceholder("reviewApplicationsLink", config.getClientHost() + "/applications")
 				.send(mailDelivery, uploadService);
@@ -310,7 +314,7 @@ public class MailingService {
 		applyGroupSignature(mailBuilder, user.getResearchGroup());
 		mailBuilder
 				.addPrimaryRecipient(user)
-				.addNotificationName(emailTemplate.getSubject())
+				.addNotificationName(NOTIFICATION_AUTOMATIC_REJECT_REMINDER)
 				.fillPlaceholders(model)
 				.send(mailDelivery, uploadService);
 	}

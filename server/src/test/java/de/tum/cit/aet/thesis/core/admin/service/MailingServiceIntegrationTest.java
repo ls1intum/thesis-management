@@ -7,13 +7,16 @@ import de.tum.cit.aet.thesis.core.application.constants.ApplicationRejectReason;
 import de.tum.cit.aet.thesis.core.application.controller.payload.AcceptApplicationPayload;
 import de.tum.cit.aet.thesis.core.application.controller.payload.CreateApplicationPayload;
 import de.tum.cit.aet.thesis.core.application.controller.payload.RejectApplicationPayload;
+import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.mock.BaseIntegrationTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 import jakarta.mail.Address;
@@ -91,6 +94,46 @@ class MailingServiceIntegrationTest extends BaseIntegrationTest {
 			}
 		}
 		return null;
+	}
+
+	@Autowired
+	private MailingService mailingService;
+
+	@Autowired
+	private UserRepository userRepository;
+
+	@Autowired
+	private TransactionTemplate transactionTemplate;
+
+	@Nested
+	class ReminderNotificationSettings {
+		/** The setting name the settings page saves; the server used to check another name. */
+		private void setNotification(TestUser user, String name, String value) throws Exception {
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/user-info/notifications")
+							.header("Authorization", generateTestAuthenticationHeader(user.universityId(), List.of("supervisor")))
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(Map.of("name", name, "email", value))))
+					.andExpect(status().isOk());
+		}
+
+		private List<String> sendReviewReminder(TestUser user) {
+			clearEmails();
+			transactionTemplate.executeWithoutResult(status ->
+					mailingService.sendApplicationReminderEmail(userRepository.findById(user.userId()).orElseThrow(), 3));
+			return getAllRecipientAddresses(getReceivedEmails());
+		}
+
+		@Test
+		void applicationReviewReminder_FollowsTheSettingsPageSwitch() throws Exception {
+			createTestEmailTemplate("APPLICATION_REMINDER");
+			TestUser supervisor = createRandomTestUser(List.of("supervisor"));
+			createTestResearchGroup("Review Reminder Group", supervisor.universityId());
+
+			assertThat(sendReviewReminder(supervisor)).anyMatch(addr -> addr.contains(supervisor.universityId()));
+
+			setNotification(supervisor, "application-review-reminder", "none");
+			assertThat(sendReviewReminder(supervisor)).noneMatch(addr -> addr.contains(supervisor.universityId()));
+		}
 	}
 
 	@Nested
