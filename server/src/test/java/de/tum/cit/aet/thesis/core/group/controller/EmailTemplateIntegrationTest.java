@@ -61,6 +61,15 @@ class EmailTemplateIntegrationTest extends BaseIntegrationTest {
 		return new RoleUserContext(authHeader, researchGroupId);
 	}
 
+	private void saveSignature(UUID researchGroupId, String signature) throws Exception {
+		mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", researchGroupId)
+						.header("Authorization", createRandomAdminAuthentication())
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(objectMapper.writeValueAsString(Map.of(
+								"emailSettings", Map.of("emailSignature", signature)))))
+				.andExpect(status().isOk());
+	}
+
 	private UUID createTemplateForGroup(String templateCase, UUID researchGroupId) throws Exception {
 		Map<String, Object> payloadMap = new HashMap<>();
 		payloadMap.put("templateCase", templateCase);
@@ -250,6 +259,59 @@ class EmailTemplateIntegrationTest extends BaseIntegrationTest {
 							.header("Authorization", ctx.authHeader()))
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$", isA(List.class)));
+		}
+
+		@Test
+		void getEmailTemplateVariables_SignatureExample_IsTheGroupSignature() throws Exception {
+			RoleUserContext ctx = createUserWithResearchGroup("group-admin");
+			UUID templateId = createTemplateForGroup("THESIS_PRESENTATION_UPDATED", ctx.researchGroupId());
+
+			saveSignature(ctx.researchGroupId(), "Best regards,\nJane <Doe>");
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/email-templates/{id}/variables", templateId)
+							.header("Authorization", ctx.authHeader()))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$[?(@.templateVariable == '[(${emailSignature})]')].example",
+							contains("Best regards,<br/>Jane &lt;Doe&gt;")));
+		}
+
+		@Test
+		void getEmailTemplateVariables_DefaultTemplate_UsesThePreviewedGroupSignature() throws Exception {
+			RoleUserContext ctx = createUserWithResearchGroup("group-admin");
+			UUID defaultTemplateId = createTemplate("THESIS_PRESENTATION_INVITATION");
+			saveSignature(ctx.researchGroupId(), "Kind regards,\nThe Example Chair");
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/email-templates/{id}/variables", defaultTemplateId)
+							.param("researchGroupId", ctx.researchGroupId().toString())
+							.header("Authorization", ctx.authHeader()))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$[?(@.templateVariable == '[(${emailSignature})]')].example",
+							contains("Kind regards,<br/>The Example Chair")));
+		}
+
+		@Test
+		void getEmailTemplateVariables_OtherResearchGroup_Forbidden() throws Exception {
+			RoleUserContext ctx = createUserWithResearchGroup("group-admin");
+			RoleUserContext other = createUserWithResearchGroup("group-admin");
+			UUID defaultTemplateId = createTemplate("THESIS_PRESENTATION_INVITATION");
+			saveSignature(other.researchGroupId(), "Secret sign-off");
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/email-templates/{id}/variables", defaultTemplateId)
+							.param("researchGroupId", other.researchGroupId().toString())
+							.header("Authorization", ctx.authHeader()))
+					.andExpect(status().isForbidden());
+		}
+
+		@Test
+		void getEmailTemplateVariables_WithoutGroupSignature_ExampleIsTheDefault() throws Exception {
+			RoleUserContext ctx = createUserWithResearchGroup("group-admin");
+			UUID templateId = createTemplateForGroup("THESIS_PRESENTATION_UPDATED", ctx.researchGroupId());
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/email-templates/{id}/variables", templateId)
+							.header("Authorization", ctx.authHeader()))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$[?(@.templateVariable == '[(${emailSignature})]')].example",
+							contains("Regards,<br/>The Thesis Management Team.")));
 		}
 
 		@Test

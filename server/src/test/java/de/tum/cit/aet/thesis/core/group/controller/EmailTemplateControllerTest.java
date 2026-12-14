@@ -119,14 +119,14 @@ class EmailTemplateControllerTest {
 		List<MailVariableDto> variables = List.of(
 				new MailVariableDto("Label", "[[${application.thesisTitle}]]", "Example", "Application")
 		);
-		when(emailTemplateService.getVariablesForTemplate(id)).thenReturn(variables);
+		when(emailTemplateService.getVariablesForTemplate(id, null)).thenReturn(variables);
 
-		ResponseEntity<List<MailVariableDto>> response = emailTemplateController.getEmailTemplateVariables(id);
+		ResponseEntity<List<MailVariableDto>> response = emailTemplateController.getEmailTemplateVariables(id, null);
 
 		assertEquals(HttpStatus.OK, response.getStatusCode());
 		assertEquals(1, response.getBody().size());
 		assertEquals("[[${application.thesisTitle}]]", response.getBody().getFirst().templateVariable());
-		verify(emailTemplateService).getVariablesForTemplate(id);
+		verify(emailTemplateService).getVariablesForTemplate(id, null);
 	}
 
 	private EmailTemplate createEmailTemplate() {

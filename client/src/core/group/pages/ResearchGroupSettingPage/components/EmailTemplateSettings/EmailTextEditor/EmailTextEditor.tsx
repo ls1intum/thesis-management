@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { CaretDownIcon, CaretUpIcon, Plus } from '@phosphor-icons/react'
 import { FontSize, TextStyle } from '@tiptap/extension-text-style'
 import { doRequest } from '@/core/requests/request'
+import { useParams } from 'react-router'
 import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import {
@@ -100,6 +101,7 @@ const EmailTextEditor = ({
   stickyOffset = 0,
 }: IEmailTextEditorProps) => {
   const [templateVariables, setTemplateVariables] = useState<IMailVariableDto[]>([])
+  const { researchGroupId } = useParams<{ researchGroupId: string }>()
 
   const editor = useEditor(
     {
@@ -153,6 +155,8 @@ const EmailTextEditor = ({
         {
           method: 'GET',
           requiresAuth: true,
+          // A default template has no research group: preview it with this group's signature.
+          params: researchGroupId ? { researchGroupId } : undefined,
         },
       )
       if (response.ok) {

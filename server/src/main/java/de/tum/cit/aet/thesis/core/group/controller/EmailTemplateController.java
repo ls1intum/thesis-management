@@ -168,13 +168,16 @@ public class EmailTemplateController {
 	 * Retrieves all selectable variables for an email template.
 	 *
 	 * @param emailTemplateId the email template ID
+	 * @param researchGroupId the research group whose emails are previewed, used for a default template
+	 *                        that has no research group of its own
 	 * @return variable metadata for template editing
 	 */
 	@GetMapping("/{emailTemplateId}/variables")
 	@PreAuthorize("hasAnyRole('admin', 'group-admin', 'supervisor', 'advisor')")
 	public ResponseEntity<List<MailVariableDto>> getEmailTemplateVariables(
-			@PathVariable("emailTemplateId") UUID emailTemplateId
+			@PathVariable("emailTemplateId") UUID emailTemplateId,
+			@RequestParam(value = "researchGroupId", required = false) UUID researchGroupId
 	) {
-		return ResponseEntity.ok(emailTemplateService.getVariablesForTemplate(emailTemplateId));
+		return ResponseEntity.ok(emailTemplateService.getVariablesForTemplate(emailTemplateId, researchGroupId));
 	}
 }
