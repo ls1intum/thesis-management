@@ -58,6 +58,17 @@ const Footer = (props: IFooterProps) => {
           justify='center'
           align='center'
         >
+          {GLOBAL_CONFIG.footer_links.map((link) => (
+            <Anchor
+              key={`${link.label}-${link.url}`}
+              href={link.url}
+              target='_blank'
+              rel='noopener noreferrer'
+              c='dimmed'
+            >
+              {link.label}
+            </Anchor>
+          ))}
           <Anchor href={DOCS_URL} target='_blank' c='dimmed'>
             Docs
           </Anchor>

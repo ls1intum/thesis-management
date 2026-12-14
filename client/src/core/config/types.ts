@@ -1,3 +1,5 @@
+import type { IFooterLink } from '@/core/config/footerLinks'
+
 export type Environment = 'production' | 'staging' | 'test' | 'dev'
 
 export interface IGlobalConfig {
@@ -11,6 +13,9 @@ export interface IGlobalConfig {
   environment?: Environment
 
   maintenance_message?: string
+
+  // Extra links a deployment adds to the footer (FOOTER_LINKS), e.g. its own thesis guide.
+  footer_links: IFooterLink[]
 
   allow_suggested_topics: boolean
 

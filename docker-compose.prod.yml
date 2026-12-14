@@ -140,6 +140,7 @@ services:
       - APPLICATION_TITLE
       - CHAIR_NAME
       - CHAIR_URL
+      - FOOTER_LINKS
     depends_on:
       - server
     networks:
