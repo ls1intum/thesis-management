@@ -1,6 +1,6 @@
 ---
 title: AI Review Guidelines
-sidebar_position: 5
+sidebar_position: 6
 description: How research group leads configure the writing guidelines that drive the AI review — including a copy-paste example template.
 ---
 
@@ -19,6 +19,9 @@ group lead to configure them.
 
 1. You paste your guidelines as **free text** (Markdown is fine — most groups
    already have a wiki page or PDF they can copy from).
+
+   ![AI Review Guidelines card before any guidelines are saved: the feature is off for the group and the guidelines text is pasted in](/img/screenshots/staff-22-ai-guidelines-setup.png)
+
 2. Pressing **Save & process** sends the text through a one-off AI pass that
    distills it into short, checkable rules and sorts them into a **fixed set of
    review categories** (listed below). Your text is treated strictly as data:
@@ -31,6 +34,12 @@ group lead to configure them.
    where you can correct wording, add a convention the AI missed, or delete a
    rule — without re-running the processing step. Pressing **Save & process**
    again replaces those manual edits.
+
+   ![AI Review Guidelines card after processing: the feature is active and the rules are listed per category, ready to refine](/img/screenshots/staff-23-ai-guidelines-ready.png)
+
+   Each tab shows how many rules its category holds. Press **Add rule** to add
+   one, the trash icon to remove one, and **Save changes** to store your
+   edits. **Reset** throws away unsaved edits.
 
 At review time each category runs as its own pass, and that pass sees only your
 group's overview plus the rules filed under its category. A category you said
@@ -223,8 +232,8 @@ English and follow the group's LaTeX template.
 ## Who Can Edit This
 
 Editing the guidelines requires the **Group Admin** role (or platform admin).
-Supervisors and examiners without that role use the AI features but cannot
-change the rules behind them — see
+Supervisors and examiners without that role use the AI features (see
+[AI Review](./ai-review)) but cannot change the rules behind them — see
 [Research Group Admin Actions](./supervisor-examiner-guide#10-research-group-admin-actions).
 
 :::note

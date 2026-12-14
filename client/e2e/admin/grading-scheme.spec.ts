@@ -3,7 +3,7 @@ import { test, expect } from '../resource-lock'
 import {
   authStatePath,
   fillRichTextEditor,
-  hideWebpackOverlay,
+  hideDevServerOverlay,
   navigateTo,
   navigateToDetail,
 } from '../helpers'
@@ -35,7 +35,7 @@ function gradingSchemeCard(page: Page): Locator {
  */
 async function navigateToSettings(page: Page, url: string) {
   await navigateTo(page, url)
-  await hideWebpackOverlay(page)
+  await hideDevServerOverlay(page)
   await expect(page.getByRole('heading', { name: /research group settings/i })).toBeVisible({
     timeout: 15_000,
   })
@@ -192,7 +192,7 @@ test.describe('Grading Scheme Settings - Access Control', () => {
 
   test('supervisor can view grading scheme but settings are read-only', async ({ page }) => {
     await navigateTo(page, `/research-groups/00000000-0000-4000-a000-000000000001`)
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
 
     // Supervisor should be able to see the settings page (or be redirected)
     const heading = page.getByRole('heading', { name: /research group settings/i })
@@ -217,7 +217,7 @@ test.describe.serial('Assessment with Grade Components', () => {
 
     const heading = page.getByRole('heading', { name: THESIS_TITLE })
     await navigateToDetail(page, THESIS_URL, heading)
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
 
     // The thesis-grading-workflow file may have run first in this worker and submitted
     // an assessment, switching the page into a read-only assessment view. Both files
@@ -269,7 +269,7 @@ test.describe.serial('Assessment with Grade Components', () => {
 
     const heading = page.getByRole('heading', { name: THESIS_TITLE })
     await navigateToDetail(page, THESIS_URL, heading)
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
 
     // If a sibling test already submitted an assessment with grade components,
     // the thesis section is read-only. Verify the resulting components and exit —
@@ -379,7 +379,7 @@ test.describe.serial('Assessment with Grade Components', () => {
 
     const heading = page.getByRole('heading', { name: THESIS_TITLE })
     await navigateToDetail(page, THESIS_URL, heading)
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
 
     // The thesis-grading-workflow file may have advanced this thesis past GRADED
     // (closing both Add/Edit Final Grade buttons). In that case the final grade

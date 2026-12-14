@@ -1,14 +1,16 @@
-FROM node:24.22.3-alpine AS build
+# Keep the default in step with .node-version, the version CI and local development use. The image
+# build in CI passes the value from that file.
+ARG NODE_VERSION=26.15.0
+FROM node:${NODE_VERSION}-alpine AS build
 WORKDIR /app
 ENV CI=1
 ENV HUSKY=0
-RUN corepack enable
+# Node 25+ no longer bundles Corepack, so install a pinned copy.
+RUN npm install --global corepack@0.37.0 && corepack enable
 
 # Copy dependency files first for layer caching:
-#   - patches/ so patch-package can apply patches during postinstall
 #   - scripts/ so the preinstall pnpm-only guard can find check-pnpm.js
 COPY client/package.json client/pnpm-lock.yaml client/pnpm-workspace.yaml ./
-COPY client/patches/ ./patches/
 COPY client/scripts/ ./scripts/
 RUN pnpm install --frozen-lockfile
 
@@ -16,7 +18,7 @@ RUN pnpm install --frozen-lockfile
 COPY client/ ./
 RUN pnpm build
 
-FROM nginx:1.31.9-alpine
+FROM nginx:1.31.11-alpine
 
 # Install runtime libraries required by the node binary
 RUN apk add --no-cache libstdc++ libgcc

@@ -249,7 +249,7 @@ reviews:
       enabled: true
     semgrep:
       enabled: true
-    eslint:
+    oxc:
       enabled: true
     ast-grep:
       packages: []

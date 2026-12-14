@@ -4,16 +4,16 @@ plugins {
 	id "checkstyle"
 	id "jacoco"
 	id "com.github.andygoossens.modernizer" version "1.15.0"
-	id "com.gorylenko.gradle-git-properties" version "4.0.1"
+	id "com.gorylenko.gradle-git-properties" version "4.0.2"
 	id "org.springframework.boot" version "4.2.0"
 	id "io.spring.dependency-management" version "1.1.7"
 	id "io.github.ben-manes.versions" version "0.67.0"
-	id "com.diffplug.spotless" version "8.11.0"
+	id "com.diffplug.spotless" version "8.12.0"
 	id "org.cyclonedx.bom" version "3.6.1"
 }
 
 group = "de.tum.cit.aet.thesis"
-version = "4.12.2"
+version = "4.12.5"
 description = "Thesis Management"
 
 // The explicit Tomcat and Netty version overrides that previously pulled security
@@ -42,6 +42,12 @@ java {
 }
 
 repositories {
+	// Maven Central mirror in the TUM AET infrastructure, tried first. CI runners share IP addresses,
+	// so Maven Central often rejects them with HTTP 429 (Too Many Requests).
+	maven {
+		name = "reposilite"
+		url = "https://reposilite.aet.cit.tum.de/releases"
+	}
 	mavenCentral()
 }
 
@@ -70,6 +76,8 @@ dependencies {
 	implementation "org.springframework.boot:spring-boot-starter-webmvc"
 	implementation "org.springframework.boot:spring-boot-starter-validation"
 	implementation "org.springframework.boot:spring-boot-starter-mail"
+	// SMTP reply codes of failed deliveries (MailDeliveryService); already on the runtime classpath through the mail starter
+	implementation "org.eclipse.angus:angus-mail"
 	implementation "org.springframework.boot:spring-boot-starter-webflux"
 	implementation "org.springframework.boot:spring-boot-starter-security"
 	implementation "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server"
@@ -90,10 +98,10 @@ dependencies {
 	implementation("net.minidev:json-smart") { version { 				strictly "2.6.1" } }
 
 	implementation "org.springframework.boot:spring-boot-starter-liquibase"
-	implementation "org.postgresql:postgresql:42.7.14"
+	implementation "org.postgresql:postgresql:42.7.15"
 
 	implementation "commons-io:commons-io:2.22.0"
-	implementation "org.mnode.ical4j:ical4j:4.4.0"
+	implementation "org.mnode.ical4j:ical4j:4.5.0"
 	implementation "com.itextpdf:itext-core:9.8.1"
 	implementation "com.itextpdf:html2pdf:6.3.4"
 	implementation "com.auth0:java-jwt:4.6.2"
@@ -120,8 +128,8 @@ dependencies {
 	}
 	testImplementation "org.springframework.boot:spring-boot-starter-webmvc-test"
 
-	testImplementation "org.mockito:mockito-core:5.24.0"
-	testImplementation "org.mockito:mockito-junit-jupiter:5.24.0"
+	testImplementation "org.mockito:mockito-core:5.25.0"
+	testImplementation "org.mockito:mockito-junit-jupiter:5.25.0"
 
 	testImplementation "org.testcontainers:testcontainers:${test_container_version}"
 	testImplementation "org.testcontainers:testcontainers-junit-jupiter:${test_container_version}"
@@ -129,9 +137,9 @@ dependencies {
 	testImplementation "org.testcontainers:testcontainers-database-commons:${test_container_version}"
 	testImplementation "org.testcontainers:testcontainers-postgresql:${test_container_version}"
 
-	testImplementation "com.github.dasniko:testcontainers-keycloak:4.4.0"
+	testImplementation "com.github.dasniko:testcontainers-keycloak:4.4.1"
 
-	testImplementation "com.icegreen:greenmail-junit5:2.1.15"
+	testImplementation "com.icegreen:greenmail-junit5:2.1.17"
 	testImplementation "org.wiremock:wiremock-standalone:3.13.2"
 
 	testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
@@ -181,7 +189,7 @@ spotless {
 
 
 checkstyle {
-	toolVersion = "14.4.0"
+	toolVersion = "14.5.0"
 	configFile = file("config/checkstyle/checkstyle.xml")
 	maxWarnings = 0
 }

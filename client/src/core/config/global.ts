@@ -17,7 +17,7 @@ const parseEnvironment = (value: string | undefined): Environment | undefined =>
 }
 
 const getEnvironmentVariable = <T = string>(key: string, useJson = false): T | undefined => {
-  const value = process.env[key] ?? window.RUNTIME_ENVIRONMENT_VARIABLES?.[key]
+  const value = __BUILD_TIME_ENV__[key] ?? window.RUNTIME_ENVIRONMENT_VARIABLES?.[key]
 
   if (!value) {
     return undefined
@@ -46,7 +46,7 @@ export const GLOBAL_CONFIG: IGlobalConfig = {
 
   chair_name: getEnvironmentVariable('CHAIR_NAME') ?? 'ThesisManagement',
   chair_url: getEnvironmentVariable('CHAIR_URL') ?? window.origin,
-  thesis_portal_url: getEnvironmentVariable('THESIS_PORTAL_URL') ?? 'https://portal.cit.tum.de/',
+  thesis_portal_url: getEnvironmentVariable('THESIS_PORTAL_URL') ?? 'https://koinon.tum.de/',
 
   environment: parseEnvironment(getEnvironmentVariable('ENVIRONMENT')),
 

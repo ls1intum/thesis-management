@@ -1,7 +1,7 @@
 import { Button, Modal, Select, Stack, TextInput } from '@mantine/core'
 import { isNotEmpty, useForm } from '@mantine/form'
 import { GLOBAL_CONFIG } from '@/core/config/global'
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { UserMultiSelect } from '@/core/user/components/UserMultiSelect/UserMultiSelect'
 import { StudentMultiSelect } from '@/core/user/components/StudentMultiSelect/StudentMultiSelect'
 import { useNavigate } from 'react-router'
@@ -116,7 +116,7 @@ const CreateThesisModal = (props: ICreateThesisModalProps) => {
         setLoading(false)
       },
     )
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- form is stable; including it would loop on every form value change
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; including it would loop on every form value change
   }, [opened])
 
   return (

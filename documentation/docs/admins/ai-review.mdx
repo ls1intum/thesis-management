@@ -1,0 +1,179 @@
+---
+title: AI Review
+sidebar_position: 2.5
+description: Enabling and operating the AI review — LLM endpoint requirements, configuration, data flow, limits, and troubleshooting.
+---
+
+# AI Review
+
+The AI review lets students get feedback on their proposal or thesis from a
+large language model (LLM), and helps supervisors draft, import, and classify
+feedback. This page covers what an operator needs to run it. For how people
+use it, see the [student guide](/students/ai-feedback) and the
+[supervisor guide](/supervisors/ai-review).
+
+## How It Is Switched On
+
+The AI review is off by default and has two switches:
+
+1. **Deployment-wide:** `AI_FEATURES_ENABLED=true` on **both** the server and
+   the client. The server only registers the `/v2/ai-review/**` endpoints when
+   the flag is on, and the client only renders the AI buttons when its copy of
+   the flag is on. If the two disagree, users see buttons that fail with
+   `404`, or never see features the server offers.
+2. **Per research group:** a group lead (Group Admin) or a platform admin saves
+   the group's writing guidelines under **Research Group Settings → AI Review
+   Guidelines**. Until these process successfully, every AI request for a
+   thesis in that group is refused with a message telling the user to ask their
+   group lead. This makes the feature opt-in for each group, and no LLM calls
+   are made on behalf of a group that has not opted in. See
+   [AI Review Guidelines](/supervisors/ai-review-guidelines).
+
+A thesis without a research group cannot use the AI review.
+
+## LLM Endpoint Requirements
+
+The server talks to any **OpenAI-compatible chat completions API** (for
+example vLLM, Ollama, LiteLLM, Azure OpenAI, or OpenAI itself). Point it there
+with `OPENAI_BASE_URL`, `OPENAI_API_KEY`, and `OPENAI_CHAT_MODEL`.
+
+What the model needs:
+
+- **A context window large enough for a whole document.** Each review call
+  receives the extracted text of every page, plus the category's built-in
+  task rules and the group's rules for that category. A category the group
+  wrote no rules for is reviewed against the built-in task rules alone. A
+  thesis can run to 120 pages.
+- **Reliable JSON output.** Every call asks for a structured answer. Smaller
+  models that drift from the requested format produce fewer findings.
+- **Optional image input.** If the model accepts images, each page is also
+  sent as a 300 DPI image so the reviewer can judge figures and layout. The
+  server detects well-known vision models by name (GPT-4o, Claude, Gemini,
+  Gemma 3/4, Qwen-VL, Pixtral, LLaVA, Llama vision, and others). Set
+  `AI_REVIEW_INCLUDE_IMAGES` to force this on or off.
+- **Concurrent requests.** The default strategy sends one request per review
+  category at the same time (nine categories), so the endpoint should accept
+  roughly ten parallel requests per running review.
+
+## Configuration
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `AI_FEATURES_ENABLED` | `false` | Master switch. Set the same value on server **and** client. |
+| `OPENAI_BASE_URL` | `https://gpu.aet.cit.tum.de/api` | Base URL of the OpenAI-compatible endpoint. |
+| `OPENAI_API_KEY` | _(placeholder)_ | API key for that endpoint. |
+| `OPENAI_CHAT_MODEL` | `google/gemma-4-26B-A4B-it` | Model name sent with every request. |
+| `OPENAI_CHAT_TEMPERATURE` | `1.0` | Sampling temperature. Lower values make findings more repeatable. |
+| `OPENAI_TIMEOUT` | `10m` | Timeout for one call. A long thesis streams for minutes; values around a minute cut reviews off mid-answer. |
+| `AI_REVIEW_INCLUDE_IMAGES` | _(auto-detect)_ | `true` / `false` forces page images on or off. Turning them off shortens prompts on text-only models. |
+| `AI_MAX_FOLLOW_UPS` | `1` | How many follow-up entries a recurring issue gets before the review marks it _Discuss with supervisor_. `0` hands it to the supervisor on the first recurrence. |
+
+The example `docker-compose.prod.yml` passes all of the above to the server
+container, and `AI_FEATURES_ENABLED` to the client container.
+
+### Advanced settings
+
+These exist for evaluating review strategies and are not passed by the
+example compose file. Add them to the server's `environment:` list to use
+them.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `AI_REVIEWER` | `category-fan-out` | `category-fan-out` runs one call per category concurrently, then merges. `agentic` lets one agent decide which tools to call and how deep to go. `single-prompt` checks everything in one call. |
+| `AI_AGENT_MAX_TURNS` | `40` | Upper limit on model turns for `agentic`. |
+| `AI_VERIFY_FINDINGS` | `true` | Re-checks each category's findings before merging. Drops findings that quote text not in the document, or that enforce a rule found in neither the category's built-in task rules nor the group's guidelines. One extra call per category with findings. |
+
+All variables are also listed in [Configuration](./configuration).
+
+## What One Review Costs
+
+With the default strategy, one review of a proposal or thesis makes:
+
+| Call | Count |
+| --- | --- |
+| Category review | 9, in parallel |
+| Finding verification (`AI_VERIFY_FINDINGS`) | up to 9, one per category that found something |
+| Comparison with earlier feedback | 1, only when ticked-off entries exist |
+| Consolidation | 1 |
+
+So expect 10 to 20 calls per review, taking a few minutes in total. The
+smaller features make one call each:
+
+- **Save & process** on the guidelines card,
+- **Classify** for one entry (only the first 2,000 characters are sent),
+- **Import notes** (up to 20,000 characters, at most 100 entries back).
+
+After each review the server writes one log line,
+`AI review finished: ReviewRunMetrics[...]`, with the strategy, number of
+calls, prompt and completion tokens as reported by the endpoint, categories
+covered, and wall-clock time. Use it to track token usage and latency.
+
+## Data Flow and Storage
+
+**Sent to the LLM endpoint**
+
+- For a review: the extracted text of the uploaded PDF, and page images when
+  enabled; the built-in task rules and the research group's processed rules;
+  and, on later versions, the
+  text of earlier feedback entries for that document.
+- For guideline processing: the raw guidelines text.
+- For classification and note import: the text the supervisor typed or pasted.
+
+No names, e-mail addresses, or other account data are added to the prompts.
+The document itself usually contains the student's name, so choose an
+endpoint whose data handling fits your institution's policy for unpublished
+student work, for example a self-hosted model.
+
+**Stored in the database**
+
+| Data | Table | Lifetime |
+| --- | --- | --- |
+| AI findings the student generated, and AI drafts a supervisor saved | `thesis_feedback` (source `AI` or `AI_REVIEWED_BY_HUMAN`) | Same as any feedback on the thesis |
+| Latest score, assessment, and summary per thesis and document type | `ai_review_summary` (overwritten by each student run) | Deleted with the thesis |
+| Raw and processed guidelines per group | `research_group_guidelines` | Deleted with the research group |
+
+Supervisor previews (**Generate with AI**), classifications, and note imports
+store nothing until the supervisor saves the entries.
+
+## Permissions
+
+| Action | Who |
+| --- | --- |
+| Run **Get AI Feedback** | Students on the thesis, during the _Proposal_ (proposal review) or _Writing_ (thesis review) phase |
+| **Generate with AI**, **Import notes**, **Classify** | Supervisors and examiners of the thesis, and platform admins |
+| Read or edit a group's guidelines | Group Admins of that group, and platform admins |
+
+## Live Progress and Reverse Proxies
+
+While a review runs, the browser shows a checklist of finished calls. The
+updates travel over a WebSocket at `/api/ws` (STOMP), authenticated by the
+session cookie. Traefik passes WebSockets through without extra
+configuration. If another proxy in front of the server blocks the upgrade,
+the review still works; the browser waits up to five seconds for the socket
+and then runs the review without the checklist.
+
+## Limits
+
+| Limit | Value |
+| --- | --- |
+| Pages per reviewed PDF | 120 |
+| Earlier feedback entries compared per review | 60: open entries first, then the most recently completed |
+| Characters per note import | 20,000 |
+| Entries per note import | 100 |
+| Characters classified per entry | 2,000 (longer text is cut) |
+
+## Troubleshooting
+
+| Symptom | Likely cause |
+| --- | --- |
+| No AI buttons anywhere | `AI_FEATURES_ENABLED` is not `true` on the client. |
+| AI buttons fail with `404` | `AI_FEATURES_ENABLED` is `true` on the client but not on the server. |
+| "AI review is not set up for your research group yet" | The group has no saved guidelines. A Group Admin must add them. |
+| "…guidelines could not be turned into review rules" | The last **Save & process** failed. The reason is shown on the guidelines card. |
+| "…not assigned to a research group" | Assign the thesis to a research group. |
+| Review stops after about a minute | `OPENAI_TIMEOUT` is too low, or a proxy between server and LLM endpoint closes idle connections. |
+| A red category row in the progress checklist | That category's call failed. The review finishes without it; check the server log for the endpoint's error. |
+| A red **Checking earlier feedback** row | The comparison call failed. The review finishes without follow-ups or resolved entries, and the next review compares again. |
+| A red **Consolidating findings** row | The final merge call failed. The whole review fails and nothing is saved; the user sees an error and can retry. Check the server log. |
+| Reviews ignore figures | The model is not detected as vision-capable. Set `AI_REVIEW_INCLUDE_IMAGES=true` if it accepts images. |
+| Endpoint rejects requests with an encoding error | Usually a PDF with broken font mappings. The server already replaces invalid characters; check the log for the failing document. |

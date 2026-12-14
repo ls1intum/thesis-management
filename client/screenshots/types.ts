@@ -48,6 +48,7 @@ export interface Scene {
    * Prepare the page: navigate, expand accordions, open modals, dismiss
    * unrelated overlays. When this resolves, the DOM must already look the way
    * the screenshot should look — the driver just calls `page.screenshot()`.
+   * Return a locator to capture only that element instead of the viewport.
    */
   run: (page: Page) => Promise<Locator | void>
 

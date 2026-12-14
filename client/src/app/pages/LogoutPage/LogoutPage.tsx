@@ -15,7 +15,7 @@ const LogoutPage = () => {
         void navigate('/dashboard', { replace: true })
       }
     })
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- mount-only: logout fires exactly once when the page renders
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: logout fires exactly once when the page renders
   }, [])
 
   return <PageLoader />

@@ -1,5 +1,5 @@
 --liquibase formatted sql
---changeset pat:50_normalize_date_format_in_rejection_reminder
+--changeset pat:52_normalize_date_format_in_rejection_reminder
 
 UPDATE email_templates
 SET body_html = REPLACE(

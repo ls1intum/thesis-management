@@ -4,7 +4,7 @@ import {
   navigateTo,
   expandAccordion,
   createTestPdfBuffer,
-  hideWebpackOverlay,
+  hideDevServerOverlay,
 } from '../helpers'
 
 const THESIS_1_ID = '00000000-0000-4000-d000-000000000001'
@@ -17,7 +17,7 @@ test.describe('Thesis File Upload - Student uploads thesis PDF', () => {
     test.setTimeout(90_000)
 
     await navigateTo(page, THESIS_1_URL)
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
     await expect(page.getByRole('heading', { name: /automated code review/i })).toBeVisible({
       timeout: 30_000,
     })
@@ -71,7 +71,7 @@ test.describe('Thesis File Upload - Student uploads thesis PDF', () => {
     test.setTimeout(90_000)
 
     await navigateTo(page, THESIS_1_URL)
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
     await expect(page.getByRole('heading', { name: /automated code review/i })).toBeVisible({
       timeout: 30_000,
     })
@@ -124,7 +124,7 @@ test.describe('Thesis File Upload - Supervisor uploads and verifies download', (
     test.setTimeout(90_000)
 
     await navigateTo(page, THESIS_1_URL)
-    await hideWebpackOverlay(page)
+    await hideDevServerOverlay(page)
     await expect(page.getByRole('heading', { name: /automated code review/i })).toBeVisible({
       timeout: 30_000,
     })

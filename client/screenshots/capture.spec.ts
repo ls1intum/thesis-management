@@ -64,14 +64,20 @@ for (const role of ROLES) {
           await page.setViewportSize(scene.viewport)
         }
 
-        await scene.run(page)
+        const target = await scene.run(page)
 
         const outputPath = path.join(OUTPUT_DIR, `${scene.filename}.png`)
-        await page.screenshot({
-          path: outputPath,
-          fullPage: scene.fullPage ?? false,
-          clip: scene.fullPage ? undefined : scene.clip,
-        })
+        if (target) {
+          // A scene that returns a locator is captured as that element alone (e.g. one settings
+          // card or a dialog), at its full height even when it extends past the viewport.
+          await target.screenshot({ path: outputPath })
+        } else {
+          await page.screenshot({
+            path: outputPath,
+            fullPage: scene.fullPage ?? false,
+            clip: scene.fullPage ? undefined : scene.clip,
+          })
+        }
 
         // Attach the file to the HTML report so reviewers can eyeball the
         // shots directly instead of hunting through the repo.

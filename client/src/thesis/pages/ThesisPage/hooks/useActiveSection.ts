@@ -186,7 +186,7 @@ export function useActiveSection(
       window.removeEventListener('pointerdown', arm, true)
       window.removeEventListener('keydown', onKeyDown, true)
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- `key` (joined ids) captures the array identity
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` (joined ids) captures the array identity
   }, [key, topOffset])
 
   return [activeId, setActiveSection]

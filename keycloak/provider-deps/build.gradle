@@ -3,6 +3,12 @@ plugins {
 }
 
 repositories {
+    // Maven Central mirror in the TUM AET infrastructure, tried first. CI runners share IP addresses,
+    // so Maven Central often rejects them with HTTP 429 (Too Many Requests).
+    maven {
+        name = "reposilite"
+        url = "https://reposilite.aet.cit.tum.de/releases"
+    }
     mavenCentral()
 }
 
@@ -14,6 +20,10 @@ configurations {
     }
 }
 
+// The provider jar runs inside Keycloak, so Gradle verifies it against the sha256 checksums in
+// gradle/verification-metadata.xml, whichever repository serves it. After changing the version,
+// regenerate them with `./gradlew --write-verification-metadata sha256 copyProviders` and check
+// them against the .sha1/.asc files that Maven Central publishes next to the artifact.
 dependencies {
     keycloakProvider "de.tum.cit.aet:keycloak-redirectless-passkey:1.4.0"
 }

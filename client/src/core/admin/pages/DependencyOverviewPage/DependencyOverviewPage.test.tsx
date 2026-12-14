@@ -101,10 +101,16 @@ describe('DependencyOverviewPage', () => {
     expect(screen.getByRole('button', { name: /server sbom/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /client sbom/i })).toBeInTheDocument()
 
-    // Summary cards: 2 server + 1 client = 3 total components.
+    // Summary cards: 2 server + 1 client = 3 total components. The table rows repeat "Server"
+    // and "Client" as badges, so match only the card labels.
+    const cardLabel = { selector: '.mantine-Text-root' }
     expect(screen.getByText('Total components').parentElement).toHaveTextContent('3')
-    expect(screen.getByText('Server').parentElement?.parentElement).toHaveTextContent('2')
-    expect(screen.getByText('Client').parentElement?.parentElement).toHaveTextContent('1')
+    expect(screen.getByText('Server', cardLabel).parentElement?.parentElement).toHaveTextContent(
+      '2',
+    )
+    expect(screen.getByText('Client', cardLabel).parentElement?.parentElement).toHaveTextContent(
+      '1',
+    )
 
     // Upgrade banner shows both versions and links to the release.
     expect(screen.getByText('4.11.0')).toBeInTheDocument()

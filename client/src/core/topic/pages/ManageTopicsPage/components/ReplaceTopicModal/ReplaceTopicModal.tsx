@@ -115,7 +115,7 @@ const ReplaceTopicModal = (props: ICreateTopicModalProps) => {
     }
 
     form.reset()
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- form is stable; including it would loop on every form value change
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; including it would loop on every form value change
   }, [topic, opened])
 
   useEffect(() => {
@@ -182,7 +182,7 @@ const ReplaceTopicModal = (props: ICreateTopicModalProps) => {
         setLoading(false)
       },
     )
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- form is stable; we re-run when admin status, the current user, or the locked RG id changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; we re-run when admin status, the current user, or the locked RG id changes
   }, [opened, hasAdminAccess, currentUser?.userId, lockedResearchGroupId])
 
   const onSubmit = async (isDraft = false) => {

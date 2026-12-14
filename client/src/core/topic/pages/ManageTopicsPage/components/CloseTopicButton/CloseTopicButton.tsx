@@ -1,7 +1,7 @@
 import type { ITopic, ITopicOverview } from '@/core/topic/requests/responses/topic'
 import { TopicState, toTopicOverview } from '@/core/topic/requests/responses/topic'
 import { X } from '@phosphor-icons/react'
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useTopicsContext } from '@/core/topic/providers/TopicsProvider/hooks'
 import { doRequest } from '@/core/requests/request'
 import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
@@ -35,7 +35,7 @@ const CloseTopicButton = (props: ICloseTopicButtonProps) => {
 
   useEffect(() => {
     form.reset()
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- form is stable; including it would loop on every form value change
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; including it would loop on every form value change
   }, [confirmationModal])
 
   if (topic.state === TopicState.CLOSED) {

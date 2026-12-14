@@ -169,7 +169,10 @@ public abstract class BaseIntegrationTest {
 		registry.add("spring.datasource.password", dbContainer::getPassword);
 
 		if (greenMail == null) {
-			greenMail = new GreenMail(new ServerSetup(0, "127.0.0.1", ServerSetup.PROTOCOL_SMTP));
+			// GreenMail advertises STARTTLS since 2.1.16, with a self-signed certificate that the client
+			// rejects. The test profile sets mail.smtp.starttls.enable, so turn STARTTLS off on the test
+			// server to keep delivering over plain SMTP.
+			greenMail = new GreenMail(new ServerSetup(0, "127.0.0.1", ServerSetup.PROTOCOL_SMTP).startTlsEnabled(false));
 			greenMail.start();
 		}
 

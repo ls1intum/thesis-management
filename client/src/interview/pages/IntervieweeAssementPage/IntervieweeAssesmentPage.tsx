@@ -41,7 +41,7 @@ const IntervieweeAssesmentPage = () => {
 
   useEffect(() => {
     fetchInterviewee()
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- mount-only initial fetch
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only initial fetch
   }, [])
 
   const [saving, setSaving] = useState(false)

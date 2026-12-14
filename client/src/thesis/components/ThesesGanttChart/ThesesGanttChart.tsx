@@ -1,6 +1,6 @@
 import { useThesesContext } from '@/thesis/providers/ThesesProvider/hooks'
 import GanttChart from '@/thesis/components/GanttChart/GanttChart'
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   formatDate,
   formatDateTime,
@@ -128,12 +128,12 @@ const ThesesGanttChart = () => {
   }, [theses])
 
   const visibleTypes: string[] = theses
-    ? arrayUnique([...(theses.content ?? []).map((thesis) => thesis.type)])
+    ? arrayUnique((theses.content ?? []).map((thesis) => thesis.type))
     : []
 
   const visibleStates: ThesisState[] = theses
-    ? arrayUnique<ThesisState>([
-        ...(theses.content ?? []).reduce<ThesisState[]>(
+    ? arrayUnique<ThesisState>(
+        (theses.content ?? []).reduce<ThesisState[]>(
           (prev, curr) => [
             ...prev,
             ...(curr.states ?? [])
@@ -142,7 +142,7 @@ const ThesesGanttChart = () => {
           ],
           [],
         ),
-      ])
+      )
     : []
 
   const hasKeywordsColumn = Boolean(

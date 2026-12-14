@@ -40,7 +40,7 @@ pnpm dev
 
 The application is now available at http://localhost:3100. Log in with any [test user](#test-users-and-roles) (password = username).
 
-> The client uses **pnpm** (pinned via the `packageManager` field in `client/package.json`). Run `corepack enable` once after installing Node.js to make `pnpm` available — Corepack ships with Node ≥16.10 and will activate the pinned version automatically.
+> The client needs **Node.js 26** (the exact version is in `.node-version` at the repository root, which CI, the client image and version managers such as fnm, nodenv and asdf read) and uses **pnpm** (pinned via the `packageManager` field in `client/package.json`). Node.js 25 and newer no longer bundle Corepack, so run `npm install --global corepack` and then `corepack enable` once to make `pnpm` available. Corepack then activates the pinned version automatically.
 
 ### Local Dev Ports
 
@@ -51,7 +51,7 @@ Local development ports deviate from typical ports (typically +100) to avoid con
 | PostgreSQL | 5444 |
 | Keycloak | 8181 |
 | Spring Boot Server | 8180 |
-| Webpack Dev Server | 3100 |
+| Vite Dev Server | 3100 |
 | Mailpit SMTP | 1125 |
 | Mailpit Web UI | 8125 |
 
@@ -86,6 +86,7 @@ Concretely:
 2. The SPA sends that token **once**, to `POST /v2/auth/session`. The Spring Boot server validates it via the realm's `jwk-set-uri` (configured in `application.yml`; this resource server only guards that one endpoint), syncs the profile from the token's claims and creates a Thesis Management session. All other calls are authenticated by the session cookie, so Keycloak is not involved in them and the application keeps working for logged-in users while Keycloak is unavailable (see [Application-owned sessions](#application-owned-sessions)).
 3. When the Spring Boot server needs to query Keycloak as an admin (e.g. "search users by name to add to a research group"), it does **not** reuse the user's token. Instead, `AccessManagementService.getAuthenticationHeaders` performs a Client Credentials grant against `thesis-management-service-client` using its secret (`KEYCLOAK_SERVICE_CLIENT_SECRET`), caches the resulting access token, and uses it as a Bearer credential against `/admin/realms/{realm}/...`.
 4. The service client must have the `view-users` / `query-users` role on the `realm-management` client to perform these lookups (already configured in the imported realm).
+5. Since Keycloak 26.8.2, the Admin REST API also requires the token to be issued for it: the service client must have the built-in `kc-admin-api` client scope assigned, otherwise the token is rejected with `401 Unauthorized` (for example, searching users in the research group administration returns no results). The imported realm JSON already assigns the scope. Realms that were set up earlier or by hand need the manual step described under [Existing realms](#existing-realms-and-the-kc-admin-api-scope).
 
 > **Authorization, not authentication.** Neither client is the source of truth for application roles. Spring Security authorities are loaded from the `user_groups` database table on every request (`UserAuthorities`, called by `UserSessionAuthenticationFilter`). The Keycloak realm roles (`admin`, `advisor`, `group-admin`, `supervisor`, `student`) are only meaningful for the local dev seed and the imported realm JSON — production deployments may use a completely different role schema in Keycloak. See the [Authorization Architecture](#authorization-architecture-db-as-single-source-of-truth) section below.
 
@@ -113,6 +114,7 @@ The realm JSON is the simplest path. If you need to bootstrap a production realm
    - Capability config: **Client authentication** **on** (= confidential), **Service accounts** ✓, **Standard flow** ✗ (not needed; the realm JSON has it on for historical reasons but the Spring Boot server only uses Client Credentials).
    - Credentials tab → copy the generated **Client secret** into `KEYCLOAK_SERVICE_CLIENT_SECRET`.
    - Service accounts roles → assign these roles from the `realm-management` client: `view-users`, `query-users`. (Optional: `view-clients` for richer error messages.)
+   - Client scopes tab → *Add client scope* → select `kc-admin-api` → add it as **Default**. Without it, Keycloak 26.8.2 and later reject the service client's tokens at the Admin REST API with `401 Unauthorized`.
 
 4. **Create realm-level / client-level roles**
    The application reads roles only from the database, but the dev seed and any "promote a user" flow against a fresh Keycloak still expect these roles to exist on `thesis-management-app`:
@@ -126,9 +128,22 @@ The realm JSON is the simplest path. If you need to bootstrap a production realm
 
 7. **Verify**
    - The realm's discovery document should be reachable: `curl https://<keycloak-host>/realms/thesis-management/.well-known/openid-configuration`.
-   - Client Credentials grant should work: `curl -d "grant_type=client_credentials&client_id=thesis-management-service-client&client_secret=<secret>" https://<keycloak-host>/realms/thesis-management/protocol/openid-connect/token`.
+   - Client Credentials grant should work: `curl -d "grant_type=client_credentials&client_id=thesis-management-service-client&client_secret=<secret>" https://<keycloak-host>/realms/thesis-management/protocol/openid-connect/token`. The returned access token must contain `kc-admin-api` in its `scope` claim and the realm's Admin API URL (`https://<keycloak-host>/admin/realms/thesis-management`) in `aud`.
+   - The Admin API should accept that token: `curl -H "Authorization: Bearer <access_token>" "https://<keycloak-host>/admin/realms/thesis-management/users?search=test"` returns `200` (a `401` means the `kc-admin-api` scope is missing).
 
 > **All Keycloak users must have an email address.** Every notification, application confirmation, proposal feedback, presentation invitation, and final-grade email is sent to the email claim from the JWT (synced into the `users.email` column on first login). A user without an email can sign in and use the UI, but they will silently miss every transactional email — including being added as a BCC recipient when they are a research group head. When provisioning users in a production Keycloak realm, make the email attribute mandatory and verified.
+
+### Existing realms and the `kc-admin-api` scope
+
+Keycloak 26.8.2 (see "Admin REST API now enforces an audience check" in the [Keycloak upgrading guide](https://www.keycloak.org/docs/latest/upgrading/index.html)) only accepts Admin REST API tokens that carry the `kc-admin-api` scope and the realm's Admin API URL as audience. On upgrade Keycloak creates the `kc-admin-api` client scope in every realm and assigns it to `admin-cli` and `security-admin-console`, but **not** to your own clients. A realm that existed before the upgrade (or was imported from an older realm JSON) therefore needs one manual change, otherwise the server's user search against Keycloak fails with `401`:
+
+1. In the Keycloak admin console, open the realm → *Clients* → `thesis-management-service-client` → *Client scopes* tab.
+2. *Add client scope* → select `kc-admin-api` → *Add* → **Default**.
+3. Verify with the two `curl` calls from the previous section.
+
+The same can be done through the Admin REST API with an admin token: `PUT /admin/realms/thesis-management/clients/<client-uuid>/default-client-scopes/<kc-admin-api-scope-uuid>`. The scope UUID is listed by `GET /admin/realms/thesis-management/client-scopes`.
+
+Keycloak instances started with `--spi-admin--audience-check-enabled=false` skip the audience check and do not need the scope. Keycloak strongly discourages this because it removes a layer of defense against token misuse, so prefer assigning the scope. The realm JSON used for local development and the E2E tests does not use the opt-out.
 
 ## PostgreSQL Database
 
@@ -187,7 +202,7 @@ Two endpoints are exposed by `ReviewController`:
 **Notes for local dev**
 
 - The `dev` profile already sets `thesis-management.ai.enabled: true`, so `./gradlew bootRun --args='--spring.profiles.active=dev'` exposes the endpoints. Point `spring.ai.openai.*` at a reachable LLM for real responses.
-- The flag is shared with the client: `pnpm dev` defaults `AI_FEATURES_ENABLED` to `true` (webpack `DefinePlugin`) so the AI buttons show up against the dev server without any extra setup. Set `AI_FEATURES_ENABLED=false` in the shell before `pnpm dev` to hide them again. Production images read the value at container start via `runtime-env.js`, so it must be forwarded to **both** the `server` and `client` services in `docker-compose.prod.yml`.
+- The flag is shared with the client: `pnpm dev` defaults `AI_FEATURES_ENABLED` to `true` (Vite `define` in `client/vite.config.mts`) so the AI buttons show up against the dev server without any extra setup. Set `AI_FEATURES_ENABLED=false` in the shell before `pnpm dev` to hide them again. Production images read the value at container start via `runtime-env.js`, so it must be forwarded to **both** the `server` and `client` services in `docker-compose.prod.yml`.
 - The `test` profile keeps the flag off by default; the tests that exercise the controller (`ReviewControllerTest`) re-enable it via `@TestPropertySource` and mock `AIFeedbackService`.
 - The E2E screenshot pipeline mocks `/v2/ai-review/auto` and `/v2/ai-review/preview` at the network layer (`page.route`) so shots do not depend on a reachable LLM.
 - Spring AI's `OpenAiChatAutoConfiguration` instantiates `openAiChatModel` eagerly whenever the Spring AI jars are on the classpath, regardless of this flag. That is why `application.yml` ships a non-empty `OPENAI_API_KEY` placeholder and the test config sets a stub key — neither is used unless the flag is on, but both are needed so the autoconfig can build the bean.
@@ -648,7 +663,7 @@ An alternative approach is to run the server and client in Docker containers dur
 
 - **Speed (major advantage of native):** Docker image builds add significant time. The server Dockerfile runs a full Gradle build inside a multi-stage image (JDK build stage → JRE runtime stage), and the client Dockerfile runs `pnpm install` + `pnpm build` and copies the output into an nginx image. Without layer caching, this adds 5-10 minutes. Additionally, the Docker build workflow (`build_docker.yml`) currently runs in **parallel** with E2E tests. If E2E tests depended on those images, they would become **sequential** — E2E couldn't start until both images were built and loaded. With native processes, `gradlew bootRun` compiles and starts in one step, and the client uses the same `pnpm build` output that production ships — just served by `serve@14` instead of nginx, with no Docker image load step in between.
 
-- **Production fidelity (main advantage of Docker):** The native E2E flow already exercises the production-mode bundle (minified JS, no HMR) and runs `generate-runtime-env.js` against it, so it catches most webpack/runtime-env regressions. What it does **not** exercise is the nginx layer: `try_files` SPA fallback, gzip/cache headers, and any custom `nginx.conf` directives. `serve@14 -s` does its own SPA fallback for client-side routing, but the configurations are not identical. The server also differs: `bootRun` uses the full JDK with dev tooling, while production runs a packaged JAR on a minimal JRE.
+- **Production fidelity (main advantage of Docker):** The native E2E flow already exercises the production-mode bundle (minified JS, no HMR) and runs `generate-runtime-env.js` against it, so it catches most bundling/runtime-env regressions. What it does **not** exercise is the nginx layer: `try_files` SPA fallback, gzip/cache headers, and any custom `nginx.conf` directives. `serve@14 -s` does its own SPA fallback for client-side routing, but the configurations are not identical. The server also differs: `bootRun` uses the full JDK with dev tooling, while production runs a packaged JAR on a minimal JRE.
 
 - **Why the fidelity gap is acceptable here:** The nginx config is a simple SPA setup that rarely changes. Spring Boot JAR vs `bootRun` differences are negligible for functional testing. E2E tests exercise application logic (UI flows, API interactions, authentication), not infrastructure routing. Any Docker-specific issues (broken Dockerfile, bad nginx config) are still caught by the parallel `build_docker.yml` job — just not by the E2E tests themselves.
 

@@ -489,7 +489,7 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
       setSessionRecoveryHandler(undefined)
       setSessionEndedHandler(undefined)
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- mount-only session bootstrap: the setters and helpers it calls only touch refs and stable state setters
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only session bootstrap: the setters and helpers it calls only touch refs and stable state setters
   }, [])
 
   useEffect(() => {

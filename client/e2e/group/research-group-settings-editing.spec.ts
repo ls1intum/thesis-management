@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test'
-import { authStatePath, hideWebpackOverlay, navigateTo } from '../helpers'
+import { authStatePath, hideDevServerOverlay, navigateTo } from '../helpers'
 
 const ASE_GROUP_ID = '00000000-0000-4000-a000-000000000001'
 const ASE_SETTINGS_URL = `/research-groups/${ASE_GROUP_ID}`
@@ -9,7 +9,7 @@ const ASE_SETTINGS_URL = `/research-groups/${ASE_GROUP_ID}`
  */
 async function navigateToSettings(page: Page) {
   await navigateTo(page, ASE_SETTINGS_URL)
-  await hideWebpackOverlay(page)
+  await hideDevServerOverlay(page)
   await expect(
     page.getByRole('heading', { name: 'Research Group Settings' }),
   ).toBeVisible({ timeout: 30_000 })

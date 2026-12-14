@@ -47,7 +47,7 @@ const StudyProgramFormModal = ({
       form.resetDirty()
       form.clearErrors()
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- form is stable; only re-seed when the modal opens for another study program
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-seed when the modal opens for another study program
   }, [opened, studyProgram])
 
   return (
