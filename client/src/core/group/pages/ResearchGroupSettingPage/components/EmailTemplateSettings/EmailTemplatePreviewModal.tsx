@@ -1,6 +1,7 @@
 import { Box, Button, Group, Modal, Paper, Stack, Text, Title } from '@mantine/core'
 import { useEffect, useMemo, useState } from 'react'
 import DOMPurify from 'dompurify'
+import { useParams } from 'react-router'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import type {
@@ -23,6 +24,7 @@ const EmailTemplatePreviewModal = ({
   onEdit,
 }: IEmailTemplatePreviewModalProps) => {
   const [templateVariables, setTemplateVariables] = useState<IMailVariableDto[]>([])
+  const { researchGroupId } = useParams<{ researchGroupId: string }>()
 
   useEffect(() => {
     if (!opened || !template?.id) return
@@ -32,6 +34,8 @@ const EmailTemplatePreviewModal = ({
       {
         method: 'GET',
         requiresAuth: true,
+        // A default template has no research group: preview it with this group's signature.
+        params: researchGroupId ? { researchGroupId } : undefined,
       },
       (res) => {
         if (res.ok) {
@@ -42,7 +46,7 @@ const EmailTemplatePreviewModal = ({
         }
       },
     )
-  }, [opened, template?.id])
+  }, [opened, template?.id, researchGroupId])
 
   const previewHtml = useMemo(() => {
     let html = template?.bodyHtml ?? ''

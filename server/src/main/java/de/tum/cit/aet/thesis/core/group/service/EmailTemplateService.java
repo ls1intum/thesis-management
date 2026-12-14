@@ -5,8 +5,10 @@ import de.tum.cit.aet.thesis.core.exception.request.AccessDeniedException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.EmailTemplate;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
+import de.tum.cit.aet.thesis.core.group.entity.ResearchGroupSettings;
 import de.tum.cit.aet.thesis.core.group.repository.EmailTemplateRepository;
 import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
+import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupSettingsRepository;
 import de.tum.cit.aet.thesis.core.mailvariables.MailVariablesBuilder;
 import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
 import de.tum.cit.aet.thesis.core.utility.HibernateHelper;
@@ -32,19 +34,27 @@ public class EmailTemplateService {
 	private final EmailTemplateRepository emailTemplateRepository;
 	private final ObjectProvider<CurrentUserProvider> currentUserProviderProvider;
 	private final ResearchGroupRepository researchGroupRepository;
+	private final ResearchGroupSettingsRepository researchGroupSettingsRepository;
 
 	/**
-	 * Injects the email template repository, the current user provider, and the research group repository.
+	 * Injects the email template, research group and research group settings repositories and the current user provider.
 	 *
 	 * @param emailTemplateRepository the email template repository
 	 * @param currentUserProviderProvider the current user provider
 	 * @param researchGroupRepository the research group repository
+	 * @param researchGroupSettingsRepository the research group settings repository
 	 */
 	@Autowired
-	public EmailTemplateService(EmailTemplateRepository emailTemplateRepository, ObjectProvider<CurrentUserProvider> currentUserProviderProvider, ResearchGroupRepository researchGroupRepository) {
+	public EmailTemplateService(
+			EmailTemplateRepository emailTemplateRepository,
+			ObjectProvider<CurrentUserProvider> currentUserProviderProvider,
+			ResearchGroupRepository researchGroupRepository,
+			ResearchGroupSettingsRepository researchGroupSettingsRepository
+	) {
 		this.emailTemplateRepository = emailTemplateRepository;
 		this.currentUserProviderProvider = currentUserProviderProvider;
 		this.researchGroupRepository = researchGroupRepository;
+		this.researchGroupSettingsRepository = researchGroupSettingsRepository;
 	}
 
 	private CurrentUserProvider currentUserProvider() {
@@ -250,15 +260,34 @@ public class EmailTemplateService {
 	}
 
 	/**
-	 * Returns template variables available for a given email template.
+	 * Returns template variables available for a given email template. The example of the email
+	 * signature is the signature the research group's emails end with, so previews match them: the
+	 * template's own research group, or for a default template the research group being previewed.
 	 *
 	 * @param emailTemplateId the email template ID
+	 * @param researchGroupId the research group being previewed, or null
 	 * @return available mail variable descriptors
 	 */
-	public List<MailVariableDto> getVariablesForTemplate(UUID emailTemplateId) {
+	public List<MailVariableDto> getVariablesForTemplate(UUID emailTemplateId, UUID researchGroupId) {
 		EmailTemplate emailTemplate = findById(emailTemplateId);
 
+		UUID signatureGroupId = null;
+		if (emailTemplate.getResearchGroup() != null) {
+			signatureGroupId = emailTemplate.getResearchGroup().getId();
+		} else if (researchGroupId != null) {
+			ResearchGroup researchGroup = researchGroupRepository.findById(researchGroupId)
+					.orElseThrow(() -> new ResourceNotFoundException(
+							String.format("Research Group with id %s not found.", researchGroupId)));
+			currentUserProvider().assertCanAccessResearchGroup(researchGroup);
+			signatureGroupId = researchGroupId;
+		}
+
+		String signature = signatureGroupId == null ? null
+				: researchGroupSettingsRepository.findById(signatureGroupId)
+						.map(ResearchGroupSettings::getEmailSignature)
+						.orElse(null);
+
 		MailVariablesBuilder mailVariablesBuilder = new MailVariablesBuilder();
-		return mailVariablesBuilder.getMailVariables(emailTemplate.getTemplateCase());
+		return mailVariablesBuilder.getMailVariables(emailTemplate.getTemplateCase(), signature);
 	}
 }

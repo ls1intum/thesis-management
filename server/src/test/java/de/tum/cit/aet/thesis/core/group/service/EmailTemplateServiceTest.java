@@ -18,6 +18,7 @@ import de.tum.cit.aet.thesis.core.group.entity.EmailTemplate;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.group.repository.EmailTemplateRepository;
 import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
+import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupSettingsRepository;
 import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
 import de.tum.cit.aet.thesis.core.user.entity.User;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,6 +48,8 @@ class EmailTemplateServiceTest {
 	private CurrentUserProvider currentUserProvider;
 	@Mock
 	private ResearchGroupRepository researchGroupRepository;
+	@Mock
+	private ResearchGroupSettingsRepository researchGroupSettingsRepository;
 
 	private EmailTemplateService emailTemplateService;
 
@@ -55,7 +58,8 @@ class EmailTemplateServiceTest {
 		emailTemplateService = new EmailTemplateService(
 				emailTemplateRepository,
 				currentUserProviderProvider,
-				researchGroupRepository
+				researchGroupRepository,
+				researchGroupSettingsRepository
 		);
 		lenient().when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
 	}
@@ -234,7 +238,7 @@ class EmailTemplateServiceTest {
 		emailTemplate.setTemplateCase("INTERVIEW_SLOT_BOOKED_CONFORMATION");
 		when(emailTemplateRepository.findById(id)).thenReturn(Optional.of(emailTemplate));
 
-		List<MailVariableDto> result = emailTemplateService.getVariablesForTemplate(id);
+		List<MailVariableDto> result = emailTemplateService.getVariablesForTemplate(id, null);
 
 		assertFalse(result.isEmpty());
 		assertTrueContainsVariable(result, "[[${recipient.firstName}]]");

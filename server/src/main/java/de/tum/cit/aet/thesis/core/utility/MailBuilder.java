@@ -388,6 +388,16 @@ public class MailBuilder {
 		return this;
 	}
 
+	/**
+	 * Returns the signature HTML an email gets: the group's own signature if it has one, otherwise the default.
+	 *
+	 * @param signature the research group's plain-text signature, or null
+	 * @return the signature as HTML, as it replaces {@code [(${emailSignature})]}
+	 */
+	public static String signatureHtml(String signature) {
+		return signature == null || signature.isBlank() ? DEFAULT_SIGNATURE_HTML : signatureToHtml(signature);
+	}
+
 	static String signatureToHtml(String signature) {
 		return HtmlUtils.htmlEscape(signature.strip()).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br/>");
 	}

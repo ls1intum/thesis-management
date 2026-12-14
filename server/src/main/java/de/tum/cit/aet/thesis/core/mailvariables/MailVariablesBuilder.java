@@ -4,6 +4,7 @@ import de.tum.cit.aet.thesis.core.application.mailvariables.MailApplication;
 import de.tum.cit.aet.thesis.core.application.mailvariables.MailApplicationReminder;
 import de.tum.cit.aet.thesis.core.dto.MailVariableDto;
 import de.tum.cit.aet.thesis.core.user.mailvariables.MailUser;
+import de.tum.cit.aet.thesis.core.utility.MailBuilder;
 import de.tum.cit.aet.thesis.interview.mailvariables.MailInterview;
 import de.tum.cit.aet.thesis.interview.mailvariables.MailInterviewSlot;
 import de.tum.cit.aet.thesis.presentation.mailvariables.MailThesisPresentation;
@@ -25,7 +26,19 @@ public class MailVariablesBuilder {
 	 * @return variable descriptors grouped by source domain
 	 */
 	public List<MailVariableDto> getMailVariables(String templateCase) {
-		List<MailVariableDto> mailVariables = createGeneralVariables();
+		return getMailVariables(templateCase, null);
+	}
+
+	/**
+	 * Returns the variables of a template case, with the given research group signature as the
+	 * example of the email signature, so previews show what the group's emails will end with.
+	 *
+	 * @param templateCase the template case
+	 * @param signature the research group's plain-text signature, or null for the default
+	 * @return the available mail variables
+	 */
+	public List<MailVariableDto> getMailVariables(String templateCase, String signature) {
+		List<MailVariableDto> mailVariables = createGeneralVariables(signature);
 
 		switch (templateCase) {
 			case "APPLICATION_ACCEPTED", "APPLICATION_ACCEPTED_NO_SUPERVISOR" -> {
@@ -149,12 +162,12 @@ public class MailVariablesBuilder {
 		);
 	}
 
-	private List<MailVariableDto> createGeneralVariables() {
+	private List<MailVariableDto> createGeneralVariables(String signature) {
 		// The notification-settings footer is appended by MailBuilder.send(); it is not a template variable.
 		List<MailVariableDto> variables = new ArrayList<>(MailUser.templateVariables("recipient", "Recipient", "General"));
 		// Listed so the template editor recognizes the placeholder and keeps it when a template is edited.
 		variables.add(new MailVariableDto("Email Signature", "[(${emailSignature})]",
-				"Regards, The Thesis Management Team.", "General"));
+				MailBuilder.signatureHtml(signature), "General"));
 		return variables;
 	}
 }
