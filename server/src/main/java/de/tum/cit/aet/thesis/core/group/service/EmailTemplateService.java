@@ -37,7 +37,7 @@ public class EmailTemplateService {
 	private final ResearchGroupSettingsRepository researchGroupSettingsRepository;
 
 	/**
-	 * Injects the email template repository, the current user provider, and the research group repository.
+	 * Injects the email template, research group and research group settings repositories and the current user provider.
 	 *
 	 * @param emailTemplateRepository the email template repository
 	 * @param currentUserProviderProvider the current user provider
