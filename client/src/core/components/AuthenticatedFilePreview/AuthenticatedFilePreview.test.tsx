@@ -11,10 +11,10 @@ vi.mock('@/core/utils/notification', () => ({ showSimpleError: vi.fn() }))
 import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
 import { AuthenticatedFilePreview } from '@/core/components/AuthenticatedFilePreview/AuthenticatedFilePreview'
 
-const respondWithFile = () => {
+const respondWithFile = (content: BlobPart = '%PDF-1.4') => {
   requestMock.doRequest.mockImplementation(
     (_url: string, _options: unknown, callback: (response: unknown) => void) => {
-      callback({ ok: true, status: 200, data: new Blob(['%PDF-1.4']) })
+      callback({ ok: true, status: 200, data: new Blob([content]) })
       return () => {}
     },
   )
@@ -70,5 +70,37 @@ describe('AuthenticatedFilePreview', () => {
     )
     expect(screen.queryByRole('button', { name: 'Full screen' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Open in new tab' })).not.toBeInTheDocument()
+  })
+
+  test.each([
+    ['HTML disguised as a PDF', 'cv.pdf', 'pdf', '<html><script>alert(1)</script></html>'],
+    ['an SVG image', 'logo.svg', 'image', '<svg onload="alert(1)"></svg>'],
+    ['HTML disguised as a PNG', 'photo.png', 'image', '<script>alert(1)</script>'],
+  ] as const)(
+    'never shows %s in the browser, only offers the download',
+    async (_, filename, type, content) => {
+      respondWithFile(content)
+      const open = vi.spyOn(window, 'open').mockReturnValue(null)
+      const { container } = renderWithProviders(
+        <AuthenticatedFilePreview url='/v2/files/doc' filename={filename} type={type} />,
+      )
+
+      expect(await screen.findByRole('button', { name: 'Download' })).toBeInTheDocument()
+      await waitFor(() => expect(screen.getByText(filename)).toBeInTheDocument())
+      expect(screen.queryByRole('button', { name: 'Full screen' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Open in new tab' })).not.toBeInTheDocument()
+      expect(container.querySelector('iframe, img')).toBeNull()
+      expect(open).not.toHaveBeenCalled()
+    },
+  )
+
+  test('shows a real PNG image', async () => {
+    respondWithFile(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]))
+    renderWithProviders(
+      <AuthenticatedFilePreview url='/v2/files/doc' filename='photo.png' type='image' />,
+    )
+
+    expect(await screen.findByRole('button', { name: 'Open in new tab' })).toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'photo.png' })).toBeInTheDocument()
   })
 })

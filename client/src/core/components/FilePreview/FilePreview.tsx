@@ -11,12 +11,15 @@ interface IFilePreviewProps {
   // Fill the parent's height instead of keeping an aspect ratio, and show the PDF viewer's own
   // toolbar (zoom, page navigation). Used by the full-screen view.
   fill?: boolean
+  // Use type as given instead of guessing it from the file name, for files whose content was
+  // checked (AuthenticatedFilePreview).
+  exactType?: boolean
 }
 
 const FilePreview = (props: IFilePreviewProps) => {
-  const { file, type, aspectRatio = 16 / 9, fill = false } = props
+  const { file, type, aspectRatio = 16 / 9, fill = false, exactType = false } = props
 
-  const adjustedType = getAdjustedFileType(file.name, type)
+  const adjustedType = exactType ? type : getAdjustedFileType(file.name, type)
 
   const objectUrl = useMemo(() => URL.createObjectURL(file), [file])
   useEffect(() => () => URL.revokeObjectURL(objectUrl), [objectUrl])
