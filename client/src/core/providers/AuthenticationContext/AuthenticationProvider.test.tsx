@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import AuthenticationProvider from '@/core/providers/AuthenticationContext/AuthenticationProvider'
 import { useAuthenticationContext } from '@/core/hooks/authentication'
@@ -505,6 +505,44 @@ describe('AuthenticationProvider startup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'list credentials' }))
 
     await waitFor(() => expect(screen.getByTestId('credentials').textContent).toBe('listed'))
+    vi.unstubAllGlobals()
+  })
+
+  it('compares the Keycloak login with the user as soon as the user is shown', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(new Response('[]', { status: 200 }))
+    vi.stubGlobal('fetch', fetchMock)
+    vi.mocked(session.fetchSession).mockResolvedValue({ csrfToken: 'c', expiresAt: 'x' })
+    vi.mocked(keycloakClient.ensureSsoChecked).mockResolvedValue(true)
+    vi.mocked(keycloakClient.getKeycloak).mockReturnValue({
+      authenticated: true,
+      token: fakeJwt({ preferred_username: 'ab12cde' }),
+      updateToken: vi.fn().mockResolvedValue(true),
+    } as never)
+
+    // Lists the credentials in the commit that first shows the user, before any passive effect of
+    // that render has run: the earliest moment a user action can start.
+    const ListOnFirstUser = () => {
+      const auth = useAuthenticationContext()
+      const [result, setResult] = useState('')
+      const universityId = auth.user?.universityId
+      useLayoutEffect(() => {
+        if (!universityId) return
+        void auth
+          .listCredentials()
+          .then(() => setResult('listed'))
+          .catch((error: Error) => setResult(error.message))
+        // eslint-disable-next-line react-hooks/exhaustive-deps -- run once, when the user first appears
+      }, [universityId])
+      return <span data-testid='early-credentials'>{result}</span>
+    }
+
+    render(
+      <AuthenticationProvider>
+        <ListOnFirstUser />
+      </AuthenticationProvider>,
+    )
+
+    await waitFor(() => expect(screen.getByTestId('early-credentials').textContent).toBe('listed'))
     vi.unstubAllGlobals()
   })
 })

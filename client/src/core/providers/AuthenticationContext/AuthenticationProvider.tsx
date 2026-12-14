@@ -245,9 +245,12 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
   >(undefined)
   const isPasskeySupported = isPasskeySupportedByBrowser ? isPasskeyExtensionAvailable : false
 
-  useEffect(() => {
-    universityIdRef.current = user?.universityId
-  }, [user])
+  // Sets the ref together with the state: an effect would update it only after the render that shows the
+  // user, so an action started right then would compare the Keycloak login with no user at all.
+  const updateUser = (value: IUser | undefined) => {
+    universityIdRef.current = value?.universityId
+    setUser(value)
+  }
 
   const updateHasSession = (value: boolean) => {
     hasSessionRef.current = value
@@ -389,7 +392,7 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
     }
 
     updateHasSession(false)
-    setUser(undefined)
+    updateUser(undefined)
 
     return false
   }
@@ -423,12 +426,12 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
 
   useEffect(() => {
     removeLegacyTokens()
-    setUser(undefined)
+    updateUser(undefined)
     setSessionRecoveryHandler(recoverSessionSilently)
     setSessionEndedHandler(() => {
       sessionEndVersionRef.current += 1
       updateHasSession(false)
-      setUser(undefined)
+      updateUser(undefined)
       setResearchGroups([])
     })
 
@@ -527,7 +530,7 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
   }, [isPasskeySupportedByBrowser])
 
   useEffect(() => {
-    setUser(undefined)
+    updateUser(undefined)
 
     if (isReady && hasSession) {
       return doRequest<IUser>(
@@ -538,7 +541,7 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
         },
         (res) => {
           if (res.ok) {
-            setUser(res.data)
+            updateUser(res.data)
           } else {
             showSimpleError(getApiResponseErrorMessage(res))
           }
@@ -575,7 +578,7 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
       isAuthenticated: hasSession,
       user: hasSession ? user : undefined,
       groups: [],
-      updateUser: setUser,
+      updateUser,
       updateInformation: async (data, avatar, examinationReport, cv, degreeReport) => {
         const formData = new FormData()
 
@@ -604,7 +607,7 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
         })
 
         if (response.ok) {
-          setUser(response.data)
+          updateUser(response.data)
         } else {
           throw new ApiError(response)
         }
@@ -892,7 +895,7 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
         }
 
         updateHasSession(false)
-        setUser(undefined)
+        updateUser(undefined)
 
         const target = `${window.location.origin}${redirectUri}`
 
