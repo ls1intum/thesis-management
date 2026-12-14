@@ -7,6 +7,7 @@ import { useApplicationsContext } from '@/core/application/providers/Application
 import type { IApplicationsSort } from '@/core/application/providers/ApplicationsProvider/context'
 import { ApplicationStateColor } from '@/core/config/colors'
 import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
 
 type ApplicationColumn =
   | 'state'
@@ -65,7 +66,7 @@ const ApplicationsTable = (props: IApplicationsTableProps) => {
       accessor: 'researchGroup.name',
       title: 'Research Group',
       cellsStyle: () => ({ minWidth: 150 }),
-      render: (application) => application.researchGroup.name,
+      render: (application) => <ResearchGroupLink group={application.researchGroup} />,
     },
     thesis_type: {
       accessor: 'thesisType',

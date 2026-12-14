@@ -10,6 +10,7 @@ import ThesisCommentsList from '@/thesis/components/ThesisCommentsList/ThesisCom
 import ThesisCommentsForm from '@/thesis/components/ThesisCommentsForm/ThesisCommentsForm'
 import ThesisCommentsProvider from '@/thesis/providers/ThesisCommentsProvider/ThesisCommentsProvider'
 import { useThesisAccess } from '@/thesis/providers/ThesisProvider/hooks'
+import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
 
 type availableAdditionalInformation =
   'title' | 'abstract' | 'info' | 'state' | 'keywords' | 'supervisor-comments'
@@ -49,7 +50,10 @@ const ThesisData = (props: IThesisDataProps) => {
           />
         </Grid.Col>
         <Grid.Col span={{ md: 4 }}>
-          <LabeledItem label='Research Group' value={thesis.researchGroup.name} />
+          <LabeledItem
+            label='Research Group'
+            value={<ResearchGroupLink group={thesis.researchGroup} />}
+          />
         </Grid.Col>
         <Grid.Col span={{ md: 4 }}>
           <LabeledItem label='Thesis Type' value={formatThesisType(thesis.type)} />

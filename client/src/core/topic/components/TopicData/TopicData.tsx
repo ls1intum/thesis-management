@@ -4,6 +4,7 @@ import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { formatDate, formatThesisType, pluralize } from '@/core/utils/format'
 import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
 import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
 
 interface ITopicDataProps {
   topic: ITopic
@@ -30,7 +31,7 @@ const TopicData = (props: ITopicDataProps) => {
         <Grid.Col span={{ md: 3 }}>
           <LabeledItem
             label={'Research Group'}
-            value={<Text size='sm'>{topic.researchGroup.name}</Text>}
+            value={<ResearchGroupLink group={topic.researchGroup} />}
           />
         </Grid.Col>
         <Grid.Col span={{ md: 3 }}>

@@ -6,8 +6,9 @@ import type { IThesesSort } from '@/thesis/providers/ThesesProvider/context'
 import { useNavigate } from 'react-router'
 import type { IThesisOverview } from '@/thesis/requests/responses/thesis'
 import ThesisStateBadge from '@/thesis/components/ThesisStateBadge/ThesisStateBadge'
-import { Center, Text, Tooltip } from '@mantine/core'
+import { Center, Tooltip } from '@mantine/core'
 import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
 
 type ThesisColumn =
   | 'state'
@@ -90,9 +91,7 @@ const ThesesTable = (props: IThesesTableProps) => {
       ellipsis: true,
       render: (thesis) => (
         <Tooltip openDelay={500} label={thesis.researchGroup?.name ?? ''} withArrow>
-          <Text size='sm' truncate>
-            {thesis.researchGroup?.name ?? ''}
-          </Text>
+          <ResearchGroupLink group={thesis.researchGroup} truncate />
         </Tooltip>
       ),
     },

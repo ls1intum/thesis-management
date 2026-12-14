@@ -7,6 +7,7 @@ import type {
 export interface IMinimalResearchGroup {
   id: string
   name: string
+  websiteUrl?: string
 }
 
 export interface ILightResearchGroup extends IMinimalResearchGroup {
@@ -16,7 +17,6 @@ export interface ILightResearchGroup extends IMinimalResearchGroup {
 
 export interface IResearchGroup extends ILightResearchGroup {
   description: string
-  websiteUrl: string
   campus: string
   school?: IMinimalSchool
   department?: IDepartment
