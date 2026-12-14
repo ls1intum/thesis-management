@@ -3,6 +3,7 @@ package de.tum.cit.aet.thesis.core.application.cron;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import de.tum.cit.aet.thesis.core.admin.service.MailingService;
 import de.tum.cit.aet.thesis.core.application.constants.ApplicationState;
 import de.tum.cit.aet.thesis.core.application.controller.payload.CreateApplicationPayload;
 import de.tum.cit.aet.thesis.core.application.entity.Application;
@@ -29,6 +30,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
@@ -174,15 +176,15 @@ class CronJobIntegrationTest extends BaseIntegrationTest {
 			assertThat(app.getState()).isEqualTo(ApplicationState.NOT_ASSESSED);
 		}
 
-		@Test
-		void rejectOldApplications_SendsReminderEmailForUpcomingRejects() throws Exception {
+		/** A supervisor whose group rejects automatically, with an application due in 7 days. */
+		private TestUser prepareUpcomingRejection(String name) throws Exception {
 			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
 			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");
 			createTestEmailTemplate("APPLICATION_REJECTED");
 			createTestEmailTemplate("APPLICATION_AUTOMATIC_REJECT_REMINDER");
 
 			TestUser advisor = createRandomTestUser(List.of("supervisor", "advisor"));
-			UUID researchGroupId = createTestResearchGroup("Reminder Cron RG", advisor.universityId());
+			UUID researchGroupId = createTestResearchGroup(name + " RG", advisor.universityId());
 
 			ResearchGroupSettings settings = new ResearchGroupSettings();
 			settings.setResearchGroupId(researchGroupId);
@@ -191,7 +193,7 @@ class CronJobIntegrationTest extends BaseIntegrationTest {
 			researchGroupSettingsRepository.save(settings);
 
 			ReplaceTopicPayload topicPayload = new ReplaceTopicPayload(
-					"Reminder Cron Topic", Set.of("MASTER"),
+					name + " Topic", Set.of("MASTER"),
 					"PS", "Req", "Goals", "Refs",
 					List.of(advisor.userId()), List.of(advisor.userId()),
 					researchGroupId, null, null, false
@@ -225,6 +227,13 @@ class CronJobIntegrationTest extends BaseIntegrationTest {
 				entityManager.clear();
 			});
 
+			return advisor;
+		}
+
+		@Test
+		void rejectOldApplications_SendsReminderEmailForUpcomingRejects() throws Exception {
+			TestUser advisor = prepareUpcomingRejection("Reminder Cron");
+
 			clearEmails();
 
 			automaticRejects.rejectOldApplications();
@@ -245,6 +254,34 @@ class CronJobIntegrationTest extends BaseIntegrationTest {
 					.toList();
 			assertThat(recipients).as("Supervisor should receive a reminder email")
 					.anyMatch(addr -> addr.contains(advisor.universityId()));
+		}
+
+		@Test
+		void rejectOldApplications_ReminderTurnedOff_SendsNoReminder() throws Exception {
+			TestUser advisor = prepareUpcomingRejection("Reminder Opt Out");
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/user-info/notifications")
+							.header("Authorization", generateTestAuthenticationHeader(
+									advisor.universityId(), List.of("supervisor", "advisor")))
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(Map.of(
+									"name", MailingService.NOTIFICATION_AUTOMATIC_REJECT_REMINDER, "email", "none"))))
+					.andExpect(status().isOk());
+
+			clearEmails();
+
+			automaticRejects.rejectOldApplications();
+
+			assertThat(Stream.of(getReceivedEmails())
+					.flatMap(email -> {
+						try {
+							return Arrays.stream(email.getAllRecipients());
+						} catch (Exception e) {
+							return Stream.empty();
+						}
+					})
+					.map(Address::toString))
+					.as("The supervisor turned the automatic rejection reminder off")
+					.noneMatch(addr -> addr.contains(advisor.universityId()));
 		}
 
 		@Test

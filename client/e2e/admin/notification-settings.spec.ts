@@ -13,12 +13,14 @@ test.describe('Notification Settings - Examiner toggle preferences', () => {
     // Verify all notification option headings are visible
     await expect(page.getByText('New Applications')).toBeVisible()
     await expect(page.getByText('Application Review Reminder')).toBeVisible()
+    await expect(page.getByText('Automatic Rejection Reminder')).toBeVisible()
     await expect(page.getByText('Presentation Invitations')).toBeVisible()
     await expect(page.getByText('Thesis Comments')).toBeVisible()
 
     // Verify descriptions are shown
     await expect(page.getByText(/summary email on every new application/i)).toBeVisible()
     await expect(page.getByText(/weekly reminder email/i)).toBeVisible()
+    await expect(page.getByText(/rejected automatically within the next seven days/i)).toBeVisible()
     await expect(page.getByText(/invitations to public thesis presentations/i)).toBeVisible()
     await expect(page.getByText(/email for every comment/i)).toBeVisible()
 
@@ -61,6 +63,31 @@ test.describe('Notification Settings - Examiner toggle preferences', () => {
     }
   })
 
+  test('examiner can turn off the automatic rejection reminder (#752)', async ({ page }) => {
+    await navigateTo(page, '/settings/notifications')
+    await expect(page.getByText('Notification Settings')).toBeVisible({ timeout: 15_000 })
+
+    const reminderSwitch = () =>
+      page
+        .getByText('Automatic Rejection Reminder')
+        .locator('xpath=ancestor::div[contains(@class, "mantine-Group")]')
+        .locator('input[type="checkbox"]')
+    // On by default
+    await expect(reminderSwitch()).toBeChecked()
+
+    await reminderSwitch().click({ force: true })
+    await expect(reminderSwitch()).not.toBeChecked({ timeout: 10_000 })
+
+    // The choice is stored
+    await page.reload()
+    await expect(page.getByText('Notification Settings')).toBeVisible({ timeout: 15_000 })
+    await expect(reminderSwitch()).not.toBeChecked({ timeout: 10_000 })
+
+    // Restore the default for other tests
+    await reminderSwitch().click({ force: true })
+    await expect(reminderSwitch()).toBeChecked({ timeout: 10_000 })
+  })
+
   test('examiner notification settings show per-thesis notification toggles', async ({ page }) => {
     await navigateTo(page, '/settings/notifications')
     await expect(page.getByText('Notification Settings')).toBeVisible({ timeout: 15_000 })
@@ -85,6 +112,7 @@ test.describe('Notification Settings - Student preferences', () => {
     // Student should NOT see management-only notification options
     await expect(page.getByText('New Applications')).toBeHidden()
     await expect(page.getByText('Application Review Reminder')).toBeHidden()
+    await expect(page.getByText('Automatic Rejection Reminder')).toBeHidden()
 
     // Student has theses — should see per-thesis toggles
     await expect(page.getByText(/Automated Code Review/i).first()).toBeVisible({ timeout: 10_000 })

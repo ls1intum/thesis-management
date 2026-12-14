@@ -77,6 +77,13 @@ const NotificationSettings = () => {
             heading='Application Review Reminder'
             description='Receive a weekly reminder email if you have unreviewed applications'
           />
+          <NotificationOption
+            name='automatic-reject-reminder'
+            settings={settings}
+            setSettings={setSettings}
+            heading='Automatic Rejection Reminder'
+            description='Receive a daily email listing applications to your topics that will be rejected automatically within the next seven days (only in research groups with automatic rejection turned on)'
+          />
         </Stack>
       )}
       <NotificationOption
