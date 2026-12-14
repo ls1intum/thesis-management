@@ -204,6 +204,37 @@ jobs:
         # setup-node also accepts a leading "v" (v26.15.0), the Docker image tags do not.
         run: echo "version=$(tr -d '[:space:]' < .node-version | sed 's/^v//')" >> "$GITHUB_OUTPUT"
 
+      # The client image copies the node binary into the nginx image to write runtime-env.js at
+      # start. If a runtime library is missing, the container keeps restarting and the site is down
+      # (libatomic with Node.js 26), while every other check passes. Start the image before pushing.
+      - name: Build the Docker image locally
+        if: ${{ steps.changed-files.outputs.any_changed == 'true' }}
+        uses: docker/build-push-action@v7
+        with:
+          context: ./
+          file: ./client.Dockerfile
+          build-args: |
+            NODE_VERSION=${{ steps.node-version.outputs.version }}
+          load: true
+          tags: thesis-management-client:smoke-test
+          cache-from: type=gha,scope=client-image
+
+      - name: Check that the image starts and serves the client
+        if: ${{ steps.changed-files.outputs.any_changed == 'true' }}
+        run: |
+          docker run -d --name client-smoke-test -p 8080:80 thesis-management-client:smoke-test
+          for i in $(seq 1 30); do
+            if curl -sf -o /dev/null http://localhost:8080/ && curl -sf http://localhost:8080/runtime-env.js | grep -q RUNTIME_ENVIRONMENT_VARIABLES; then
+              echo "The client image starts and serves the client."
+              docker rm -f client-smoke-test >/dev/null
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::The client image did not start. Container logs:"
+          docker logs client-smoke-test
+          exit 1
+
       - name: Build and push Docker Image
         if: ${{ steps.changed-files.outputs.any_changed == 'true' }}
         uses: docker/build-push-action@v7

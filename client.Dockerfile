@@ -20,8 +20,8 @@ RUN pnpm build
 
 FROM nginx:1.31.11-alpine
 
-# Install runtime libraries required by the node binary
-RUN apk add --no-cache libstdc++ libgcc
+# Install runtime libraries required by the node binary (Node.js 26 also links against libatomic)
+RUN apk add --no-cache libstdc++ libgcc libatomic
 
 COPY --from=build /usr/local/bin/node /usr/local/bin/node
 
