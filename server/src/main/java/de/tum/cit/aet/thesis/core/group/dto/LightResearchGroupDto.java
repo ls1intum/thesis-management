@@ -11,7 +11,8 @@ public record LightResearchGroupDto(
 	UUID id,
 	MinimalUserDto head,
 	String name,
-	String abbreviation
+	String abbreviation,
+	String websiteUrl
 ) {
 
 public static LightResearchGroupDto fromResearchGroupEntity(ResearchGroup group) {
@@ -23,7 +24,8 @@ public static LightResearchGroupDto fromResearchGroupEntity(ResearchGroup group)
 		group.getId(),
 		MinimalUserDto.fromUserEntity(group.getHead()),
 		group.getName(),
-			group.getAbbreviation()
+		group.getAbbreviation(),
+		group.getWebsiteUrl()
 	);
 }
 }

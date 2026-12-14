@@ -5,9 +5,10 @@ import { useTopicsContext } from '@/core/topic/providers/TopicsProvider/hooks'
 import type { ITopicOverview } from '@/core/topic/requests/responses/topic'
 import { TopicState } from '@/core/topic/requests/responses/topic'
 import { Link, useNavigate } from 'react-router'
-import { Badge, Box, Center, Stack, Text } from '@mantine/core'
+import { Badge, Box, Center, Stack } from '@mantine/core'
 import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
 import ThesisTypeBadge from '@/app/pages/LandingPage/components/ThesisTypBadge/ThesisTypBadge'
+import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
 
 type TopicColumn =
   'title' | 'types' | 'supervisor' | 'examiner' | 'researchGroup' | 'state' | 'createdAt' | string
@@ -107,9 +108,10 @@ const TopicsTable = (props: ITopicOverviewsTableProps) => {
       width: 180,
       ellipsis: true,
       render: (topic) => (
-        <Text size='sm' style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}>
-          {topic.researchGroup?.name ?? ''}
-        </Text>
+        <ResearchGroupLink
+          group={topic.researchGroup}
+          style={{ whiteSpace: 'normal', wordBreak: 'break-word' }}
+        />
       ),
     },
     createdAt: {
