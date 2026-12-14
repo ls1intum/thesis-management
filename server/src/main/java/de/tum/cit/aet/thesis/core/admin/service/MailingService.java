@@ -744,7 +744,6 @@ public class MailingService {
 		List<String> thesisTitles = theses.stream().map(Thesis::getTitle).toList();
 
 		Map<String, Object> model = new HashMap<>();
-		model.put("recipient", researchGroup.getHead().getFirstName() + " " + researchGroup.getHead().getLastName());
 		model.put("researchGroupName", researchGroup.getName());
 		model.put("anonymizationDate", anonymizationDate);
 		model.put("theses", thesisTitles);

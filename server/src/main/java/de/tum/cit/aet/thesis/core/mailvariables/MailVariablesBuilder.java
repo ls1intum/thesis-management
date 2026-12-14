@@ -82,6 +82,7 @@ public class MailVariablesBuilder {
 			}
 			case "APPLICATION_REMINDER" -> mailVariables.addAll(MailApplicationReminder.templateVariables());
 			case "APPLICATION_AUTOMATIC_REJECT_REMINDER" -> mailVariables.addAll(automaticRejectReminderTemplateVariables());
+			case "THESIS_ANONYMIZATION_REMINDER" -> mailVariables.addAll(anonymizationReminderTemplateVariables());
 			case "INTERVIEW_INVITATION", "INTERVIEW_INVITATION_REMINDER" -> {
 				mailVariables.addAll(MailApplication.templateVariables());
 				mailVariables.addAll(MailInterview.templateVariables());
@@ -119,6 +120,15 @@ public class MailVariablesBuilder {
 						"Clarify evaluation setup",
 						"Proposal"
 				)
+		);
+	}
+
+	private List<MailVariableDto> anonymizationReminderTemplateVariables() {
+		return List.of(
+				new MailVariableDto("Research Group Name", "[[${researchGroupName}]]", "Applied Software Engineering",
+						"Anonymization Reminder"),
+				new MailVariableDto("Anonymization Date", "[[${anonymizationDate}]]", "2027-01-31",
+						"Anonymization Reminder")
 		);
 	}
 

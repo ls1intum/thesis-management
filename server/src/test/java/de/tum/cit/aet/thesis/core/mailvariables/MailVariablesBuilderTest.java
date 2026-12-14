@@ -199,6 +199,17 @@ class MailVariablesBuilderTest {
 	}
 
 	@Nested
+	class AnonymizationReminder {
+		@Test
+		void returnsAnonymizationReminderVariables() {
+			List<MailVariableDto> variables = builder.getMailVariables("THESIS_ANONYMIZATION_REMINDER");
+
+			assertThat(variables).extracting(MailVariableDto::templateVariable)
+					.contains("[[${researchGroupName}]]", "[[${anonymizationDate}]]", "[[${recipient.firstName}]]");
+		}
+	}
+
+	@Nested
 	class InterviewCases {
 		@ParameterizedTest
 		@ValueSource(strings = {"INTERVIEW_INVITATION", "INTERVIEW_INVITATION_REMINDER"})
