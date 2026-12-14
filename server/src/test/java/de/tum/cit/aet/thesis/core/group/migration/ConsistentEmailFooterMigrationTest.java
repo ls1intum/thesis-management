@@ -20,7 +20,7 @@ import java.util.UUID;
 @Testcontainers
 class ConsistentEmailFooterMigrationTest {
 
-	private static final String FIRST_CHANGESET_ID = "52-add-email-signature-column";
+	private static final String FIRST_CHANGESET_ID = "53-add-email-signature-column";
 	private static final String SIGNATURE_VARIABLE = "<p>[(${emailSignature})]</p>";
 	// The snippet the template editor used to offer as "Notification URL Footer".
 	private static final String STANDALONE_FOOTER = "</hr><div style=\"text-align: center;font-size: 10px\"> "
