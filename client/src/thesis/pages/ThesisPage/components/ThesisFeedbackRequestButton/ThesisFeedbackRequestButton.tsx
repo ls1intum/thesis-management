@@ -7,6 +7,7 @@ import {
   ActionIcon,
   Alert,
   Badge,
+  Box,
   Button,
   Checkbox,
   Divider,
@@ -34,6 +35,10 @@ import { useReviewProgress } from '@/core/hooks/useReviewProgress'
 import AiReviewProgress from '@/thesis/components/AiReviewProgress/AiReviewProgress'
 import FeedbackCategoryCounts from '@/thesis/components/FeedbackCategoryCounts/FeedbackCategoryCounts'
 import {
+  FollowUpBadge,
+  ResolvedFeedbackList,
+} from '@/thesis/components/FeedbackIteration/FeedbackIteration'
+import {
   ASSESSMENT_LABEL,
   countByCategory,
   FEEDBACK_CATEGORY_OPTIONS,
@@ -42,6 +47,14 @@ import {
   SEVERITY_DESCRIPTION,
 } from '@/thesis/utils/feedbackLabels'
 import type { AIAssessment } from '@/thesis/utils/feedbackLabels'
+import { useLoggedInUser } from '@/core/hooks/authentication'
+import { formatDate } from '@/core/utils/format'
+import {
+  clearFeedbackDraft,
+  feedbackDraftKey,
+  loadFeedbackDraft,
+  saveFeedbackDraft,
+} from '@/thesis/pages/ThesisPage/components/ThesisFeedbackRequestButton/feedbackDraft'
 
 interface IThesisFeedbackRequestButtonProps {
   type: string
@@ -56,12 +69,26 @@ interface INewEntry {
   // AI_REVIEWED_BY_HUMAN (an AI draft the instructor reviews before saving). Persisted so the
   // feedback overview can badge AI-assisted entries correctly.
   source: ThesisFeedbackSource
+  // Set on an AI draft that reports a defect of an earlier, addressed entry as recurring. Carried
+  // through to the save so the follow-up stays linked to the entry it follows up.
+  followsUpId?: string
+  deferredToSupervisor?: boolean
+  // The document revision the AI review read. Sent with the save so the draft stays pinned to it
+  // even when the student uploads a newer document while the dialog is open.
+  documentVersionId?: string
+}
+
+interface IEditChange {
+  feedbackId: string
+  completed: boolean
 }
 
 interface IAIDraft {
   feedback: string
   category?: ThesisFeedbackCategory | null
   severity?: ThesisFeedbackSeverity | null
+  followsUpId?: string | null
+  deferredToSupervisor?: boolean
 }
 
 interface IFeedbackClassification {
@@ -94,6 +121,8 @@ interface IAIPreviewResponse {
   score?: number | null
   summary?: string
   drafts?: IAIDraft[]
+  resolvedFeedbackIds?: string[]
+  documentVersionId?: string
 }
 
 const NO_SUGGESTION_MESSAGE =
@@ -111,6 +140,8 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
   const { type } = props
 
   const { thesis } = useLoadedThesisContext()
+  const user = useLoggedInUser()
+  const draftKey = feedbackDraftKey(user.userId, thesis.thesisId, type)
   const {
     steps: aiSteps,
     total: aiTotal,
@@ -120,12 +151,12 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
 
   const [opened, setOpened] = useState(false)
   const [entries, setEntries] = useState<INewEntry[]>([])
-  const [editChanges, setEditChanges] = useState<
-    Array<{
-      feedbackId: string
-      completed: boolean
-    }>
-  >([])
+  const [editChanges, setEditChanges] = useState<IEditChange[]>([])
+  // When the dialog opened with a draft restored from sessionStorage, the time that draft was saved.
+  const [restoredDraftAt, setRestoredDraftAt] = useState<number>()
+  // False until the opening effect has loaded the draft into state, so the effect that persists the
+  // draft cannot overwrite it with the rows left over from the previous time the dialog was open.
+  const [draftHydrated, setDraftHydrated] = useState(false)
   const [aiAssessment, setAiAssessment] = useState<IAIPreviewResponse | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
   // Keys of the entries currently being classified. A set rather than a single key so two rows
@@ -160,14 +191,30 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
 
   useEffect(() => {
     if (opened) {
-      setEntries([emptyEntry()])
-      setEditChanges([])
-      setAiAssessment(null)
       // Only touches setters and a ref, all stable for the life of the component, so it needs no
       // place in the dependency list.
       cancelImport()
+      setAiAssessment(null)
+
+      // Restore what was left unsaved here before (#1472): a navigation, the back button or a
+      // reload would otherwise lose typed and imported feedback without a trace.
+      const draft = loadFeedbackDraft<INewEntry, IEditChange>(draftKey)
+      if (draft) {
+        setEntries(draft.entries.length > 0 ? draft.entries : [emptyEntry()])
+        setEditChanges(draft.editChanges)
+        setNotes(draft.notes)
+        setShowImportNotes(draft.notes.trim().length > 0)
+        setRestoredDraftAt(draft.savedAt)
+      } else {
+        setEntries([emptyEntry()])
+        setEditChanges([])
+        setRestoredDraftAt(undefined)
+      }
+      setDraftHydrated(true)
+    } else {
+      setDraftHydrated(false)
     }
-  }, [opened])
+  }, [opened, draftKey])
 
   const validEntries = useMemo(
     () => entries.filter((entry) => entry.feedback.trim().length > 0),
@@ -192,6 +239,47 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
   const hasSavableWork = validEntries.length > 0 || editChanges.length > 0
   const hasUnsavedWork = hasSavableWork || hasPendingNotes
 
+  // Keep the unsaved work in sessionStorage while the dialog is open, and drop the draft once
+  // nothing is left to keep.
+  useEffect(() => {
+    if (!opened || !draftHydrated) {
+      return
+    }
+
+    if (hasUnsavedWork) {
+      saveFeedbackDraft<INewEntry, IEditChange>(draftKey, {
+        entries: entries.filter((entry) => entry.feedback.trim().length > 0),
+        editChanges,
+        notes,
+      })
+    } else {
+      clearFeedbackDraft(draftKey)
+    }
+  }, [opened, draftHydrated, draftKey, entries, editChanges, notes, hasUnsavedWork])
+
+  // Reloading restores the draft, but closing the tab ends sessionStorage too, so ask before the
+  // page is left while the dialog holds unsaved work.
+  useEffect(() => {
+    if (!opened || !hasUnsavedWork) {
+      return
+    }
+
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+    }
+    window.addEventListener('beforeunload', warnBeforeUnload)
+
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload)
+  }, [opened, hasUnsavedWork])
+
+  /** Throws the restored or typed draft away and starts over with one empty entry. */
+  const discardDraft = () => {
+    setEntries([emptyEntry()])
+    setEditChanges([])
+    setRestoredDraftAt(undefined)
+    clearFeedbackDraft(draftKey)
+  }
+
   const updateEntry = (key: string, patch: Partial<INewEntry>) => {
     setEntries((prev) => prev.map((entry) => (entry.key === key ? { ...entry, ...patch } : entry)))
   }
@@ -208,7 +296,11 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
    * otherwise sit below. The source is the caller's to decide: a finding the AI made is
    * AI-authored, whereas an imported note is the instructor's own — the AI only split it up.
    */
-  const appendEntries = (drafts: IAIDraft[], source: ThesisFeedbackSource) => {
+  const appendEntries = (
+    drafts: IAIDraft[],
+    source: ThesisFeedbackSource,
+    documentVersionId?: string,
+  ) => {
     setEntries((prev) => {
       const cleaned = prev.filter((entry) => entry.feedback.trim().length > 0)
       const newRows: INewEntry[] = drafts.map((draft) => ({
@@ -217,6 +309,9 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
         category: draft.category ?? '',
         severity: draft.severity ?? '',
         source,
+        followsUpId: draft.followsUpId ?? undefined,
+        deferredToSupervisor: draft.deferredToSupervisor ?? false,
+        documentVersionId,
       }))
       const merged = [...cleaned, ...newRows]
       return merged.length === 0 ? [emptyEntry()] : merged
@@ -454,7 +549,11 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
       if (response.ok) {
         const drafts = response.data.drafts ?? []
         // AI-drafted rows the instructor reviews before saving are persisted as AI + Instructor.
-        appendEntries(drafts, ThesisFeedbackSource.AI_REVIEWED_BY_HUMAN)
+        appendEntries(
+          drafts,
+          ThesisFeedbackSource.AI_REVIEWED_BY_HUMAN,
+          response.data.documentVersionId,
+        )
         setAiAssessment(response.data)
       } else {
         showSimpleError(getApiResponseErrorMessage(response))
@@ -466,7 +565,12 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
   }
 
   const [saving, onSave] = useThesisUpdateAction(async () => {
-    for (const editChange of editChanges) {
+    // A restored draft can hold a check-off for feedback that was deleted since; its request
+    // would fail the whole save.
+    const existingFeedbackIds = new Set((thesis.feedback ?? []).map((change) => change.feedbackId))
+    for (const editChange of editChanges.filter((change) =>
+      existingFeedbackIds.has(change.feedbackId),
+    )) {
       await doRequest<IThesis>(
         `/v2/theses/${thesis.thesisId}/feedback/${editChange.feedbackId}/${editChange.completed ? 'complete' : 'request'}`,
         {
@@ -487,11 +591,16 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
           category: entry.category || null,
           severity: entry.severity || null,
           source: entry.source,
+          followsUpId: entry.followsUpId ?? null,
+          deferredToSupervisor: entry.deferredToSupervisor ?? false,
+          documentVersionId: entry.documentVersionId ?? null,
         })),
       },
     })
 
     if (response.ok) {
+      clearFeedbackDraft(draftKey)
+      setRestoredDraftAt(undefined)
       setOpened(false)
       return response.data
     } else {
@@ -558,8 +667,7 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
               <Button
                 onClick={() => {
                   setOpened(false)
-                  setEntries([emptyEntry()])
-                  setEditChanges([])
+                  discardDraft()
                   setShowDisregardChanges(false)
                   cancelImport()
                 }}
@@ -614,6 +722,31 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
           </Stack>
         ) : (
           <Stack>
+            {hasSavableWork && (
+              <Alert color='yellow' variant='light' title='Not saved yet'>
+                <Stack gap={6}>
+                  <Text size='sm'>
+                    These changes are a draft. Nothing is saved or sent until you click Request
+                    Changes at the bottom.
+                  </Text>
+                  {restoredDraftAt !== undefined && (
+                    <Group justify='space-between' wrap='nowrap'>
+                      <Text size='sm' c='dimmed'>
+                        Restored your unsaved draft from {formatDate(new Date(restoredDraftAt))}.
+                      </Text>
+                      <Button
+                        size='compact-sm'
+                        variant='subtle'
+                        color='gray'
+                        onClick={discardDraft}
+                      >
+                        Discard draft
+                      </Button>
+                    </Group>
+                  )}
+                </Stack>
+              </Alert>
+            )}
             {(thesis.feedback ?? [])
               .filter((change) => change.type === type)
               .map((change) => (
@@ -658,10 +791,14 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
                     </Text>
                   )}
                   {aiAssessment.summary && (
-                    <Text size='sm' c='dimmed'>
+                    <Text size='sm' c='dimmed' style={{ whiteSpace: 'pre-line' }}>
                       {aiAssessment.summary}
                     </Text>
                   )}
+                  <ResolvedFeedbackList
+                    resolvedFeedbackIds={aiAssessment.resolvedFeedbackIds}
+                    feedback={(thesis.feedback ?? []).filter((change) => change.type === type)}
+                  />
                   <FeedbackCategoryCounts counts={categoryCounts} />
                   <Text size='xs' c='dimmed'>
                     Entries below are drafts — edit or delete them before saving.
@@ -683,6 +820,11 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
                       <Text size='sm' fw={500}>
                         Entry {index + 1}
                       </Text>
+                      <FollowUpBadge
+                        followsUpId={entry.followsUpId}
+                        deferredToSupervisor={entry.deferredToSupervisor}
+                        feedback={thesis.feedback ?? []}
+                      />
                       {entry.severity && (
                         <Tooltip
                           label={SEVERITY_DESCRIPTION[entry.severity]}
@@ -828,9 +970,19 @@ const ThesisFeedbackRequestButton = (props: IThesisFeedbackRequestButtonProps) =
 
             {aiLoading && <AiReviewProgress steps={aiSteps} total={aiTotal} />}
 
-            <Button fullWidth loading={saving} disabled={!hasSavableWork} onClick={onSave}>
-              Request Changes
-            </Button>
+            {/* Pinned to the bottom of the dialog, so a long list of imported entries does not hide
+                the only button that saves them. */}
+            <Box
+              pos='sticky'
+              bottom={0}
+              py='xs'
+              bg='var(--mantine-color-body)'
+              style={{ zIndex: 1 }}
+            >
+              <Button fullWidth loading={saving} disabled={!hasSavableWork} onClick={onSave}>
+                Request Changes
+              </Button>
+            </Box>
           </Stack>
         )}
       </Modal>

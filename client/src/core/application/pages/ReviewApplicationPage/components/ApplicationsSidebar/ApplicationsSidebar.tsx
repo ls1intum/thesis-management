@@ -1,6 +1,6 @@
 import { Center, Pagination, Stack, Text } from '@mantine/core'
 import ApplicationsFilters from '@/core/application/components/ApplicationsFilters/ApplicationsFilters'
-import React, { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { shouldIgnoreArrowKey } from '@/core/application/pages/ReviewApplicationPage/components/ApplicationsSidebar/keyNavigationFilter'
 import type { IApplication } from '@/core/application/requests/responses/application'
 import { useApplicationsContext } from '@/core/application/providers/ApplicationsProvider/hooks'
@@ -102,7 +102,7 @@ const ApplicationsSidebar = (props: IApplicationsSidebarProps) => {
           : (applications.content ?? [])[0],
       )
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- onSelect is recreated by the parent each render; applications identity is tracked via applicationIdsKey
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onSelect is recreated by the parent each render; applications identity is tracked via applicationIdsKey
   }, [page, startAtLastApplication, isSmallScreen, applicationIdsKey])
 
   return (

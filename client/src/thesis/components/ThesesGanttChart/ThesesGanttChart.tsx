@@ -1,6 +1,6 @@
 import { useThesesContext } from '@/thesis/providers/ThesesProvider/hooks'
 import GanttChart from '@/thesis/components/GanttChart/GanttChart'
-import React, { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { formatDate, formatPresentationType, formatThesisType } from '@/core/utils/format'
 import { ThesisStateColor, ThesisTypeColor } from '@/core/config/colors'
 import ThesisPreviewModal from '@/thesis/components/ThesisPreviewModal/ThesisPreviewModal'
@@ -123,12 +123,12 @@ const ThesesGanttChart = () => {
   }, [theses])
 
   const visibleTypes: string[] = theses
-    ? arrayUnique([...(theses.content ?? []).map((thesis) => thesis.type)])
+    ? arrayUnique((theses.content ?? []).map((thesis) => thesis.type))
     : []
 
   const visibleStates: ThesisState[] = theses
-    ? arrayUnique<ThesisState>([
-        ...(theses.content ?? []).reduce<ThesisState[]>(
+    ? arrayUnique<ThesisState>(
+        (theses.content ?? []).reduce<ThesisState[]>(
           (prev, curr) => [
             ...prev,
             ...(curr.states ?? [])
@@ -137,7 +137,7 @@ const ThesesGanttChart = () => {
           ],
           [],
         ),
-      ])
+      )
     : []
 
   const hasKeywordsColumn = Boolean(

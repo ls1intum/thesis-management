@@ -3,7 +3,7 @@ import { ApplicationState } from '@/core/application/requests/responses/applicat
 import { useApplicationsContextUpdater } from '@/core/application/providers/ApplicationsProvider/hooks'
 import { isNotEmpty, useForm } from '@mantine/form'
 import { GLOBAL_CONFIG } from '@/core/config/global'
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useDebouncedValue } from '@mantine/hooks'
 import { doRequest } from '@/core/requests/request'
 import {
@@ -146,7 +146,7 @@ const ApplicationReviewForm = (props: IApplicationReviewFormProps) => {
         },
       )
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- intentionally re-initialize form only when switching applications
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally re-initialize form only when switching applications
   }, [application?.applicationId])
 
   const [loading, setLoading] = useState(false)
@@ -179,7 +179,7 @@ const ApplicationReviewForm = (props: IApplicationReviewFormProps) => {
         },
       )
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- debounced comment auto-save; form and onUpdate are stable for the lifetime of this application
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- debounced comment auto-save; form and onUpdate are stable for the lifetime of this application
   }, [debouncedComment, application?.applicationId])
 
   const onAccept = async (values: IApplicationReviewForm) => {

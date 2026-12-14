@@ -109,7 +109,7 @@ const ResearchGroupForm = ({
     setHeadDisplayLabel(getInitialHeadLabel(initialFormValues))
     setHeadTouched(false)
     setAutocompleteResetKey((k) => k + 1)
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- `form` is stable across renders; depending on it would loop
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `form` is stable across renders; depending on it would loop
   }, [
     initialFormValues.id,
     initialFormValues.head?.userId,

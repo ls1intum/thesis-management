@@ -5,6 +5,10 @@ import { fileURLToPath } from 'node:url'
 const here = path.dirname(fileURLToPath(import.meta.url))
 
 export default defineConfig({
+  define: {
+    // Tests get no build-time configuration (see vite.config.mts).
+    __BUILD_TIME_ENV__: '{}',
+  },
   test: {
     environment: 'jsdom',
     // Test files import their helpers explicitly (`import { describe, ... }

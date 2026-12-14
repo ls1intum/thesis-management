@@ -6,9 +6,25 @@
   "minimumReleaseAge": "24 hours",
   "packageRules": [
     {
-      "description": "typescript-eslint requires typescript <6.1.0, and TypeScript 7 ships without the compiler API that ts-loader, fork-ts-checker-webpack-plugin and typescript-eslint rely on (planned for 7.1). Stay on 6.0.x until those tools support 7.",
-      "matchPackageNames": ["typescript"],
-      "allowedVersions": "<6.1.0"
+      "description": "Bundle the security overrides of the client into one daily pull request instead of one per package, which each rewrite the same lockfile and conflict with each other. The tiptap pins stay with the tiptap monorepo group.",
+      "matchFileNames": ["client/pnpm-workspace.yaml"],
+      "matchDepTypes": ["pnpm-workspace.overrides"],
+      "matchPackageNames": ["!@tiptap/**"],
+      "groupName": "client overrides",
+      "schedule": ["before 6am"]
+    },
+    {
+      "description": "Bundle the security overrides of the documentation into one daily pull request, for the same reason.",
+      "matchFileNames": ["documentation/pnpm-workspace.yaml"],
+      "matchDepTypes": ["pnpm-workspace.overrides"],
+      "groupName": "documentation overrides",
+      "schedule": ["before 6am"]
+    },
+    {
+      "description": "Update the Node.js version in .node-version and the default in the client Dockerfile together, so the image keeps building with the version CI uses.",
+      "matchFileNames": [".node-version", "client.Dockerfile"],
+      "matchDepNames": ["node"],
+      "groupName": "Node.js"
     }
   ]
 }

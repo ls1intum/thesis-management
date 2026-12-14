@@ -1,13 +1,14 @@
+import type { Locator, Page } from '@playwright/test'
 import type { Scene } from '../types'
-import {
-  dismissPasskeyPrompt,
-  expectVisible,
-  goto,
-  scrollTo,
-  settle,
-  tryClick,
-} from '../helpers'
+import { dismissPasskeyPrompt, expectVisible, goto, scrollTo, settle, tryClick } from '../helpers'
 import { createTestPdfBuffer } from '../../e2e/helpers'
+import {
+  firstReviewFeedback,
+  mockAutoReview,
+  mockReviewProgress,
+  rewriteThesis,
+  secondReviewThesis,
+} from '../aiFixtures'
 
 /**
  * Known seed IDs (see server/src/main/resources/db/changelog/manual/
@@ -19,7 +20,24 @@ const SEED_THESIS_PROPOSAL = '00000000-0000-4000-d000-000000000002' // 'student2
 const SEED_OPEN_TOPIC = '00000000-0000-4000-b000-000000000002' // CI Pipeline Optimization
 const SEED_INTERVIEW_PROCESS = '00000000-0000-4000-e600-000000000001'
 
-const SERVER_HOST = process.env.SERVER_URL ?? 'http://localhost:8180'
+/** Opens the Proposal accordion of the seeded proposal-phase thesis, unless it is already open. */
+async function openProposalSection(page: Page): Promise<void> {
+  await goto(page, `/theses/${SEED_THESIS_PROPOSAL}`)
+  await dismissPasskeyPrompt(page)
+  const proposalHeading = page.getByRole('button', { name: 'Proposal', exact: true })
+  await expectVisible(proposalHeading)
+  if ((await proposalHeading.getAttribute('aria-expanded')) !== 'true') {
+    await proposalHeading.click()
+  }
+}
+
+/** The "Feedback" block of the open section: score summary, filters, and the feedback table. */
+function feedbackSection(page: Page): Locator {
+  return page
+    .locator('.mantine-InputWrapper-root')
+    .filter({ has: page.locator('label', { hasText: /^Feedback$/ }) })
+    .first()
+}
 
 /**
  * The `filename` values match the placeholders spelled out in that guide, so
@@ -252,87 +270,60 @@ export const studentScenes: Scene[] = [
   {
     filename: 'student-17-ai-feedback',
     description:
-      'Proposal feedback overview after clicking "Get AI Feedback" — rows carry AI, severity, category, and version badges',
+      'Proposal feedback after the first "Get AI Feedback" run — score summary and AI rows with severity, category, and version badges',
     role: 'student2',
     run: async (page) => {
-      // Navigate first so localStorage is reachable (Playwright starts on about:blank where
-      // storage access throws) and the initial GET /theses/{id} populates our snapshot.
-      await goto(page, `/theses/${SEED_THESIS_PROPOSAL}`)
-      await dismissPasskeyPrompt(page)
+      // Start from a proposal without feedback, then answer the review with four findings.
+      await rewriteThesis(page, SEED_THESIS_PROPOSAL, (thesis) => ({
+        ...thesis,
+        feedback: (thesis.feedback ?? []).filter(
+          (item: { type: string }) => item.type !== 'PROPOSAL',
+        ),
+        aiReviewSummaries: [],
+      }))
+      await mockAutoReview(page, SEED_THESIS_PROPOSAL, firstReviewFeedback)
 
-      const proposalId = '00000000-0000-4000-e000-000000000002' // Seed proposal for thesis 2
-      const thesis = await page.evaluate(
-        async ({ thesisId, host }: { thesisId: string; host: string }) => {
-          const tokens = JSON.parse(localStorage.getItem('authentication_tokens') ?? '{}') as {
-            access_token?: string
-          }
-          const res = await fetch(`${host}/api/v2/theses/${thesisId}`, {
-            headers: tokens.access_token
-              ? { Authorization: `Bearer ${tokens.access_token}` }
-              : undefined,
-          })
-          return await res.json()
-        },
-        { thesisId: SEED_THESIS_PROPOSAL, host: SERVER_HOST },
-      )
-
-      const now = new Date().toISOString()
-      const author = thesis.students?.[0]
-      thesis.feedback = [
-        ...(thesis.feedback ?? []),
-        {
-          feedbackId: 'aaaaaaaa-0000-4000-8000-000000000001',
-          type: 'PROPOSAL',
-          feedback:
-            '**Missing abstract** — the proposal must contain an abstract of about half a page. (Page 1, Abstract)',
-          requestedBy: author,
-          requestedAt: now,
-          completedAt: null,
-          category: 'STRUCTURE',
-          severity: 'CRITICAL',
-          generationSource: 'AI',
-          documentVersionId: proposalId,
-        },
-        {
-          feedbackId: 'aaaaaaaa-0000-4000-8000-000000000002',
-          type: 'PROPOSAL',
-          feedback:
-            '**Insufficient bibliography** — cite at least 6-8 peer-reviewed sources. (Page 5, Bibliography)',
-          requestedBy: author,
-          requestedAt: now,
-          completedAt: null,
-          category: 'CITATION',
-          severity: 'MAJOR',
-          generationSource: 'AI',
-          documentVersionId: proposalId,
-        },
-      ]
-
-      await page.route(/\/v2\/ai-review\/auto(\?|$)/, async (route) => {
-        await route.fulfill({
-          status: 200,
-          contentType: 'application/json',
-          body: JSON.stringify(thesis),
-        })
-      })
-
-      const proposalHeading = page.getByRole('button', { name: 'Proposal', exact: true })
-      await expectVisible(proposalHeading)
-      const alreadyOpen = (await proposalHeading.getAttribute('aria-expanded')) === 'true'
-      if (!alreadyOpen) {
-        await proposalHeading.click()
-      }
-      const aiButton = page.getByRole('button', { name: /Get AI Feedback/i })
-      await expectVisible(aiButton)
-      await aiButton.click()
-      // Wait for the AI-authored rows to land in the table.
-      await expectVisible(page.getByText('Missing abstract').first())
-      const feedbackHeading = page.getByText('Requested Change').first()
-      await feedbackHeading.evaluate((el) => {
-        el.scrollIntoView({ block: 'start', behavior: 'instant' })
-        window.scrollBy(0, -120)
-      })
+      await openProposalSection(page)
+      await page.getByRole('button', { name: /Get AI Feedback/i }).click()
+      await expectVisible(page.getByText('Missing AI transparency statement').first())
       await settle(page)
+      return feedbackSection(page)
+    },
+  },
+  {
+    filename: 'student-18-ai-review-progress',
+    description: 'Live progress checklist under "Get AI Feedback" while the review is running',
+    role: 'student2',
+    run: async (page) => {
+      await mockReviewProgress(page)
+      await mockAutoReview(page, SEED_THESIS_PROPOSAL, (thesis) => thesis, { hold: true })
+
+      await openProposalSection(page)
+      const button = page.getByRole('button', { name: /Get AI Feedback/i })
+      await button.click()
+      await expectVisible(page.getByText(/AI calls finished/))
+      await expectVisible(page.getByText('Checking earlier feedback'))
+      await settle(page)
+      // The button and its checklist share one stack; capture just that.
+      return button.locator('xpath=..')
+    },
+  },
+  {
+    filename: 'student-19-ai-feedback-iteration',
+    viewport: { width: 1440, height: 2400 },
+    description:
+      'Feedback after reviewing a second proposal version — resolved entry, follow-up, and a "Discuss with supervisor" entry',
+    role: 'student2',
+    run: async (page) => {
+      await rewriteThesis(page, SEED_THESIS_PROPOSAL, secondReviewThesis)
+
+      await openProposalSection(page)
+      await expectVisible(page.getByText('Resolved since the last review'))
+      const section = feedbackSection(page)
+      // The viewport is tall enough for the whole section, so the sticky page header never
+      // overlaps it. Hover the badges to see the earlier entry; the shot leaves tooltips closed.
+      await settle(page)
+      return section
     },
   },
   {

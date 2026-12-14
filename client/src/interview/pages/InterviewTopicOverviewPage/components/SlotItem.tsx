@@ -107,7 +107,7 @@ const SlotItem = ({
             })}`}
             {withLocation && (
               <Text component='span' fw={400} c='dimmed' ml={6} size='xs'>
-                · {slot.location && slot.location}
+                · {slot.location}
                 {slot.location && slot.streamUrl && '·'}
                 {slot.streamUrl && (
                   <Anchor

@@ -74,6 +74,14 @@ The script leaves services running after it finishes so re-runs are fast.
 - **Output is stable.** The Playwright config forces `prefers-reduced-motion`
   and a fixed 1440×900 viewport at 2× DPR so PNGs stay bit-identical across
   runs — that keeps `git diff` on the screenshots meaningful.
+- **Element shots.** A `run` that returns a `Locator` (a dialog, a settings
+  card) is captured as that element alone instead of the viewport. Give such
+  a scene a `viewport` tall enough for the element to fit without scrolling;
+  otherwise the sticky page header overlaps it and a modal is cut at the fold.
+- **AI scenes never call an LLM.** [`aiFixtures.ts`](aiFixtures.ts) mocks the
+  `/v2/ai-review/**` endpoints and the progress WebSocket, and rewrites the
+  thesis payload in the browser to stage a feedback history across two
+  proposal versions. The seeded database is never modified.
 - **Reports.** After a run, `client/screenshots/screenshot-report/` contains
   an HTML report with every captured PNG attached. Open it with
   `pnpm exec playwright show-report screenshot-report`.

@@ -14,6 +14,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'overview',
         'configuration',
+        'ai-review',
         'production-setup',
         'data-retention',
         'organization',

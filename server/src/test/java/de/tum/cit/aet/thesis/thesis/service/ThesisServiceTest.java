@@ -7,6 +7,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import de.tum.cit.aet.thesis.core.admin.service.MailingService;
+import de.tum.cit.aet.thesis.core.exception.request.ResourceAlreadyExistsException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceInvalidParametersException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
@@ -23,11 +24,15 @@ import de.tum.cit.aet.thesis.core.user.service.UserService;
 import de.tum.cit.aet.thesis.mock.EntityMockFactory;
 import de.tum.cit.aet.thesis.proposal.entity.ThesisProposal;
 import de.tum.cit.aet.thesis.proposal.repository.ThesisProposalRepository;
+import de.tum.cit.aet.thesis.thesis.constants.ThesisFeedbackSource;
+import de.tum.cit.aet.thesis.thesis.constants.ThesisFeedbackType;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisRoleName;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisState;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisVisibility;
+import de.tum.cit.aet.thesis.thesis.controller.payload.RequestChangesPayload;
 import de.tum.cit.aet.thesis.thesis.entity.Thesis;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisAssessment;
+import de.tum.cit.aet.thesis.thesis.entity.ThesisFeedback;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisFile;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisStateChange;
 import de.tum.cit.aet.thesis.thesis.entity.key.ThesisStateChangeId;
@@ -465,5 +470,86 @@ class ThesisServiceTest {
 		assertEquals(ThesisState.FINISHED, result.getState());
 		verify(thesisRepository).save(testThesis);
 		verify(accessManagementService).removeStudentGroup(student);
+	}
+
+	@Test
+	void requestChanges_anAutomaticReviewSkipsAFollowUpWhoseEntryAlreadyHasOne() {
+		ThesisFeedback original = new ThesisFeedback();
+		original.setId(UUID.randomUUID());
+		original.setType(ThesisFeedbackType.THESIS);
+		original.setFeedback("Original");
+		original.setCompletedAt(java.time.Instant.now());
+		testThesis.setFeedback(new ArrayList<>(List.of(original)));
+		when(currentUserProvider.getUser()).thenReturn(testUser);
+		when(thesisFeedbackRepository.findFollowedUpIds(any())).thenReturn(List.of(original.getId()));
+		when(thesisFeedbackRepository.findCompletedIds(any())).thenReturn(List.of(original.getId()));
+		when(thesisFeedbackRepository.save(any(ThesisFeedback.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		// Another review linked the entry first. Failing here would throw away this review's other
+		// findings, and saving the duplicate unlinked would start a second chain for the same defect.
+		thesisService.requestChanges(testThesis, ThesisFeedbackType.THESIS, List.of(
+				new RequestChangesPayload.RequestedChange("New finding", false, null, null, null),
+				new RequestChangesPayload.RequestedChange("Duplicate follow-up", false, null, null, null,
+						original.getId(), false)),
+				ThesisFeedbackSource.AI, null);
+
+		org.mockito.ArgumentCaptor<ThesisFeedback> saved = org.mockito.ArgumentCaptor.forClass(ThesisFeedback.class);
+		verify(thesisFeedbackRepository).save(saved.capture());
+		assertEquals("New finding", saved.getValue().getFeedback());
+		org.mockito.Mockito.verify(thesisFeedbackRepository, org.mockito.Mockito.never()).saveAndFlush(any());
+	}
+
+	@Test
+	void requestChanges_aPersonSavingADuplicateFollowUpIsToldWhyBeforeAnythingIsWritten() {
+		ThesisFeedback original = new ThesisFeedback();
+		original.setId(UUID.randomUUID());
+		original.setType(ThesisFeedbackType.THESIS);
+		original.setFeedback("Original");
+		original.setCompletedAt(java.time.Instant.now());
+		testThesis.setFeedback(new ArrayList<>(List.of(original)));
+		when(thesisFeedbackRepository.findFollowedUpIds(any())).thenReturn(List.of());
+		when(thesisFeedbackRepository.findCompletedIds(any())).thenReturn(List.of(original.getId()));
+
+		// Two follow-ups to the same entry in one batch: the second would be a second root.
+		ResourceAlreadyExistsException error = assertThrows(ResourceAlreadyExistsException.class,
+				() -> thesisService.requestChanges(testThesis, ThesisFeedbackType.THESIS, List.of(
+						new RequestChangesPayload.RequestedChange("First", false, null, null, null, original.getId(), false),
+						new RequestChangesPayload.RequestedChange("Second", false, null, null, null, original.getId(), false)),
+						ThesisFeedbackSource.HUMAN, null));
+
+		assertTrue(error.getMessage().contains("already has a follow-up"));
+		org.mockito.Mockito.verify(thesisFeedbackRepository, org.mockito.Mockito.never()).save(any());
+		org.mockito.Mockito.verify(thesisFeedbackRepository, org.mockito.Mockito.never()).saveAndFlush(any());
+	}
+
+	@Test
+	void requestChanges_onlyTheOneSuccessorIndexIsReportedAsAConcurrentFollowUp() {
+		ThesisFeedback original = new ThesisFeedback();
+		original.setId(UUID.randomUUID());
+		original.setType(ThesisFeedbackType.THESIS);
+		original.setFeedback("Original");
+		original.setCompletedAt(java.time.Instant.now());
+		testThesis.setFeedback(new ArrayList<>(List.of(original)));
+		when(thesisFeedbackRepository.findFollowedUpIds(any())).thenReturn(List.of());
+		when(thesisFeedbackRepository.findCompletedIds(any())).thenReturn(List.of(original.getId()));
+		List<RequestChangesPayload.RequestedChange> followUp = List.of(
+				new RequestChangesPayload.RequestedChange("Follow-up", false, null, null, null, original.getId(), false));
+
+		when(thesisFeedbackRepository.saveAndFlush(any())).thenThrow(new org.springframework.dao.DataIntegrityViolationException(
+				"insert failed", new RuntimeException("duplicate key value violates unique constraint \"uq_thesis_feedback_follows_up_id\"")));
+		assertThrows(ResourceAlreadyExistsException.class, () -> thesisService.requestChanges(testThesis,
+				ThesisFeedbackType.THESIS, followUp, ThesisFeedbackSource.HUMAN, null));
+
+		// The parent was deleted meanwhile: a different failure, not "another follow-up was saved".
+		org.springframework.dao.DataIntegrityViolationException foreignKey = new org.springframework.dao.DataIntegrityViolationException(
+				"insert failed", new RuntimeException("violates foreign key constraint \"fk_thesis_feedback_follows_up\""));
+		org.mockito.Mockito.reset(thesisFeedbackRepository);
+		when(thesisFeedbackRepository.findFollowedUpIds(any())).thenReturn(List.of());
+		when(thesisFeedbackRepository.findCompletedIds(any())).thenReturn(List.of(original.getId()));
+		when(thesisFeedbackRepository.saveAndFlush(any())).thenThrow(foreignKey);
+		org.springframework.dao.DataIntegrityViolationException thrown = assertThrows(
+				org.springframework.dao.DataIntegrityViolationException.class, () -> thesisService.requestChanges(testThesis,
+						ThesisFeedbackType.THESIS, followUp, ThesisFeedbackSource.HUMAN, null));
+		assertEquals(foreignKey, thrown);
 	}
 }

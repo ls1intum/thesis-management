@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<verification-metadata xmlns="https://schema.gradle.org/dependency-verification" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="https://schema.gradle.org/dependency-verification https://schema.gradle.org/dependency-verification/dependency-verification-1.4.xsd">
+   <configuration>
+      <verify-metadata>true</verify-metadata>
+      <verify-signatures>false</verify-signatures>
+   </configuration>
+   <components>
+      <component group="de.tum.cit.aet" name="keycloak-redirectless-passkey" version="1.4.0">
+         <artifact name="keycloak-redirectless-passkey-1.4.0.jar">
+            <sha256 value="41b5ef9bc892b8085f56c002afb98b75ba08f2a27e75cb9fbddb50f781652549" origin="Maven Central, also served by the AET mirror"/>
+         </artifact>
+         <artifact name="keycloak-redirectless-passkey-1.4.0.pom">
+            <sha256 value="83326a2b100c74fca9d5603b1927d3bbbf4c3588ec92fd538104bb90e03aaff6" origin="Maven Central, also served by the AET mirror"/>
+         </artifact>
+      </component>
+   </components>
+</verification-metadata>

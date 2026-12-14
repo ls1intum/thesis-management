@@ -85,7 +85,7 @@ export function useApiPdfFile(
         },
       )
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- onLoad is recreated by callers each render; refetching on its identity would loop
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onLoad is recreated by callers each render; refetching on its identity would loop
   }, [url, filename])
 }
 
@@ -110,7 +110,9 @@ export function useAllTopics() {
           showSimpleError(getApiResponseErrorMessage(res))
         }
 
-        setTopics(res.ok ? res.data.content : [])
+        // The server omits empty lists from its JSON, so a research group without open topics
+        // returns no `content`. Fall back to [] so callers can tell "no topics" from "loading".
+        setTopics(res.ok ? (res.data.content ?? []) : [])
       },
     )
   }, [])

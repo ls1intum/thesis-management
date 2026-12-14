@@ -14,6 +14,7 @@ const sidebars: SidebarsConfig = {
       items: [
         'overview',
         'student-guide',
+        'ai-feedback',
       ],
     },
   ],

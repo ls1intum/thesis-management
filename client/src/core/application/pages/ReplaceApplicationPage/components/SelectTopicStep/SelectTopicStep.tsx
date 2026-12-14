@@ -1,7 +1,7 @@
 import type { ITopic } from '@/core/topic/requests/responses/topic'
 import { Alert, Stack } from '@mantine/core'
 import { InfoIcon } from '@phosphor-icons/react'
-import React, { useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TOPIC_DISCLAIMER_TEXT } from '@/core/topic/components/TopicDisclaimerAlert/TopicDisclaimerAlert'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import { useSearchParams } from 'react-router'
@@ -62,7 +62,7 @@ const SelectTopicStep = (props: ISelectTopicStepProps) => {
       params.delete('search')
     }
     setSearchParams(params, { replace: true })
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- searchParams/setSearchParams change on every navigation; only sync URL when the debounced search input changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- searchParams/setSearchParams change on every navigation; only sync URL when the debounced search input changes
   }, [debouncedSearch])
 
   return (

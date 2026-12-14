@@ -1,5 +1,5 @@
 import { useGanttChartContext } from '@/thesis/components/GanttChart/context'
-import * as classes from '@/thesis/components/GanttChart/GanttChart.module.css'
+import classes from '@/thesis/components/GanttChart/GanttChart.module.css'
 import { useEffect, useRef } from 'react'
 
 const GanttChartTicks = () => {
@@ -129,7 +129,7 @@ const GanttChartTicks = () => {
         ticksElement.replaceChildren()
       }
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- filteredRange/getTimelineLeftPosition come from context and change together; filteredRangeKey captures the relevant value change
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- filteredRange/getTimelineLeftPosition come from context and change together; filteredRangeKey captures the relevant value change
   }, [filteredRangeKey, currentTime])
 
   return <div className={classes.timelineHeader} ref={ticksRef}></div>

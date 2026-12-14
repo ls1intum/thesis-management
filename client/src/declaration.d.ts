@@ -1,3 +1,1 @@
-declare module '*.png'
-declare module '*.svg'
-declare module '*.css'
+/// <reference types="vite/client" />

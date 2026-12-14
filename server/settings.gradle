@@ -1,1 +1,13 @@
+pluginManagement {
+	repositories {
+		// Maven Central mirror in the TUM AET infrastructure (see build.gradle), which also serves
+		// the plugin markers; the Gradle Plugin Portal stays as the fallback.
+		maven {
+			name = "reposilite"
+			url = "https://reposilite.aet.cit.tum.de/releases"
+		}
+		gradlePluginPortal()
+	}
+}
+
 rootProject.name = 'thesis-management'

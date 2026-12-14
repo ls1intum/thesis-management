@@ -1,5 +1,5 @@
 import type { PropsWithChildren } from 'react'
-import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { IInterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/context'
 import { InterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/context'
 import { doRequest } from '@/core/requests/request'
@@ -71,7 +71,7 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
         setInterviewSlotsLoading(false)
       },
     )
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- excludeBookedSlots is read at call time; rebinding when it toggles is intentionally avoided so in-flight fetches keep their captured value
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- excludeBookedSlots is read at call time; rebinding when it toggles is intentionally avoided so in-flight fetches keep their captured value
   }, [processId])
 
   const bookSlot = useCallback(
@@ -103,7 +103,7 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
         },
       )
     },
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- autoFetchInterviewees/fetchPossibleInterviewees/searchIntervieweeKey/state are read at call time; rebinding bookSlot every keystroke would force consumers to re-render
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- autoFetchInterviewees/fetchPossibleInterviewees/searchIntervieweeKey/state are read at call time; rebinding bookSlot every keystroke would force consumers to re-render
     [processId, fetchInterviewSlots],
   )
 
@@ -132,7 +132,7 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
         },
       )
     },
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- autoFetchInterviewees/fetchPossibleInterviewees/searchIntervieweeKey/state are read at call time; rebinding cancelSlot every keystroke would force consumers to re-render
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- autoFetchInterviewees/fetchPossibleInterviewees/searchIntervieweeKey/state are read at call time; rebinding cancelSlot every keystroke would force consumers to re-render
     [processId, fetchInterviewSlots],
   )
 
@@ -214,7 +214,7 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
     if (autoFetchInterviewees) {
       void fetchPossibleInterviewees()
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- autoFetchInterviewees is read at call time; only refetch when processId or the fetch callbacks change
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- autoFetchInterviewees is read at call time; only refetch when processId or the fetch callbacks change
   }, [processId, fetchInterviewSlots, fetchPossibleInterviewees])
 
   const contextState = useMemo<IInterviewProcessContext>(() => {

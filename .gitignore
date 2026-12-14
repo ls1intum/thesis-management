@@ -47,3 +47,11 @@ server/sbom/*
 client/sbom/*
 !client/sbom/.gitkeep
 
+# Local, anonymized abstract-extraction evaluation corpus (never commit)
+/local-abstract-corpus/
+
+# Local browser-automation session output (never commit)
+/.playwright-mcp/
+
+# Temporary git worktrees created by Claude Code
+/.claude/worktrees/

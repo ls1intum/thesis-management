@@ -1,4 +1,4 @@
-import * as classes from '@/thesis/components/GanttChart/GanttChart.module.css'
+import classes from '@/thesis/components/GanttChart/GanttChart.module.css'
 import type { ArrayElement } from '@/core/utils/array'
 import { arrayUnique } from '@/core/utils/array'
 import type { ReactNode, CSSProperties } from 'react'
@@ -145,7 +145,7 @@ const GanttChart = (props: IGanttChartProps) => {
       getTimelineWidth,
       isVisible,
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- range/minRange are arrays; joined keys below capture changes deterministically
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- range/minRange are arrays; joined keys below capture changes deterministically
   }, [data, currentTime, rangeKey, minRangeKey, initialRangeDuration])
 
   const { getTimelineLeftPosition, getTimelineWidth, isVisible } = contextValue
@@ -205,7 +205,7 @@ const GanttChart = (props: IGanttChartProps) => {
                     onClick={() =>
                       setCollapsedGroups((prev) =>
                         prev.includes(group.groupId)
-                          ? [...prev.filter((x) => x !== group.groupId)]
+                          ? prev.filter((x) => x !== group.groupId)
                           : [...prev, group.groupId],
                       )
                     }
@@ -233,9 +233,19 @@ const GanttChart = (props: IGanttChartProps) => {
                               style={{
                                 cursor: onItemClick ? 'pointer' : undefined,
                               }}
-                              onMouseEnter={() => setPopover(`${item.groupId}-${item.id}`)}
-                              onMouseLeave={() => setPopover(undefined)}
-                              onClick={() => onItemClick?.(item)}
+                              // The popover is a hover preview, so only a mouse opens it. On a
+                              // touch screen a tap fires an emulated mouseenter but no mouseleave,
+                              // which left the popover open on top of the preview modal.
+                              onPointerEnter={(e) => {
+                                if (e.pointerType === 'mouse') {
+                                  setPopover(`${item.groupId}-${item.id}`)
+                                }
+                              }}
+                              onPointerLeave={() => setPopover(undefined)}
+                              onClick={() => {
+                                setPopover(undefined)
+                                onItemClick?.(item)
+                              }}
                             >
                               {columns.map((column, index) => (
                                 <div

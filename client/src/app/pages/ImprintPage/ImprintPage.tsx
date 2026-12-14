@@ -23,7 +23,7 @@ const ImprintPage = () => {
   return (
     <div>
       <Title mb='md'>Imprint</Title>
-      {/* eslint-disable-next-line @eslint-react/dom-no-dangerously-set-innerhtml -- content is sanitized via DOMPurify on the line below */}
+      {/* eslint-disable-next-line react/no-danger -- content is sanitized via DOMPurify on the line below */}
       <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }} />
     </div>
   )

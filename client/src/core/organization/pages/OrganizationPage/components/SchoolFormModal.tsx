@@ -56,7 +56,7 @@ const SchoolFormModal = ({ opened, school, onClose, onSaved }: ISchoolFormModalP
       form.resetDirty()
       form.clearErrors()
     }
-    // eslint-disable-next-line @eslint-react/exhaustive-deps -- form is stable; only re-seed when the modal opens for another school
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-seed when the modal opens for another school
   }, [opened, school])
 
   return (

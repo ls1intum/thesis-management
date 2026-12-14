@@ -148,4 +148,19 @@ class AccessManagementServiceIntegrationTest extends BaseKeycloakIntegrationTest
 		assertFalse(groupsAfterRemove.contains("student"));
 	}
 
+	@Test
+	void addStudentGroup_DoesNotAddStudentGroupToAdvisorsOrSupervisors() throws Exception {
+		User supervisor = createLocalUser("supervisor");
+		accessManagementService.assignSupervisorRole(supervisor);
+		User advisor = createLocalUser("supervisor2");
+		accessManagementService.assignAdvisorRole(advisor);
+
+		// Creating a thesis calls this for everyone listed as a student (#1473).
+		accessManagementService.addStudentGroup(supervisor);
+		accessManagementService.addStudentGroup(advisor);
+
+		assertEquals(Set.of("supervisor", "advisor"), getGroupNames(supervisor));
+		assertEquals(Set.of("advisor"), getGroupNames(advisor));
+	}
+
 }

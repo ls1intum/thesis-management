@@ -6,4 +6,5 @@ interface WindowEventMap {
   'local-storage': StorageEvent
 }
 
-declare module '*.module.css'
+// Build-time configuration injected by Vite's `define` (see vite.config.mts).
+declare const __BUILD_TIME_ENV__: Record<string, string | undefined>
