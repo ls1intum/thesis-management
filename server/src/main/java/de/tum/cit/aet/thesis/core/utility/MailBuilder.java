@@ -50,6 +50,9 @@ import java.util.UUID;
  * Builds and sends template-based emails with recipients, placeholders, and attachments.
  */
 public class MailBuilder {
+	/** The sign-off used when a research group has not configured its own; already HTML. */
+	static final String DEFAULT_SIGNATURE_HTML = "Regards,<br/>The Thesis Management Team.";
+
 	private static final Logger log = LoggerFactory.getLogger(MailBuilder.class);
 	private final MailConfig config;
 
@@ -99,7 +102,7 @@ public class MailBuilder {
 
 		this.variables = new HashMap<>();
 		this.variables.put("config", config.getConfigDto());
-		this.variables.put("emailSignature", "<p>Regards,<br/>The Thesis Management Team.</p>");
+		this.variables.put("emailSignature", DEFAULT_SIGNATURE_HTML);
 
 		this.fileAttachments = new ArrayList<>();
 		this.rawAttachments = new ArrayList<>();
@@ -371,16 +374,22 @@ public class MailBuilder {
 	}
 
 	/**
-	 * Overrides the default email signature with a custom one.
+	 * Overrides the default email signature with a research group's own sign-off. The signature is
+	 * plain text: it is HTML-escaped and its line breaks become {@code <br/>}, so a group cannot
+	 * inject markup into outgoing emails. Templates render it unescaped via {@code [(${emailSignature})]}.
 	 *
-	 * @param signature the custom HTML signature
+	 * @param signature the custom plain-text signature
 	 * @return this builder
 	 */
 	public MailBuilder withSignature(String signature) {
 		if (signature != null && !signature.isBlank()) {
-			this.variables.put("emailSignature", signature);
+			this.variables.put("emailSignature", signatureToHtml(signature));
 		}
 		return this;
+	}
+
+	static String signatureToHtml(String signature) {
+		return HtmlUtils.htmlEscape(signature.strip()).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br/>");
 	}
 
 	/**

@@ -7,7 +7,7 @@ ALTER TABLE research_group_settings ADD COLUMN IF NOT EXISTS email_signature TEX
 -- Matches the seeded form and equivalent formatting (<br/>, <br />, <br>, LF or CRLF line breaks).
 UPDATE email_templates SET body_html = regexp_replace(body_html,
     '<p>\s*Best regards,\s*<br\s*/?>\s*The Thesis Coordination Team\s*</p>',
-    '<div th:utext="${emailSignature}"></div>',
+    '<p>[(${emailSignature})]</p>',
     'g')
 WHERE body_html ~ '<p>\s*Best regards,\s*<br\s*/?>\s*The Thesis Coordination Team\s*</p>';
 
@@ -15,7 +15,7 @@ WHERE body_html ~ '<p>\s*Best regards,\s*<br\s*/?>\s*The Thesis Coordination Tea
 -- Replace AET ${config.signature} with ${emailSignature}
 UPDATE email_templates SET body_html = REPLACE(body_html,
     '<div th:utext="${config.signature}"></div>',
-    '<div th:utext="${emailSignature}"></div>')
+    '<p>[(${emailSignature})]</p>')
 WHERE body_html LIKE '%config.signature%';
 
 --changeset consistent-email-footer:52-remove-notification-links-multiline
@@ -50,6 +50,6 @@ WHERE template_case = 'DATA_EXPORT_READY' AND body_html LIKE '%<br/><br/>%';
 
 --changeset consistent-email-footer:52-add-signature-to-templates-without
 -- Add emailSignature variable to templates that don't have any sign-off
-UPDATE email_templates SET body_html = body_html || chr(10) || '<div th:utext="${emailSignature}"></div>'
+UPDATE email_templates SET body_html = body_html || chr(10) || '<p>[(${emailSignature})]</p>'
 WHERE body_html NOT LIKE '%emailSignature%'
   AND body_html NOT LIKE '%Best regards%';

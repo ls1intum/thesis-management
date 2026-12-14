@@ -141,6 +141,10 @@ public class MailVariablesBuilder {
 
 	private List<MailVariableDto> createGeneralVariables() {
 		// The notification-settings footer is appended by MailBuilder.send(); it is not a template variable.
-		return new ArrayList<>(MailUser.templateVariables("recipient", "Recipient", "General"));
+		List<MailVariableDto> variables = new ArrayList<>(MailUser.templateVariables("recipient", "Recipient", "General"));
+		// Listed so the template editor recognizes the placeholder and keeps it when a template is edited.
+		variables.add(new MailVariableDto("Email Signature", "[(${emailSignature})]",
+				"Regards, The Thesis Management Team.", "General"));
+		return variables;
 	}
 }

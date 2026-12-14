@@ -173,7 +173,7 @@ public class MailingService {
 				// Match the rest of the templates (which all end with the
 				// emailSignature placeholder so the per-research-group
 				// signature gets injected by Thymeleaf).
-				+ "<div th:utext=\"${emailSignature}\"></div>";
+				+ "<p>[(${emailSignature})]</p>";
 
 		MailBuilder builder = new MailBuilder(config, subject, body);
 		applyGroupSignature(builder, application.getResearchGroup());
