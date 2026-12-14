@@ -1,5 +1,5 @@
-import { AspectRatio, Group, Text } from '@mantine/core'
-import { useMemo } from 'react'
+import { AspectRatio, Box, Group, Text } from '@mantine/core'
+import { useEffect, useMemo } from 'react'
 import type { UploadFileType } from '@/core/config/types'
 import { File } from '@phosphor-icons/react'
 import { getAdjustedFileType } from '@/core/utils/file'
@@ -8,33 +8,55 @@ interface IFilePreviewProps {
   file: File
   type: UploadFileType
   aspectRatio?: number
+  // Fill the parent's height instead of keeping an aspect ratio, and show the PDF viewer's own
+  // toolbar (zoom, page navigation). Used by the full-screen view.
+  fill?: boolean
 }
 
 const FilePreview = (props: IFilePreviewProps) => {
-  const { file, type, aspectRatio = 16 / 9 } = props
+  const { file, type, aspectRatio = 16 / 9, fill = false } = props
 
   const adjustedType = getAdjustedFileType(file.name, type)
 
-  const url = useMemo(() => {
-    if (adjustedType === 'pdf') {
-      return `${URL.createObjectURL(file)}#toolbar=0&navpanes=0`
-    }
+  const objectUrl = useMemo(() => URL.createObjectURL(file), [file])
+  useEffect(() => () => URL.revokeObjectURL(objectUrl), [objectUrl])
 
-    return URL.createObjectURL(file)
-  }, [file, adjustedType])
+  const url = adjustedType === 'pdf' && !fill ? `${objectUrl}#toolbar=0&navpanes=0` : objectUrl
 
-  return (
-    <AspectRatio ratio={aspectRatio}>
-      {adjustedType === 'pdf' && <iframe style={{ border: 0 }} src={url} />}
-      {adjustedType === 'image' && <img alt={file.name} src={url} />}
+  const content = (
+    <>
+      {adjustedType === 'pdf' && (
+        <iframe
+          title={file.name}
+          style={{ border: 0, width: '100%', height: fill ? '100%' : undefined }}
+          src={url}
+        />
+      )}
+      {adjustedType === 'image' && (
+        <img
+          alt={file.name}
+          src={url}
+          style={fill ? { maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' } : undefined}
+        />
+      )}
       {adjustedType === 'any' && (
         <Group>
           <File />
           <Text>{file.name}</Text>
         </Group>
       )}
-    </AspectRatio>
+    </>
   )
+
+  if (fill) {
+    return (
+      <Box h='100%' style={{ display: 'flex', justifyContent: 'center' }}>
+        {content}
+      </Box>
+    )
+  }
+
+  return <AspectRatio ratio={aspectRatio}>{content}</AspectRatio>
 }
 
 export default FilePreview
