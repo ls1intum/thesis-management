@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Group, Stack, TextInput } from '@mantine/core'
+import { Button, Group, Stack, TextInput, Textarea } from '@mantine/core'
 import { ResearchGroupSettingsCard } from '@/core/group/pages/ResearchGroupSettingPage/components/ResearchGroupSettingsCard'
 import { useForm } from '@mantine/form'
 import { doRequest } from '@/core/requests/request'
@@ -17,6 +17,9 @@ interface EmailSettingsCardProps {
   setResearchgroupEmailSettings: (data: IResearchGroupSettingsEmail) => void
 }
 
+// The server stores up to this many characters (ResearchGroupSettingsController).
+const MAX_SIGNATURE_LENGTH = 1000
+
 const EmailSettingsCard = ({
   researchgroupEmailSettings,
   setResearchgroupEmailSettings,
@@ -27,6 +30,7 @@ const EmailSettingsCard = ({
   const form = useForm({
     initialValues: {
       applicationNotificationEmail: researchgroupEmailSettings?.applicationNotificationEmail ?? '',
+      emailSignature: researchgroupEmailSettings?.emailSignature ?? '',
     },
     validateInputOnChange: true,
     validate: {
@@ -35,19 +39,28 @@ const EmailSettingsCard = ({
         if (!trimmed) return null
         return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ? null : 'Enter a valid email address'
       },
+      emailSignature: (value) =>
+        value.trim().length > MAX_SIGNATURE_LENGTH
+          ? `Keep the signature under ${MAX_SIGNATURE_LENGTH} characters`
+          : null,
     },
   })
 
   useEffect(() => {
     form.setValues({
       applicationNotificationEmail: researchgroupEmailSettings?.applicationNotificationEmail ?? '',
+      emailSignature: researchgroupEmailSettings?.emailSignature ?? '',
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-sync when the server-provided email value changes
-  }, [researchgroupEmailSettings?.applicationNotificationEmail])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-sync when the server-provided values change
+  }, [
+    researchgroupEmailSettings?.applicationNotificationEmail,
+    researchgroupEmailSettings?.emailSignature,
+  ])
 
   const hasChanges =
     (researchgroupEmailSettings?.applicationNotificationEmail ?? '') !==
-    form.values.applicationNotificationEmail
+      form.values.applicationNotificationEmail ||
+    (researchgroupEmailSettings?.emailSignature ?? '') !== form.values.emailSignature
 
   const updateEmailSettings = () => {
     setSaving(true)
@@ -59,24 +72,18 @@ const EmailSettingsCard = ({
         data: {
           emailSettings: {
             applicationNotificationEmail: form.values.applicationNotificationEmail.trim() || null,
-            // The server replaces emailSettings as a unit, so a missing signature would clear the
-            // one that is stored. This card does not edit it: send it back unchanged.
-            emailSignature: researchgroupEmailSettings?.emailSignature ?? null,
+            // The server replaces emailSettings as a unit; an empty signature restores the default.
+            emailSignature: form.values.emailSignature.trim() || null,
           },
         },
       },
       (res) => {
         setSaving(false)
         if (res.ok) {
-          if (
-            res.data.emailSettings.applicationNotificationEmail !==
-            researchgroupEmailSettings?.applicationNotificationEmail
-          ) {
-            setResearchgroupEmailSettings(res.data.emailSettings)
-          }
+          setResearchgroupEmailSettings(res.data.emailSettings)
           showNotification({
             title: 'Success',
-            message: 'Application notification email settings updated successfully.',
+            message: 'Email settings updated successfully.',
             color: 'green',
           })
         } else {
@@ -102,6 +109,21 @@ const EmailSettingsCard = ({
               form.setFieldValue('applicationNotificationEmail', event.currentTarget.value)
             }
             error={form.errors.applicationNotificationEmail}
+            disabled={saving}
+          />
+          <Textarea
+            label='Email signature (optional)'
+            description={
+              'Ends every email sent for your research group, instead of "Regards, The Thesis Management Team." ' +
+              'Plain text; line breaks are kept. Leave empty to use the default.'
+            }
+            placeholder={'Kind regards,\nChair of Example Studies'}
+            autosize
+            minRows={3}
+            maxRows={8}
+            value={form.values.emailSignature}
+            onChange={(event) => form.setFieldValue('emailSignature', event.currentTarget.value)}
+            error={form.errors.emailSignature}
             disabled={saving}
           />
           <Group justify='flex-end'>
