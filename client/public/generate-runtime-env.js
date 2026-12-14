@@ -28,6 +28,9 @@ const ALLOWED_ENVIRONMENT_VARIABLES = [
   'ENVIRONMENT',
   // Optional maintenance notice shown as a banner on every page when set.
   'MAINTENANCE_MESSAGE',
+  // Optional extra footer links, e.g. a deployment's own thesis guide: a JSON array of
+  // {"label": "...", "url": "https://..."}.
+  'FOOTER_LINKS',
 ]
 
 async function generateConfig() {

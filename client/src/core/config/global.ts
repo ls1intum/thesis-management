@@ -1,4 +1,5 @@
 import type { Environment, IGlobalConfig } from '@/core/config/types'
+import { parseFooterLinks } from '@/core/config/footerLinks'
 
 const parseEnvironment = (value: string | undefined): Environment | undefined => {
   if (!value) {
@@ -51,6 +52,8 @@ export const GLOBAL_CONFIG: IGlobalConfig = {
   environment: parseEnvironment(getEnvironmentVariable('ENVIRONMENT')),
 
   maintenance_message: getEnvironmentVariable('MAINTENANCE_MESSAGE'),
+
+  footer_links: parseFooterLinks(getEnvironmentVariable<unknown>('FOOTER_LINKS', true)),
 
   allow_suggested_topics: (getEnvironmentVariable('ALLOW_SUGGESTED_TOPICS') ?? 'true') === 'true',
 
