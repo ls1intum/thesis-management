@@ -1,5 +1,6 @@
 package de.tum.cit.aet.thesis.core.group.controller;
 
+import de.tum.cit.aet.thesis.core.exception.request.ResourceInvalidParametersException;
 import de.tum.cit.aet.thesis.core.group.controller.payload.UpdateResearchGroupSettingsPayload;
 import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsDTO;
 import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsGradingSchemeDTO;
@@ -24,6 +25,9 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/v2/research-group-settings")
 public class ResearchGroupSettingsController {
+
+	/** Longest email signature a research group can set; the settings page enforces the same limit. */
+	static final int MAX_EMAIL_SIGNATURE_LENGTH = 1000;
 	private final ResearchGroupSettingsService service;
 
 	/**
@@ -83,7 +87,12 @@ public class ResearchGroupSettingsController {
 					newSettings.emailSettings().applicationNotificationEmail() == null ? null : newSettings.emailSettings().applicationNotificationEmail().trim());
 			toSave.setApplicationNotificationEmail(validatedEmail);
 			String signature = newSettings.emailSettings().emailSignature();
-			toSave.setEmailSignature(signature != null && !signature.trim().isEmpty() ? signature.trim() : null);
+			String trimmedSignature = signature != null && !signature.trim().isEmpty() ? signature.trim() : null;
+			if (trimmedSignature != null && trimmedSignature.length() > MAX_EMAIL_SIGNATURE_LENGTH) {
+				throw new ResourceInvalidParametersException(
+						"The email signature must not be longer than " + MAX_EMAIL_SIGNATURE_LENGTH + " characters.");
+			}
+			toSave.setEmailSignature(trimmedSignature);
 		}
 		if (newSettings.writingGuideSettings() != null) {
 			String link = newSettings.writingGuideSettings().scientificWritingGuideLink();
