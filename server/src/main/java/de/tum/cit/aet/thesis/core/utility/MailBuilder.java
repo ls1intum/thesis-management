@@ -24,6 +24,7 @@ import de.tum.cit.aet.thesis.thesis.mailvariables.MailThesisComment;
 import lombok.Getter;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.web.util.HtmlUtils;
 import org.thymeleaf.context.Context;
 
 import jakarta.activation.DataHandler;
@@ -49,6 +50,9 @@ import java.util.UUID;
  * Builds and sends template-based emails with recipients, placeholders, and attachments.
  */
 public class MailBuilder {
+	/** The sign-off used when a research group has not configured its own; already HTML. */
+	static final String DEFAULT_SIGNATURE_HTML = "Regards,<br/>The Thesis Management Team.";
+
 	private static final Logger log = LoggerFactory.getLogger(MailBuilder.class);
 	private final MailConfig config;
 
@@ -98,6 +102,7 @@ public class MailBuilder {
 
 		this.variables = new HashMap<>();
 		this.variables.put("config", config.getConfigDto());
+		this.variables.put("emailSignature", DEFAULT_SIGNATURE_HTML);
 
 		this.fileAttachments = new ArrayList<>();
 		this.rawAttachments = new ArrayList<>();
@@ -369,6 +374,25 @@ public class MailBuilder {
 	}
 
 	/**
+	 * Overrides the default email signature with a research group's own sign-off. The signature is
+	 * plain text: it is HTML-escaped and its line breaks become {@code <br/>}, so a group cannot
+	 * inject markup into outgoing emails. Templates render it unescaped via {@code [(${emailSignature})]}.
+	 *
+	 * @param signature the custom plain-text signature
+	 * @return this builder
+	 */
+	public MailBuilder withSignature(String signature) {
+		if (signature != null && !signature.isBlank()) {
+			this.variables.put("emailSignature", signatureToHtml(signature));
+		}
+		return this;
+	}
+
+	static String signatureToHtml(String signature) {
+		return HtmlUtils.htmlEscape(signature.strip()).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br/>");
+	}
+
+	/**
 	 * Fills user placeholders under the given placeholder key.
 	 *
 	 * @param user the user entity
@@ -572,7 +596,16 @@ public class MailBuilder {
 				Multipart messageContent = new MimeMultipart();
 
 				BodyPart messageBody = new MimeBodyPart();
-				messageBody.setContent(config.getTemplateEngine().process(templateHtml, templateContext), "text/html; charset=utf-8");
+				String renderedHtml = config.getTemplateEngine().process(templateHtml, templateContext);
+				// HTML-escape the client host before interpolating it into an
+				// href so a misconfigured CHAIR_URL can't break the attribute
+				// or open an HTML-injection vector in outgoing mail.
+				String settingsUrl = HtmlUtils.htmlEscape(config.getClientHost() + "/settings/notifications");
+				renderedHtml += "<hr/><div style=\"text-align: center; font-size: 10px;\">"
+						+ "You can (un)subscribe to similar emails in your "
+						+ "<a href=\"" + settingsUrl + "\" rel=\"noopener noreferrer nofollow\">"
+						+ "notification settings in Thesis Management</a>.</div>";
+				messageBody.setContent(renderedHtml, "text/html; charset=utf-8");
 				messageContent.addBodyPart(messageBody);
 
 				for (StoredAttachment data : fileAttachments) {
