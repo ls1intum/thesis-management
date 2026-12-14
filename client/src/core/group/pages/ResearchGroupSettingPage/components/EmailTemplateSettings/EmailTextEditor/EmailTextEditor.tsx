@@ -1,4 +1,4 @@
-import { Link, RichTextEditor, useRichTextEditorContext } from '@mantine/tiptap'
+import { RichTextEditor, useRichTextEditorContext } from '@mantine/tiptap'
 import TextAlign from '@tiptap/extension-text-align'
 import Underline from '@tiptap/extension-underline'
 import type { Editor } from '@tiptap/react'
@@ -16,14 +16,31 @@ import { FontSize, TextStyle } from '@tiptap/extension-text-style'
 import { doRequest } from '@/core/requests/request'
 import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import {
+  ThymeleafLink,
+  inlineEmptyThymeleafText,
+  thymeleafExtensions,
+} from '@/core/group/pages/ResearchGroupSettingPage/components/EmailTemplateSettings/EmailTextEditor/thymeleaf'
 import VariableComboboxOptions from '@/core/group/pages/ResearchGroupSettingPage/components/EmailTemplateSettings/EmailTextEditor/VariableComboboxOptions'
+
+/** The editor's extensions; exported so tests round-trip templates through the same schema. */
+export const createEmailEditorExtensions = (templateVariables: IMailVariableDto[]) => [
+  StarterKit.configure({ underline: false, link: false }),
+  Underline,
+  ThymeleafLink,
+  ...thymeleafExtensions,
+  TextAlign.configure({ types: ['heading', 'paragraph', 'div'] }),
+  ReactComponent.configure({ selectableVariables: templateVariables }),
+  TextStyle,
+  FontSize,
+]
 
 const getVariableLabel = (variable: IMailVariableDto): string => {
   return `<react-component variable="${variable.label}" group="${variable.group}"></react-component>`
 }
 
 // Function to convert HTML react-component tags to template variables
-const convertHtmlToTemplateVariables = (
+export const convertHtmlToTemplateVariables = (
   html: string,
   templateVariables: IMailVariableDto[],
 ): string => {
@@ -35,16 +52,20 @@ const convertHtmlToTemplateVariables = (
 }
 
 // Function to convert template variables back to HTML react-component tags
-const convertTemplateVariablesToHtml = (
+export const convertTemplateVariablesToHtml = (
   text: string,
   templateVariables: IMailVariableDto[],
 ): string => {
-  for (const variable of templateVariables) {
-    const reactComponentTag = getVariableLabel(variable)
-    text = text.replaceAll(variable.templateVariable, reactComponentTag)
+  const replaceVariables = (html: string) => {
+    for (const variable of templateVariables) {
+      html = html.replaceAll(variable.templateVariable, getVariableLabel(variable))
+    }
+    return html
   }
 
-  return text
+  // Listed variables first (some are elements such as <span th:utext=…>), then give empty
+  // Thymeleaf elements their inlined text, which may itself be a listed variable.
+  return replaceVariables(inlineEmptyThymeleafText(replaceVariables(text)))
 }
 
 const convertExample = (text: string, templateVariables: IMailVariableDto[]): string => {
@@ -83,15 +104,7 @@ const EmailTextEditor = ({
   const editor = useEditor(
     {
       shouldRerenderOnTransaction: true,
-      extensions: [
-        StarterKit.configure({ underline: false, link: false }),
-        Underline,
-        Link,
-        TextAlign.configure({ types: ['heading', 'paragraph', 'div'] }),
-        ReactComponent.configure({ selectableVariables: templateVariables }),
-        TextStyle,
-        FontSize,
-      ],
+      extensions: createEmailEditorExtensions(templateVariables),
       content: convertTemplateVariablesToHtml(editingTemplate?.bodyHtml ?? '', templateVariables),
       onCreate: ({ editor: ed }) => {
         if (setExampleText) {
