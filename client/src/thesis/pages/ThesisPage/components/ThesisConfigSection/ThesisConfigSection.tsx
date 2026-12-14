@@ -18,9 +18,10 @@ import { isNotEmpty, useForm } from '@mantine/form'
 import { DateInput, DateTimePicker } from '@mantine/dates'
 import { UserMultiSelect } from '@/core/user/components/UserMultiSelect/UserMultiSelect'
 import { isNotEmptyUserList } from '@/core/utils/validation'
-import { getThesisSubmissionPortalUrl, isThesisClosed } from '@/thesis/utils/thesis'
+import { getThesisSubmissionPortalUrl } from '@/thesis/utils/thesis'
 import { doRequest } from '@/core/requests/request'
 import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
+import CloseThesisButton from '@/thesis/pages/ThesisPage/components/CloseThesisButton/CloseThesisButton'
 import {
   useLoadedThesisContext,
   useThesisUpdateAction,
@@ -222,19 +223,6 @@ const ThesisConfigSection = () => {
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only fetch of research groups; form/admin flag/thesis researchGroup are read but should not retrigger the request
   }, [])
-
-  const [closing, onClose] = useThesisUpdateAction(async () => {
-    const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}`, {
-      method: 'DELETE',
-      requiresAuth: true,
-    })
-
-    if (response.ok) {
-      return response.data
-    } else {
-      throw new Error(`Failed to close thesis ${response.status}`)
-    }
-  }, 'Thesis closed successfully')
 
   const orderedStates = [...(thesis.states ?? [])].sort(
     (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
@@ -502,18 +490,7 @@ const ThesisConfigSection = () => {
           ))}
           {access.supervisor && (
             <Group>
-              {!isThesisClosed(thesis) && (
-                <ConfirmationButton
-                  confirmationText='Are you sure you want to close the thesis? This will set the thesis state to DROPPED OUT and cannot be undone.'
-                  confirmationTitle='Close Thesis'
-                  variant='outline'
-                  color='red'
-                  loading={closing}
-                  onClick={onClose}
-                >
-                  Close Thesis
-                </ConfirmationButton>
-              )}
+              <CloseThesisButton />
               {canRevert && previousState && (
                 <ConfirmationButton
                   confirmationTitle='Revert Thesis State'

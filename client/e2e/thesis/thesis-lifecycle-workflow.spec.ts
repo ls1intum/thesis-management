@@ -1,11 +1,5 @@
 import { test, expect } from '@playwright/test'
-import {
-  authStatePath,
-  createTestPdfBuffer,
-  expandAccordion,
-  navigateTo,
-  navigateToThesisConfig,
-} from '../helpers'
+import { authStatePath, createTestPdfBuffer, expandAccordion, navigateTo } from '../helpers'
 import {
   snapshotMailbox,
   waitForNewMessages,
@@ -70,7 +64,9 @@ test.describe('Thesis Lifecycle - Accept Proposal', () => {
       // Verify confirmation dialog opens with correct title and text
       const dialog = page.getByRole('dialog')
       await expect(dialog).toBeVisible({ timeout: 10_000 })
-      await expect(dialog.getByRole('heading', { name: 'Accept Proposal', exact: true })).toBeVisible()
+      await expect(
+        dialog.getByRole('heading', { name: 'Accept Proposal', exact: true }),
+      ).toBeVisible()
       await expect(dialog.getByText(/accept the proposal/i)).toBeVisible()
 
       // Verify Cancel and Confirm buttons are present
@@ -140,7 +136,10 @@ test.describe('Thesis Lifecycle - Final Submission', () => {
       await expect(submitButton).toBeVisible({ timeout: 10_000 })
 
       if (!(await submitButton.isEnabled())) {
-        const presentationFileRow = page.locator('tr').filter({ hasText: 'Presentation (PDF)' }).first()
+        const presentationFileRow = page
+          .locator('tr')
+          .filter({ hasText: 'Presentation (PDF)' })
+          .first()
         await expect(presentationFileRow).toBeVisible({ timeout: 10_000 })
 
         await presentationFileRow.locator('button').last().click()
@@ -175,7 +174,9 @@ test.describe('Thesis Lifecycle - Final Submission', () => {
       // Verify confirmation dialog opens with correct title and text
       const dialog = page.getByRole('dialog')
       await expect(dialog).toBeVisible({ timeout: 10_000 })
-      await expect(dialog.getByRole('heading', { name: 'Final Submission', exact: true })).toBeVisible()
+      await expect(
+        dialog.getByRole('heading', { name: 'Final Submission', exact: true }),
+      ).toBeVisible()
       await expect(
         dialog.getByText(
           'Are you sure you want to submit your thesis? This action cannot be undone.',
@@ -221,10 +222,7 @@ test.describe('Thesis Lifecycle - Close Thesis', () => {
       return
     }
 
-    // Navigate to the standalone Configuration page
-    await navigateToThesisConfig(page, '00000000-0000-4000-d000-000000000015')
-
-    // Verify "Close Thesis" button is visible (red outline)
+    // "Close Thesis" sits in the thesis page header, next to Configuration (#744)
     const closeButton = page.getByRole('button', { name: 'Close Thesis' })
     await expect(closeButton).toBeVisible()
 
@@ -248,7 +246,8 @@ test.describe('Thesis Lifecycle - Close Thesis', () => {
     // Verify success notification
     await expect(page.getByText('Thesis closed successfully')).toBeVisible({ timeout: 15_000 })
 
-    // Verify "This thesis is closed" alert appears
+    // Verify "This thesis is closed" alert appears and the button is gone
     await expect(page.getByText('This thesis is closed')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: 'Close Thesis' })).toHaveCount(0)
   })
 })
