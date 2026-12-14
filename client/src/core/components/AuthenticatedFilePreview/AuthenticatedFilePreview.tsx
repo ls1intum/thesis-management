@@ -8,7 +8,7 @@ import { doRequest } from '@/core/requests/request'
 import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import type { UploadFileType } from '@/core/config/types'
-import { getAdjustedFileType } from '@/core/utils/file'
+import { detectViewableMimeType, getAdjustedFileType } from '@/core/utils/file'
 
 interface IAuthenticatedFilePreviewProps extends BoxProps {
   url: string
@@ -31,14 +31,16 @@ export const AuthenticatedFilePreview = (props: IAuthenticatedFilePreviewProps) 
     requiresAuth = true,
   } = props
 
-  const [file, setFile] = useState<File>()
+  const [preview, setPreview] = useState<{ file: File; viewType: UploadFileType }>()
   const [fullScreen, setFullScreen] = useState(false)
+  const file = preview?.file
 
   useEffect(() => {
-    setFile(undefined)
+    setPreview(undefined)
 
     if (url) {
-      return doRequest<Blob>(
+      let cancelled = false
+      const cancelRequest = doRequest<Blob>(
         url,
         {
           method: 'GET',
@@ -46,30 +48,43 @@ export const AuthenticatedFilePreview = (props: IAuthenticatedFilePreviewProps) 
           responseType: 'blob',
         },
         (response) => {
-          if (response.ok) {
-            const mimeType: Record<UploadFileType, string> = {
-              pdf: 'application/pdf',
-              // image does not need to be a png but it will work in browser anyway.
-              image: 'image/png',
-              any: 'application/octet-stream',
-            }
-
-            setFile(
-              new File([response.data], filename, {
-                type: mimeType[getAdjustedFileType(filename, type)],
-              }),
-            )
-          } else {
+          if (!response.ok) {
             showSimpleError(getApiResponseErrorMessage(response))
+            return
           }
+          // Show the document in the browser only if its content really is the PDF or image its
+          // name promises. It is shown on our own origin, so an uploaded HTML or SVG file must
+          // never be rendered; such files can only be downloaded.
+          const expected = getAdjustedFileType(filename, type)
+          void detectViewableMimeType(response.data).then((detected) => {
+            if (cancelled) {
+              return
+            }
+            const viewType: UploadFileType =
+              expected === 'pdf' && detected === 'application/pdf'
+                ? 'pdf'
+                : expected === 'image' && detected?.startsWith('image/')
+                  ? 'image'
+                  : 'any'
+            setPreview({
+              file: new File([response.data], filename, {
+                type: viewType === 'any' ? 'application/octet-stream' : detected,
+              }),
+              viewType,
+            })
+          })
         },
       )
+      return () => {
+        cancelled = true
+        cancelRequest()
+      }
     }
   }, [url, filename, type, requiresAuth])
 
   // Documents are hard to read in the small inline preview (#1469); offer a full-screen view and
   // the browser's own viewer in a new tab.
-  const canEnlarge = file !== undefined && getAdjustedFileType(filename, type) !== 'any'
+  const canEnlarge = preview !== undefined && preview.viewType !== 'any'
 
   const openInNewTab = () => {
     if (!file) {
@@ -77,7 +92,7 @@ export const AuthenticatedFilePreview = (props: IAuthenticatedFilePreviewProps) 
     }
     const objectUrl = URL.createObjectURL(file)
     // No 'noopener': Chrome partitions blob URLs, and a tab opened without an opener cannot
-    // load them. The document is our own same-origin PDF or image.
+    // load them. The tab shows only content checked to be a PDF or raster image (see above).
     window.open(objectUrl, '_blank')
     // The new tab has loaded the document by then; release the memory afterwards.
     setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
@@ -85,8 +100,15 @@ export const AuthenticatedFilePreview = (props: IAuthenticatedFilePreviewProps) 
 
   return (
     <Stack>
-      {file && <FilePreview aspectRatio={aspectRatio} file={file} type={type} />}
-      {file && canEnlarge && (
+      {preview && (
+        <FilePreview
+          aspectRatio={aspectRatio}
+          file={preview.file}
+          type={preview.viewType}
+          exactType
+        />
+      )}
+      {preview && canEnlarge && (
         <Modal
           opened={fullScreen}
           onClose={() => setFullScreen(false)}
@@ -97,7 +119,7 @@ export const AuthenticatedFilePreview = (props: IAuthenticatedFilePreviewProps) 
             body: { flex: 1, minHeight: 0 },
           }}
         >
-          <FilePreview file={file} type={type} fill />
+          <FilePreview file={preview.file} type={preview.viewType} exactType fill />
         </Modal>
       )}
       {(allowDownload || actionButton || canEnlarge) && (
