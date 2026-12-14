@@ -45,7 +45,12 @@ public class EmailTemplateService {
 	 * @param researchGroupSettingsRepository the research group settings repository
 	 */
 	@Autowired
-	public EmailTemplateService(EmailTemplateRepository emailTemplateRepository, ObjectProvider<CurrentUserProvider> currentUserProviderProvider, ResearchGroupRepository researchGroupRepository, ResearchGroupSettingsRepository researchGroupSettingsRepository) {
+	public EmailTemplateService(
+			EmailTemplateRepository emailTemplateRepository,
+			ObjectProvider<CurrentUserProvider> currentUserProviderProvider,
+			ResearchGroupRepository researchGroupRepository,
+			ResearchGroupSettingsRepository researchGroupSettingsRepository
+	) {
 		this.emailTemplateRepository = emailTemplateRepository;
 		this.currentUserProviderProvider = currentUserProviderProvider;
 		this.researchGroupRepository = researchGroupRepository;
