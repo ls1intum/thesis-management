@@ -43,11 +43,12 @@ const ManageTopicsPage = () => {
               title: 'Actions',
               textAlign: 'center',
               noWrap: true,
-              width: 170,
+              width: 210,
               render: (topic) => (
                 <Group
                   preventGrowOverflow={false}
                   justify='center'
+                  wrap='nowrap'
                   onClick={(e) => e.stopPropagation()}
                   gap='xs'
                 >
