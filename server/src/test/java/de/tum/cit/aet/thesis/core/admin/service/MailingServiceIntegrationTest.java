@@ -670,7 +670,7 @@ class MailingServiceIntegrationTest extends BaseIntegrationTest {
 		}
 
 		@ParameterizedTest
-		@ValueSource(strings = {"", "  "})
+		@ValueSource(strings = {"", "  ", "<p></p><p></p>"})
 		void gradeThesis_WithoutFeedback_LeavesOutTheFeedbackSection(String finalFeedback) throws Exception {
 			String body = gradeAndGetEmailBody("Grade Without Feedback", finalFeedback);
 

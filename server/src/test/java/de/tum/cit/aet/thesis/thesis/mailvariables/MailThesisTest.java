@@ -10,6 +10,8 @@ import de.tum.cit.aet.thesis.thesis.entity.Thesis;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisRole;
 import de.tum.cit.aet.thesis.thesis.entity.key.ThesisRoleId;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -91,18 +93,28 @@ class MailThesisTest {
 		assertEquals("ok", result.finalFeedback());
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {" \n\t", "<p></p><p></p>", "<p> </p><p><br></p>", "<p>&nbsp;</p>", "<p>\u00A0</p>"})
+	void fromThesisWithGrade_feedbackWithoutVisibleTextBecomesEmpty(String feedback) {
+		// The final grade template hides the feedback paragraph when the feedback is ''.
+		assertEquals("", MailThesis.fromThesisWithGrade(gradedThesis(feedback)).finalFeedback());
+	}
+
 	@Test
-	void fromThesisWithGrade_blankFeedbackBecomesEmpty() {
+	void fromThesisWithGrade_keepsFeedbackHtmlWithText() {
+		String feedback = "<p></p><p>Very <strong>good</strong></p>";
+		assertEquals(feedback, MailThesis.fromThesisWithGrade(gradedThesis(feedback)).finalFeedback());
+	}
+
+	private static Thesis gradedThesis(String feedback) {
 		Thesis thesis = new Thesis();
 		thesis.setId(UUID.randomUUID());
 		thesis.setTitle("title");
 		thesis.setType("MASTER_THESIS");
 		thesis.setFinalGrade("2.0");
-		thesis.setFinalFeedback(" \n\t");
+		thesis.setFinalFeedback(feedback);
 		thesis.setRoles(new ArrayList<>());
-
-		// The final grade template hides the feedback paragraph when the feedback is ''.
-		assertEquals("", MailThesis.fromThesisWithGrade(thesis).finalFeedback());
+		return thesis;
 	}
 
 	@Test

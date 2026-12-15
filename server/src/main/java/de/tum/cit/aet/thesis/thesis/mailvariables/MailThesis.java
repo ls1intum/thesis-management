@@ -4,8 +4,10 @@ import de.tum.cit.aet.thesis.core.dto.MailVariableDto;
 import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.core.utility.DataFormatter;
 import de.tum.cit.aet.thesis.thesis.entity.Thesis;
+import org.springframework.web.util.HtmlUtils;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 /** Mail placeholder model for thesis-related variables. */
 public record MailThesis(
@@ -18,6 +20,8 @@ public record MailThesis(
 		String finalGrade,
 		String finalFeedback
 ) {
+	private static final Pattern HTML_TAG = Pattern.compile("<[^>]*>");
+
 	/**
 	 * Builds a thesis mail model without final grade values.
 	 *
@@ -51,7 +55,7 @@ public record MailThesis(
 				valueOrEmpty(formatUsers(thesis.getSupervisors())),
 				valueOrEmpty(thesis.getAbstractField()),
 				includeFinalGrade ? valueOrEmpty(thesis.getFinalGrade()) : "",
-				includeFinalGrade ? blankToEmpty(thesis.getFinalFeedback()) : ""
+				includeFinalGrade ? visibleTextOrEmpty(thesis.getFinalFeedback()) : ""
 		);
 	}
 
@@ -102,10 +106,16 @@ public record MailThesis(
 	}
 
 	/**
-	 * Like {@link #valueOrEmpty(String)}, but whitespace-only values become empty too, so templates
-	 * can hide a section with {@code th:if="${thesis.finalFeedback != ''}"}.
+	 * Returns the rich text HTML, or an empty string when it has no visible text, such as editor
+	 * output with only empty paragraphs ({@code <p></p><p></p>}), so templates can hide a section
+	 * with {@code th:if="${thesis.finalFeedback != ''}"}. This only decides visibility; it does
+	 * not clean the HTML.
 	 */
-	private static String blankToEmpty(String value) {
-		return value == null || value.isBlank() ? "" : value;
+	private static String visibleTextOrEmpty(String html) {
+		if (html == null) {
+			return "";
+		}
+		String text = HtmlUtils.htmlUnescape(HTML_TAG.matcher(html).replaceAll("")).replace('\u00A0', ' ');
+		return text.isBlank() ? "" : html;
 	}
 }
