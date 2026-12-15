@@ -66,6 +66,43 @@ public class ApplicationController {
 	}
 
 	/**
+	 * Converts a single application for the detail view. Staff who may manage the application also get the
+	 * number of applications its student submitted to the same research group, per state. This costs one
+	 * grouped count query, so it is used for single applications only and never for the paginated list.
+	 *
+	 * @param application the application to convert
+	 * @param authenticatedUser the user who requested the application
+	 * @return the application, with the student's application counts for staff
+	 */
+	private ApplicationDto toDetailDto(Application application, User authenticatedUser) {
+		boolean managementAccess = application.hasManagementAccess(authenticatedUser);
+
+		return ApplicationDto.fromApplicationEntity(
+				application,
+				managementAccess,
+				managementAccess ? applicationService.countApplicationsOfStudentInResearchGroup(application) : null
+		);
+	}
+
+	/**
+	 * Converts the applications changed by an accept or reject request. Only the application the request
+	 * was about gets the student's application counts, which the detail view shows.
+	 *
+	 * @param applications the changed applications
+	 * @param applicationId the identifier of the application the request was about
+	 * @param authenticatedUser the user who sent the request
+	 * @return the converted applications
+	 */
+	private List<ApplicationDto> toDtosWithDetail(List<Application> applications, UUID applicationId,
+			User authenticatedUser) {
+		return applications.stream()
+				.map(item -> item.getId().equals(applicationId)
+						? toDetailDto(item, authenticatedUser)
+						: ApplicationDto.fromApplicationEntity(item, item.hasManagementAccess(authenticatedUser)))
+				.toList();
+	}
+
+	/**
 	 * Creates a new thesis application for the authenticated user.
 	 *
 	 * <p>The payload must include {@code consentToPrivacyPolicy = true} to confirm that the
@@ -114,6 +151,7 @@ public class ApplicationController {
 	 * Retrieves all applications with optional filtering by state, topic, type, and pagination support.
 	 *
 	 * @param search the search term to filter applications
+	 * @param student the user ID of the student whose applications to return; applies only to staff with fetchAll
 	 * @param state the application states to filter by
 	 * @param topic the topic identifiers to filter by
 	 * @param types the thesis types to filter by
@@ -129,6 +167,7 @@ public class ApplicationController {
 	@GetMapping
 	public ResponseEntity<PaginationDto<ApplicationDto>> getApplications(
 			@RequestParam(required = false) String search,
+			@RequestParam(required = false) UUID student,
 			@RequestParam(required = false) ApplicationState[] state,
 			@RequestParam(required = false) String[] topic,
 			@RequestParam(required = false) String[] types,
@@ -142,13 +181,13 @@ public class ApplicationController {
 	) {
 		limit = RequestValidator.clampPageSize(limit);
 		User authenticatedUser = currentUserProvider().getUser();
+		boolean fetchAllApplications = fetchAll && authenticatedUser.hasAnyGroup("admin", "supervisor", "advisor");
 
+		// Staff see the applications of their research group, optionally only those of one student;
+		// everyone else only sees their own applications.
 		Page<Application> applications = applicationService.getAll(
-				fetchAll && authenticatedUser.hasAnyGroup("admin", "supervisor", "advisor") ? null :
-					authenticatedUser.getId(),
-				fetchAll && authenticatedUser.hasAnyGroup("admin", "supervisor", "advisor") ?
-						authenticatedUser.getId() :
-					null,
+				fetchAllApplications ? student : authenticatedUser.getId(),
+				fetchAllApplications ? authenticatedUser.getId() : null,
 				search,
 				state,
 				previous,
@@ -217,7 +256,7 @@ public class ApplicationController {
 			throw new AccessDeniedException("You do not have access to this application");
 		}
 
-		return ResponseEntity.ok(ApplicationDto.fromApplicationEntity(application, application.hasManagementAccess(authenticatedUser)));
+		return ResponseEntity.ok(toDetailDto(application, authenticatedUser));
 	}
 
 	/**
@@ -283,7 +322,7 @@ public class ApplicationController {
 				RequestValidator.validateStringMaxLength(payload.comment(), StringLimits.LONGTEXT.getLimit())
 		);
 
-		return ResponseEntity.ok(ApplicationDto.fromApplicationEntity(application, application.hasManagementAccess(authenticatedUser)));
+		return ResponseEntity.ok(toDetailDto(application, authenticatedUser));
 	}
 
 	/**
@@ -311,7 +350,7 @@ public class ApplicationController {
 				RequestValidator.validateNotNull(payload.reason())
 		);
 
-		return ResponseEntity.ok(ApplicationDto.fromApplicationEntity(application, application.hasManagementAccess(authenticatedUser)));
+		return ResponseEntity.ok(toDetailDto(application, authenticatedUser));
 	}
 
 	/**
@@ -349,9 +388,7 @@ public class ApplicationController {
 				RequestValidator.validateNotNull(payload.closeTopic())
 		);
 
-		return ResponseEntity.ok(
-				applications.stream().map(item -> ApplicationDto.fromApplicationEntity(item, item.hasManagementAccess(authenticatedUser))).toList()
-		);
+		return ResponseEntity.ok(toDtosWithDetail(applications, applicationId, authenticatedUser));
 	}
 
 	/**
@@ -381,9 +418,7 @@ public class ApplicationController {
 				true
 		);
 
-		return ResponseEntity.ok(
-				applications.stream().map(item -> ApplicationDto.fromApplicationEntity(item, item.hasManagementAccess(authenticatedUser))).toList()
-		);
+		return ResponseEntity.ok(toDtosWithDetail(applications, applicationId, authenticatedUser));
 	}
 
 	/**

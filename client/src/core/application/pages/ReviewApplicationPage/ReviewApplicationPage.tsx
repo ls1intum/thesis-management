@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useCallback, useEffect, useState } from 'react'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import type { IApplication } from '@/core/application/requests/responses/application'
 import { ApplicationState } from '@/core/application/requests/responses/application'
 import { doRequest } from '@/core/requests/request'
@@ -12,7 +12,22 @@ import ApplicationModal from '@/core/application/components/ApplicationModal/App
 
 const ReviewApplicationPage = () => {
   const navigate = useNavigate()
+  const location = useLocation()
   const { applicationId } = useParams<{ applicationId: string }>()
+
+  // ?student=<userId> limits the list to one student's applications (set by the application count badge).
+  // Navigation on this page keeps the query string so the filter stays while switching applications.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const studentFilter = searchParams.get('student') ?? undefined
+
+  const clearStudentFilter = useCallback(() => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      next.delete('student')
+
+      return next
+    })
+  }, [setSearchParams])
 
   usePageTitle('Review Applications')
 
@@ -43,12 +58,14 @@ const ReviewApplicationPage = () => {
       limit={10}
       defaultStates={[ApplicationState.NOT_ASSESSED]}
       showOnlyAssignedTopics={true}
+      studentFilter={studentFilter}
+      onClearStudentFilter={clearStudentFilter}
     >
       {isSmallScreen && (
         <ApplicationModal
           application={application}
           onClose={() => {
-            void navigate('/applications', { replace: true })
+            void navigate(`/applications${location.search}`, { replace: true })
 
             setApplication(undefined)
           }}
@@ -64,7 +81,7 @@ const ReviewApplicationPage = () => {
             selected={application}
             isSmallScreen={isSmallScreen}
             onSelect={(newApplication) => {
-              void navigate(`/applications/${newApplication.applicationId}`, {
+              void navigate(`/applications/${newApplication.applicationId}${location.search}`, {
                 replace: true,
               })
 
@@ -80,7 +97,7 @@ const ReviewApplicationPage = () => {
                 onChange={setApplication}
                 onDelete={() => {
                   setApplication(undefined)
-                  void navigate('/applications', { replace: true })
+                  void navigate(`/applications${location.search}`, { replace: true })
                 }}
               />
             ) : (

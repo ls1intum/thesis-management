@@ -38,8 +38,10 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -559,6 +561,32 @@ public class ApplicationService {
 				.orElseThrow(() -> new ResourceNotFoundException(String.format("Application with id %s not found.", applicationId)));
 		currentUserProvider().assertCanAccessResearchGroup(application.getResearchGroup());
 		return application;
+	}
+
+	/**
+	 * Counts the applications that the student of the given application submitted to the same research group,
+	 * per state. Applications with and without a topic count; applications to other research groups never do.
+	 *
+	 * @param application the application whose student and research group define what is counted
+	 * @return the number of applications for every {@link ApplicationState}, zero for states without applications
+	 */
+	public Map<ApplicationState, Long> countApplicationsOfStudentInResearchGroup(Application application) {
+		currentUserProvider().assertCanAccessResearchGroup(application.getResearchGroup());
+
+		Map<ApplicationState, Long> counts = new EnumMap<>(ApplicationState.class);
+		for (ApplicationState state : ApplicationState.values()) {
+			counts.put(state, 0L);
+		}
+
+		List<Object[]> rows = applicationRepository.countByUserAndResearchGroupGroupedByState(
+				application.getUser().getId(),
+				application.getResearchGroup().getId()
+		);
+		for (Object[] row : rows) {
+			counts.put((ApplicationState) row[0], (Long) row[1]);
+		}
+
+		return counts;
 	}
 
 	/**

@@ -30,6 +30,7 @@ import { formatDateTime, formatThesisType, getDefaultLanguage } from '@/core/uti
 import LanguageSelect from '@/core/components/LanguageSelect/LanguageSelect'
 import type { IInterviewProcess } from '@/interview/requests/responses/interview'
 import { showNotification } from '@mantine/notifications'
+import { moveApplicationCount } from '@/core/application/components/StudentApplicationCountBadge/studentApplicationCounts'
 
 interface IApplicationReviewFormProps {
   application: IApplication
@@ -274,7 +275,15 @@ const ApplicationReviewForm = (props: IApplicationReviewFormProps) => {
             message: 'Interviewee added to interview process successfully.',
             color: 'green',
           })
-          const updatedApplication = { ...props.application, state: ApplicationState.INTERVIEWING }
+          const updatedApplication = {
+            ...props.application,
+            state: ApplicationState.INTERVIEWING,
+            studentApplicationCounts: moveApplicationCount(
+              props.application.studentApplicationCounts,
+              props.application.state,
+              ApplicationState.INTERVIEWING,
+            ),
+          }
 
           updateApplicationContext(updatedApplication)
           onUpdate?.(updatedApplication)

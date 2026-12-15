@@ -27,6 +27,9 @@ export interface IApplication {
   }> | null
   reviewedAt: string | null
   researchGroup: ILightResearchGroup
+  // Number of applications the student submitted to this research group, per state. Only sent to staff
+  // on the single-application endpoints, never in the paginated list.
+  studentApplicationCounts?: Partial<Record<ApplicationState, number>> | null
 }
 
 export interface IApplicationSummary {

@@ -1226,4 +1226,210 @@ class ApplicationControllerTest extends BaseIntegrationTest {
 			assertThat(json.get("content").size()).isEqualTo(2);
 		}
 	}
+
+	@Nested
+	class StudentApplicationCounts {
+		private TestUser staffA;
+		private String staffAAuth;
+		private UUID groupA;
+		private TestUser staffB;
+		private String staffBAuth;
+		private UUID groupB;
+		private TestUser student;
+		private String studentAuth;
+
+		private void setUpGroupsAndStudent() throws Exception {
+			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
+			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");
+
+			staffA = createRandomTestUser(List.of("supervisor", "advisor"));
+			staffAAuth = generateTestAuthenticationHeader(staffA.universityId(), List.of("supervisor", "advisor"));
+			groupA = createTestResearchGroup("Group A", staffA.universityId());
+
+			staffB = createRandomTestUser(List.of("supervisor", "advisor"));
+			staffBAuth = generateTestAuthenticationHeader(staffB.universityId(), List.of("supervisor", "advisor"));
+			groupB = createTestResearchGroup("Group B", staffB.universityId());
+
+			student = createRandomTestUser(List.of("student"));
+			studentAuth = generateTestAuthenticationHeader(student.universityId(), List.of("student"));
+		}
+
+		private UUID createTopicInGroup(UUID researchGroupId, TestUser staffMember) throws Exception {
+			ReplaceTopicPayload payload = new ReplaceTopicPayload(
+					"Topic " + UUID.randomUUID(), Set.of("MASTER"), "Problem", "Requirements", "Goals", "References",
+					List.of(staffMember.userId()), List.of(staffMember.userId()), researchGroupId, null, null, false
+			);
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.post("/v2/topics")
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			return UUID.fromString(objectMapper.readTree(response).get("topicId").asString());
+		}
+
+		/**
+		 * Submits an application (for a topic if topicId is set, otherwise with a suggested title) and moves it
+		 * to the given state. Moving it out of NOT_ASSESSED lets the same student submit another suggested topic.
+		 */
+		private UUID createApplication(String authorization, UUID researchGroupId, UUID topicId,
+				ApplicationState state) throws Exception {
+			CreateApplicationPayload payload = new CreateApplicationPayload(
+					topicId, topicId == null ? "Suggested " + UUID.randomUUID() : null, "MASTER", Instant.now(),
+					"Motivation", topicId == null ? researchGroupId : null, true
+			);
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
+							.header("Authorization", authorization)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			UUID applicationId = UUID.fromString(objectMapper.readTree(response).get("applicationId").asString());
+
+			jdbcTemplateUpdate("UPDATE applications SET state = ? WHERE application_id = ?::uuid",
+					state.getValue(), applicationId.toString());
+
+			return applicationId;
+		}
+
+		private JsonNode getApplication(UUID applicationId, String authorization) throws Exception {
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/applications/{applicationId}", applicationId)
+							.header("Authorization", authorization))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			return objectMapper.readTree(response);
+		}
+
+		private void assertCounts(JsonNode application, long notAssessed, long interviewing, long accepted,
+				long rejected) {
+			JsonNode counts = application.get("studentApplicationCounts");
+			assertThat(counts).isNotNull();
+			assertThat(counts.get("NOT_ASSESSED").asLong()).isEqualTo(notAssessed);
+			assertThat(counts.get("INTERVIEWING").asLong()).isEqualTo(interviewing);
+			assertThat(counts.get("ACCEPTED").asLong()).isEqualTo(accepted);
+			assertThat(counts.get("REJECTED").asLong()).isEqualTo(rejected);
+		}
+
+		private void assertNoCounts(JsonNode application) {
+			JsonNode counts = application.path("studentApplicationCounts");
+			assertThat(counts.isMissingNode() || counts.isNull()).isTrue();
+		}
+
+		@Test
+		void getApplication_AsStaffOfGroup_CountsOnlyApplicationsOfStudentInSameGroup() throws Exception {
+			setUpGroupsAndStudent();
+			UUID topicA = createTopicInGroup(groupA, staffA);
+
+			createApplication(studentAuth, groupA, null, ApplicationState.REJECTED);
+			createApplication(studentAuth, groupA, null, ApplicationState.ACCEPTED);
+			createApplication(studentAuth, groupA, topicA, ApplicationState.INTERVIEWING);
+			UUID applicationInGroupB = createApplication(studentAuth, groupB, null, ApplicationState.REJECTED);
+			UUID applicationInGroupA = createApplication(studentAuth, groupA, null, ApplicationState.NOT_ASSESSED);
+			createApplication(createRandomAuthentication("student"), groupA, null, ApplicationState.NOT_ASSESSED);
+
+			assertCounts(getApplication(applicationInGroupA, staffAAuth), 1, 1, 1, 1);
+			assertCounts(getApplication(applicationInGroupA, createRandomAdminAuthentication()), 1, 1, 1, 1);
+			assertCounts(getApplication(applicationInGroupB, staffBAuth), 0, 0, 0, 1);
+		}
+
+		@Test
+		void getApplication_AsOwningStudent_OmitsCounts() throws Exception {
+			setUpGroupsAndStudent();
+			createApplication(studentAuth, groupA, null, ApplicationState.REJECTED);
+			UUID applicationId = createApplication(studentAuth, groupA, null, ApplicationState.NOT_ASSESSED);
+
+			assertNoCounts(getApplication(applicationId, studentAuth));
+		}
+
+		@Test
+		void getApplication_AsStaffOfOtherGroup_ReturnsForbidden() throws Exception {
+			setUpGroupsAndStudent();
+			UUID applicationId = createApplication(studentAuth, groupA, null, ApplicationState.NOT_ASSESSED);
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/applications/{applicationId}", applicationId)
+							.header("Authorization", staffBAuth))
+					.andExpect(status().isForbidden());
+		}
+
+		@Test
+		void getApplications_List_OmitsCounts() throws Exception {
+			setUpGroupsAndStudent();
+			createApplication(studentAuth, groupA, null, ApplicationState.NOT_ASSESSED);
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/applications")
+							.header("Authorization", staffAAuth)
+							.param("fetchAll", "true"))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			JsonNode content = objectMapper.readTree(response).get("content");
+			assertThat(content.size()).isEqualTo(1);
+			assertNoCounts(content.get(0));
+		}
+
+		@Test
+		void rejectApplication_ReturnsUpdatedCountsForRejectedApplication() throws Exception {
+			setUpGroupsAndStudent();
+			createTestEmailTemplate("APPLICATION_REJECTED");
+			createApplication(studentAuth, groupA, null, ApplicationState.ACCEPTED);
+			UUID applicationId = createApplication(studentAuth, groupA, null, ApplicationState.NOT_ASSESSED);
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.put("/v2/applications/{applicationId}/reject", applicationId)
+							.header("Authorization", staffAAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(
+									new RejectApplicationPayload(ApplicationRejectReason.GENERAL, false))))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			JsonNode json = objectMapper.readTree(response);
+			assertThat(json.size()).isEqualTo(1);
+			assertCounts(json.get(0), 0, 0, 1, 1);
+		}
+
+		@Test
+		void getApplications_FilterByStudent_ReturnsOnlyThatStudentsApplicationsInOwnGroup() throws Exception {
+			setUpGroupsAndStudent();
+			UUID first = createApplication(studentAuth, groupA, null, ApplicationState.REJECTED);
+			createApplication(studentAuth, groupB, null, ApplicationState.REJECTED);
+			UUID second = createApplication(studentAuth, groupA, null, ApplicationState.NOT_ASSESSED);
+			createApplication(createRandomAuthentication("student"), groupA, null, ApplicationState.NOT_ASSESSED);
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/applications")
+							.header("Authorization", staffAAuth)
+							.param("fetchAll", "true")
+							.param("student", student.userId().toString()))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			JsonNode content = objectMapper.readTree(response).get("content");
+			assertThat(content.size()).isEqualTo(2);
+			assertThat(List.of(content.get(0).get("applicationId").asString(), content.get(1).get("applicationId").asString()))
+					.containsExactlyInAnyOrder(first.toString(), second.toString());
+		}
+
+		@Test
+		void getApplications_FilterByStudent_AsStudent_ReturnsOnlyOwnApplications() throws Exception {
+			setUpGroupsAndStudent();
+			createApplication(studentAuth, groupA, null, ApplicationState.NOT_ASSESSED);
+			TestUser otherStudent = createRandomTestUser(List.of("student"));
+			String otherStudentAuth = generateTestAuthenticationHeader(otherStudent.universityId(), List.of("student"));
+			UUID ownApplication = createApplication(otherStudentAuth, groupA, null, ApplicationState.NOT_ASSESSED);
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/applications")
+							.header("Authorization", otherStudentAuth)
+							.param("fetchAll", "true")
+							.param("student", student.userId().toString()))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			JsonNode content = objectMapper.readTree(response).get("content");
+			assertThat(content.size()).isEqualTo(1);
+			assertThat(content.get(0).get("applicationId").asString()).isEqualTo(ownApplication.toString());
+		}
+	}
 }
