@@ -1,6 +1,6 @@
 import { usePageTitle } from '@/core/hooks/theme'
 import { Link, useNavigate, useParams } from 'react-router'
-import { useTopic } from '@/core/hooks/fetcher'
+import { useApplicationLimit, useTopic } from '@/core/hooks/fetcher'
 import NotFound from '@/core/components/NotFound/NotFound'
 import PageLoader from '@/core/components/PageLoader/PageLoader'
 import { Button, Divider, Grid, Stack, Text, Title } from '@mantine/core'
@@ -11,6 +11,8 @@ import { NotePencil } from '@phosphor-icons/react'
 import TopicAdittionalInformationCard from '@/core/topic/pages/TopicPage/components/TopicAdittionalInformationCard'
 import TopicInformationCard from '@/core/topic/pages/TopicPage/components/TopicInformationCard'
 import { TopicState } from '@/core/topic/requests/responses/topic'
+import ApplicationLimitInfo from '@/core/application/components/ApplicationLimitInfo/ApplicationLimitInfo'
+import { isApplicationLimitReached } from '@/core/application/requests/responses/applicationLimit'
 
 const TopicPage = () => {
   const { topicId } = useParams<{ topicId: string }>()
@@ -19,6 +21,11 @@ const TopicPage = () => {
   const managementAccess = useManagementAccess()
 
   const topic = useTopic(topicId)
+  const applicationLimit = useApplicationLimit(
+    topic && topic.state === TopicState.OPEN && !managementAccess
+      ? topic.researchGroup.id
+      : undefined,
+  )
 
   usePageTitle(topic ? topic.title : 'Topic')
 
@@ -43,6 +50,7 @@ const TopicPage = () => {
   }
 
   const canApply = topic.state === TopicState.OPEN
+  const limitReached = isApplicationLimitReached(applicationLimit)
 
   return (
     <Stack gap={'2rem'}>
@@ -50,7 +58,7 @@ const TopicPage = () => {
         <Title>{topic.title}</Title>
         {!managementAccess && !checkIfUserIsExaminerOrSupervisor() && (
           <Stack gap='xs' mr='auto'>
-            {canApply ? (
+            {canApply && !limitReached ? (
               <Button
                 component={Link}
                 to={`/submit-application/${topic.topicId}`}
@@ -69,6 +77,7 @@ const TopicPage = () => {
                 Applications are not open for this topic.
               </Text>
             )}
+            {canApply && <ApplicationLimitInfo limit={applicationLimit} />}
           </Stack>
         )}
       </Stack>

@@ -6,11 +6,17 @@ export interface IResearchGroupSettings {
   writingGuideSettings: IResearchGroupSettingsWritingGuide
   applicationEmailSettings: IResearchGroupSettingsApplicationEmail
   gradingSchemeSettings?: IResearchGroupSettingsGradingScheme
+  applicationLimitSettings: IResearchGroupSettingsApplicationLimit
 }
 
 export interface IResearchGroupSettingsReject {
   automaticRejectEnabled: boolean
   rejectDuration: number
+}
+
+export interface IResearchGroupSettingsApplicationLimit {
+  applicationLimitEnabled: boolean
+  maxOpenApplications: number
 }
 
 export interface IResearchGroupSettingsPresentation {

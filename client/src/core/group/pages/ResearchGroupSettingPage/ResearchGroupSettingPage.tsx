@@ -18,6 +18,7 @@ import ScientificWritingGuideSettingsCard from '@/core/group/pages/ResearchGroup
 import AIReviewGuidelinesSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/AIReviewGuidelinesSettingsCard'
 import ApplicationEmailContentSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/ApplicationEmailContentSettingsCard'
 import GradingSchemeSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/GradingSchemeSettingsCard'
+import ApplicationLimitSettings from '@/core/group/pages/ResearchGroupSettingPage/components/ApplicationLimitSettings'
 
 const ResearchGroupSettingPage = () => {
   const { researchGroupId } = useParams<{ researchGroupId: string }>()
@@ -163,7 +164,25 @@ const ResearchGroupSettingPage = () => {
                             }) as IResearchGroupSettings,
                         )
                       }
-                    />
+                    >
+                      <ApplicationLimitSettings
+                        applicationLimitSettings={
+                          researchGroupSettings?.applicationLimitSettings ?? {
+                            applicationLimitEnabled: false,
+                            maxOpenApplications: 3,
+                          }
+                        }
+                        setApplicationLimitSettings={(value) =>
+                          setResearchGroupSettings(
+                            (prev) =>
+                              ({
+                                ...prev,
+                                applicationLimitSettings: value,
+                              }) as IResearchGroupSettings,
+                          )
+                        }
+                      />
+                    </ApplicationPhaseSettingsCard>
                     <ProposalSettingsCard
                       proposalPhaseActive={
                         researchGroupSettings?.phaseSettings.proposalPhaseActive ?? false

@@ -64,6 +64,8 @@ class ApplicationServiceTest {
 	private ResearchGroupRepository researchGroupRepository;
 	@Mock
 	private InterviewProcessRepository interviewProcessRepository;
+	@Mock
+	private ApplicationLimitService applicationLimitService;
 
 	private ApplicationService applicationService;
 	private User testUser;
@@ -83,6 +85,7 @@ class ApplicationServiceTest {
 				currentUserProviderProvider,
 				researchGroupRepository,
 				interviewProcessRepository,
+				applicationLimitService,
 				java.time.Clock.systemUTC()
 		);
 
@@ -159,6 +162,28 @@ class ApplicationServiceTest {
 						"Test motivation"
 				)
 		);
+	}
+
+	@Test
+	void createApplication_WhenOpenApplicationLimitReached_ThrowsAndSavesNothing() {
+		when(topicService.findById(testTopic.getId())).thenReturn(testTopic);
+		doThrow(new ResourceInvalidParametersException("limit reached"))
+				.when(applicationLimitService).assertCanAddOpenApplication(testUser, testResearchGroup);
+
+		assertThrows(ResourceInvalidParametersException.class, () ->
+				applicationService.createApplication(
+						testUser,
+						testResearchGroup.getId(),
+						testTopic.getId(),
+						"Test Thesis",
+						"Bachelor",
+						Instant.now(),
+						"Test motivation"
+				)
+		);
+
+		verify(applicationRepository, never()).save(any(Application.class));
+		verify(mailingService, never()).sendApplicationCreatedEmail(any(Application.class));
 	}
 
 	@Test
@@ -316,6 +341,7 @@ class ApplicationServiceTest {
 
 		Application result = applicationService.updateApplication(
 				testApplication,
+				null,
 				UUID.randomUUID(),
 				"Updated Title",
 				"Master",
@@ -326,5 +352,38 @@ class ApplicationServiceTest {
 		assertNotNull(result);
 		assertEquals("Updated Title", result.getThesisTitle());
 		verify(applicationRepository).save(any(Application.class));
+		// The application stays in its research group, so the limit on open applications does not apply.
+		verify(applicationLimitService, never()).assertCanAddOpenApplication(any(), any());
+	}
+
+	@Test
+	void updateApplication_WithTopicOfOtherResearchGroup_MovesApplicationAndChecksLimit() {
+		ResearchGroup otherResearchGroup = EntityMockFactory.createResearchGroup("Other Research Group");
+		Topic otherTopic = EntityMockFactory.createTopic("Other Topic", otherResearchGroup);
+		when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(topicService.findById(otherTopic.getId())).thenReturn(otherTopic);
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+
+		Application result = applicationService.updateApplication(
+				testApplication, null, otherTopic.getId(), null, "Master", Instant.now(), "Updated motivation");
+
+		assertEquals(otherResearchGroup, result.getResearchGroup());
+		verify(applicationLimitService).assertCanAddOpenApplication(testApplication.getUser(), otherResearchGroup);
+	}
+
+	@Test
+	void updateApplication_ToResearchGroupWithLimitReached_ThrowsAndKeepsApplication() {
+		ResearchGroup otherResearchGroup = EntityMockFactory.createResearchGroup("Other Research Group");
+		testApplication.setTopic(null);
+		when(researchGroupRepository.findById(otherResearchGroup.getId())).thenReturn(Optional.of(otherResearchGroup));
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		doThrow(new ResourceInvalidParametersException("limit reached"))
+				.when(applicationLimitService).assertCanAddOpenApplication(testApplication.getUser(), otherResearchGroup);
+
+		assertThrows(ResourceInvalidParametersException.class, () -> applicationService.updateApplication(
+				testApplication, otherResearchGroup.getId(), null, "Title", "Master", Instant.now(), "Motivation"));
+
+		assertEquals(testResearchGroup, testApplication.getResearchGroup());
+		verify(applicationRepository, never()).save(any(Application.class));
 	}
 }

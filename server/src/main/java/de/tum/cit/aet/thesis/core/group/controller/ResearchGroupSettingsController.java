@@ -102,6 +102,14 @@ public class ResearchGroupSettingsController {
 			toSave.setIncludeApplicationDataInEmail(
 					newSettings.applicationEmailSettings().includeApplicationDataInEmail());
 		}
+		if (newSettings.applicationLimitSettings() != null) {
+			int maxOpenApplications = newSettings.applicationLimitSettings().maxOpenApplications();
+			if (maxOpenApplications < 1) {
+				throw new ResourceInvalidParametersException("The maximum number of open applications must be at least 1.");
+			}
+			toSave.setApplicationLimitEnabled(newSettings.applicationLimitSettings().applicationLimitEnabled());
+			toSave.setMaxOpenApplications(maxOpenApplications);
+		}
 
 		if (newSettings.gradingSchemeSettings() != null) {
 			service.validateGradingScheme(newSettings.gradingSchemeSettings());

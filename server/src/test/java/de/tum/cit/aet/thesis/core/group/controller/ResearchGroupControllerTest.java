@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import de.tum.cit.aet.thesis.core.application.controller.payload.CreateApplicationPayload;
 import de.tum.cit.aet.thesis.core.group.controller.payload.CreateResearchGroupPayload;
 import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
 import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
@@ -21,7 +22,9 @@ import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import tools.jackson.databind.JsonNode;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Testcontainers
@@ -309,6 +312,120 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 			assertThat(found).as("expected the test group to be in the list response").isNotNull();
 			assertThat(found.has("memberCount")).isTrue();
 			assertThat(found.get("memberCount").asInt()).isEqualTo(3);
+		}
+	}
+
+	@Nested
+	class GetApplicationLimit {
+		private void enableApplicationLimit(UUID groupId, int maxOpenApplications) throws Exception {
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(Map.of("applicationLimitSettings",
+									Map.of("applicationLimitEnabled", true, "maxOpenApplications", maxOpenApplications)))))
+					.andExpect(status().isOk());
+		}
+
+		private UUID createSuggestedApplication(String authorization, UUID groupId, String state) throws Exception {
+			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
+			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");
+			CreateApplicationPayload payload = new CreateApplicationPayload(
+					null, "Suggested Thesis", "MASTER", Instant.now(), "Motivation", groupId, true);
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
+							.header("Authorization", authorization)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			UUID applicationId = UUID.fromString(objectMapper.readTree(response).get("applicationId").asString());
+
+			// Only one suggested topic can be pending (not assessed) at a time, so move it to its final state right away.
+			testJdbcTemplate.update("UPDATE applications SET state = ? WHERE application_id = ?::uuid",
+					state, applicationId.toString());
+			return applicationId;
+		}
+
+		@Test
+		void getApplicationLimit_WithoutLimit_ReturnsNothing() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("No Limit Group", head.universityId());
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/research-groups/{id}/application-limit", groupId)
+							.header("Authorization", createRandomAuthentication("student")))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			JsonNode json = objectMapper.readTree(response);
+			assertThat(json.has("maxOpenApplications")).isFalse();
+			assertThat(json.has("openApplications")).isFalse();
+		}
+
+		@Test
+		void getApplicationLimit_Anonymous_ReturnsOnlyLimit() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Anonymous Limit Group", head.universityId());
+			enableApplicationLimit(groupId, 3);
+			createSuggestedApplication(createRandomAuthentication("student"), groupId, "NOT_ASSESSED");
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/research-groups/{id}/application-limit", groupId))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			JsonNode json = objectMapper.readTree(response);
+			assertThat(json.get("maxOpenApplications").asInt()).isEqualTo(3);
+			assertThat(json.has("openApplications")).isFalse();
+		}
+
+		@Test
+		void getApplicationLimit_AsStudent_CountsOnlyOwnOpenApplicationsInGroup() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Counted Limit Group", head.universityId());
+			TestUser otherHead = createRandomTestUser(List.of("supervisor"));
+			UUID otherGroupId = createTestResearchGroup("Other Limit Group", otherHead.universityId());
+
+			String student = createRandomAuthentication("student");
+			// Not counted: another research group, and closed applications in this group.
+			createSuggestedApplication(student, otherGroupId, "INTERVIEWING");
+			createSuggestedApplication(student, groupId, "REJECTED");
+			createSuggestedApplication(student, groupId, "ACCEPTED");
+			// Counted: open applications in this group.
+			createSuggestedApplication(student, groupId, "INTERVIEWING");
+			createSuggestedApplication(student, groupId, "NOT_ASSESSED");
+			// Not counted: another student's open application in this group.
+			createSuggestedApplication(createRandomAuthentication("student"), groupId, "NOT_ASSESSED");
+			enableApplicationLimit(groupId, 3);
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/research-groups/{id}/application-limit", groupId)
+							.header("Authorization", student))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			JsonNode json = objectMapper.readTree(response);
+			assertThat(json.get("maxOpenApplications").asInt()).isEqualTo(3);
+			assertThat(json.get("openApplications").asLong()).isEqualTo(2);
+		}
+
+		@Test
+		void getApplicationLimit_AsStudentWithoutApplications_ReturnsZero() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Zero Limit Group", head.universityId());
+			enableApplicationLimit(groupId, 1);
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/research-groups/{id}/application-limit", groupId)
+							.header("Authorization", createRandomAuthentication("student")))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			JsonNode json = objectMapper.readTree(response);
+			assertThat(json.get("maxOpenApplications").asInt()).isEqualTo(1);
+			assertThat(json.get("openApplications").asLong()).isZero();
+		}
+
+		@Test
+		void getApplicationLimit_UnknownGroup_ReturnsNotFound() throws Exception {
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/research-groups/{id}/application-limit", UUID.randomUUID()))
+					.andExpect(status().isNotFound());
 		}
 	}
 

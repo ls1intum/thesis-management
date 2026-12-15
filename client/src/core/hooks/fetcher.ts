@@ -5,6 +5,7 @@ import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import type { ITopic, ITopicOverview } from '@/core/topic/requests/responses/topic'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import type { IApplicationLimit } from '@/core/application/requests/responses/applicationLimit'
 
 export function useThesis(thesisId: string | undefined) {
   const [thesis, setThesis] = useState<IThesis | false>()
@@ -118,4 +119,30 @@ export function useAllTopics() {
   }, [])
 
   return topics
+}
+
+export function useApplicationLimit(researchGroupId: string | undefined) {
+  const [limit, setLimit] = useState<IApplicationLimit>()
+
+  useEffect(() => {
+    setLimit(undefined)
+
+    if (researchGroupId) {
+      // The limit is only a hint for students (the server enforces it), so a failed request shows nothing.
+      return doRequest<IApplicationLimit>(
+        `/v2/research-groups/${researchGroupId}/application-limit`,
+        {
+          method: 'GET',
+          requiresAuth: false,
+        },
+        (res) => {
+          if (res.ok) {
+            setLimit(res.data ?? {})
+          }
+        },
+      )
+    }
+  }, [researchGroupId])
+
+  return limit
 }

@@ -1,5 +1,7 @@
 package de.tum.cit.aet.thesis.core.group.controller;
 
+import de.tum.cit.aet.thesis.core.application.dto.ApplicationLimitDto;
+import de.tum.cit.aet.thesis.core.application.service.ApplicationLimitService;
 import de.tum.cit.aet.thesis.core.dto.PaginationDto;
 import de.tum.cit.aet.thesis.core.group.controller.payload.CreateResearchGroupPayload;
 import de.tum.cit.aet.thesis.core.group.dto.LightResearchGroupDto;
@@ -7,10 +9,12 @@ import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupDto;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.group.service.ResearchGroupService;
 import de.tum.cit.aet.thesis.core.organization.service.OrganizationService;
+import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
 import de.tum.cit.aet.thesis.core.user.dto.LightUserDto;
 import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.core.utility.RequestValidator;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -40,6 +45,8 @@ public class ResearchGroupController {
 private final ResearchGroupService researchGroupService;
 private final OrganizationService organizationService;
 private final UserRepository userRepository;
+private final ApplicationLimitService applicationLimitService;
+private final ObjectProvider<CurrentUserProvider> currentUserProviderProvider;
 
 /**
  * Injects the research group service.
@@ -47,14 +54,20 @@ private final UserRepository userRepository;
  * @param researchGroupService the research group service
  * @param userRepository the user repository, used for member-count lookups
  * @param organizationService the organization service used to resolve school and department
+ * @param applicationLimitService the service for the limit on open applications per student
+ * @param currentUserProviderProvider the current user provider
  */
 @Autowired
 public ResearchGroupController(ResearchGroupService researchGroupService,
 								UserRepository userRepository,
-								OrganizationService organizationService) {
+								OrganizationService organizationService,
+								ApplicationLimitService applicationLimitService,
+								ObjectProvider<CurrentUserProvider> currentUserProviderProvider) {
 	this.researchGroupService = researchGroupService;
 	this.organizationService = organizationService;
 	this.userRepository = userRepository;
+	this.applicationLimitService = applicationLimitService;
+	this.currentUserProviderProvider = currentUserProviderProvider;
 }
 
 /**
@@ -172,6 +185,31 @@ public ResponseEntity<ResearchGroupDto> getResearchGroup(
 
 	return ResponseEntity.ok(ResearchGroupDto.fromResearchGroupEntity(researchGroup, memberCount));
 }
+
+	/**
+	 * Retrieves the research group's limit on open applications per student, so that students see it before they
+	 * apply. Public: anonymous visitors get only the limit, signed-in users also their own number of open
+	 * applications in the group. Nothing about other users is revealed.
+	 *
+	 * @param researchGroupId the unique identifier of the research group
+	 * @return the limit, and the signed-in user's open applications; empty if the group has no limit
+	 */
+	@GetMapping("/{researchGroupId}/application-limit")
+	public ResponseEntity<ApplicationLimitDto> getApplicationLimit(@PathVariable("researchGroupId") UUID researchGroupId) {
+		ResearchGroup researchGroup = researchGroupService.findById(researchGroupId, true);
+		Optional<Integer> maxOpenApplications = applicationLimitService.getMaxOpenApplications(researchGroup.getId());
+
+		if (maxOpenApplications.isEmpty()) {
+			return ResponseEntity.ok(new ApplicationLimitDto(null, null));
+		}
+
+		User user = currentUserProviderProvider.getObject().getUserOrNull();
+		Long openApplications = user == null
+				? null
+				: applicationLimitService.countOpenApplications(user.getId(), researchGroup.getId());
+
+		return ResponseEntity.ok(new ApplicationLimitDto(maxOpenApplications.get(), openApplications));
+	}
 
 	/**
 	 * Retrieves a paginated list of members belonging to a research group.

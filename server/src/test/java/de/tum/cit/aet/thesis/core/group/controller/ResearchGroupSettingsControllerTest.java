@@ -592,6 +592,129 @@ class ResearchGroupSettingsControllerTest extends BaseIntegrationTest {
 	}
 
 	@Nested
+	class ApplicationLimitSettings {
+		private String saveApplicationLimit(UUID groupId, Object applicationLimitEnabled, Object maxOpenApplications,
+				int expectedStatus) throws Exception {
+			String payload = objectMapper.writeValueAsString(Map.of(
+					"applicationLimitSettings", Map.of(
+							"applicationLimitEnabled", applicationLimitEnabled,
+							"maxOpenApplications", maxOpenApplications)
+			));
+
+			return mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(payload))
+					.andExpect(status().is(expectedStatus))
+					.andReturn().getResponse().getContentAsString();
+		}
+
+		private JsonNode getApplicationLimitSettings(UUID groupId) throws Exception {
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication()))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			return objectMapper.readTree(response).get("applicationLimitSettings");
+		}
+
+		@Test
+		void getSettings_DefaultApplicationLimit_IsDisabled() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Limit Default Group", head.universityId());
+
+			JsonNode limit = getApplicationLimitSettings(groupId);
+			assertThat(limit.get("applicationLimitEnabled").asBoolean()).isFalse();
+			assertThat(limit.get("maxOpenApplications").asInt()).isEqualTo(3);
+		}
+
+		@Test
+		void saveSettings_ApplicationLimit_IsStored() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Limit Saved Group", head.universityId());
+
+			String response = saveApplicationLimit(groupId, true, 2, 200);
+
+			JsonNode saved = objectMapper.readTree(response).get("applicationLimitSettings");
+			assertThat(saved.get("applicationLimitEnabled").asBoolean()).isTrue();
+			assertThat(saved.get("maxOpenApplications").asInt()).isEqualTo(2);
+
+			JsonNode limit = getApplicationLimitSettings(groupId);
+			assertThat(limit.get("applicationLimitEnabled").asBoolean()).isTrue();
+			assertThat(limit.get("maxOpenApplications").asInt()).isEqualTo(2);
+		}
+
+		@Test
+		void saveSettings_ApplicationLimitBelowOne_ReturnsBadRequestAndKeepsSettings() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Limit Invalid Group", head.universityId());
+			saveApplicationLimit(groupId, true, 2, 200);
+
+			saveApplicationLimit(groupId, true, 0, 400);
+			saveApplicationLimit(groupId, false, -1, 400);
+
+			JsonNode limit = getApplicationLimitSettings(groupId);
+			assertThat(limit.get("applicationLimitEnabled").asBoolean()).isTrue();
+			assertThat(limit.get("maxOpenApplications").asInt()).isEqualTo(2);
+		}
+
+		@Test
+		void saveSettings_ApplicationLimitWithoutMaximum_ReturnsBadRequest() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Limit Missing Maximum Group", head.universityId());
+
+			String payload = objectMapper.writeValueAsString(Map.of(
+					"applicationLimitSettings", Map.of("applicationLimitEnabled", true)
+			));
+
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(payload))
+					.andExpect(status().isBadRequest());
+
+			assertThat(getApplicationLimitSettings(groupId).get("applicationLimitEnabled").asBoolean()).isFalse();
+		}
+
+		@Test
+		void saveSettings_OtherSettings_KeepApplicationLimit() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Limit Untouched Group", head.universityId());
+			saveApplicationLimit(groupId, true, 4, 200);
+
+			String payload = objectMapper.writeValueAsString(Map.of(
+					"rejectSettings", Map.of("automaticRejectEnabled", true, "rejectDuration", 6)
+			));
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(payload))
+					.andExpect(status().isOk());
+
+			JsonNode limit = getApplicationLimitSettings(groupId);
+			assertThat(limit.get("applicationLimitEnabled").asBoolean()).isTrue();
+			assertThat(limit.get("maxOpenApplications").asInt()).isEqualTo(4);
+		}
+
+		@Test
+		void saveSettings_ApplicationLimit_AsStudent_Forbidden() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Limit Forbidden Group", head.universityId());
+
+			String payload = objectMapper.writeValueAsString(Map.of(
+					"applicationLimitSettings", Map.of("applicationLimitEnabled", true, "maxOpenApplications", 1)
+			));
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAuthentication("student"))
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(payload))
+					.andExpect(status().isForbidden());
+
+			assertThat(getApplicationLimitSettings(groupId).get("applicationLimitEnabled").asBoolean()).isFalse();
+		}
+	}
+
+	@Nested
 	class GetPhaseSettings {
 		@Test
 		void getPhaseSettings_ReturnsDefaults() throws Exception {

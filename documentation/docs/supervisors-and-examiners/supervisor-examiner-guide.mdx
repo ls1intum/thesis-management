@@ -139,6 +139,10 @@ through an interview process, the intermediate state is `INTERVIEWING`. If no
 one acts within the deadline configured by the research group, the
 application is auto-rejected and the standard rejection email is sent.
 
+If your research group limits the number of open applications per student
+(see [Research Group Admin Actions](#10-research-group-admin-actions)),
+accepting or rejecting an application frees a slot for that student.
+
 ## 4. Interview Processes
 
 The interview module lets you run structured interview rounds when you have
@@ -530,6 +534,15 @@ If you are the **head of a research group** or have been given the
 - Configure per-group **settings**:
   - The application-review deadline (minimum 2 weeks) after which
     unreviewed applications auto-reject.
+  - **Limit open applications per student**: the maximum number of open
+    applications (minimum 1) a student can have in the group at the same
+    time. Applications that are `NOT_ASSESSED` or `INTERVIEWING` count,
+    including suggested topics; applications to other groups do not. A slot
+    is freed when the group accepts or rejects an application (manually or
+    through automatic rejection). Students see the limit before they apply,
+    and the server rejects applications beyond it. Lowering the maximum does
+    not change existing applications; it applies only to new ones. Off by
+    default.
   - **Custom application fields** shown to students during application.
   - A **Scientific Writing Guide** link surfaced to students during the
     writing phase.

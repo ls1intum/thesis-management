@@ -107,6 +107,21 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 			@Param("researchGroupId") UUID researchGroupId
 	);
 
+	/**
+	 * Counts the open applications (not assessed or interviewing) of a user in a research group, with or
+	 * without topic.
+	 *
+	 * @param userId the applicant
+	 * @param researchGroupId the research group
+	 * @return the number of open applications
+	 */
+	@Query("""
+			SELECT COUNT(a) FROM Application a
+			WHERE a.user.id = :userId AND a.researchGroup.id = :researchGroupId
+				AND a.state IN ('NOT_ASSESSED', 'INTERVIEWING')
+			""")
+	long countOpenApplications(@Param("userId") UUID userId, @Param("researchGroupId") UUID researchGroupId);
+
 	@Query("SELECT a.id FROM Application a WHERE a.state = 'REJECTED' AND a.reviewedAt < :cutoffDate")
 	List<UUID> findExpiredRejectedApplicationIds(@Param("cutoffDate") Instant cutoffDate);
 

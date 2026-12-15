@@ -288,6 +288,7 @@ public class ApplicationController {
 
 		application = applicationService.updateApplication(
 				application,
+				payload.researchGroupId(),
 				payload.topicId(),
 				RequestValidator.validateStringMaxLengthAllowNull(payload.thesisTitle(), StringLimits.THESIS_TITLE.getLimit()),
 				RequestValidator.validateStringMaxLength(payload.thesisType(), StringLimits.THESIS_TITLE.getLimit()),
