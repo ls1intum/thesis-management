@@ -17,6 +17,7 @@ import TopicAccordionItem from '@/core/topic/components/TopicAccordionItem/Topic
 import { enrollmentDateToSemester } from '@/core/utils/converter'
 import { AuthenticatedFilePreview } from '@/core/components/AuthenticatedFilePreview/AuthenticatedFilePreview'
 import { renderCustomDataValue } from '@/core/utils/customDataLink'
+import StudentApplicationCountBadge from '@/core/application/components/StudentApplicationCountBadge/StudentApplicationCountBadge'
 
 interface IApplicationDataProps {
   application: IApplication
@@ -35,6 +36,7 @@ const ApplicationData = (props: IApplicationDataProps) => {
             <Title>
               {application.user.firstName} {application.user.lastName}
             </Title>
+            <StudentApplicationCountBadge application={application} />
             {rightTitleSection}
           </Group>
           {application.topic ? (

@@ -12,6 +12,7 @@ import de.tum.cit.aet.thesis.core.user.dto.UserDto;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public record ApplicationDto(
@@ -28,11 +29,26 @@ public record ApplicationDto(
 	Instant createdAt,
 	List<ApplicationReviewerDto> reviewers,
 	Instant reviewedAt,
-	LightResearchGroupDto researchGroup
+	LightResearchGroupDto researchGroup,
+	Map<ApplicationState, Long> studentApplicationCounts
 ) {
 
 public static ApplicationDto fromApplicationEntity(Application application,
 	boolean protectedData) {
+	return fromApplicationEntity(application, protectedData, null);
+}
+
+/**
+ * Converts an application, optionally with the number of applications its student submitted to the same
+ * research group per state. Pass the counts only to staff who may review the application.
+ *
+ * @param application the application to convert
+ * @param protectedData whether to include data only staff may see (comment, reviewers)
+ * @param studentApplicationCounts the student's applications in this research group per state, or null to omit them
+ * @return the converted application, or null if the application is null
+ */
+public static ApplicationDto fromApplicationEntity(Application application,
+	boolean protectedData, Map<ApplicationState, Long> studentApplicationCounts) {
 	if (application == null) {
 	return null;
 	}
@@ -53,7 +69,8 @@ public static ApplicationDto fromApplicationEntity(Application application,
 		protectedData ? application.getReviewers().stream()
 			.map(ApplicationReviewerDto::fromApplicationReviewerEntity).toList() : null,
 		application.getReviewedAt(),
-		LightResearchGroupDto.fromResearchGroupEntity(application.getResearchGroup())
+		LightResearchGroupDto.fromResearchGroupEntity(application.getResearchGroup()),
+		protectedData ? studentApplicationCounts : null
 	);
 }
 

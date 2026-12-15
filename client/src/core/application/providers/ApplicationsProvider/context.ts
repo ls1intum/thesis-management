@@ -32,6 +32,9 @@ export interface IApplicationsContext {
   limit: number
   updateApplication: (application: IApplication) => unknown
   fetchApplication: (applicationId: string) => Promise<IApplication | null>
+  // User ID of the student whose applications are listed; while set, the other filters are not applied.
+  studentFilter?: string
+  clearStudentFilter?: () => unknown
 }
 
 export const ApplicationsContext = React.createContext<IApplicationsContext | undefined>(undefined)

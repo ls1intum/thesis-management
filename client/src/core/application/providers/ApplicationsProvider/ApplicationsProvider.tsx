@@ -27,6 +27,9 @@ interface IApplicationsProviderProps {
   showOnlyAssignedTopics?: boolean
   hideIfEmpty?: boolean
   emptyComponent?: ReactNode
+  // Lists only the applications of this student (user ID) in the research group, ignoring the other filters.
+  studentFilter?: string
+  onClearStudentFilter?: () => unknown
 }
 
 const ApplicationsProvider = (props: PropsWithChildren<IApplicationsProviderProps>) => {
@@ -40,6 +43,8 @@ const ApplicationsProvider = (props: PropsWithChildren<IApplicationsProviderProp
     fetchAll = false,
     hideIfEmpty = false,
     emptyComponent,
+    studentFilter,
+    onClearStudentFilter,
   } = props
 
   const user = useLoggedInUser()
@@ -85,7 +90,7 @@ const ApplicationsProvider = (props: PropsWithChildren<IApplicationsProviderProp
 
   useEffect(() => {
     setPage(0)
-  }, [sort, adjustedFilters])
+  }, [sort, adjustedFilters, studentFilter])
 
   useEffect(() => {
     setApplications(undefined)
@@ -106,12 +111,17 @@ const ApplicationsProvider = (props: PropsWithChildren<IApplicationsProviderProp
         params: {
           fetchAll: fetchAll ? 'true' : 'false',
           previous: previousContent.current.join(','),
-          search: debouncedSearch,
-          state: adjustedFilters.states?.join(',') ?? '',
-          type: adjustedFilters.types?.join(',') ?? '',
-          topic: adjustedFilters.topics?.join(',') ?? '',
-          includeSuggestedTopics:
-            adjustedFilters.includeSuggestedTopics === false ? 'false' : 'true',
+          // The student filter shows all applications of one student, so the other filters are left out.
+          ...(studentFilter
+            ? { student: studentFilter, includeSuggestedTopics: 'true' }
+            : {
+                search: debouncedSearch,
+                state: adjustedFilters.states?.join(',') ?? '',
+                type: adjustedFilters.types?.join(',') ?? '',
+                topic: adjustedFilters.topics?.join(',') ?? '',
+                includeSuggestedTopics:
+                  adjustedFilters.includeSuggestedTopics === false ? 'false' : 'true',
+              }),
           limit,
           page,
           sortBy: sort.column,
@@ -148,6 +158,7 @@ const ApplicationsProvider = (props: PropsWithChildren<IApplicationsProviderProp
     adjustedFilters.includeSuggestedTopics,
     debouncedSearch,
     topicsLoaded,
+    studentFilter,
   ])
 
   const fetchApplication = async (applicationId: string): Promise<IApplication | null> => {
@@ -208,8 +219,19 @@ const ApplicationsProvider = (props: PropsWithChildren<IApplicationsProviderProp
         })
       },
       fetchApplication,
+      studentFilter,
+      clearStudentFilter: onClearStudentFilter,
     }
-  }, [topics, applications, adjustedFilters, sort, page, limit])
+  }, [
+    topics,
+    applications,
+    adjustedFilters,
+    sort,
+    page,
+    limit,
+    studentFilter,
+    onClearStudentFilter,
+  ])
 
   if (hideIfEmpty && page === 0 && (!applications || (applications.content ?? []).length === 0)) {
     return <>{emptyComponent}</>

@@ -89,6 +89,24 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 			@Param("topicId") UUID topicId
 	);
 
+	/**
+	 * Counts the applications of one user in one research group, grouped by state. Applications with and
+	 * without a topic both count.
+	 *
+	 * @param userId the user who submitted the applications
+	 * @param researchGroupId the research group the applications belong to
+	 * @return one row per state that occurs, each holding the {@link ApplicationState} and the count as {@link Long}
+	 */
+	@Query("""
+			SELECT a.state, COUNT(a) FROM Application a
+			WHERE a.user.id = :userId AND a.researchGroup.id = :researchGroupId
+			GROUP BY a.state
+			""")
+	List<Object[]> countByUserAndResearchGroupGroupedByState(
+			@Param("userId") UUID userId,
+			@Param("researchGroupId") UUID researchGroupId
+	);
+
 	@Query("SELECT a.id FROM Application a WHERE a.state = 'REJECTED' AND a.reviewedAt < :cutoffDate")
 	List<UUID> findExpiredRejectedApplicationIds(@Param("cutoffDate") Instant cutoffDate);
 
