@@ -12,10 +12,12 @@ import { MagnifyingGlass } from '@phosphor-icons/react'
 
 interface EmailTemplatesOverviewProps {
   includeApplicationDataInEmail?: boolean
+  applicationDigestEnabled?: boolean
 }
 
 const TEMPLATE_CASES_TO_FETCH: string[] = [
   'APPLICATION_CREATED_CHAIR',
+  'APPLICATION_DIGEST',
   'THESIS_PRESENTATION_INVITATION_UPDATED',
   'THESIS_PRESENTATION_INVITATION',
   'THESIS_PRESENTATION_INVITATION_CANCELLED',
@@ -29,8 +31,30 @@ const TEMPLATE_CASES_TO_FETCH: string[] = [
   'APPLICATION_ACCEPTED_NO_SUPERVISOR',
 ]
 
+/** Why a template is not used with the research group's current settings, or undefined if it is used. */
+const getUnusedTemplateReason = (
+  templateCase: string,
+  includeApplicationDataInEmail: boolean,
+  applicationDigestEnabled: boolean,
+) => {
+  if (templateCase === 'APPLICATION_CREATED_CHAIR' && !includeApplicationDataInEmail) {
+    return (
+      'This template is not used when "Include Personal Details and Attachments" is disabled. ' +
+      'A minimal notification email is sent instead.'
+    )
+  }
+  if (templateCase === 'APPLICATION_DIGEST' && !applicationDigestEnabled) {
+    return (
+      'This template is only used when "Send application digest" is enabled in the Email ' +
+      'Settings.'
+    )
+  }
+  return undefined
+}
+
 const EmailTemplatesOverview = ({
   includeApplicationDataInEmail = true,
+  applicationDigestEnabled = false,
 }: EmailTemplatesOverviewProps) => {
   const [loading, setLoading] = useState(true)
   const [emailTemplates, setEmailTemplates] = useState<
@@ -230,20 +254,21 @@ const EmailTemplatesOverview = ({
                     my='sm'
                   />
                   <Stack>
-                    {Object.entries(templates).map(([templateCase, template]) => (
-                      <EmailTemplateCard
-                        key={`${category}-${templateCase}`}
-                        emailTemplate={template}
-                        disabled={
-                          templateCase === 'APPLICATION_CREATED_CHAIR' &&
-                          !includeApplicationDataInEmail
-                        }
-                        disabledReason={
-                          'This template is not used when "Include Personal Details and ' +
-                          'Attachments" is disabled. A minimal notification email is sent instead.'
-                        }
-                      />
-                    ))}
+                    {Object.entries(templates).map(([templateCase, template]) => {
+                      const unusedReason = getUnusedTemplateReason(
+                        templateCase,
+                        includeApplicationDataInEmail,
+                        applicationDigestEnabled,
+                      )
+                      return (
+                        <EmailTemplateCard
+                          key={`${category}-${templateCase}`}
+                          emailTemplate={template}
+                          disabled={unusedReason !== undefined}
+                          disabledReason={unusedReason}
+                        />
+                      )
+                    })}
                   </Stack>
                 </Stack>
               ))

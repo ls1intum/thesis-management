@@ -155,7 +155,7 @@ test.describe('Research Group Settings - Email Settings Tab', () => {
 
     // The APPLICATION_CREATED_CHAIR template should be visible under "Application Open" category
     await expect(
-      page.getByRole('heading', { name: 'New Thesis Application', level: 6 }),
+      page.getByRole('heading', { name: 'New Thesis Application', level: 6, exact: true }),
     ).toBeVisible()
   })
 
@@ -169,19 +169,22 @@ test.describe('Research Group Settings - Email Settings Tab', () => {
     await page.getByRole('tab', { name: 'Email Settings' }).click()
 
     // Wait for the template to appear
-    await expect(
-      page.getByRole('heading', { name: 'New Thesis Application', level: 6 }),
-    ).toBeVisible()
-
-    // With the toggle off (default), the template card should show "Disabled" badge
-    const disabledBadge = page.locator('.mantine-Badge-label', { hasText: 'Disabled' })
-    await expect(disabledBadge).toBeVisible()
+    const chairTemplateHeading = page.getByRole('heading', {
+      name: 'New Thesis Application',
+      level: 6,
+      exact: true,
+    })
+    await expect(chairTemplateHeading).toBeVisible()
 
     // The Preview and Edit buttons on this specific card should be disabled
     const templateCard = page.locator('[style*="opacity"]').filter({
-      hasText: 'New Thesis Application',
+      has: chairTemplateHeading,
     })
     await expect(templateCard).toBeVisible()
+
+    // With the toggle off (default), the template card should show "Disabled" badge
+    const disabledBadge = templateCard.locator('.mantine-Badge-label', { hasText: 'Disabled' })
+    await expect(disabledBadge).toBeVisible()
 
     // Buttons within the disabled card should be disabled
     const previewButton = templateCard.getByRole('button', { name: 'Preview' })
@@ -200,17 +203,26 @@ test.describe('Research Group Settings - Email Settings Tab', () => {
     await page.getByRole('tab', { name: 'Email Settings' }).click()
 
     // Wait for the template list to load
-    await expect(
-      page.getByRole('heading', { name: 'New Thesis Application', level: 6 }),
-    ).toBeVisible()
+    const chairTemplateHeading = page.getByRole('heading', {
+      name: 'New Thesis Application',
+      level: 6,
+      exact: true,
+    })
+    await expect(chairTemplateHeading).toBeVisible()
 
     // Initially the template should be disabled
-    const disabledBadge = page.locator('.mantine-Badge-label', { hasText: 'Disabled' })
+    const disabledBadge = page
+      .locator('[style*="opacity"]')
+      .filter({ has: chairTemplateHeading })
+      .locator('.mantine-Badge-label', { hasText: 'Disabled' })
     await expect(disabledBadge).toBeVisible()
 
     // Toggle the "Include Personal Details and Attachments" switch ON
     // Mantine Switch has an overlay that intercepts pointer events, so use force click
-    const toggle = page.getByRole('switch')
+    const toggle = page
+      .locator('.mantine-Card-root')
+      .filter({ hasText: 'Application Email Content' })
+      .getByRole('switch')
     await toggle.first().click({ force: true })
 
     // After enabling, the "Disabled" badge should disappear
@@ -223,7 +235,7 @@ test.describe('Research Group Settings - Email Settings Tab', () => {
 
     // The card should no longer have opacity styling
     const disabledCard = page.locator('[style*="opacity: 0.5"]').filter({
-      hasText: 'New Thesis Application',
+      has: chairTemplateHeading,
     })
     await expect(disabledCard).toBeHidden()
 
@@ -269,9 +281,7 @@ test.describe('Research Groups - DSA group settings', () => {
     })
 
     // DSA group name should be in the Name input field
-    await expect(page.locator('input[data-path="name"]')).toHaveValue(
-      'Data Science and Analytics',
-    )
+    await expect(page.locator('input[data-path="name"]')).toHaveValue('Data Science and Analytics')
 
     // Should have General, Members, and Email Settings tabs
     await expect(page.getByRole('tab', { name: 'General' })).toBeVisible()

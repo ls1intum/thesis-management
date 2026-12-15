@@ -18,6 +18,8 @@ import java.util.UUID;
 /** Provides mail configuration properties and access to chair member data for email sending. */
 @Component
 public class MailConfig {
+	private static final Set<String> CHAIR_MEMBER_ROLES = Set.of("admin", "supervisor", "advisor");
+
 	private final UserRepository userRepository;
 
 	private final Boolean enabled;
@@ -74,7 +76,18 @@ public class MailConfig {
 	 * @return the list of chair members
 	 */
 	public List<User> getChairMembers(UUID researchGroupId) {
-		return userRepository.getRoleMembers(Set.of("admin", "supervisor", "advisor"), researchGroupId);
+		return userRepository.getRoleMembers(CHAIR_MEMBER_ROLES, researchGroupId);
+	}
+
+	/**
+	 * Returns the same users as {@link #getChairMembers(UUID)}, with their notification settings loaded, for emails
+	 * composed outside a request.
+	 *
+	 * @param researchGroupId the research group ID
+	 * @return the list of chair members
+	 */
+	public List<User> getChairMembersWithNotificationSettings(UUID researchGroupId) {
+		return userRepository.getRoleMembersWithNotificationSettings(CHAIR_MEMBER_ROLES, researchGroupId);
 	}
 
 	/**

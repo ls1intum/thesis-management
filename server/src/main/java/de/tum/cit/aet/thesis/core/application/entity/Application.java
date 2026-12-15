@@ -98,6 +98,17 @@ public class Application {
 	@Column(name = "consent_timestamp")
 	private Instant consentTimestamp;
 
+	/**
+	 * When the application was created while its research group sends an application digest: the staff members
+	 * get it in the next digest instead of a separate email. Null once the digest job has sent it, and for
+	 * applications that were emailed individually.
+	 *
+	 * <p>Only written on insert. The digest job clears it with a bulk update, so a request that loaded the
+	 * application before must not write the old value back when it saves the application.</p>
+	 */
+	@Column(name = "digest_pending_since", updatable = false)
+	private Instant digestPendingSince;
+
 	@NotNull
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "research_group_id", nullable = false)

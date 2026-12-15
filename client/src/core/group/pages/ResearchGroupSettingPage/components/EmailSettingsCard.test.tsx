@@ -123,4 +123,130 @@ describe('EmailSettingsCard', () => {
     expect(await screen.findByText(/under 1000 characters/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
   })
+
+  describe('application digest', () => {
+    test('is off by default and saves the chosen interval when switched on', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(
+        <EmailSettingsCard
+          researchgroupEmailSettings={{ emailSignature: STORED_SIGNATURE }}
+          setResearchgroupEmailSettings={vi.fn()}
+          setApplicationDigestSettings={vi.fn()}
+        />,
+      )
+
+      const digestSwitch = screen.getByRole('switch', { name: 'Send application digest' })
+      expect(digestSwitch).not.toBeChecked()
+      expect(screen.queryByText('Digest interval')).not.toBeInTheDocument()
+
+      await user.click(digestSwitch)
+      expect(screen.getByText('Digest interval')).toBeInTheDocument()
+      await user.click(screen.getByRole('radio', { name: 'Weekly' }))
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(doRequest).toHaveBeenCalledTimes(1)
+      const [, options] = vi.mocked(doRequest).mock.calls[0]
+      expect(options).toMatchObject({
+        method: 'POST',
+        data: {
+          emailSettings: { emailSignature: STORED_SIGNATURE },
+          applicationDigestSettings: {
+            applicationDigestEnabled: true,
+            applicationDigestInterval: 'WEEKLY',
+          },
+        },
+      })
+    })
+
+    test('shows the stored setting and keeps the interval when switched off', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(
+        <EmailSettingsCard
+          researchgroupEmailSettings={{}}
+          setResearchgroupEmailSettings={vi.fn()}
+          applicationDigestSettings={{
+            applicationDigestEnabled: true,
+            applicationDigestInterval: 'WEEKLY',
+          }}
+          setApplicationDigestSettings={vi.fn()}
+        />,
+      )
+
+      const digestSwitch = screen.getByRole('switch', { name: 'Send application digest' })
+      expect(digestSwitch).toBeChecked()
+      expect(screen.getByRole('radio', { name: 'Weekly' })).toBeChecked()
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+
+      await user.click(digestSwitch)
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      const [, options] = vi.mocked(doRequest).mock.calls[0]
+      expect(options).toMatchObject({
+        data: {
+          applicationDigestSettings: {
+            applicationDigestEnabled: false,
+            applicationDigestInterval: 'WEEKLY',
+          },
+        },
+      })
+    })
+
+    test('is left alone when only the other email settings change', async () => {
+      const user = userEvent.setup()
+      renderWithProviders(
+        <EmailSettingsCard
+          researchgroupEmailSettings={{}}
+          setResearchgroupEmailSettings={vi.fn()}
+          applicationDigestSettings={{
+            applicationDigestEnabled: true,
+            applicationDigestInterval: 'DAILY',
+          }}
+          setApplicationDigestSettings={vi.fn()}
+        />,
+      )
+
+      await user.type(screen.getByRole('textbox', { name: /Email signature/ }), 'Kind regards')
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      const [, options] = vi.mocked(doRequest).mock.calls[0]
+      expect((options as { data: Record<string, unknown> }).data).not.toHaveProperty(
+        'applicationDigestSettings',
+      )
+    })
+
+    test('passes the saved digest settings to the page', async () => {
+      const user = userEvent.setup()
+      const setApplicationDigestSettings = vi.fn()
+      vi.mocked(doRequest).mockImplementation((_url, _options, callback) => {
+        callback?.({
+          ok: true,
+          status: 200,
+          headers: {},
+          data: {
+            emailSettings: {},
+            applicationDigestSettings: {
+              applicationDigestEnabled: true,
+              applicationDigestInterval: 'DAILY',
+            },
+          },
+        } as never)
+        return () => undefined
+      })
+      renderWithProviders(
+        <EmailSettingsCard
+          researchgroupEmailSettings={{}}
+          setResearchgroupEmailSettings={vi.fn()}
+          setApplicationDigestSettings={setApplicationDigestSettings}
+        />,
+      )
+
+      await user.click(screen.getByRole('switch', { name: 'Send application digest' }))
+      await user.click(screen.getByRole('button', { name: 'Save' }))
+
+      expect(setApplicationDigestSettings).toHaveBeenCalledWith({
+        applicationDigestEnabled: true,
+        applicationDigestInterval: 'DAILY',
+      })
+    })
+  })
 })

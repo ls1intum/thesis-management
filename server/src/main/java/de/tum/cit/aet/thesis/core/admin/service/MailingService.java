@@ -4,6 +4,7 @@ import de.tum.cit.aet.thesis.core.admin.entity.DataExport;
 import de.tum.cit.aet.thesis.core.application.constants.ApplicationRejectReason;
 import de.tum.cit.aet.thesis.core.application.cron.model.ApplicationRejectObject;
 import de.tum.cit.aet.thesis.core.application.entity.Application;
+import de.tum.cit.aet.thesis.core.application.mailvariables.MailApplicationDigestEntry;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.EmailTemplate;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
@@ -37,6 +38,7 @@ import jakarta.mail.util.ByteArrayDataSource;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +51,7 @@ public class MailingService {
 	/** Names of the personal notification settings (settings page, "Notifications"). */
 	public static final String NOTIFICATION_APPLICATION_REVIEW_REMINDER = "application-review-reminder";
 	public static final String NOTIFICATION_AUTOMATIC_REJECT_REMINDER = "automatic-reject-reminder";
+	public static final String NOTIFICATION_NEW_APPLICATIONS = "new-applications";
 	private static final Logger log = LoggerFactory.getLogger(MailingService.class);
 
 	private final MailDeliveryService mailDelivery;
@@ -80,7 +83,9 @@ public class MailingService {
 	}
 
 	/**
-	 * Sends application creation notification emails to the research group members and the student.
+	 * Sends application creation notification emails to the research group members and the student. Applications
+	 * that wait for the research group's application digest are not emailed to the members one by one; the
+	 * additional notification address and the student still get their email right away.
 	 *
 	 * @param application the newly created application
 	 */
@@ -92,14 +97,16 @@ public class MailingService {
 				? loadTemplate(application.getResearchGroup().getId(), "APPLICATION_CREATED_CHAIR", "en")
 				: null;
 
-		MailBuilder researchGroupMailBuilder = includeData
-				? prepareApplicationCreatedMailBuilder(application, researchGroupEmailTemplate)
-				: prepareMinimalApplicationMailBuilder(application);
-		researchGroupMailBuilder
-			.sendToChairMembers(application.getResearchGroup().getId())
-			.addNotificationName("new-applications")
-			.filterChairMembersNewApplicationNotifications(application.getTopic(), "new-applications")
-			.send(mailDelivery, uploadService);
+		if (application.getDigestPendingSince() == null) {
+			MailBuilder researchGroupMailBuilder = includeData
+					? prepareApplicationCreatedMailBuilder(application, researchGroupEmailTemplate)
+					: prepareMinimalApplicationMailBuilder(application);
+			researchGroupMailBuilder
+				.sendToChairMembers(application.getResearchGroup().getId())
+				.addNotificationName(NOTIFICATION_NEW_APPLICATIONS)
+				.filterChairMembersNewApplicationNotifications(application.getTopic(), NOTIFICATION_NEW_APPLICATIONS)
+				.send(mailDelivery, uploadService);
+		}
 
 		MailBuilder notificationCopyMailBuilder = includeData
 				? prepareApplicationCreatedMailBuilder(application, researchGroupEmailTemplate)
@@ -317,6 +324,55 @@ public class MailingService {
 				.addNotificationName(NOTIFICATION_AUTOMATIC_REJECT_REMINDER)
 				.fillPlaceholders(model)
 				.send(mailDelivery, uploadService);
+	}
+
+	/**
+	 * Sends a research group's application digest: one email per chair member, listing the applications they would
+	 * have been emailed about one by one, following the same notification settings. Members without such
+	 * applications get no email. The digest lists the student's name, the thesis topic and a link per application;
+	 * it never has attachments or other personal details, whatever the group's email content setting.
+	 *
+	 * <p>All emails are prepared before the first one is sent, so a missing template sends none of them.</p>
+	 *
+	 * @param researchGroup the research group, with its settings loaded
+	 * @param applications the applications in the digest, with their topics loaded, in the order to list them
+	 * @return the number of digest emails sent
+	 */
+	public int sendApplicationDigestEmails(ResearchGroup researchGroup, List<Application> applications) {
+		if (applications.isEmpty()) {
+			return 0;
+		}
+
+		EmailTemplate emailTemplate = loadTemplate(researchGroup.getId(), "APPLICATION_DIGEST", "en");
+
+		List<MailBuilder> mailBuilders = new ArrayList<>();
+		for (User member : config.getChairMembersWithNotificationSettings(researchGroup.getId())) {
+			List<MailApplicationDigestEntry> entries = applications.stream()
+					.filter(application -> MailBuilder.receivesNewApplicationNotification(
+							member, application.getTopic(), NOTIFICATION_NEW_APPLICATIONS))
+					.map(application -> MailApplicationDigestEntry.fromApplication(application, config.getClientHost()))
+					.toList();
+
+			if (entries.isEmpty()) {
+				continue;
+			}
+
+			MailBuilder mailBuilder = new MailBuilder(config, emailTemplate.getSubject(), emailTemplate.getBodyHtml());
+			applyGroupSignature(mailBuilder, researchGroup);
+			mailBuilder
+					.addPrimaryRecipient(member)
+					.addNotificationName(NOTIFICATION_NEW_APPLICATIONS)
+					.fillPlaceholder("applications", entries)
+					.fillPlaceholder("applicationCount", String.valueOf(entries.size()))
+					.fillPlaceholder("applicationsUrl", config.getClientHost() + "/applications");
+			mailBuilders.add(mailBuilder);
+		}
+
+		for (MailBuilder mailBuilder : mailBuilders) {
+			mailBuilder.send(mailDelivery, uploadService);
+		}
+
+		return mailBuilders.size();
 	}
 
 	/**

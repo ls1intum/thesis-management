@@ -247,38 +247,8 @@ public class MailBuilder {
 	public MailBuilder filterChairMembersNewApplicationNotifications(Topic topic, String notificationName) {
 		List<User> filteredMembers = new ArrayList<>();
 		for (User user : primaryRecipients) {
-			String notificationEmail = user.getNotificationEmail(notificationName);
-			String notificationEmailSuggested = user.getNotificationEmail("include-suggested-topics");
-
-			switch (notificationEmail) {
-				case "all":
-					if (notificationEmailSuggested.equals("none")) {
-						if (topic != null) {
-							filteredMembers.add(user);
-						}
-					} else {
-						filteredMembers.add(user);
-					}
-					break;
-				case "own":
-					if (notificationEmailSuggested.equals("none")) {
-						if (topic != null && topic.getRoles().stream().anyMatch(r -> r.getId().getUserId().equals(user.getId()))) {
-							filteredMembers.add(user);
-						}
-					} else {
-						if (topic == null || topic.getRoles().stream().anyMatch(r -> r.getId().getUserId().equals(user.getId()))) {
-							filteredMembers.add(user);
-						}
-					}
-					break;
-				case "none":
-					break;
-				default:
-					// Unknown value (e.g. legacy 'yes'/'no') — treat as enabled to avoid silently dropping emails
-					log.warn("Unknown notification setting value '{}' for user {} and notification '{}', treating as enabled",
-							notificationEmail, user.getUniversityId(), notificationName);
-					filteredMembers.add(user);
-					break;
+			if (receivesNewApplicationNotification(user, topic, notificationName)) {
+				filteredMembers.add(user);
 			}
 		}
 
@@ -295,6 +265,33 @@ public class MailBuilder {
 		primaryRecipients.addAll(filteredMembers);
 
 		return this;
+	}
+
+	/**
+	 * Returns whether a chair member is notified about a new application, following their new-application
+	 * notification settings: none, only their own topics or all topics, each with or without suggested topics.
+	 *
+	 * @param user the chair member, with their notification settings loaded
+	 * @param topic the topic of the application, or null for a suggested topic
+	 * @param notificationName the notification preference key
+	 * @return true if the user is notified about the application
+	 */
+	public static boolean receivesNewApplicationNotification(User user, Topic topic, String notificationName) {
+		String notificationEmail = user.getNotificationEmail(notificationName);
+		boolean includeSuggested = !user.getNotificationEmail("include-suggested-topics").equals("none");
+
+		return switch (notificationEmail) {
+			case "all" -> topic != null || includeSuggested;
+			case "own" -> topic == null ? includeSuggested
+					: topic.getRoles().stream().anyMatch(r -> r.getId().getUserId().equals(user.getId()));
+			case "none" -> false;
+			default -> {
+				// Unknown value (e.g. legacy 'yes'/'no') — treat as enabled to avoid silently dropping emails
+				log.warn("Unknown notification setting value '{}' for user {} and notification '{}', treating as enabled",
+						notificationEmail, user.getUniversityId(), notificationName);
+				yield true;
+			}
+		};
 	}
 
 	/**

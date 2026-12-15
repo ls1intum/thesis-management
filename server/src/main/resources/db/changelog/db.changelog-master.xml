@@ -66,6 +66,7 @@
     <include file="changes/56_hide_empty_final_grade_feedback.sql" relativeToChangelogFile="true" />
     <include file="changes/57_pause_topic_applications.sql" relativeToChangelogFile="true" />
     <include file="changes/58_limit_open_applications.sql" relativeToChangelogFile="true" />
+    <include file="changes/59_application_digest.sql" relativeToChangelogFile="true" />
 
     <!-- Dev/test seed data — must be last so it can reference all columns from prior migrations -->
     <include file="changes/23_seed_dev_test_data.xml" relativeToChangelogFile="true" />

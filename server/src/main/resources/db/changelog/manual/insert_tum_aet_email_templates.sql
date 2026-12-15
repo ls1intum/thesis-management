@@ -327,6 +327,22 @@ Review Applications: <a target="_blank" rel="noopener noreferrer nofollow" th:hr
 
 <p>[(${emailSignature})]</p>',
                                           'Weekly email if there are more than 10 unreviewed applications'),
+                                         ('APPLICATION_DIGEST', 'Thesis Application Digest', '<p th:inline="text">Dear [[${recipient.firstName}]],</p>
+
+<p th:inline="text">
+New thesis applications since the last summary: <strong>[[${applicationCount}]]</strong>
+</p>
+
+<ul>
+<li th:each="app : ${applications}"><strong>[[${app.studentName}]]</strong><span th:if="${app.thesisTitle != ''''}"> applied for "[[${app.thesisTitle}]]"</span>: <a target="_blank" rel="noopener noreferrer nofollow" th:href="${app.applicationUrl}">[[${app.applicationUrl}]]</a></li>
+</ul>
+
+<p th:inline="text">
+Review Applications: <a target="_blank" rel="noopener noreferrer nofollow" th:href="${applicationsUrl}">[[${applicationsUrl}]]</a>
+</p>
+
+<p>[(${emailSignature})]</p>',
+                                          'Daily or weekly summary of new applications for supervisors and examiners. Sent instead of one email per application when the research group turns on the application digest.'),
                                          ('THESIS_ASSESSMENT_ADDED', 'Assessment added', '<p th:inline="text">Dear [[${recipient.firstName}]],</p>
 
 <p th:inline="text">

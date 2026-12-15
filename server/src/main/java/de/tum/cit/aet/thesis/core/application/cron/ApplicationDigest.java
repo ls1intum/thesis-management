@@ -1,0 +1,138 @@
+package de.tum.cit.aet.thesis.core.application.cron;
+
+import de.tum.cit.aet.thesis.core.admin.service.MailingService;
+import de.tum.cit.aet.thesis.core.application.entity.Application;
+import de.tum.cit.aet.thesis.core.application.repository.ApplicationRepository;
+import de.tum.cit.aet.thesis.core.group.constants.ApplicationDigestInterval;
+import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
+import de.tum.cit.aet.thesis.core.group.entity.ResearchGroupSettings;
+import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+import java.time.Clock;
+import java.time.DayOfWeek;
+import java.time.Instant;
+import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.time.temporal.TemporalAdjusters;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Scheduled task that sends the application digests: every day at 8:00 German time for research groups with a daily
+ * digest, every Monday at 8:00 for those with a weekly one.
+ *
+ * <p>An application created while its research group's digest is on is marked as waiting for the digest
+ * ({@link Application#getDigestPendingSince()}) instead of being emailed to the staff members. Each run sends all
+ * waiting applications of every research group whose digest is due and then clears their mark, so no application
+ * is lost or sent twice when the digest is switched on or off or its interval changes:</p>
+ * <ul>
+ *   <li>Applications of a research group that has turned the digest off since are sent at the next run.</li>
+ *   <li>A weekly digest whose Monday run was missed (server down at 8:00) is sent at the next run.</li>
+ *   <li>A missed daily run needs no special case: the next run sends everything that is waiting.</li>
+ * </ul>
+ */
+@Component
+public class ApplicationDigest {
+	static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
+	static final LocalTime SEND_TIME = LocalTime.of(8, 0);
+
+	private static final Logger log = LoggerFactory.getLogger(ApplicationDigest.class);
+
+	private final ApplicationRepository applicationRepository;
+	private final ResearchGroupRepository researchGroupRepository;
+	private final MailingService mailingService;
+	private final Clock clock;
+
+	/**
+	 * Injects the repositories, the mailing service and the clock.
+	 *
+	 * @param applicationRepository the application repository
+	 * @param researchGroupRepository the research group repository
+	 * @param mailingService the mailing service
+	 * @param clock the clock used to decide which digests are due; injected so tests can pin it
+	 */
+	public ApplicationDigest(ApplicationRepository applicationRepository, ResearchGroupRepository researchGroupRepository,
+			MailingService mailingService, Clock clock) {
+		this.applicationRepository = applicationRepository;
+		this.researchGroupRepository = researchGroupRepository;
+		this.mailingService = mailingService;
+		this.clock = clock;
+	}
+
+	/** Sends the due digests of all research groups. A failure in one research group does not stop the others. */
+	@Scheduled(cron = "0 0 8 * * *", zone = "Europe/Berlin")
+	public void sendDigests() {
+		Instant now = Instant.now(clock);
+		int sentEmails = 0;
+
+		for (UUID researchGroupId : applicationRepository.findResearchGroupIdsWithDigestPending()) {
+			try {
+				sentEmails += sendDigest(researchGroupId, now);
+			} catch (RuntimeException exception) {
+				// The applications stay marked and are sent at the next run.
+				log.error("Failed to send the application digest of research group {}", researchGroupId, exception);
+			}
+		}
+
+		log.info("Application digest task executed at {}: {} emails sent", now, sentEmails);
+	}
+
+	private int sendDigest(UUID researchGroupId, Instant now) {
+		ResearchGroup researchGroup = researchGroupRepository.findByIdWithSettings(researchGroupId).orElse(null);
+		if (researchGroup == null) {
+			return 0;
+		}
+
+		List<Application> applications = applicationRepository.findDigestPendingByResearchGroupId(researchGroupId);
+		if (applications.isEmpty()) {
+			return 0;
+		}
+
+		Instant oldestPendingSince = applications.stream()
+				.map(Application::getDigestPendingSince)
+				.min(Instant::compareTo)
+				.orElseThrow();
+		if (!isDue(researchGroup.getResearchGroupSettings(), oldestPendingSince, now)) {
+			return 0;
+		}
+
+		// Sending first and marking second: if the update fails, the applications are sent again at the next run
+		// rather than lost.
+		int sentEmails = mailingService.sendApplicationDigestEmails(researchGroup, applications);
+		applicationRepository.clearDigestPending(applications.stream().map(Application::getId).toList());
+
+		log.info("Sent the application digest of research group {} with {} applications to {} members",
+				researchGroupId, applications.size(), sentEmails);
+		return sentEmails;
+	}
+
+	/**
+	 * Returns whether a research group's waiting applications are sent now.
+	 *
+	 * @param settings the research group's settings, or null if it has none
+	 * @param oldestPendingSince when the oldest waiting application was marked
+	 * @param now the current time
+	 * @return true for a daily digest, a weekly digest on Mondays or after a missed Monday, and a digest that is off
+	 */
+	static boolean isDue(ResearchGroupSettings settings, Instant oldestPendingSince, Instant now) {
+		if (settings == null || !settings.isApplicationDigestEnabled()
+				|| settings.getApplicationDigestInterval() != ApplicationDigestInterval.WEEKLY) {
+			return true;
+		}
+
+		ZonedDateTime localNow = now.atZone(ZONE);
+		if (localNow.getDayOfWeek() == DayOfWeek.MONDAY) {
+			return true;
+		}
+
+		Instant lastMondaySendTime = localNow.with(TemporalAdjusters.previous(DayOfWeek.MONDAY))
+				.with(SEND_TIME)
+				.toInstant();
+		return oldestPendingSince.isBefore(lastMondaySendTime);
+	}
+}

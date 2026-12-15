@@ -252,6 +252,16 @@ const ResearchGroupSettingPage = () => {
                           }) as IResearchGroupSettings,
                       )
                     }
+                    applicationDigestSettings={researchGroupSettings?.applicationDigestSettings}
+                    setApplicationDigestSettings={(applicationDigestSettings) =>
+                      setResearchGroupSettings(
+                        (prev) =>
+                          ({
+                            ...prev,
+                            applicationDigestSettings,
+                          }) as IResearchGroupSettings,
+                      )
+                    }
                   />
                   <ApplicationEmailContentSettingsCard
                     includeApplicationDataInEmail={
@@ -275,6 +285,10 @@ const ResearchGroupSettingPage = () => {
                     includeApplicationDataInEmail={
                       researchGroupSettings?.applicationEmailSettings
                         ?.includeApplicationDataInEmail ?? false
+                    }
+                    applicationDigestEnabled={
+                      researchGroupSettings?.applicationDigestSettings?.applicationDigestEnabled ??
+                      false
                     }
                   />
                 </Stack>

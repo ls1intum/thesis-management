@@ -1,10 +1,13 @@
 package de.tum.cit.aet.thesis.core.group.entity;
 
+import de.tum.cit.aet.thesis.core.group.constants.ApplicationDigestInterval;
 import lombok.Getter;
 import lombok.Setter;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
@@ -48,4 +51,12 @@ public class ResearchGroupSettings {
 
 	@Column(name = "max_open_applications", nullable = false)
 	private int maxOpenApplications = 3;
+
+	/** Whether staff members get new applications bundled in one digest instead of one email per application. */
+	@Column(name = "application_digest_enabled", nullable = false)
+	private boolean applicationDigestEnabled = false;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "application_digest_interval", nullable = false)
+	private ApplicationDigestInterval applicationDigestInterval = ApplicationDigestInterval.DAILY;
 }
