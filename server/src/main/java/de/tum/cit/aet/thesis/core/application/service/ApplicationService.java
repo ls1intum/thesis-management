@@ -256,10 +256,11 @@ public class ApplicationService {
 	}
 
 	/**
-	 * Updates an application that has not been assessed yet. The research group follows the topic, or, for a
-	 * suggested topic, the given research group. Moving the application to another research group counts as a new
-	 * open application there, so that group's limit on open applications applies; edits within the same research
-	 * group are never blocked by the limit.
+	 * Updates an application that has not been assessed yet. The application stays in its research group: a topic
+	 * of another research group, or another research group for a suggested topic, is rejected, because the
+	 * application carries the group's internal comment and reviewers and the other group was never notified. The
+	 * student submits a new application there instead, which that group's limit on open applications applies to.
+	 * Edits within the research group are never blocked by the limit.
 	 *
 	 * @param application      the application to update
 	 * @param researchGroupId  the research group for a suggested topic; null keeps the current one
@@ -277,18 +278,12 @@ public class ApplicationService {
 		currentUserProvider().assertCanAccessResearchGroup(application.getResearchGroup());
 		Topic topic = topicId == null ? null : topicService.findById(topicId);
 
-		ResearchGroup researchGroup = application.getResearchGroup();
-		if (topic != null) {
-			researchGroup = topic.getResearchGroup();
-		} else if (researchGroupId != null) {
-			researchGroup = researchGroupRepository.findById(researchGroupId).orElseThrow(() -> new ResourceNotFoundException(
-					String.format("Research Group with id %s not found.", researchGroupId)));
-		}
-
-		if (!researchGroup.getId().equals(application.getResearchGroup().getId())) {
-			currentUserProvider().assertCanAccessResearchGroup(researchGroup);
-			applicationLimitService.assertCanAddOpenApplication(application.getUser(), researchGroup);
-			application.setResearchGroup(researchGroup);
+		// Keeping the current topic is always allowed, also for older applications whose topic belongs to another group.
+		boolean keepsTopic = topic != null && application.getTopic() != null && topic.getId().equals(application.getTopic().getId());
+		UUID targetResearchGroupId = topic != null ? topic.getResearchGroup().getId() : researchGroupId;
+		if (!keepsTopic && targetResearchGroupId != null && !targetResearchGroupId.equals(application.getResearchGroup().getId())) {
+			throw new ResourceInvalidParametersException(
+					"An application cannot be moved to another research group. Please submit a new application to that research group instead.");
 		}
 
 		application.setTopic(topic);

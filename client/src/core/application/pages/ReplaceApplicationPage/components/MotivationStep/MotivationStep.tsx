@@ -137,8 +137,9 @@ const MotivationStep = (props: IMotivationStepProps) => {
   }, [mergedTopic])
 
   const applicationLimit = useApplicationLimit(form.values.researchGroupId)
-  // An application that stays in its research group already counts towards the limit, so editing it is always possible.
-  const limitApplies = !application || application.researchGroup.id !== form.values.researchGroupId
+  // An application cannot move to another research group and already counts towards its group's limit, so
+  // editing it is always possible.
+  const limitApplies = !application
   const limitReached = limitApplies && isApplicationLimitReached(applicationLimit)
 
   const onSubmit = async (values: IMotivationStepForm) => {
@@ -193,7 +194,8 @@ const MotivationStep = (props: IMotivationStepProps) => {
           label='Research Group'
           required
           nothingFoundMessage={!loading ? 'Nothing found...' : 'Loading...'}
-          disabled={Boolean(mergedTopic)}
+          // An application stays in its research group; a different group needs a new application.
+          disabled={Boolean(mergedTopic) || Boolean(application)}
           data={(researchGroups?.content ?? []).map((researchGroup: ILightResearchGroup) => ({
             label: researchGroup.name,
             value: researchGroup.id,

@@ -445,9 +445,9 @@ class ApplicationControllerTest extends BaseIntegrationTest {
 			String authorization = createRandomAdminAuthentication();
 			UUID applicationId = createTestApplication(authorization, "Original Title");
 
-			UUID newResearchGroupId = createDefaultResearchGroup();
+			UUID researchGroupId = applicationRepository.findById(applicationId).orElseThrow().getResearchGroup().getId();
 			CreateApplicationPayload updatePayload = new CreateApplicationPayload(
-					null, "Updated Thesis", "BACHELOR", Instant.now(), "Updated motivation", newResearchGroupId,
+					null, "Updated Thesis", "BACHELOR", Instant.now(), "Updated motivation", researchGroupId,
 			true);
 
 			String response = mockMvc.perform(MockMvcRequestBuilders.put("/v2/applications/{applicationId}", applicationId)
@@ -1602,44 +1602,22 @@ class ApplicationControllerTest extends BaseIntegrationTest {
 		}
 
 		@Test
-		void updateApplication_MoveToGroupWithLimitReached_ReturnsBadRequest() throws Exception {
-			UUID limitedGroupId = createGroup();
-			UUID limitedTopicId = createTopicInGroup(limitedGroupId);
-			UUID otherTopicId = createTopicInGroup(limitedGroupId);
-			setApplicationLimit(limitedGroupId, true, 1);
+		void updateApplication_MoveToOtherGroup_ReturnsBadRequestAndKeepsApplication() throws Exception {
+			UUID otherGroupId = createGroup();
+			UUID otherTopicId = createTopicInGroup(otherGroupId);
 			UUID sourceGroupId = createDefaultResearchGroup();
 			String student = createRandomAuthentication("student");
 
-			applyAndGetId(student, limitedTopicId, limitedGroupId);
 			UUID suggestedApplication = applyAndGetId(student, null, sourceGroupId);
 
-			// Neither as a suggested topic nor with a topic of the limited group.
-			update(student, suggestedApplication, null, limitedGroupId, 400);
+			// Neither as a suggested topic of the other group nor with a topic of the other group.
+			update(student, suggestedApplication, null, otherGroupId, 400);
 			update(student, suggestedApplication, otherTopicId, null, 400);
 
 			var application = applicationRepository.findById(suggestedApplication).orElseThrow();
 			assertThat(application.getResearchGroup().getId()).isEqualTo(sourceGroupId);
 			assertThat(application.getTopic()).isNull();
-		}
-
-		@Test
-		void updateApplication_MoveToGroupBelowLimit_MovesApplication() throws Exception {
-			UUID limitedGroupId = createGroup();
-			setApplicationLimit(limitedGroupId, true, 1);
-			UUID sourceGroupId = createDefaultResearchGroup();
-			String student = createRandomAuthentication("student");
-
-			UUID suggestedApplication = applyAndGetId(student, null, sourceGroupId);
-
-			String response = update(student, suggestedApplication, null, limitedGroupId, 200);
-			assertThat(objectMapper.readTree(response).get("researchGroup").get("id").asString())
-					.isEqualTo(limitedGroupId.toString());
-			assertThat(applicationRepository.findById(suggestedApplication).orElseThrow().getResearchGroup().getId())
-					.isEqualTo(limitedGroupId);
-
-			// Now the limit is reached in the new group.
-			UUID topicId = createTopicInGroup(limitedGroupId);
-			apply(student, topicId, limitedGroupId, 400);
+			assertThat(application.getMotivation()).isNotEqualTo("Updated motivation");
 		}
 	}
 }
