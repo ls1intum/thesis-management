@@ -120,7 +120,7 @@ const PauseTopicApplicationsButton = (props: IPauseTopicApplicationsButtonProps)
               clearable
               minDate={tomorrow}
               label='Resume Date'
-              description='Optional. Without a date, the topic stays paused until you resume applications.'
+              description='Optional. The topic accepts applications again from the start of this day. Without a date, it stays paused until you resume applications.'
               valueFormat='YYYY-MM-DD'
               placeholder='Select resume date'
               value={resumeDate}

@@ -101,7 +101,7 @@ const TopicPage = () => {
             {topic.state === TopicState.PAUSED && (
               <Text size='sm' c='dimmed'>
                 {topic.applicationsResumeAt
-                  ? `Applications are paused until ${formatDate(topic.applicationsResumeAt)}.`
+                  ? `Applications are paused and resume on ${formatDate(topic.applicationsResumeAt)}.`
                   : 'Applications are paused until they are resumed.'}
               </Text>
             )}

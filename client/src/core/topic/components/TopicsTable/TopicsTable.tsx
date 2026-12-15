@@ -60,7 +60,7 @@ const TopicsTable = (props: ITopicOverviewsTableProps) => {
           </Badge>
           {topic.state === TopicState.PAUSED && topic.applicationsResumeAt && (
             <Text size='xs' c='dimmed'>
-              until {formatDate(topic.applicationsResumeAt)}
+              resumes {formatDate(topic.applicationsResumeAt)}
             </Text>
           )}
         </Stack>
