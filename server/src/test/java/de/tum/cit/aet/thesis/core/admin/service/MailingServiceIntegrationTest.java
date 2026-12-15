@@ -11,6 +11,8 @@ import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.mock.BaseIntegrationTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
@@ -26,6 +28,7 @@ import jakarta.mail.internet.MimeMessage;
 
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -620,6 +623,66 @@ class MailingServiceIntegrationTest extends BaseIntegrationTest {
 			for (MimeMessage email : emails) {
 				assertThat(email.getSubject()).as("Each email should have a non-null subject").isNotNull();
 			}
+		}
+
+		/**
+		 * Grades a new thesis through the API and returns the body of the email its student receives.
+		 * The test setup removes the seeded templates, so the default final grade template is saved
+		 * through the API, with the feedback paragraph as migration 56 writes it.
+		 */
+		private String gradeAndGetEmailBody(String title, String finalFeedback) throws Exception {
+			Map<String, Object> template = new HashMap<>();
+			template.put("researchGroupId", null);
+			template.put("templateCase", "THESIS_FINAL_GRADE");
+			template.put("description", "Final grade was added to a thesis");
+			template.put("subject", "Final Grade available for Thesis");
+			template.put("bodyHtml", """
+					<p th:inline="text">Dear [[${recipient.firstName}]],</p>
+					<p th:inline="text"><strong>Final Grade</strong>: [[${thesis.finalGrade}]]</p>
+					<p th:if="${thesis.finalFeedback != ''}">
+					<strong>Feedback</strong><br />
+					<span th:utext="${thesis.finalFeedback}"></span>
+					</p>
+					<p>[(${emailSignature})]</p>""");
+			template.put("language", "en");
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/email-templates")
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(template)))
+					.andExpect(status().isOk());
+
+			UUID thesisId = createTestThesis(title);
+			clearEmails();
+
+			Map<String, Object> payload = new HashMap<>();
+			payload.put("finalGrade", "1.3");
+			payload.put("finalFeedback", finalFeedback);
+			payload.put("visibility", "INTERNAL");
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/theses/{thesisId}/grade", thesisId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isOk());
+
+			MimeMessage[] emails = getReceivedEmails();
+			assertThat(emails).as("The student receives the final grade email").hasSize(1);
+			return getEmailBodyText(emails[0]);
+		}
+
+		@ParameterizedTest
+		@ValueSource(strings = {"", "  ", "<p></p><p></p>"})
+		void gradeThesis_WithoutFeedback_LeavesOutTheFeedbackSection(String finalFeedback) throws Exception {
+			String body = gradeAndGetEmailBody("Grade Without Feedback", finalFeedback);
+
+			assertThat(body).contains("<strong>Final Grade</strong>: 1.3").doesNotContain("Feedback");
+		}
+
+		@Test
+		void gradeThesis_WithFeedback_ShowsTheFeedbackSection() throws Exception {
+			String body = gradeAndGetEmailBody("Grade With Feedback", "<p>Very <strong>good</strong> work</p>");
+
+			assertThat(body).contains("<strong>Final Grade</strong>: 1.3", "<strong>Feedback</strong>",
+					"<p>Very <strong>good</strong> work</p>");
 		}
 	}
 }
