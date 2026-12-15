@@ -63,6 +63,7 @@
     <include file="changes/53_consistent_email_footer.sql" relativeToChangelogFile="true" />
     <include file="changes/54_rejection_reminder_formatted_date.sql" relativeToChangelogFile="true" />
     <include file="changes/55_fix_anonymization_reminder_template.sql" relativeToChangelogFile="true" />
+    <include file="changes/56_hide_empty_final_grade_feedback.sql" relativeToChangelogFile="true" />
 
     <!-- Dev/test seed data — must be last so it can reference all columns from prior migrations -->
     <include file="changes/23_seed_dev_test_data.xml" relativeToChangelogFile="true" />

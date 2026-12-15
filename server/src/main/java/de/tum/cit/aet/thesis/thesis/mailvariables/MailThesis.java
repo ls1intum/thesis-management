@@ -51,7 +51,7 @@ public record MailThesis(
 				valueOrEmpty(formatUsers(thesis.getSupervisors())),
 				valueOrEmpty(thesis.getAbstractField()),
 				includeFinalGrade ? valueOrEmpty(thesis.getFinalGrade()) : "",
-				includeFinalGrade ? valueOrEmpty(thesis.getFinalFeedback()) : ""
+				includeFinalGrade ? blankToEmpty(thesis.getFinalFeedback()) : ""
 		);
 	}
 
@@ -80,7 +80,8 @@ public record MailThesis(
 	public static List<MailVariableDto> gradeTemplateVariables() {
 		return List.of(
 				new MailVariableDto("Thesis Final Grade", "[[${thesis.finalGrade}]]", "1.3", "Thesis"),
-				new MailVariableDto("Thesis Final Feedback", "[[${thesis.finalFeedback}]]", "Great work", "Thesis")
+				// The feedback is HTML from the rich text editor, so it is inserted unescaped, as in the seeded template.
+				new MailVariableDto("Thesis Final Feedback", "<span th:utext=\"${thesis.finalFeedback}\"></span>", "Great work", "Thesis")
 		);
 	}
 
@@ -98,5 +99,13 @@ public record MailThesis(
 
 	private static String valueOrEmpty(String value) {
 		return value == null ? "" : value;
+	}
+
+	/**
+	 * Like {@link #valueOrEmpty(String)}, but whitespace-only values become empty too, so templates
+	 * can hide a section with {@code th:if="${thesis.finalFeedback != ''}"}.
+	 */
+	private static String blankToEmpty(String value) {
+		return value == null || value.isBlank() ? "" : value;
 	}
 }

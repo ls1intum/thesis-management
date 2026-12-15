@@ -414,7 +414,7 @@ The next step is that you write a proposal and submit it on <a target="_blank" r
 <strong>Final Grade</strong>: [[${thesis.finalGrade}]]
 </p>
 
-<p>
+<p th:if="${thesis.finalFeedback != ''''}">
 <strong>Feedback</strong><br />
 <span th:utext="${thesis.finalFeedback}"></span>
 </p>

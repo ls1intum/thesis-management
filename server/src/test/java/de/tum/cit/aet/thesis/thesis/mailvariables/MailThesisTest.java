@@ -92,6 +92,20 @@ class MailThesisTest {
 	}
 
 	@Test
+	void fromThesisWithGrade_blankFeedbackBecomesEmpty() {
+		Thesis thesis = new Thesis();
+		thesis.setId(UUID.randomUUID());
+		thesis.setTitle("title");
+		thesis.setType("MASTER_THESIS");
+		thesis.setFinalGrade("2.0");
+		thesis.setFinalFeedback(" \n\t");
+		thesis.setRoles(new ArrayList<>());
+
+		// The final grade template hides the feedback paragraph when the feedback is ''.
+		assertEquals("", MailThesis.fromThesisWithGrade(thesis).finalFeedback());
+	}
+
+	@Test
 	void fromThesis_emptyRoles_returnsEmptyParticipantStrings() {
 		Thesis thesis = new Thesis();
 		thesis.setId(UUID.randomUUID());
@@ -118,5 +132,7 @@ class MailThesisTest {
 		assertEquals(2, vars.size());
 		assertEquals("Thesis Final Grade", vars.get(0).label());
 		assertEquals("Thesis Final Feedback", vars.get(1).label());
+		// The feedback is HTML, so the variable must not escape it.
+		assertEquals("<span th:utext=\"${thesis.finalFeedback}\"></span>", vars.get(1).templateVariable());
 	}
 }
