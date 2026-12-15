@@ -212,17 +212,8 @@ public class ApplicationService {
 		Topic topic = topicId == null ? null : topicService.findById(topicId);
 		Instant now = Instant.now(clock);
 
-		if (topic != null && topic.getPublishedAt() == null) {
-			throw new ResourceInvalidParametersException("This topic is not open for applications.");
-		}
-
-		if (topic != null && topic.getClosedAt() != null) {
-			throw new ResourceInvalidParametersException("This topic is already closed. You cannot submit new applications for it.");
-		}
-
-		// Reject when now >= deadline so the cutoff itself is treated as "closed".
-		if (topic != null && topic.getApplicationDeadline() != null && !now.isBefore(topic.getApplicationDeadline())) {
-			throw new ResourceInvalidParametersException("The application deadline for this topic has passed. You cannot submit new applications for it.");
+		if (topic != null) {
+			assertTopicAcceptsApplications(topic, now);
 		}
 
 		Application application = new Application();
@@ -256,6 +247,32 @@ public class ApplicationService {
 	}
 
 	/**
+	 * Throws if the topic does not accept new applications: it is a draft, closed, past its
+	 * application deadline, or its applications are paused.
+	 *
+	 * @param topic the topic to apply for
+	 * @param now the current time
+	 */
+	private void assertTopicAcceptsApplications(Topic topic, Instant now) {
+		if (topic.getPublishedAt() == null) {
+			throw new ResourceInvalidParametersException("This topic is not open for applications.");
+		}
+
+		if (topic.getClosedAt() != null) {
+			throw new ResourceInvalidParametersException("This topic is already closed. You cannot submit new applications for it.");
+		}
+
+		// Reject when now >= deadline so the cutoff itself is treated as "closed".
+		if (topic.getApplicationDeadline() != null && !now.isBefore(topic.getApplicationDeadline())) {
+			throw new ResourceInvalidParametersException("The application deadline for this topic has passed. You cannot submit new applications for it.");
+		}
+
+		if (topic.isApplicationsPaused(now)) {
+			throw new ResourceInvalidParametersException("This topic is currently not accepting new applications.");
+		}
+	}
+
+	/**
 	 * Updates an application that has not been assessed yet. The application stays in its research group: a topic
 	 * of another research group, or another research group for a suggested topic, is rejected, because the
 	 * application carries the group's internal comment and reviewers and the other group was never notified. The
@@ -278,12 +295,18 @@ public class ApplicationService {
 		currentUserProvider().assertCanAccessResearchGroup(application.getResearchGroup());
 		Topic topic = topicId == null ? null : topicService.findById(topicId);
 
-		// Keeping the current topic is always allowed, also for older applications whose topic belongs to another group.
+		// Keeping the current topic is always allowed, also for older applications whose topic belongs to another group,
+		// and while the topic is paused.
 		boolean keepsTopic = topic != null && application.getTopic() != null && topic.getId().equals(application.getTopic().getId());
 		UUID targetResearchGroupId = topic != null ? topic.getResearchGroup().getId() : researchGroupId;
 		if (!keepsTopic && targetResearchGroupId != null && !targetResearchGroupId.equals(application.getResearchGroup().getId())) {
 			throw new ResourceInvalidParametersException(
 					"An application cannot be moved to another research group. Please submit a new application to that research group instead.");
+		}
+
+		// Moving an application to another topic counts as a new application for that topic.
+		if (topic != null && !keepsTopic) {
+			assertTopicAcceptsApplications(topic, Instant.now(clock));
 		}
 
 		application.setTopic(topic);

@@ -8,18 +8,24 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import de.tum.cit.aet.thesis.core.application.constants.ApplicationRejectReason;
 import de.tum.cit.aet.thesis.core.application.controller.payload.CreateApplicationPayload;
 import de.tum.cit.aet.thesis.core.topic.controller.payload.CloseTopicPayload;
+import de.tum.cit.aet.thesis.core.topic.controller.payload.PauseTopicApplicationsPayload;
 import de.tum.cit.aet.thesis.core.topic.controller.payload.ReplaceTopicPayload;
 import de.tum.cit.aet.thesis.mock.BaseIntegrationTest;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import tools.jackson.databind.JsonNode;
 
+import java.sql.Timestamp;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -672,6 +678,348 @@ class TopicControllerTest extends BaseIntegrationTest {
 							.param("supervisor", fullName(examiner)))
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.totalElements").value(0));
+		}
+	}
+
+	@Nested
+	class PauseTopicApplications {
+		private TestUser advisor;
+		private UUID researchGroupId;
+		private String advisorAuth;
+
+		@BeforeEach
+		void setUpResearchGroup() throws Exception {
+			advisor = createRandomTestUser(List.of("supervisor", "advisor"));
+			researchGroupId = createTestResearchGroup("Pause RG", advisor.universityId());
+			advisorAuth = generateTestAuthenticationHeader(advisor.universityId(), List.of("supervisor", "advisor"));
+		}
+
+		private UUID createTopic(String title, Instant applicationDeadline) throws Exception {
+			ReplaceTopicPayload payload = new ReplaceTopicPayload(
+					title, Set.of("MASTER"),
+					"PS", "Req", "Goals", "Refs",
+					List.of(advisor.userId()), List.of(advisor.userId()),
+					researchGroupId, null, applicationDeadline, false
+			);
+			String response = mockMvc.perform(MockMvcRequestBuilders.post("/v2/topics")
+							.header("Authorization", advisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			return UUID.fromString(objectMapper.readTree(response).get("topicId").asString());
+		}
+
+		private ResultActions pause(UUID topicId, String authorization, Instant resumeAt) throws Exception {
+			return mockMvc.perform(MockMvcRequestBuilders.put("/v2/topics/{topicId}/pause", topicId)
+					.header("Authorization", authorization)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content(objectMapper.writeValueAsString(new PauseTopicApplicationsPayload(resumeAt))));
+		}
+
+		private ResultActions resume(UUID topicId, String authorization) throws Exception {
+			return mockMvc.perform(MockMvcRequestBuilders.put("/v2/topics/{topicId}/resume", topicId)
+					.header("Authorization", authorization));
+		}
+
+		private ResultActions apply(UUID topicId, String authorization) throws Exception {
+			CreateApplicationPayload payload = new CreateApplicationPayload(
+					topicId, null, "MASTER", Instant.now(), "Motivation", null, true);
+			return mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
+					.header("Authorization", authorization)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content(objectMapper.writeValueAsString(payload)));
+		}
+
+		private List<String> listTopicIds(String authorization, String states, boolean onlyOwnResearchGroup) throws Exception {
+			var request = MockMvcRequestBuilders.get("/v2/topics")
+					.param("onlyOwnResearchGroup", String.valueOf(onlyOwnResearchGroup))
+					.param("limit", "100");
+			if (authorization != null) {
+				request.header("Authorization", authorization);
+			}
+			if (states != null) {
+				request.param("states", states);
+			}
+			String response = mockMvc.perform(request)
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			List<String> ids = new ArrayList<>();
+			JsonNode content = objectMapper.readTree(response).get("content");
+			if (content != null) {
+				content.forEach(topic -> ids.add(topic.get("topicId").asString()));
+			}
+			return ids;
+		}
+
+		@Test
+		void pause_WithoutResumeDate_PausesTopic() throws Exception {
+			UUID topicId = createTopic("Pause Without Date", null);
+
+			pause(topicId, advisorAuth, null)
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.state").value("PAUSED"))
+					.andExpect(jsonPath("$.applicationsPausedAt").value(notNullValue(String.class)))
+					.andExpect(jsonPath("$.applicationsResumeAt").doesNotExist());
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics/{topicId}", topicId))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.state").value("PAUSED"))
+					.andExpect(jsonPath("$.closedAt").doesNotExist());
+		}
+
+		@Test
+		void pause_WithFutureResumeDate_ReturnsResumeDate() throws Exception {
+			UUID topicId = createTopic("Pause With Date", null);
+			Instant resumeAt = Instant.now().plus(7, ChronoUnit.DAYS).truncatedTo(ChronoUnit.SECONDS);
+
+			String response = pause(topicId, advisorAuth, resumeAt)
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.state").value("PAUSED"))
+					.andReturn().getResponse().getContentAsString();
+
+			assertThat(Instant.parse(objectMapper.readTree(response).get("applicationsResumeAt").asString()))
+					.isEqualTo(resumeAt);
+		}
+
+		@Test
+		void pause_WithResumeDateNotInFuture_ReturnsBadRequest() throws Exception {
+			UUID topicId = createTopic("Pause Past Date", null);
+
+			pause(topicId, advisorAuth, Instant.now().minus(1, ChronoUnit.DAYS))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.message").value("The resume date must be in the future."));
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics/{topicId}", topicId))
+					.andExpect(jsonPath("$.state").value("OPEN"));
+		}
+
+		@Test
+		void pause_TopicNotOpen_ReturnsBadRequest() throws Exception {
+			UUID pausedTopicId = createTopic("Already Paused", null);
+			pause(pausedTopicId, advisorAuth, null).andExpect(status().isOk());
+			pause(pausedTopicId, advisorAuth, null).andExpect(status().isBadRequest());
+
+			UUID closedTopicId = createTopic("Closed Before Pause", null);
+			mockMvc.perform(MockMvcRequestBuilders.delete("/v2/topics/{topicId}", closedTopicId)
+							.header("Authorization", advisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(new CloseTopicPayload(ApplicationRejectReason.TOPIC_OUTDATED, false))))
+					.andExpect(status().isOk());
+			pause(closedTopicId, advisorAuth, null)
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.message").value("Applications can only be paused for open topics."));
+		}
+
+		@Test
+		void pauseAndResume_AsStudent_Forbidden() throws Exception {
+			UUID topicId = createTopic("Student Cannot Pause", null);
+			String studentAuth = createRandomAuthentication("student");
+
+			pause(topicId, studentAuth, null).andExpect(status().isForbidden());
+
+			pause(topicId, advisorAuth, null).andExpect(status().isOk());
+			resume(topicId, studentAuth).andExpect(status().isForbidden());
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics/{topicId}", topicId))
+					.andExpect(jsonPath("$.state").value("PAUSED"));
+		}
+
+		@Test
+		void pauseAndResume_AsAdvisorOfOtherResearchGroup_Forbidden() throws Exception {
+			UUID topicId = createTopic("Other Group Cannot Pause", null);
+			TestUser otherAdvisor = createRandomTestUser(List.of("supervisor", "advisor"));
+			createTestResearchGroup("Other Pause RG", otherAdvisor.universityId());
+			String otherAuth = generateTestAuthenticationHeader(otherAdvisor.universityId(), List.of("supervisor", "advisor"));
+
+			pause(topicId, otherAuth, null).andExpect(status().isForbidden());
+
+			pause(topicId, advisorAuth, null).andExpect(status().isOk());
+			resume(topicId, otherAuth).andExpect(status().isForbidden());
+		}
+
+		@Test
+		void pauseAndResume_AsAdmin_Success() throws Exception {
+			UUID topicId = createTopic("Admin Can Pause", null);
+			String adminAuth = createRandomAdminAuthentication();
+
+			pause(topicId, adminAuth, null).andExpect(status().isOk());
+			resume(topicId, adminAuth)
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.state").value("OPEN"));
+		}
+
+		@Test
+		void resume_PausedTopic_AcceptsApplicationsAgain() throws Exception {
+			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
+			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");
+			UUID topicId = createTopic("Resume Me", null);
+			pause(topicId, advisorAuth, Instant.now().plus(7, ChronoUnit.DAYS)).andExpect(status().isOk());
+
+			resume(topicId, advisorAuth)
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.state").value("OPEN"))
+					.andExpect(jsonPath("$.applicationsPausedAt").doesNotExist())
+					.andExpect(jsonPath("$.applicationsResumeAt").doesNotExist());
+
+			apply(topicId, createRandomAuthentication("student")).andExpect(status().isOk());
+		}
+
+		@Test
+		void resume_TopicNotPaused_ReturnsBadRequest() throws Exception {
+			UUID topicId = createTopic("Not Paused", null);
+
+			resume(topicId, advisorAuth)
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.message").value("Applications for this topic are not paused."));
+		}
+
+		@Test
+		void getTopics_PausedTopic_HiddenFromStudentsAndVisitors_ListedForManagers() throws Exception {
+			UUID openTopicId = createTopic("Still Open", null);
+			UUID pausedTopicId = createTopic("Paused For Now", null);
+			pause(pausedTopicId, advisorAuth, null).andExpect(status().isOk());
+			String studentAuth = createRandomAuthentication("student");
+
+			// Topic list for students and anonymous visitors (landing page, topic selection)
+			assertThat(listTopicIds(studentAuth, null, true))
+					.contains(openTopicId.toString()).doesNotContain(pausedTopicId.toString());
+			assertThat(listTopicIds(studentAuth, "OPEN", false))
+					.contains(openTopicId.toString()).doesNotContain(pausedTopicId.toString());
+			assertThat(listTopicIds(null, null, false))
+					.contains(openTopicId.toString()).doesNotContain(pausedTopicId.toString());
+
+			// Students and visitors cannot ask for paused topics explicitly
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics")
+							.header("Authorization", studentAuth)
+							.param("states", "OPEN,PAUSED"))
+					.andExpect(status().isForbidden());
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics")
+							.param("onlyOwnResearchGroup", "false")
+							.param("states", "PAUSED"))
+					.andExpect(status().isForbidden());
+
+			// Manage Topics lists open and paused topics, marked with their state
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics")
+							.header("Authorization", advisorAuth)
+							.param("states", "OPEN,PAUSED"))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			JsonNode content = objectMapper.readTree(response).get("content");
+			assertThat(content.size()).isEqualTo(2);
+			for (JsonNode topic : content) {
+				String expectedState = topic.get("topicId").asString().equals(pausedTopicId.toString()) ? "PAUSED" : "OPEN";
+				assertThat(topic.get("state").asString()).isEqualTo(expectedState);
+			}
+			assertThat(listTopicIds(advisorAuth, "PAUSED", true)).containsExactly(pausedTopicId.toString());
+			assertThat(listTopicIds(advisorAuth, "OPEN", true)).containsExactly(openTopicId.toString());
+		}
+
+		@Test
+		void createApplication_PausedTopic_ReturnsBadRequest_ExistingApplicationsUnaffected() throws Exception {
+			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
+			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");
+			UUID topicId = createTopic("No New Applications", null);
+			String existingApplicantAuth = createRandomAuthentication("student");
+			String applicationResponse = apply(topicId, existingApplicantAuth)
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			UUID applicationId = UUID.fromString(objectMapper.readTree(applicationResponse).get("applicationId").asString());
+
+			pause(topicId, advisorAuth, null).andExpect(status().isOk());
+
+			apply(topicId, createRandomAuthentication("student"))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.message").value("This topic is currently not accepting new applications."));
+
+			// The existing applicant can still edit their application, and supervisors can still review it.
+			CreateApplicationPayload update = new CreateApplicationPayload(
+					topicId, null, "MASTER", Instant.now(), "Updated motivation", null, true);
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/applications/{applicationId}", applicationId)
+							.header("Authorization", existingApplicantAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(update)))
+					.andExpect(status().isOk());
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/applications/{applicationId}", applicationId)
+							.header("Authorization", advisorAuth))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.state").value("NOT_ASSESSED"));
+		}
+
+		@Test
+		void updateApplication_MoveToPausedTopic_ReturnsBadRequest() throws Exception {
+			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
+			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");
+			UUID openTopicId = createTopic("Apply Here First", null);
+			UUID pausedTopicId = createTopic("Paused Target", null);
+			pause(pausedTopicId, advisorAuth, null).andExpect(status().isOk());
+
+			String studentAuth = createRandomAuthentication("student");
+			String applicationResponse = apply(openTopicId, studentAuth)
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			UUID applicationId = UUID.fromString(objectMapper.readTree(applicationResponse).get("applicationId").asString());
+
+			CreateApplicationPayload moveToPaused = new CreateApplicationPayload(
+					pausedTopicId, null, "MASTER", Instant.now(), "Motivation", null, true);
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/applications/{applicationId}", applicationId)
+							.header("Authorization", studentAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(moveToPaused)))
+					.andExpect(status().isBadRequest())
+					.andExpect(jsonPath("$.message").value("This topic is currently not accepting new applications."));
+		}
+
+		@Test
+		void resumeDatePassed_TopicIsOpenAgainWithoutFurtherAction() throws Exception {
+			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
+			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");
+			UUID topicId = createTopic("Resumes On Its Own", null);
+			pause(topicId, advisorAuth, Instant.now().plus(1, ChronoUnit.DAYS)).andExpect(status().isOk());
+
+			// Let the resume date pass. The pause endpoint only accepts future dates, so move it in the database.
+			jdbcTemplateUpdate("UPDATE topics SET applications_resume_at = ? WHERE topic_id = ?",
+					Timestamp.from(Instant.now().minus(1, ChronoUnit.DAYS)), topicId);
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics/{topicId}", topicId))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.state").value("OPEN"))
+					.andExpect(jsonPath("$.applicationsPausedAt").doesNotExist())
+					.andExpect(jsonPath("$.applicationsResumeAt").doesNotExist());
+			String studentAuth = createRandomAuthentication("student");
+			assertThat(listTopicIds(studentAuth, null, true)).contains(topicId.toString());
+			assertThat(listTopicIds(advisorAuth, "PAUSED", true)).doesNotContain(topicId.toString());
+			apply(topicId, studentAuth).andExpect(status().isOk());
+		}
+
+		@Test
+		void deadlinePassedWhilePaused_TopicIsExpired() throws Exception {
+			UUID topicId = createTopic("Expires While Paused", Instant.now().plus(7, ChronoUnit.DAYS));
+			pause(topicId, advisorAuth, null).andExpect(status().isOk());
+
+			jdbcTemplateUpdate("UPDATE topics SET application_deadline = ? WHERE topic_id = ?",
+					Timestamp.from(Instant.now().minus(1, ChronoUnit.DAYS)), topicId);
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics/{topicId}", topicId))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.state").value("EXPIRED"))
+					.andExpect(jsonPath("$.applicationsPausedAt").doesNotExist());
+			assertThat(listTopicIds(advisorAuth, "EXPIRED", true)).containsExactly(topicId.toString());
+			assertThat(listTopicIds(advisorAuth, "PAUSED", true)).isEmpty();
+			resume(topicId, advisorAuth).andExpect(status().isBadRequest());
+		}
+
+		@Test
+		void closeTopic_PausedTopic_ClosesAsBefore() throws Exception {
+			UUID topicId = createTopic("Close While Paused", null);
+			pause(topicId, advisorAuth, null).andExpect(status().isOk());
+
+			mockMvc.perform(MockMvcRequestBuilders.delete("/v2/topics/{topicId}", topicId)
+							.header("Authorization", advisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(new CloseTopicPayload(ApplicationRejectReason.TOPIC_FILLED, false))))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.state").value("CLOSED"));
 		}
 	}
 }

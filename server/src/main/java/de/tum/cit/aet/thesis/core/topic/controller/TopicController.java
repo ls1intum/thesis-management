@@ -4,6 +4,7 @@ import de.tum.cit.aet.thesis.core.application.service.ApplicationService;
 import de.tum.cit.aet.thesis.core.constants.StringLimits;
 import de.tum.cit.aet.thesis.core.dto.PaginationDto;
 import de.tum.cit.aet.thesis.core.topic.controller.payload.CloseTopicPayload;
+import de.tum.cit.aet.thesis.core.topic.controller.payload.PauseTopicApplicationsPayload;
 import de.tum.cit.aet.thesis.core.topic.controller.payload.ReplaceTopicPayload;
 import de.tum.cit.aet.thesis.core.topic.dto.TopicDto;
 import de.tum.cit.aet.thesis.core.topic.dto.TopicOverviewDto;
@@ -189,6 +190,43 @@ public class TopicController {
 				RequestValidator.validateNotNull(payload.reason()),
 				RequestValidator.validateNotNull(payload.notifyUser())
 		);
+
+		return ResponseEntity.ok(TopicDto.fromTopicEntity(topic));
+	}
+
+	/**
+	 * Pauses new applications for an open topic, optionally until a resume date. Uses the same
+	 * authorization as closing a topic.
+	 *
+	 * @param topicId the topic ID to pause
+	 * @param payload the pause payload with the optional resume date
+	 * @return the paused topic
+	 */
+	@PutMapping("/{topicId}/pause")
+	@PreAuthorize("hasAnyRole('admin', 'advisor', 'supervisor')")
+	public ResponseEntity<TopicDto> pauseTopicApplications(
+			@PathVariable UUID topicId,
+			@RequestBody PauseTopicApplicationsPayload payload
+	) {
+		Topic topic = topicService.findById(topicId);
+
+		topic = topicService.pauseApplications(topic, payload.resumeAt());
+
+		return ResponseEntity.ok(TopicDto.fromTopicEntity(topic));
+	}
+
+	/**
+	 * Resumes new applications for a paused topic. Uses the same authorization as closing a topic.
+	 *
+	 * @param topicId the topic ID to resume
+	 * @return the resumed topic
+	 */
+	@PutMapping("/{topicId}/resume")
+	@PreAuthorize("hasAnyRole('admin', 'advisor', 'supervisor')")
+	public ResponseEntity<TopicDto> resumeTopicApplications(@PathVariable UUID topicId) {
+		Topic topic = topicService.findById(topicId);
+
+		topic = topicService.resumeApplications(topic);
 
 		return ResponseEntity.ok(TopicDto.fromTopicEntity(topic));
 	}

@@ -2159,6 +2159,38 @@ VALUES
 ON CONFLICT DO NOTHING;
 
 -- ============================================================================
+-- 40b. E2E TEST DATA — PAUSING APPLICATIONS
+-- ============================================================================
+
+-- Topic 11 (ASE, OPEN): paused and resumed by the e2e test for pausing applications
+INSERT INTO topics (topic_id, title, thesis_types, problem_statement, requirements, goals,
+                    "references", published_at, closed_at, updated_at, created_at, created_by,
+                    research_group_id)
+VALUES
+    ('00000000-0000-4000-b000-000000000011'::UUID,
+     'E2E Pause: Pausable Open Topic',
+     ARRAY['MASTER'],
+     'This topic exists for E2E testing of pausing and resuming applications.',
+     'Interest in testing.',
+     'Test that paused topics are hidden from students and reject new applications.',
+     'N/A',
+     NOW() - INTERVAL '6 days', NULL,
+     NOW(), NOW() - INTERVAL '6 days',
+     (SELECT user_id FROM users WHERE university_id = 'examiner'),
+     '00000000-0000-4000-a000-000000000001'::UUID)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO topic_roles (topic_id, user_id, role, position, assigned_at, assigned_by)
+VALUES
+    ('00000000-0000-4000-b000-000000000011'::UUID,
+     (SELECT user_id FROM users WHERE university_id = 'examiner'), 'EXAMINER', 0,
+     NOW(), (SELECT user_id FROM users WHERE university_id = 'examiner')),
+    ('00000000-0000-4000-b000-000000000011'::UUID,
+     (SELECT user_id FROM users WHERE university_id = 'supervisor'), 'SUPERVISOR', 0,
+     NOW(), (SELECT user_id FROM users WHERE university_id = 'examiner'))
+ON CONFLICT DO NOTHING;
+
+-- ============================================================================
 -- 41. E2E COVERAGE GAP TEST DATA — INTERVIEW SLOT BOOKING
 -- ============================================================================
 

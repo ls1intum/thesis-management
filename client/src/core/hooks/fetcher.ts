@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { doRequest } from '@/core/requests/request'
 import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import type { ITopic, ITopicOverview } from '@/core/topic/requests/responses/topic'
+import type { ITopic, ITopicOverview, TopicState } from '@/core/topic/requests/responses/topic'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
 import type { IApplicationLimit } from '@/core/application/requests/responses/applicationLimit'
 
@@ -90,8 +90,10 @@ export function useApiPdfFile(
   }, [url, filename])
 }
 
-export function useAllTopics() {
+// Without states, the server returns the open topics.
+export function useAllTopics(states?: TopicState[]) {
   const [topics, setTopics] = useState<ITopicOverview[]>()
+  const statesKey = states?.join(',') ?? ''
 
   useEffect(() => {
     setTopics(undefined)
@@ -104,6 +106,7 @@ export function useAllTopics() {
         params: {
           limit: 1000,
           includeClosed: 'false',
+          states: statesKey,
         },
       },
       (res) => {
@@ -116,7 +119,7 @@ export function useAllTopics() {
         setTopics(res.ok ? (res.data.content ?? []) : [])
       },
     )
-  }, [])
+  }, [statesKey])
 
   return topics
 }

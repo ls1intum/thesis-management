@@ -16,7 +16,8 @@ import { useDebouncedValue } from '@mantine/hooks'
 import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { useAllTopics } from '@/core/hooks/fetcher'
-import { useLoggedInUser } from '@/core/hooks/authentication'
+import { useLoggedInUser, useManagementAccess } from '@/core/hooks/authentication'
+import { TopicState } from '@/core/topic/requests/responses/topic'
 
 interface IApplicationsProviderProps {
   fetchAll?: boolean
@@ -48,7 +49,10 @@ const ApplicationsProvider = (props: PropsWithChildren<IApplicationsProviderProp
   } = props
 
   const user = useLoggedInUser()
-  const topics = useAllTopics()
+  const managementAccess = useManagementAccess()
+  // Applications of paused topics are still reviewed, so staff need those topics too.
+  // Students may only list open topics.
+  const topics = useAllTopics(managementAccess ? [TopicState.OPEN, TopicState.PAUSED] : undefined)
 
   const [applications, setApplications] = useState<PaginationResponse<IApplication>>()
   const [page, setPage] = useState(0)

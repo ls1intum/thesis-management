@@ -31,7 +31,13 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
 							('CLOSED'  = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NOT NULL)
 						OR ('DRAFT'   = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NULL AND t.published_at IS NULL)
 						OR ('OPEN'    = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NULL AND t.published_at IS NOT NULL
-							AND (t.application_deadline IS NULL OR t.application_deadline >= NOW()))
+							AND (t.application_deadline IS NULL OR t.application_deadline >= NOW())
+							AND NOT (t.applications_paused_at IS NOT NULL
+								AND (t.applications_resume_at IS NULL OR t.applications_resume_at > NOW())))
+						OR ('PAUSED'  = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NULL AND t.published_at IS NOT NULL
+							AND (t.application_deadline IS NULL OR t.application_deadline >= NOW())
+							AND t.applications_paused_at IS NOT NULL
+							AND (t.applications_resume_at IS NULL OR t.applications_resume_at > NOW()))
 						OR ('EXPIRED' = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NULL AND t.published_at IS NOT NULL
 							AND t.application_deadline IS NOT NULL AND t.application_deadline < NOW())
 						)

@@ -29,6 +29,10 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +41,8 @@ import java.util.UUID;
 
 @ExtendWith(MockitoExtension.class)
 class TopicServiceTest {
+	private static final Instant NOW = Instant.parse("2026-12-16T10:00:00Z");
+
 	@Mock
 	private TopicRepository topicRepository;
 	@Mock
@@ -65,7 +71,8 @@ class TopicServiceTest {
 				userRepository,
 				currentUserProviderProvider,
 				researchGroupRepository,
-				interviewProcessRepository
+				interviewProcessRepository,
+				Clock.fixed(NOW, ZoneOffset.UTC)
 		);
 
 		testUser = EntityMockFactory.createUser("Test User");
@@ -228,6 +235,116 @@ class TopicServiceTest {
 
 		assertNotNull(result);
 		assertEquals(testTopic, result);
+	}
+
+	@Test
+	void getAll_PausedStateAsStudent_ThrowsAccessDenied() {
+		User student = EntityMockFactory.createUserWithGroup("Student", "student");
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(currentUserProvider.getUser()).thenReturn(student);
+
+		assertThrows(org.springframework.security.access.AccessDeniedException.class, () ->
+				topicService.getAll(false, null, new String[] { TopicState.PAUSED.name() }, null,
+						0, 10, "title", "asc", null, null)
+		);
+		verifyNoInteractions(topicRepository);
+	}
+
+	@Test
+	void pauseApplications_WithoutResumeDate_PausesUntilResumed() {
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(topicRepository.save(any(Topic.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		Topic result = topicService.pauseApplications(testTopic, null);
+
+		assertEquals(NOW, result.getApplicationsPausedAt());
+		assertNull(result.getApplicationsResumeAt());
+		assertEquals(TopicState.PAUSED, result.getTopicState(NOW));
+		assertEquals(TopicState.PAUSED, result.getTopicState(NOW.plus(365, ChronoUnit.DAYS)));
+		verify(currentUserProvider).assertCanAccessResearchGroup(testResearchGroup);
+	}
+
+	@Test
+	void pauseApplications_WithResumeDate_ResumesOnThatDateWithoutFurtherAction() {
+		Instant resumeAt = NOW.plus(7, ChronoUnit.DAYS);
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(topicRepository.save(any(Topic.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		Topic result = topicService.pauseApplications(testTopic, resumeAt);
+
+		assertEquals(resumeAt, result.getApplicationsResumeAt());
+		assertEquals(TopicState.PAUSED, result.getTopicState(resumeAt.minusMillis(1)));
+		assertEquals(TopicState.OPEN, result.getTopicState(resumeAt));
+		assertFalse(result.isApplicationsPaused(resumeAt));
+	}
+
+	@Test
+	void pauseApplications_WithResumeDateNotInFuture_ThrowsException() {
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+
+		assertThrows(ResourceInvalidParametersException.class, () -> topicService.pauseApplications(testTopic, NOW));
+		assertThrows(ResourceInvalidParametersException.class, () ->
+				topicService.pauseApplications(testTopic, NOW.minus(1, ChronoUnit.DAYS)));
+		assertNull(testTopic.getApplicationsPausedAt());
+		verify(topicRepository, never()).save(any());
+	}
+
+	@Test
+	void pauseApplications_TopicNotOpen_ThrowsException() {
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+
+		Topic closed = EntityMockFactory.createTopic("Closed", testResearchGroup);
+		closed.setClosedAt(NOW.minus(1, ChronoUnit.DAYS));
+		Topic draft = EntityMockFactory.createTopic("Draft", testResearchGroup);
+		draft.setPublishedAt(null);
+		Topic expired = EntityMockFactory.createTopic("Expired", testResearchGroup);
+		expired.setApplicationDeadline(NOW.minus(1, ChronoUnit.DAYS));
+		Topic paused = EntityMockFactory.createTopic("Paused", testResearchGroup);
+		paused.setApplicationsPausedAt(NOW.minus(1, ChronoUnit.DAYS));
+
+		for (Topic topic : List.of(closed, draft, expired, paused)) {
+			assertThrows(ResourceInvalidParametersException.class, () -> topicService.pauseApplications(topic, null),
+					topic.getTitle());
+		}
+		verify(topicRepository, never()).save(any());
+	}
+
+	@Test
+	void resumeApplications_PausedTopic_ClearsPause() {
+		testTopic.setApplicationsPausedAt(NOW.minus(1, ChronoUnit.DAYS));
+		testTopic.setApplicationsResumeAt(NOW.plus(7, ChronoUnit.DAYS));
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(topicRepository.save(any(Topic.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		Topic result = topicService.resumeApplications(testTopic);
+
+		assertNull(result.getApplicationsPausedAt());
+		assertNull(result.getApplicationsResumeAt());
+		assertEquals(TopicState.OPEN, result.getTopicState(NOW));
+		verify(currentUserProvider).assertCanAccessResearchGroup(testResearchGroup);
+	}
+
+	@Test
+	void resumeApplications_TopicNotPaused_ThrowsException() {
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+
+		// The resume date has passed, so the topic is open again.
+		testTopic.setApplicationsPausedAt(NOW.minus(7, ChronoUnit.DAYS));
+		testTopic.setApplicationsResumeAt(NOW.minus(1, ChronoUnit.DAYS));
+
+		assertThrows(ResourceInvalidParametersException.class, () -> topicService.resumeApplications(testTopic));
+		verify(topicRepository, never()).save(any());
+	}
+
+	@Test
+	void getTopicState_DeadlinePassedWhilePaused_IsExpired() {
+		testTopic.setApplicationsPausedAt(NOW.minus(7, ChronoUnit.DAYS));
+		testTopic.setApplicationDeadline(NOW.minus(1, ChronoUnit.DAYS));
+
+		assertEquals(TopicState.EXPIRED, testTopic.getTopicState(NOW));
+
+		testTopic.setClosedAt(NOW);
+		assertEquals(TopicState.CLOSED, testTopic.getTopicState(NOW));
 	}
 
 	@Test
