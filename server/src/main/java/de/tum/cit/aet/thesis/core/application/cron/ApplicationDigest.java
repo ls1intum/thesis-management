@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.core.application.cron;
 
 import de.tum.cit.aet.thesis.core.admin.service.MailingService;
+import de.tum.cit.aet.thesis.core.application.constants.ApplicationState;
 import de.tum.cit.aet.thesis.core.application.entity.Application;
 import de.tum.cit.aet.thesis.core.application.repository.ApplicationRepository;
 import de.tum.cit.aet.thesis.core.group.constants.ApplicationDigestInterval;
@@ -101,13 +102,19 @@ public class ApplicationDigest {
 			return 0;
 		}
 
+		// Applications that were accepted or rejected before the digest went out are no longer new to the members.
+		List<Application> openApplications = applications.stream()
+				.filter(application -> application.getState() == ApplicationState.NOT_ASSESSED
+						|| application.getState() == ApplicationState.INTERVIEWING)
+				.toList();
+
 		// Sending first and marking second: if the update fails, the applications are sent again at the next run
 		// rather than lost.
-		int sentEmails = mailingService.sendApplicationDigestEmails(researchGroup, applications);
+		int sentEmails = mailingService.sendApplicationDigestEmails(researchGroup, openApplications);
 		applicationRepository.clearDigestPending(applications.stream().map(Application::getId).toList());
 
 		log.info("Sent the application digest of research group {} with {} applications to {} members",
-				researchGroupId, applications.size(), sentEmails);
+				researchGroupId, openApplications.size(), sentEmails);
 		return sentEmails;
 	}
 

@@ -3,6 +3,7 @@ package de.tum.cit.aet.thesis.core.application.cron;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import de.tum.cit.aet.thesis.core.application.constants.ApplicationState;
 import de.tum.cit.aet.thesis.core.application.controller.payload.CreateApplicationPayload;
 import de.tum.cit.aet.thesis.core.application.entity.Application;
 import de.tum.cit.aet.thesis.core.application.repository.ApplicationRepository;
@@ -404,6 +405,28 @@ class ApplicationDigestIntegrationTest extends BaseIntegrationTest {
 			runDigestAt(berlin("2027-01-08T08:00"));
 			runDigestAt(berlin("2027-01-09T08:00"));
 			assertThat(getReceivedEmails()).as("nothing is sent twice").isEmpty();
+		}
+
+		@Test
+		void daily_ApplicationsReviewedBeforeTheRun_AreLeftOutAndNotSentLater() throws Exception {
+			setDigest(true, "DAILY");
+			UUID open = apply(createStudent(), null, "Still open", berlin("2027-01-06T10:00"));
+			UUID rejected = apply(createStudent(), null, "Rejected before the digest", berlin("2027-01-06T11:00"));
+			Application rejectedApplication = applicationRepository.findById(rejected).orElseThrow();
+			rejectedApplication.setState(ApplicationState.REJECTED);
+			applicationRepository.save(rejectedApplication);
+			clearEmails();
+
+			runDigestAt(berlin("2027-01-07T08:00"));
+
+			assertThat(digestsTo(head)).hasSize(1);
+			assertThat(body(digestsTo(head).getFirst())).contains("1 new:", open.toString())
+					.doesNotContain(rejected.toString());
+			assertThat(digestPendingSince(rejected)).isNull();
+			clearEmails();
+
+			runDigestAt(berlin("2027-01-08T08:00"));
+			assertThat(getReceivedEmails()).isEmpty();
 		}
 
 		@Test
