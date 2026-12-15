@@ -21,6 +21,12 @@
       "schedule": ["before 6am"]
     },
     {
+      "description": "Open major updates of a security override only after approval in the Dependency Dashboard. An override forces its version on every package whose dependency matches the range, so a major jump can break packages written for the old major (for example ws 8 for packages that ask for ws 7), while the pinned version already contains the fix.",
+      "matchDepTypes": ["pnpm-workspace.overrides"],
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true
+    },
+    {
       "description": "Update the Node.js version in .node-version and the default in the client Dockerfile together, so the image keeps building with the version CI uses.",
       "matchFileNames": [".node-version", "client.Dockerfile"],
       "matchDepNames": ["node"],
