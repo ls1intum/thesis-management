@@ -166,53 +166,21 @@
   investigate a specific security incident.</p>
 
 <h3 id="authentication">Authentication and session data</h3>
-<p>Authentication is handled through Keycloak (Single Sign-On) using your university credentials. The application does
-  not store your password. After you have signed in with Keycloak, the application verifies the sign-in once and then
-  starts its own session. Authentication tokens from Keycloak are not stored in your browser storage; they are kept
-  only in the memory of the open page while they are needed. Keycloak sets its own cookies under its own web address to
-  keep you signed in to Single Sign-On; this application does not read them.</p>
-<p><strong>Session cookie:</strong> To keep you signed in, the application sets one session cookie
-  (<code>__Host-sid</code>) in your browser. It contains a random identifier and a random secret and no other
-  information about you. It is marked <code>HttpOnly</code>, so scripts on the page cannot read it, and your browser
-  sends it only over encrypted connections and only to this application. A session ends after 14 days without use, and
-  at the latest 30 days after you signed in, even if you keep using it. Once a session has ended, its cookie no longer
-  works; the cookie itself expires 30 days after you signed in at the latest. When you log out, the session is ended on
-  the server and the cookie is deleted from your browser. An additional security token that protects you against
-  cross-site request forgery is kept only in the memory of the open page.</p>
-<p>For each session, the application stores the following data on its server:</p>
-<ul>
-  <li>The user account the session belongs to, and a hash of the cookie's secret (not the cookie itself)</li>
-  <li>The time you signed in, the time of last use, the time the session expires, and, once it has ended, when and why
-    it ended (for example logout or timeout)</li>
-  <li>The IP address from which you signed in and the IP address of the last use</li>
-  <li>The identification of your browser (User-Agent), and the browser type and operating system derived from it</li>
-</ul>
-<p>This data is used to authenticate your requests, to protect your account (for example, a session is ended when its
-  cookie is used by a different browser type or operating system), and to show you your active sessions. In the
-  application settings, you can see your active sessions (browser and operating system, sign-in time, last use, and IP
-  address) and end any of them, for example for a lost device. Deleting or deactivating your account ends all of your
-  sessions.</p>
-<p><strong>Retention period:</strong> Session data is stored while the session is active and is deleted 30 days after
-  the session has ended (by logout, timeout, or because you or the application ended it). Ended sessions are kept for
-  these 30 days so that security incidents can be investigated.</p>
-<p>In addition, the following data is stored in your browser storage. It contains no authentication data and remains
-  in your browser until you delete this website's data, unless stated otherwise:</p>
-<ul>
-  <li>Your privacy consent status, so that the consent checkbox in your profile stays checked (it is not used as proof
-    of consent)</li>
-  <li>Whether you asked not to be prompted again, or not again today, to register a passkey; this choice is stored per
-    user account under your internal user ID</li>
-  <li>User interface preferences: the color scheme (light or dark), whether the navigation is collapsed, and the time
-    range selected in the thesis timeline chart</li>
-  <li>Unsaved feedback in the dialog for requesting changes to a thesis proposal or thesis, so that it is not lost when
-    the page is reloaded. It is kept in session storage and is deleted when the dialog no longer holds unsaved feedback
-    or when the browser tab is closed.</li>
-  <li>While you sign in, temporary values of the sign-in request (random values that secure the sign-in); they are
-    deleted when the sign-in is completed, and after one hour at the latest</li>
-</ul>
-<p>The session cookie and the browser storage entries listed above are technically necessary to provide the
-  application and the functions you use. The legal basis is Art. 6(1)(e) GDPR in conjunction with Section 25(2) no. 2
-  TDDDG.</p>
+<p>You sign in through Keycloak (Single Sign-On) with your university credentials. The application does not store your
+  password, and it does not keep Keycloak tokens in your browser storage.</p>
+<p><strong>Session cookie:</strong> After you sign in, the application sets one session cookie. It contains only a
+  random value and no information about you, cannot be read by scripts on the page, and is sent only over encrypted
+  connections. A session ends after 14 days without use, 30 days after sign-in at the latest, or when you log out.</p>
+<p>For each session, the application stores on its server: your user account, the times of sign-in, last use and end
+  of the session, the IP addresses at sign-in and last use, and your browser and operating system. This data is used to
+  authenticate your requests, to protect your account, and to list your active sessions in the settings, where you can
+  also end them.</p>
+<p><strong>Retention period:</strong> Session data is deleted 30 days after the session has ended.</p>
+<p>Your browser storage also holds your privacy consent status, user interface preferences (such as the color scheme),
+  your choice about passkey reminders, unsaved feedback drafts, and temporary values during sign-in. It contains no
+  authentication data.</p>
+<p>The session cookie and the browser storage entries are technically necessary to provide the application. The legal
+  basis is Art. 6(1)(e) GDPR in conjunction with Section 25(2) no. 2 TDDDG.</p>
 <p>In addition to your university credentials, you may optionally register one or more <strong>passkeys</strong>
   (WebAuthn/FIDO2) as a passwordless sign-in method. Passkeys are managed and stored by the authentication service
   (Keycloak), not by this application. For each passkey, a device name derived from your operating system and browser
