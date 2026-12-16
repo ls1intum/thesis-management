@@ -7,6 +7,8 @@ import lombok.Getter;
 @Getter
 public enum TopicState {
 	OPEN("OPEN"),
+	/** Published and open, but new applications are paused until someone resumes them or the resume date passes. */
+	PAUSED("PAUSED"),
 	CLOSED("WRITING"),
 	DRAFT("DRAFT"),
 	EXPIRED("EXPIRED");

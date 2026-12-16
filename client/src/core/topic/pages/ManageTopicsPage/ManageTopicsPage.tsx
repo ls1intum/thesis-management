@@ -8,6 +8,7 @@ import { PencilIcon } from '@phosphor-icons/react'
 import CloseTopicButton from '@/core/topic/pages/ManageTopicsPage/components/CloseTopicButton/CloseTopicButton'
 import ReplaceTopicModal from '@/core/topic/pages/ManageTopicsPage/components/ReplaceTopicModal/ReplaceTopicModal'
 import TopicsFilters from '@/core/topic/components/TopicsFilters/TopicsFilters'
+import PauseTopicApplicationsButton from '@/core/topic/components/PauseTopicApplicationsButton/PauseTopicApplicationsButton'
 
 const ManageTopicsPage = () => {
   usePageTitle('Manage Topics')
@@ -16,7 +17,7 @@ const ManageTopicsPage = () => {
   const [createTopicModal, setCreateTopicModal] = useState(false)
 
   return (
-    <TopicsProvider limit={20}>
+    <TopicsProvider limit={20} states={[TopicState.OPEN, TopicState.PAUSED]}>
       <Stack gap='md'>
         <Group>
           <Title>Manage Topics</Title>
@@ -42,11 +43,12 @@ const ManageTopicsPage = () => {
               title: 'Actions',
               textAlign: 'center',
               noWrap: true,
-              width: 120,
+              width: 210,
               render: (topic) => (
                 <Group
                   preventGrowOverflow={false}
                   justify='center'
+                  wrap='nowrap'
                   onClick={(e) => e.stopPropagation()}
                   gap='xs'
                 >
@@ -55,6 +57,7 @@ const ManageTopicsPage = () => {
                       <PencilIcon />
                     </Button>
                   )}
+                  <PauseTopicApplicationsButton size='xs' topic={topic} compact />
                   <CloseTopicButton size='xs' topic={topic} />
                 </Group>
               ),

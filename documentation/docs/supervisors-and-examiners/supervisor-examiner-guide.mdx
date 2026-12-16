@@ -44,8 +44,8 @@ needs your attention:
 
 Open `/topics` to see all topics your account manages. The table has columns
 for state, title, thesis types, examiner, supervisor, and creation date. A
-segmented control at the top filters by state (**OPEN**, **DRAFT**,
-**CLOSED**).
+segmented control at the top filters by state (**OPEN**, **PAUSED**, **DRAFT**,
+**CLOSED**, **EXPIRED**). The **OPEN** view also lists paused topics.
 
 ### Creating a Topic
 
@@ -78,6 +78,28 @@ open for applications.
   outdated) and whether to **notify students** who have open applications.
   Closing a topic automatically rejects all its still-open applications and
   ends any related interview processes.
+
+### Pausing Applications
+
+To stop new applications for a while without closing the topic, for example
+while you review several candidates or are away, pause the topic.
+
+- **Pause applications** is the pause button next to **Close** on `/topics` and
+  a button on the topic page. It opens a modal with an optional **Resume
+  Date**. The info icon next to the button explains the effect.
+- A paused topic is hidden from the topic list on the landing page and in the
+  application form, and the server rejects new applications for it. Students
+  who open the topic page through a direct link see **Apply Now** disabled with
+  the note that the topic is currently not accepting new applications.
+- Existing applications and interviews are not affected. You can keep
+  reviewing, accepting, and rejecting them as usual.
+- On `/topics`, paused topics have the state **PAUSED** and show the resume
+  date, if you set one. The topic page shows it as well.
+- **Resume applications** (play button on `/topics`, button on the topic page)
+  opens the topic again right away. With a resume date, the topic accepts
+  applications again on that date without further action.
+- If the application deadline passes while the topic is paused, the topic
+  becomes **EXPIRED**. Closing a paused topic works as usual.
 
 ![Manage Topics page with state filter and topics table](/img/screenshots/staff-03-topics-list.png)
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { useAllTopics, useApplicationLimit } from '@/core/hooks/fetcher'
+import { TopicState } from '@/core/topic/requests/responses/topic'
 
 const doRequest = vi.hoisted(() => vi.fn())
 const showSimpleError = vi.hoisted(() => vi.fn())
@@ -54,6 +55,32 @@ describe('useAllTopics', () => {
     const { result } = renderHook(() => useAllTopics())
 
     await waitFor(() => expect(result.current).toEqual([]))
+  })
+
+  test('asks for the given topic states', async () => {
+    // Staff also need paused topics to filter the applications they still review.
+    respondWith({
+      ok: true,
+      status: 200,
+      data: {
+        content: [],
+        pageNumber: 0,
+        pageSize: 1000,
+        totalElements: 0,
+        totalPages: 0,
+        last: true,
+      },
+    })
+
+    renderHook(() => useAllTopics([TopicState.OPEN, TopicState.PAUSED]))
+
+    await waitFor(() =>
+      expect(doRequest).toHaveBeenCalledWith(
+        '/v2/topics',
+        expect.objectContaining({ params: expect.objectContaining({ states: 'OPEN,PAUSED' }) }),
+        expect.any(Function),
+      ),
+    )
   })
 
   test('returns an empty list and shows an error when the request fails', async () => {

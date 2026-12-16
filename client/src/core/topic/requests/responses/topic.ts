@@ -6,6 +6,7 @@ import type { IMinimalUser } from '@/core/user/requests/responses/user'
 
 export enum TopicState {
   OPEN = 'OPEN',
+  PAUSED = 'PAUSED',
   DRAFT = 'DRAFT',
   CLOSED = 'CLOSED',
   EXPIRED = 'EXPIRED',
@@ -15,6 +16,9 @@ export interface ITopicOverview {
   topicId: string
   title: string
   state: TopicState
+  // Only set while the topic is paused
+  applicationsPausedAt?: string
+  applicationsResumeAt?: string
   thesisTypes?: string[]
   createdAt: string
   applicationDeadline: string | null
@@ -28,6 +32,8 @@ export function toTopicOverview(topic: ITopic): ITopicOverview {
     topicId: topic.topicId,
     title: topic.title,
     state: topic.state,
+    applicationsPausedAt: topic.applicationsPausedAt,
+    applicationsResumeAt: topic.applicationsResumeAt,
     thesisTypes: topic.thesisTypes,
     createdAt: topic.createdAt,
     applicationDeadline: topic.applicationDeadline,

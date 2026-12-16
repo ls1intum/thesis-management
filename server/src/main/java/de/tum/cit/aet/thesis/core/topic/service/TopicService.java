@@ -25,6 +25,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -38,12 +39,15 @@ import java.util.UUID;
 /** Manages thesis topics, including creation, updates, role assignments, and search. */
 @Service
 public class TopicService {
+	private static final String TOPIC_CLOSED_MESSAGE = "This topic has been closed in the meantime.";
+
 	private final TopicRepository topicRepository;
 	private final TopicRoleRepository topicRoleRepository;
 	private final UserRepository userRepository;
 	private final ObjectProvider<CurrentUserProvider> currentUserProviderProvider;
 	private final ResearchGroupRepository researchGroupRepository;
 	private final InterviewProcessRepository interviewProcessRepository;
+	private final Clock clock;
 
 	/**
 	 * Injects the topic, user, and research group repositories along with the current user provider.
@@ -54,6 +58,7 @@ public class TopicService {
 	 * @param currentUserProviderProvider the current user provider
 	 * @param researchGroupRepository the research group repository
 	 * @param interviewProcessRepository the interview process repository
+	 * @param clock the clock used to read the current time; injected so tests can pin it
 	 */
 	@Autowired
 	public TopicService(
@@ -62,13 +67,15 @@ public class TopicService {
 			UserRepository userRepository,
 			ObjectProvider<CurrentUserProvider> currentUserProviderProvider,
 			ResearchGroupRepository researchGroupRepository,
-			InterviewProcessRepository interviewProcessRepository) {
+			InterviewProcessRepository interviewProcessRepository,
+			Clock clock) {
 		this.topicRepository = topicRepository;
 		this.topicRoleRepository = topicRoleRepository;
 		this.userRepository = userRepository;
 	this.currentUserProviderProvider = currentUserProviderProvider;
 		this.researchGroupRepository = researchGroupRepository;
 		this.interviewProcessRepository = interviewProcessRepository;
+		this.clock = clock;
 	}
 
 	private CurrentUserProvider currentUserProvider() {
@@ -113,7 +120,10 @@ public class TopicService {
 		String[] typesFilter = types == null || types.length == 0 ? null : types;
 
 
-		if (states != null && Arrays.stream(states).anyMatch(s -> s.equals(TopicState.CLOSED.name()) || s.equals(TopicState.DRAFT.name()) || s.equals(TopicState.EXPIRED.name()))) {
+		// Students and anonymous visitors only see open topics. Paused topics are hidden from them like drafts.
+		Set<String> privilegedStates = Set.of(TopicState.CLOSED.name(), TopicState.DRAFT.name(),
+				TopicState.EXPIRED.name(), TopicState.PAUSED.name());
+		if (states != null && Arrays.stream(states).anyMatch(privilegedStates::contains)) {
 			CurrentUserProvider cup = currentUserProvider();
 			if (!cup.isAdmin() && !cup.getUser().hasAnyGroup("supervisor", "advisor")) {
 				throw new org.springframework.security.access.AccessDeniedException("Only privileged users can query non-OPEN topic states.");
@@ -296,6 +306,62 @@ public class TopicService {
 		assignTopicRoles(topic, supervisorIds, examinerIds);
 
 		return topicRepository.save(topic);
+	}
+
+	/**
+	 * Pauses new applications for an open topic. Existing applications and interviews are not affected.
+	 * Without a resume date the topic stays paused until {@link #resumeApplications(Topic)} is called;
+	 * with one, it accepts applications again on that date without further action.
+	 *
+	 * @param topic the topic to pause
+	 * @param resumeAt the optional time at which the topic accepts applications again; must be in the future
+	 * @return the updated topic
+	 */
+	public Topic pauseApplications(Topic topic, Instant resumeAt) {
+		currentUserProvider().assertCanAccessResearchGroup(topic.getResearchGroup());
+		Instant now = Instant.now(clock);
+
+		if (topic.getTopicState(now) != TopicState.OPEN) {
+			throw new ResourceInvalidParametersException("Applications can only be paused for open topics.");
+		}
+
+		if (resumeAt != null && !resumeAt.isAfter(now)) {
+			throw new ResourceInvalidParametersException("The resume date must be in the future.");
+		}
+
+		// Writes only the pause columns, so a close by someone else since the topic was loaded is not undone.
+		if (topicRepository.updateApplicationsPause(topic.getId(), now, resumeAt, now) == 0) {
+			throw new ResourceInvalidParametersException(TOPIC_CLOSED_MESSAGE);
+		}
+		topic.setApplicationsPausedAt(now);
+		topic.setApplicationsResumeAt(resumeAt);
+		topic.setUpdatedAt(now);
+
+		return topic;
+	}
+
+	/**
+	 * Resumes new applications for a paused topic before its resume date, or for a topic paused without one.
+	 *
+	 * @param topic the topic to resume
+	 * @return the updated topic
+	 */
+	public Topic resumeApplications(Topic topic) {
+		currentUserProvider().assertCanAccessResearchGroup(topic.getResearchGroup());
+
+		Instant now = Instant.now(clock);
+		if (topic.getTopicState(now) != TopicState.PAUSED) {
+			throw new ResourceInvalidParametersException("Applications for this topic are not paused.");
+		}
+
+		if (topicRepository.updateApplicationsPause(topic.getId(), null, null, now) == 0) {
+			throw new ResourceInvalidParametersException(TOPIC_CLOSED_MESSAGE);
+		}
+		topic.setApplicationsPausedAt(null);
+		topic.setApplicationsResumeAt(null);
+		topic.setUpdatedAt(now);
+
+		return topic;
 	}
 
 	/**

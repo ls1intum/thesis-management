@@ -160,6 +160,7 @@ export function formatThesisState(state: ThesisState) {
 export function formatTopicState(state: TopicState) {
   const stateMap: Record<TopicState, string> = {
     [TopicState.OPEN]: 'Open',
+    [TopicState.PAUSED]: 'Paused',
     [TopicState.DRAFT]: 'Draft',
     [TopicState.CLOSED]: 'Closed',
     [TopicState.EXPIRED]: 'Expired',

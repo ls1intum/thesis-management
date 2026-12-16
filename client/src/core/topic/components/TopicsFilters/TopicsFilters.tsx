@@ -25,7 +25,9 @@ const TopicsFilters = (props: ITopicsFiltersProps) => {
             onChange={(e) => {
               setFilters((prev) => ({
                 ...prev,
-                states: [e],
+                // Paused topics are still published and running, so the Open view lists them too
+                states:
+                  e === TopicState.OPEN.toString() ? [TopicState.OPEN, TopicState.PAUSED] : [e],
               }))
             }}
             size='sm'

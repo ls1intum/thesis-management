@@ -19,6 +19,8 @@ public record TopicOverviewDto(
 	UUID topicId,
 	String title,
 	TopicState state,
+	Instant applicationsPausedAt,
+	Instant applicationsResumeAt,
 	Set<String> thesisTypes,
 	Instant createdAt,
 	Instant applicationDeadline,
@@ -43,10 +45,16 @@ public record TopicOverviewDto(
 			}
 		}
 
+		TopicState state = topic.getTopicState();
+		// The pause columns stay set after a resume date has passed, so only report them while the topic is paused.
+		boolean paused = state == TopicState.PAUSED;
+
 		return new TopicOverviewDto(
 			topic.getId(),
 			topic.getTitle(),
-			topic.getTopicState(),
+			state,
+			paused ? topic.getApplicationsPausedAt() : null,
+			paused ? topic.getApplicationsResumeAt() : null,
 			topic.getThesisTypes(),
 			topic.getCreatedAt(),
 			topic.getApplicationDeadline(),

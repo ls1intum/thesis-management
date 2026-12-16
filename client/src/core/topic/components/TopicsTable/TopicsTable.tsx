@@ -1,11 +1,11 @@
 import type { DataTableColumn } from 'mantine-datatable'
 import { DataTable } from 'mantine-datatable'
-import { formatDateTime } from '@/core/utils/format'
+import { formatDate, formatDateTime } from '@/core/utils/format'
 import { useTopicsContext } from '@/core/topic/providers/TopicsProvider/hooks'
 import type { ITopicOverview } from '@/core/topic/requests/responses/topic'
 import { TopicState } from '@/core/topic/requests/responses/topic'
 import { Link, useNavigate } from 'react-router'
-import { Badge, Box, Center, Stack } from '@mantine/core'
+import { Badge, Box, Stack, Text } from '@mantine/core'
 import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
 import ThesisTypeBadge from '@/app/pages/LandingPage/components/ThesisTypBadge/ThesisTypBadge'
 import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
@@ -34,6 +34,8 @@ const TopicsTable = (props: ITopicOverviewsTableProps) => {
     switch (state) {
       case TopicState.OPEN:
         return 'green'
+      case TopicState.PAUSED:
+        return 'blue'
       case TopicState.CLOSED:
         return 'red'
       case TopicState.DRAFT:
@@ -52,11 +54,16 @@ const TopicsTable = (props: ITopicOverviewsTableProps) => {
       textAlign: 'center',
       width: 100,
       render: (topic) => (
-        <Center>
+        <Stack gap={2} align='center'>
           <Badge color={getTopicColor(topic.state)} radius='sm'>
             {topic.state}
           </Badge>
-        </Center>
+          {topic.state === TopicState.PAUSED && topic.applicationsResumeAt && (
+            <Text size='xs' c='dimmed'>
+              resumes {formatDate(topic.applicationsResumeAt)}
+            </Text>
+          )}
+        </Stack>
       ),
     },
     title: {

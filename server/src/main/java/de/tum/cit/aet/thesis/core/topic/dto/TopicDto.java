@@ -30,6 +30,8 @@ public record TopicDto(
 	Instant intendedStart,
 	Instant applicationDeadline,
 	TopicState state,
+	Instant applicationsPausedAt,
+	Instant applicationsResumeAt,
 	MinimalUserDto createdBy,
 	LightResearchGroupDto researchGroup,
 
@@ -53,6 +55,10 @@ public static TopicDto fromTopicEntity(Topic topic) {
 	}
 	}
 
+	TopicState state = topic.getTopicState();
+	// The pause columns stay set after a resume date has passed, so only report them while the topic is paused.
+	boolean paused = state == TopicState.PAUSED;
+
 	return new TopicDto(
 		topic.getId(),
 		topic.getTitle(),
@@ -67,7 +73,9 @@ public static TopicDto fromTopicEntity(Topic topic) {
 		topic.getCreatedAt(),
 		topic.getIntendedStart(),
 		topic.getApplicationDeadline(),
-		topic.getTopicState(),
+		state,
+		paused ? topic.getApplicationsPausedAt() : null,
+		paused ? topic.getApplicationsResumeAt() : null,
 		MinimalUserDto.fromUserEntity(topic.getCreatedBy()),
 		LightResearchGroupDto.fromResearchGroupEntity(topic.getResearchGroup()),
 		supervisors,

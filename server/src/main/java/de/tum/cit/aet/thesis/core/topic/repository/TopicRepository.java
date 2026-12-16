@@ -4,10 +4,13 @@ import de.tum.cit.aet.thesis.core.topic.entity.Topic;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -31,7 +34,13 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
 							('CLOSED'  = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NOT NULL)
 						OR ('DRAFT'   = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NULL AND t.published_at IS NULL)
 						OR ('OPEN'    = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NULL AND t.published_at IS NOT NULL
-							AND (t.application_deadline IS NULL OR t.application_deadline >= NOW()))
+							AND (t.application_deadline IS NULL OR t.application_deadline >= NOW())
+							AND NOT (t.applications_paused_at IS NOT NULL
+								AND (t.applications_resume_at IS NULL OR t.applications_resume_at > NOW())))
+						OR ('PAUSED'  = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NULL AND t.published_at IS NOT NULL
+							AND (t.application_deadline IS NULL OR t.application_deadline >= NOW())
+							AND t.applications_paused_at IS NOT NULL
+							AND (t.applications_resume_at IS NULL OR t.applications_resume_at > NOW()))
 						OR ('EXPIRED' = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NULL AND t.published_at IS NOT NULL
 							AND t.application_deadline IS NOT NULL AND t.application_deadline < NOW())
 						)
@@ -84,5 +93,29 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
 			""")
 	List<Topic> findPublishedTopics(
 			@Param("researchGroupId") UUID researchGroupId
+	);
+
+	/**
+	 * Sets when applications for an open topic were paused and when they resume. Only these columns are written,
+	 * so a close that happened after the topic was loaded is kept, and a closed topic is left unchanged.
+	 *
+	 * @param topicId the topic
+	 * @param pausedAt when applications were paused, or null to resume them
+	 * @param resumeAt when applications resume, or null
+	 * @param updatedAt the time of the change
+	 * @return 1 if the topic was updated, 0 if it is closed
+	 */
+	@Modifying
+	@Transactional
+	@Query("""
+			UPDATE Topic t
+			SET t.applicationsPausedAt = :pausedAt, t.applicationsResumeAt = :resumeAt, t.updatedAt = :updatedAt
+			WHERE t.id = :topicId AND t.closedAt IS NULL
+			""")
+	int updateApplicationsPause(
+			@Param("topicId") UUID topicId,
+			@Param("pausedAt") Instant pausedAt,
+			@Param("resumeAt") Instant resumeAt,
+			@Param("updatedAt") Instant updatedAt
 	);
 }

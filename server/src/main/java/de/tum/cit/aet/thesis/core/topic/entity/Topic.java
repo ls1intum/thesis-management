@@ -88,6 +88,12 @@ public class Topic {
 	@Column(name = "application_deadline")
 	private Instant applicationDeadline;
 
+	@Column(name = "applications_paused_at")
+	private Instant applicationsPausedAt;
+
+	@Column(name = "applications_resume_at")
+	private Instant applicationsResumeAt;
+
 	@NotNull
 	@ManyToOne(fetch = FetchType.LAZY, optional = false)
 	@JoinColumn(name = "created_by", nullable = false)
@@ -126,13 +132,38 @@ public class Topic {
 		return result;
 	}
 
+	/**
+	 * Returns whether new applications are paused at the given time. A pause without a resume date lasts
+	 * until someone resumes it; a pause with a resume date ends on its own when that date is reached.
+	 *
+	 * @param now the current time
+	 * @return true if a pause is set and its resume date (if any) has not been reached yet
+	 */
+	public boolean isApplicationsPaused(Instant now) {
+		return this.applicationsPausedAt != null
+				&& (this.applicationsResumeAt == null || now.isBefore(this.applicationsResumeAt));
+	}
+
 	public TopicState getTopicState() {
+		return getTopicState(Instant.now());
+	}
+
+	/**
+	 * Derives the topic state at the given time. Precedence: closed, draft, expired (deadline passed),
+	 * paused, open. A topic whose deadline passes while it is paused is therefore expired.
+	 *
+	 * @param now the current time
+	 * @return the topic state
+	 */
+	public TopicState getTopicState(Instant now) {
 		if (this.closedAt != null) {
 			return TopicState.CLOSED;
 		} else if (this.publishedAt == null) {
 			return TopicState.DRAFT;
-		} else if (this.applicationDeadline != null && this.applicationDeadline.isBefore(Instant.now())) {
+		} else if (this.applicationDeadline != null && this.applicationDeadline.isBefore(now)) {
 			return TopicState.EXPIRED;
+		} else if (isApplicationsPaused(now)) {
+			return TopicState.PAUSED;
 		} else {
 			return TopicState.OPEN;
 		}

@@ -187,6 +187,46 @@ class ApplicationServiceTest {
 	}
 
 	@Test
+	void createApplication_WithPausedTopic_ThrowsException() {
+		testTopic.setApplicationsPausedAt(Instant.now().minusSeconds(60));
+		when(topicService.findById(testTopic.getId())).thenReturn(testTopic);
+
+		ResourceInvalidParametersException exception = assertThrows(ResourceInvalidParametersException.class, () ->
+				applicationService.createApplication(
+						testUser,
+						testResearchGroup.getId(),
+						testTopic.getId(),
+						"Test Thesis",
+						"Bachelor",
+						Instant.now(),
+						"Test motivation"
+				)
+		);
+		assertEquals("This topic is currently not accepting new applications.", exception.getMessage());
+		verify(applicationRepository, never()).save(any());
+	}
+
+	@Test
+	void createApplication_WithPauseResumeDatePassed_CreatesApplication() {
+		testTopic.setApplicationsPausedAt(Instant.now().minusSeconds(3600));
+		testTopic.setApplicationsResumeAt(Instant.now().minusSeconds(60));
+		when(topicService.findById(testTopic.getId())).thenReturn(testTopic);
+		when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		Application result = applicationService.createApplication(
+				testUser,
+				testResearchGroup.getId(),
+				testTopic.getId(),
+				"Test Thesis",
+				"Bachelor",
+				Instant.now(),
+				"Test motivation"
+		);
+
+		assertEquals(testTopic, result.getTopic());
+	}
+
+	@Test
 	void accept_WithNotifyUser_AcceptsApplicationAndCreatesThesisWithNotification() {
 		User reviewer = new User();
 		reviewer.setId(UUID.randomUUID());
@@ -398,6 +438,51 @@ class ApplicationServiceTest {
 				testApplication, null, otherTopic.getId(), null, "Master", Instant.now(), "Updated motivation");
 
 		assertEquals(testResearchGroup, result.getResearchGroup());
+		assertEquals("Updated motivation", result.getMotivation());
+	}
+
+	@Test
+	void updateApplication_MoveToPausedTopic_ThrowsException() {
+		testTopic.setApplicationsPausedAt(Instant.now().minusSeconds(60));
+		when(topicService.findById(testTopic.getId())).thenReturn(testTopic);
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		Topic previousTopic = testApplication.getTopic();
+
+		assertThrows(ResourceInvalidParametersException.class, () ->
+				applicationService.updateApplication(
+						testApplication,
+						null,
+						testTopic.getId(),
+						"Updated Title",
+						"Master",
+						Instant.now(),
+						"Updated motivation"
+				)
+		);
+		assertEquals(previousTopic, testApplication.getTopic());
+		verify(applicationRepository, never()).save(any());
+	}
+
+	@Test
+	void updateApplication_KeepPausedTopic_UpdatesApplication() {
+		// Existing applications stay editable while their topic is paused.
+		Topic pausedTopic = testApplication.getTopic();
+		pausedTopic.setApplicationsPausedAt(Instant.now().minusSeconds(60));
+		when(topicService.findById(pausedTopic.getId())).thenReturn(pausedTopic);
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+		Application result = applicationService.updateApplication(
+				testApplication,
+				null,
+				pausedTopic.getId(),
+				"Updated Title",
+				"Master",
+				Instant.now(),
+				"Updated motivation"
+		);
+
+		assertEquals(pausedTopic, result.getTopic());
 		assertEquals("Updated motivation", result.getMotivation());
 	}
 }
