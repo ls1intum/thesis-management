@@ -484,7 +484,7 @@ class ApplicationDigestIntegrationTest extends BaseIntegrationTest {
 		void weekly_MissedMondayRun_SendsTheApplicationsAtTheNextRun() throws Exception {
 			setDigest(true, "WEEKLY");
 			UUID beforeMonday = apply(createStudent(), null, "Before Monday", berlin("2027-01-06T10:00"));
-			// Submitted on Monday after 8:00: belongs to the next week's digest, but may go out with the late one.
+			// Submitted on Monday after 8:00: belongs to the next week's digest, also when Monday's digest goes out late.
 			UUID onMonday = apply(createStudent(), null, "On Monday", berlin("2027-01-11T09:00"));
 			clearEmails();
 
@@ -492,11 +492,12 @@ class ApplicationDigestIntegrationTest extends BaseIntegrationTest {
 			runDigestAt(berlin("2027-01-12T08:00"));
 
 			assertThat(digestsTo(head)).hasSize(1);
-			assertThat(body(digestsTo(head).getFirst())).contains(beforeMonday.toString(), onMonday.toString());
+			assertThat(body(digestsTo(head).getFirst())).contains(beforeMonday.toString()).doesNotContain(onMonday.toString());
 			clearEmails();
 
 			runDigestAt(berlin("2027-01-18T08:00"));
-			assertThat(getReceivedEmails()).isEmpty();
+			assertThat(digestsTo(head)).hasSize(1);
+			assertThat(body(digestsTo(head).getFirst())).contains(onMonday.toString()).doesNotContain(beforeMonday.toString());
 		}
 
 		@Test
@@ -511,6 +512,59 @@ class ApplicationDigestIntegrationTest extends BaseIntegrationTest {
 
 			runDigestAt(berlin("2027-01-18T08:00"));
 			assertThat(digestsTo(head)).hasSize(1);
+		}
+
+		@Test
+		void weekly_ApplicationMarkedAsMondaysRunStarts_WaitsForTheNextMondayAlsoWithOlderOnes() throws Exception {
+			setDigest(true, "WEEKLY");
+			UUID early = apply(createStudent(), null, "Before the run", berlin("2027-01-10T20:00"));
+			// Marked a moment after 8:00, before the run read the waiting applications.
+			UUID late = apply(createStudent(), null, "As the run starts", berlin("2027-01-11T08:00:00.001"));
+			clearEmails();
+
+			runDigestAt(berlin("2027-01-11T08:00:00.005"));
+
+			assertThat(digestsTo(head)).hasSize(1);
+			assertThat(body(digestsTo(head).getFirst())).contains("Before the run").doesNotContain("As the run starts");
+			assertThat(digestPendingSince(early)).isNull();
+			assertThat(digestPendingSince(late)).isNotNull();
+
+			clearEmails();
+			runDigestAt(berlin("2027-01-12T08:00"));
+			assertThat(getReceivedEmails()).isEmpty();
+
+			runDigestAt(berlin("2027-01-18T08:00"));
+			assertThat(digestsTo(head)).hasSize(1);
+			assertThat(body(digestsTo(head).getFirst())).contains("As the run starts");
+			assertThat(digestPendingSince(late)).isNull();
+		}
+
+		@Test
+		void weekly_FailedMondayDigest_ApplicationMarkedAsTheRunStartsIsSentTheNextMonday() throws Exception {
+			setDigest(true, "WEEKLY");
+			UUID early = apply(createStudent(), null, "Before the run", berlin("2027-01-10T20:00"));
+			UUID late = apply(createStudent(), null, "As the run starts", berlin("2027-01-11T08:00:00.001"));
+			clearEmails();
+			doThrow(new MailSendException("Mail server connection failed"))
+					.when(mailDeliveryService).sendWithoutRetry(any(), any());
+
+			runDigestAt(berlin("2027-01-11T08:00:00.005"));
+
+			assertThat(digestPendingSince(early)).isNotNull();
+			assertThat(digestPendingSince(late)).isNotNull();
+
+			// The older application is deleted before the next run; the later one was never part of Monday's digest.
+			doCallRealMethod().when(mailDeliveryService).sendWithoutRetry(any(), any());
+			jdbcTemplate.update("DELETE FROM applications WHERE application_id = ?::uuid", early.toString());
+			runDigestAt(berlin("2027-01-12T08:00"));
+
+			assertThat(getReceivedEmails()).isEmpty();
+			assertThat(digestPendingSince(late)).isNotNull();
+
+			runDigestAt(berlin("2027-01-18T08:00"));
+
+			assertThat(digestsTo(head)).hasSize(1);
+			assertThat(digestPendingSince(late)).isNull();
 		}
 	}
 

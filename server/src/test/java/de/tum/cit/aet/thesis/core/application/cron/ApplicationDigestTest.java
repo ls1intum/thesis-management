@@ -18,6 +18,11 @@ class ApplicationDigestTest {
 		return LocalDateTime.parse(localDateTime).atZone(ApplicationDigest.ZONE).toInstant();
 	}
 
+	/** Whether an application marked at the given time is in the digest of a run at the given time. */
+	private static boolean isDue(ResearchGroupSettings settings, Instant pendingSince, Instant now) {
+		return pendingSince.isBefore(ApplicationDigest.sendApplicationsMarkedBefore(settings, now));
+	}
+
 	private static ResearchGroupSettings settings(boolean enabled, ApplicationDigestInterval interval) {
 		ResearchGroupSettings settings = new ResearchGroupSettings();
 		settings.setApplicationDigestEnabled(enabled);
@@ -32,7 +37,7 @@ class ApplicationDigestTest {
 		// 2027-01-04 is a Monday.
 		for (int day = 4; day <= 10; day++) {
 			Instant now = berlin("2027-01-%02dT08:00".formatted(day));
-			assertThat(ApplicationDigest.isDue(daily, now.minusSeconds(3600), now)).as("January %d", day).isTrue();
+			assertThat(isDue(daily, now.minusSeconds(3600), now)).as("January %d", day).isTrue();
 		}
 	}
 
@@ -40,7 +45,7 @@ class ApplicationDigestTest {
 	void weekly_IsDueOnMonday() {
 		ResearchGroupSettings weekly = settings(true, ApplicationDigestInterval.WEEKLY);
 
-		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-10T23:00"), berlin("2027-01-11T08:00"))).isTrue();
+		assertThat(isDue(weekly, berlin("2027-01-10T23:00"), berlin("2027-01-11T08:00"))).isTrue();
 	}
 
 	@ParameterizedTest
@@ -57,7 +62,7 @@ class ApplicationDigestTest {
 	void weekly_OnOtherDays_IsDueOnlyAfterAMissedMonday(String pendingSince, String now, boolean due) {
 		ResearchGroupSettings weekly = settings(true, ApplicationDigestInterval.WEEKLY);
 
-		assertThat(ApplicationDigest.isDue(weekly, berlin(pendingSince), berlin(now))).isEqualTo(due);
+		assertThat(isDue(weekly, berlin(pendingSince), berlin(now))).isEqualTo(due);
 	}
 
 	@Test
@@ -65,8 +70,8 @@ class ApplicationDigestTest {
 		ResearchGroupSettings weekly = settings(true, ApplicationDigestInterval.WEEKLY);
 
 		// Summer time starts on Sunday, 2027-03-28; Monday 8:00 is 06:00 UTC afterwards.
-		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-03-29T07:30"), berlin("2027-03-30T08:00"))).isTrue();
-		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-03-29T08:30"), berlin("2027-03-30T08:00"))).isFalse();
+		assertThat(isDue(weekly, berlin("2027-03-29T07:30"), berlin("2027-03-30T08:00"))).isTrue();
+		assertThat(isDue(weekly, berlin("2027-03-29T08:30"), berlin("2027-03-30T08:00"))).isFalse();
 	}
 
 	@Test
@@ -74,17 +79,17 @@ class ApplicationDigestTest {
 		ResearchGroupSettings weekly = settings(true, ApplicationDigestInterval.WEEKLY);
 
 		// Marked at 8:30 in Berlin, which is 7:30 UTC: after Monday's send time in Berlin, so not in Monday's digest.
-		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-11T08:30"), berlin("2027-01-11T09:15"))).isFalse();
+		assertThat(isDue(weekly, berlin("2027-01-11T08:30"), berlin("2027-01-11T09:15"))).isFalse();
 		// Sunday 23:30 in Berlin is Sunday, even though it is close to Monday.
-		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-10T20:00"), berlin("2027-01-10T23:30"))).isFalse();
+		assertThat(isDue(weekly, berlin("2027-01-10T20:00"), berlin("2027-01-10T23:30"))).isFalse();
 	}
 
 	@Test
 	void weekly_MondayDigestThatWasNotDelivered_IsDueAtTheNextRun() {
 		ResearchGroupSettings weekly = settings(true, ApplicationDigestInterval.WEEKLY);
 
-		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-10T20:00"), berlin("2027-01-11T08:00:00.005"))).isTrue();
-		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-10T20:00"), berlin("2027-01-12T08:00"))).isTrue();
+		assertThat(isDue(weekly, berlin("2027-01-10T20:00"), berlin("2027-01-11T08:00:00.005"))).isTrue();
+		assertThat(isDue(weekly, berlin("2027-01-10T20:00"), berlin("2027-01-12T08:00"))).isTrue();
 	}
 
 	@Test
@@ -93,9 +98,9 @@ class ApplicationDigestTest {
 
 		// The run starts a moment after 8:00; an application marked in between is not in this digest, so it cannot be
 		// left waiting for a week by a Monday digest that fails.
-		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-11T08:00:00.001"), berlin("2027-01-11T08:00:00.005"))).isFalse();
-		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-11T08:00:00.001"), berlin("2027-01-12T08:00"))).isFalse();
-		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-11T08:00:00.001"), berlin("2027-01-18T08:00"))).isTrue();
+		assertThat(isDue(weekly, berlin("2027-01-11T08:00:00.001"), berlin("2027-01-11T08:00:00.005"))).isFalse();
+		assertThat(isDue(weekly, berlin("2027-01-11T08:00:00.001"), berlin("2027-01-12T08:00"))).isFalse();
+		assertThat(isDue(weekly, berlin("2027-01-11T08:00:00.001"), berlin("2027-01-18T08:00"))).isTrue();
 	}
 
 	@Test
@@ -103,8 +108,8 @@ class ApplicationDigestTest {
 		Instant now = berlin("2027-01-13T08:00");
 		Instant pendingSince = berlin("2027-01-12T20:00");
 
-		assertThat(ApplicationDigest.isDue(settings(false, ApplicationDigestInterval.WEEKLY), pendingSince, now)).isTrue();
-		assertThat(ApplicationDigest.isDue(settings(false, ApplicationDigestInterval.DAILY), pendingSince, now)).isTrue();
-		assertThat(ApplicationDigest.isDue(null, pendingSince, now)).isTrue();
+		assertThat(isDue(settings(false, ApplicationDigestInterval.WEEKLY), pendingSince, now)).isTrue();
+		assertThat(isDue(settings(false, ApplicationDigestInterval.DAILY), pendingSince, now)).isTrue();
+		assertThat(isDue(null, pendingSince, now)).isTrue();
 	}
 }

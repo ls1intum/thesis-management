@@ -94,16 +94,18 @@ public class ApplicationDigest {
 			return 0;
 		}
 
-		Instant oldestPendingSince = applications.stream()
-				.map(Application::getDigestPendingSince)
-				.min(Instant::compareTo)
-				.orElseThrow();
-		if (!isDue(researchGroup.getResearchGroupSettings(), oldestPendingSince, now)) {
+		// Only the applications that are due belong to this digest, also when older ones make the group due, so an
+		// application never depends on the fate of a digest it was not due for.
+		Instant markedBefore = sendApplicationsMarkedBefore(researchGroup.getResearchGroupSettings(), now);
+		List<Application> dueApplications = applications.stream()
+				.filter(application -> application.getDigestPendingSince().isBefore(markedBefore))
+				.toList();
+		if (dueApplications.isEmpty()) {
 			return 0;
 		}
 
 		// Applications that were accepted or rejected before the digest went out are no longer new to the members.
-		List<Application> openApplications = applications.stream()
+		List<Application> openApplications = dueApplications.stream()
 				.filter(application -> application.getState() == ApplicationState.NOT_ASSESSED
 						|| application.getState() == ApplicationState.INTERVIEWING)
 				.toList();
@@ -111,7 +113,7 @@ public class ApplicationDigest {
 		// Sending first and marking second: if no digest email is delivered, this throws and the applications stay
 		// marked; if the update fails, they are sent again at the next run rather than lost.
 		int sentEmails = mailingService.sendApplicationDigestEmails(researchGroup, openApplications);
-		applicationRepository.clearDigestPending(applications.stream().map(Application::getId).toList());
+		applicationRepository.clearDigestPending(dueApplications.stream().map(Application::getId).toList());
 
 		log.info("Sent the application digest of research group {} with {} applications to {} members",
 				researchGroupId, openApplications.size(), sentEmails);
@@ -119,27 +121,28 @@ public class ApplicationDigest {
 	}
 
 	/**
-	 * Returns whether a research group's waiting applications are sent now.
+	 * Returns the time before which a research group's waiting applications were marked to be sent now.
+	 *
+	 * <p>For a weekly digest, this is the latest Monday send time up to now: today's on a Monday from 8:00, otherwise
+	 * the previous Monday's. The same rule on every day means that applications of a missed or failed Monday digest
+	 * are sent at the next run, and applications marked after Monday's send time wait for the next Monday, even if
+	 * the run started a moment late.</p>
 	 *
 	 * @param settings the research group's settings, or null if it has none
-	 * @param oldestPendingSince when the oldest waiting application was marked
 	 * @param now the current time
-	 * @return true for a daily digest, a weekly digest on Mondays or after a missed Monday, and a digest that is off
+	 * @return the latest Monday send time for a weekly digest; no limit for a daily digest and a digest that is off
 	 */
-	static boolean isDue(ResearchGroupSettings settings, Instant oldestPendingSince, Instant now) {
+	static Instant sendApplicationsMarkedBefore(ResearchGroupSettings settings, Instant now) {
 		if (settings == null || !settings.isApplicationDigestEnabled()
 				|| settings.getApplicationDigestInterval() != ApplicationDigestInterval.WEEKLY) {
-			return true;
+			return Instant.MAX;
 		}
 
-		// The latest Monday send time up to now: today's on a Monday from 8:00, otherwise the previous Monday's. The same
-		// rule on every day means that applications in a Monday digest that failed are sent at the next run, and
-		// applications marked after Monday's send time wait for the next Monday, even if the run started a moment late.
 		ZonedDateTime localNow = now.atZone(ZONE);
 		ZonedDateTime lastMondaySendTime = localNow.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).with(SEND_TIME);
 		if (lastMondaySendTime.isAfter(localNow)) {
 			lastMondaySendTime = lastMondaySendTime.minusWeeks(1);
 		}
-		return oldestPendingSince.isBefore(lastMondaySendTime.toInstant());
+		return lastMondaySendTime.toInstant();
 	}
 }
