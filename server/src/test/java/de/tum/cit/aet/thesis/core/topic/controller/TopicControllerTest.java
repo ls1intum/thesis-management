@@ -10,10 +10,13 @@ import de.tum.cit.aet.thesis.core.application.controller.payload.CreateApplicati
 import de.tum.cit.aet.thesis.core.topic.controller.payload.CloseTopicPayload;
 import de.tum.cit.aet.thesis.core.topic.controller.payload.PauseTopicApplicationsPayload;
 import de.tum.cit.aet.thesis.core.topic.controller.payload.ReplaceTopicPayload;
+import de.tum.cit.aet.thesis.core.topic.entity.Topic;
+import de.tum.cit.aet.thesis.core.topic.repository.TopicRepository;
 import de.tum.cit.aet.thesis.mock.BaseIntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -37,6 +40,9 @@ class TopicControllerTest extends BaseIntegrationTest {
 	static void configureDynamicProperties(DynamicPropertyRegistry registry) {
 		configureProperties(registry);
 	}
+
+	@Autowired
+	private TopicRepository topicRepository;
 
 	@Test
 	void getTopics_Success() throws Exception {
@@ -809,6 +815,24 @@ class TopicControllerTest extends BaseIntegrationTest {
 			pause(closedTopicId, advisorAuth, null)
 					.andExpect(status().isBadRequest())
 					.andExpect(jsonPath("$.message").value("Applications can only be paused for open topics."));
+		}
+
+		@Test
+		void updateApplicationsPause_TopicClosedAfterLoading_KeepsTopicClosed() throws Exception {
+			UUID topicId = createTopic("Closed While Pausing", null);
+			Topic loadedBeforeClose = topicRepository.findById(topicId).orElseThrow();
+			mockMvc.perform(MockMvcRequestBuilders.delete("/v2/topics/{topicId}", topicId)
+							.header("Authorization", advisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(new CloseTopicPayload(ApplicationRejectReason.TOPIC_OUTDATED, false))))
+					.andExpect(status().isOk());
+
+			Instant now = Instant.now();
+			assertThat(topicRepository.updateApplicationsPause(loadedBeforeClose.getId(), now, null, now)).isZero();
+
+			Topic stored = topicRepository.findById(topicId).orElseThrow();
+			assertThat(stored.getClosedAt()).isNotNull();
+			assertThat(stored.getApplicationsPausedAt()).isNull();
 		}
 
 		@Test

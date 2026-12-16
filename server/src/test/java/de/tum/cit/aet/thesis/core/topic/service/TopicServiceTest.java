@@ -253,7 +253,7 @@ class TopicServiceTest {
 	@Test
 	void pauseApplications_WithoutResumeDate_PausesUntilResumed() {
 		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
-		when(topicRepository.save(any(Topic.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(topicRepository.updateApplicationsPause(testTopic.getId(), NOW, null, NOW)).thenReturn(1);
 
 		Topic result = topicService.pauseApplications(testTopic, null);
 
@@ -268,7 +268,7 @@ class TopicServiceTest {
 	void pauseApplications_WithResumeDate_ResumesOnThatDateWithoutFurtherAction() {
 		Instant resumeAt = NOW.plus(7, ChronoUnit.DAYS);
 		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
-		when(topicRepository.save(any(Topic.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(topicRepository.updateApplicationsPause(testTopic.getId(), NOW, resumeAt, NOW)).thenReturn(1);
 
 		Topic result = topicService.pauseApplications(testTopic, resumeAt);
 
@@ -286,7 +286,7 @@ class TopicServiceTest {
 		assertThrows(ResourceInvalidParametersException.class, () ->
 				topicService.pauseApplications(testTopic, NOW.minus(1, ChronoUnit.DAYS)));
 		assertNull(testTopic.getApplicationsPausedAt());
-		verify(topicRepository, never()).save(any());
+		verify(topicRepository, never()).updateApplicationsPause(any(), any(), any(), any());
 	}
 
 	@Test
@@ -306,7 +306,7 @@ class TopicServiceTest {
 			assertThrows(ResourceInvalidParametersException.class, () -> topicService.pauseApplications(topic, null),
 					topic.getTitle());
 		}
-		verify(topicRepository, never()).save(any());
+		verify(topicRepository, never()).updateApplicationsPause(any(), any(), any(), any());
 	}
 
 	@Test
@@ -314,7 +314,7 @@ class TopicServiceTest {
 		testTopic.setApplicationsPausedAt(NOW.minus(1, ChronoUnit.DAYS));
 		testTopic.setApplicationsResumeAt(NOW.plus(7, ChronoUnit.DAYS));
 		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
-		when(topicRepository.save(any(Topic.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(topicRepository.updateApplicationsPause(testTopic.getId(), null, null, NOW)).thenReturn(1);
 
 		Topic result = topicService.resumeApplications(testTopic);
 
@@ -333,6 +333,29 @@ class TopicServiceTest {
 		testTopic.setApplicationsResumeAt(NOW.minus(1, ChronoUnit.DAYS));
 
 		assertThrows(ResourceInvalidParametersException.class, () -> topicService.resumeApplications(testTopic));
+		verify(topicRepository, never()).updateApplicationsPause(any(), any(), any(), any());
+	}
+
+	@Test
+	void pauseApplications_TopicClosedSinceLoaded_ThrowsAndLeavesTopicUnchanged() {
+		// The update writes nothing when the topic was closed after this copy was loaded.
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(topicRepository.updateApplicationsPause(testTopic.getId(), NOW, null, NOW)).thenReturn(0);
+
+		assertThrows(ResourceInvalidParametersException.class, () -> topicService.pauseApplications(testTopic, null));
+		assertNull(testTopic.getApplicationsPausedAt());
+		verify(topicRepository, never()).save(any());
+	}
+
+	@Test
+	void resumeApplications_TopicClosedSinceLoaded_ThrowsAndLeavesTopicUnchanged() {
+		Instant pausedAt = NOW.minus(1, ChronoUnit.DAYS);
+		testTopic.setApplicationsPausedAt(pausedAt);
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(topicRepository.updateApplicationsPause(testTopic.getId(), null, null, NOW)).thenReturn(0);
+
+		assertThrows(ResourceInvalidParametersException.class, () -> topicService.resumeApplications(testTopic));
+		assertEquals(pausedAt, testTopic.getApplicationsPausedAt());
 		verify(topicRepository, never()).save(any());
 	}
 

@@ -17,7 +17,8 @@ async function openTopicRow(page: Page) {
   return row
 }
 
-async function searchLandingPage(page: Page) {
+// Returns the IDs of the topics the search found, so a check does not depend on how fast the results render
+async function searchLandingPage(page: Page): Promise<string[]> {
   await navigateTo(page, '/')
   await expect(page.getByText('Find a Thesis Topic')).toBeVisible({ timeout: 15_000 })
 
@@ -25,7 +26,11 @@ async function searchLandingPage(page: Page) {
     (response) => response.url().includes('/v2/topics?') && response.url().includes('search=E2E'),
   )
   await page.getByPlaceholder(/search thesis topics/i).fill('E2E Pause')
-  await searchResponse
+  const response = await searchResponse
+  expect(response.ok()).toBe(true)
+  const body = (await response.json()) as { content?: { topicId: string }[] }
+
+  return (body.content ?? []).map((topic) => topic.topicId)
 }
 
 async function withStudentPage(browser: Browser, run: (page: Page) => Promise<void>) {
@@ -74,7 +79,7 @@ test.describe.serial('Topic - Pause applications', () => {
     await expect(row.getByRole('button', { name: 'Resume applications' })).toBeVisible()
 
     await withStudentPage(browser, async (studentPage) => {
-      await searchLandingPage(studentPage)
+      expect(await searchLandingPage(studentPage)).not.toContain(topicId)
       await expect(studentPage.getByText(topicTitle)).toBeHidden()
 
       await navigateTo(studentPage, `/topics/${topicId}`)
@@ -105,7 +110,7 @@ test.describe.serial('Topic - Pause applications', () => {
     await expect(page.getByText('Applications are paused until they are resumed.')).toBeHidden()
 
     await withStudentPage(browser, async (studentPage) => {
-      await searchLandingPage(studentPage)
+      expect(await searchLandingPage(studentPage)).toContain(topicId)
       await expect(studentPage.getByText(topicTitle).first()).toBeVisible({ timeout: 10_000 })
 
       await navigateTo(studentPage, `/topics/${topicId}`)

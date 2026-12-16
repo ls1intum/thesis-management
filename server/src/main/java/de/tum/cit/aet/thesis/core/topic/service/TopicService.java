@@ -39,6 +39,8 @@ import java.util.UUID;
 /** Manages thesis topics, including creation, updates, role assignments, and search. */
 @Service
 public class TopicService {
+	private static final String TOPIC_CLOSED_MESSAGE = "This topic has been closed in the meantime.";
+
 	private final TopicRepository topicRepository;
 	private final TopicRoleRepository topicRoleRepository;
 	private final UserRepository userRepository;
@@ -327,10 +329,15 @@ public class TopicService {
 			throw new ResourceInvalidParametersException("The resume date must be in the future.");
 		}
 
+		// Writes only the pause columns, so a close by someone else since the topic was loaded is not undone.
+		if (topicRepository.updateApplicationsPause(topic.getId(), now, resumeAt, now) == 0) {
+			throw new ResourceInvalidParametersException(TOPIC_CLOSED_MESSAGE);
+		}
 		topic.setApplicationsPausedAt(now);
 		topic.setApplicationsResumeAt(resumeAt);
+		topic.setUpdatedAt(now);
 
-		return topicRepository.save(topic);
+		return topic;
 	}
 
 	/**
@@ -342,14 +349,19 @@ public class TopicService {
 	public Topic resumeApplications(Topic topic) {
 		currentUserProvider().assertCanAccessResearchGroup(topic.getResearchGroup());
 
-		if (topic.getTopicState(Instant.now(clock)) != TopicState.PAUSED) {
+		Instant now = Instant.now(clock);
+		if (topic.getTopicState(now) != TopicState.PAUSED) {
 			throw new ResourceInvalidParametersException("Applications for this topic are not paused.");
 		}
 
+		if (topicRepository.updateApplicationsPause(topic.getId(), null, null, now) == 0) {
+			throw new ResourceInvalidParametersException(TOPIC_CLOSED_MESSAGE);
+		}
 		topic.setApplicationsPausedAt(null);
 		topic.setApplicationsResumeAt(null);
+		topic.setUpdatedAt(now);
 
-		return topicRepository.save(topic);
+		return topic;
 	}
 
 	/**
