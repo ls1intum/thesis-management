@@ -1,3 +1,18 @@
+# vite 8.4.4 (published 2026-12-15) and tsrs 7.1.0-rc.5 (published 2026-12-15) are used before
+# pnpm's 24-hour release cooldown has passed. The exception is pinned to these exact versions;
+# remove it once they are older.
+minimumReleaseAgeExclude:
+  - '@tsrs/darwin-arm64@7.1.0-rc.5'
+  - '@tsrs/darwin-x64@7.1.0-rc.5'
+  - '@tsrs/linux-arm64-gnu@7.1.0-rc.5'
+  - '@tsrs/linux-arm64-musl@7.1.0-rc.5'
+  - '@tsrs/linux-x64-gnu@7.1.0-rc.5'
+  - '@tsrs/linux-x64-musl@7.1.0-rc.5'
+  - '@tsrs/win32-arm64@7.1.0-rc.5'
+  - '@tsrs/win32-x64@7.1.0-rc.5'
+  - tsrs@7.1.0-rc.5
+  - vite@8.4.4
+
 # Pin transitive dependency versions across the entire dep tree. These
 # eliminate older / vulnerable copies that ship as transitive deps of
 # vite, vitest, jsdom, etc.
