@@ -125,12 +125,16 @@ class ApplicationDigestIntegrationTest extends BaseIntegrationTest {
 
 	/** Through the template API, which accepts only known template cases and validated content. */
 	private void createDigestTemplate() throws Exception {
+		createDigestTemplate(null, DIGEST_BODY);
+	}
+
+	private void createDigestTemplate(UUID templateResearchGroupId, String bodyHtml) throws Exception {
 		Map<String, Object> payload = new HashMap<>();
-		payload.put("researchGroupId", null);
+		payload.put("researchGroupId", templateResearchGroupId);
 		payload.put("templateCase", "APPLICATION_DIGEST");
 		payload.put("description", "Test description");
 		payload.put("subject", "Digest Subject");
-		payload.put("bodyHtml", DIGEST_BODY);
+		payload.put("bodyHtml", bodyHtml);
 		payload.put("language", "en");
 
 		mockMvc.perform(MockMvcRequestBuilders.post("/v2/email-templates")
@@ -661,6 +665,24 @@ class ApplicationDigestIntegrationTest extends BaseIntegrationTest {
 			runDigestAt(berlin("2027-01-08T08:00"));
 
 			assertThat(digestsTo(head)).hasSize(1);
+		}
+
+		@Test
+		void listVariableOutsideTheList_RendersEmptyAndTheDigestIsSent() throws Exception {
+			// The template editor inserts list variables at the cursor, and saving accepts them outside the loop.
+			createDigestTemplate(researchGroupId, "<p>Outside: [[${app.studentName}]].</p>" + DIGEST_BODY);
+			setDigest(true, "DAILY");
+			TestUser student = createStudent();
+			UUID applicationId = apply(student, null, "Misplaced", berlin("2027-01-06T10:00"));
+			clearEmails();
+
+			runDigestAt(berlin("2027-01-07T08:00"));
+
+			assertThat(digestsTo(head)).hasSize(1);
+			assertThat(body(digestsTo(head).getFirst()))
+					.contains("Outside: .")
+					.contains(student.universityId() + " " + student.universityId() + " | Misplaced | ");
+			assertThat(digestPendingSince(applicationId)).isNull();
 		}
 
 		@Test

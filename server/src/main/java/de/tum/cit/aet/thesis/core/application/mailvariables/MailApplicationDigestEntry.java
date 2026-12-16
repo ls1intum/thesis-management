@@ -20,6 +20,13 @@ public record MailApplicationDigestEntry(
 		String applicationUrl
 ) {
 	/**
+	 * Bound to the template variable {@code app} for the whole digest, so that a list variable placed outside the
+	 * {@code th:each} loop renders empty instead of failing every digest of the research group. Inside the loop, the
+	 * loop variable takes precedence.
+	 */
+	public static final MailApplicationDigestEntry OUTSIDE_THE_LIST = new MailApplicationDigestEntry("", "", "");
+
+	/**
 	 * Builds the digest entry of an application.
 	 *
 	 * @param application the application, with its topic loaded

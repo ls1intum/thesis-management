@@ -370,6 +370,7 @@ public class MailingService {
 					.addPrimaryRecipient(member)
 					.addNotificationName(NOTIFICATION_NEW_APPLICATIONS)
 					.fillPlaceholder("applications", entries)
+					.fillPlaceholder("app", MailApplicationDigestEntry.OUTSIDE_THE_LIST)
 					.fillPlaceholder("applicationCount", String.valueOf(entries.size()))
 					.fillPlaceholder("applicationsUrl", config.getClientHost() + "/applications");
 			mailBuilders.add(mailBuilder);

@@ -132,14 +132,14 @@ public class ApplicationDigest {
 			return true;
 		}
 
+		// The latest Monday send time up to now: today's on a Monday from 8:00, otherwise the previous Monday's. The same
+		// rule on every day means that applications in a Monday digest that failed are sent at the next run, and
+		// applications marked after Monday's send time wait for the next Monday, even if the run started a moment late.
 		ZonedDateTime localNow = now.atZone(ZONE);
-		if (localNow.getDayOfWeek() == DayOfWeek.MONDAY) {
-			return true;
+		ZonedDateTime lastMondaySendTime = localNow.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY)).with(SEND_TIME);
+		if (lastMondaySendTime.isAfter(localNow)) {
+			lastMondaySendTime = lastMondaySendTime.minusWeeks(1);
 		}
-
-		Instant lastMondaySendTime = localNow.with(TemporalAdjusters.previous(DayOfWeek.MONDAY))
-				.with(SEND_TIME)
-				.toInstant();
-		return oldestPendingSince.isBefore(lastMondaySendTime);
+		return oldestPendingSince.isBefore(lastMondaySendTime.toInstant());
 	}
 }

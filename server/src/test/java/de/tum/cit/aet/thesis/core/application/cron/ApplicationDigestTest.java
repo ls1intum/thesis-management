@@ -70,13 +70,32 @@ class ApplicationDigestTest {
 	}
 
 	@Test
-	void weekly_MondayIsTheGermanMonday() {
+	void weekly_MondaySendTimeIsGermanTime() {
 		ResearchGroupSettings weekly = settings(true, ApplicationDigestInterval.WEEKLY);
 
-		// Monday 0:30 in Berlin is still Sunday in UTC.
-		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-10T20:00"), berlin("2027-01-11T00:30"))).isTrue();
-		// Sunday 23:30 in Berlin is Sunday, even though the run time is close to Monday.
+		// Marked at 8:30 in Berlin, which is 7:30 UTC: after Monday's send time in Berlin, so not in Monday's digest.
+		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-11T08:30"), berlin("2027-01-11T09:15"))).isFalse();
+		// Sunday 23:30 in Berlin is Sunday, even though it is close to Monday.
 		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-10T20:00"), berlin("2027-01-10T23:30"))).isFalse();
+	}
+
+	@Test
+	void weekly_MondayDigestThatWasNotDelivered_IsDueAtTheNextRun() {
+		ResearchGroupSettings weekly = settings(true, ApplicationDigestInterval.WEEKLY);
+
+		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-10T20:00"), berlin("2027-01-11T08:00:00.005"))).isTrue();
+		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-10T20:00"), berlin("2027-01-12T08:00"))).isTrue();
+	}
+
+	@Test
+	void weekly_MarkedJustAfterMondaysSendTime_WaitsForTheNextMonday() {
+		ResearchGroupSettings weekly = settings(true, ApplicationDigestInterval.WEEKLY);
+
+		// The run starts a moment after 8:00; an application marked in between is not in this digest, so it cannot be
+		// left waiting for a week by a Monday digest that fails.
+		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-11T08:00:00.001"), berlin("2027-01-11T08:00:00.005"))).isFalse();
+		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-11T08:00:00.001"), berlin("2027-01-12T08:00"))).isFalse();
+		assertThat(ApplicationDigest.isDue(weekly, berlin("2027-01-11T08:00:00.001"), berlin("2027-01-18T08:00"))).isTrue();
 	}
 
 	@Test
