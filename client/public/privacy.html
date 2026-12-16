@@ -1,4 +1,4 @@
-<p><em>Last updated: July 2, 2026</em></p>
+<p><em>Last updated: December 15, 2026</em></p>
 
 <p>The Research Group for Applied Education Technologies (referred to as AET in the following paragraphs) from the
   Technical University of Munich takes the protection of private data seriously. We process personal data collected
@@ -166,14 +166,21 @@
   investigate a specific security incident.</p>
 
 <h3 id="authentication">Authentication and session data</h3>
-<p>Authentication is handled through Keycloak (Single Sign-On) using your university credentials. The application does
-  not store your password. Authentication access and refresh tokens are stored in your browser storage and are
-  cleared on logout or when they are no longer valid. The following data is stored in your browser:</p>
-<ul>
-  <li>Authentication access and refresh tokens in your browser storage, cleared on logout or when no longer valid</li>
-  <li>Privacy consent status in your browser storage</li>
-  <li>User interface preferences in your browser storage</li>
-</ul>
+<p>You sign in through Keycloak (Single Sign-On) with your university credentials. The application does not store your
+  password, and it does not keep Keycloak tokens in your browser storage.</p>
+<p><strong>Session cookie:</strong> After you sign in, the application sets one session cookie. It contains only a
+  random value and no information about you, cannot be read by scripts on the page, and is sent only over encrypted
+  connections. A session ends after 14 days without use, 30 days after sign-in at the latest, or when you log out.</p>
+<p>For each session, the application stores on its server: your user account, the times of sign-in, last use and end
+  of the session, the IP addresses at sign-in and last use, and your browser and operating system. This data is used to
+  authenticate your requests, to protect your account, and to list your active sessions in the settings, where you can
+  also end them.</p>
+<p><strong>Retention period:</strong> Session data is deleted 30 days after the session has ended.</p>
+<p>Your browser storage also holds your privacy consent status, user interface preferences (such as the color scheme),
+  your choice about passkey reminders, unsaved feedback drafts, and temporary values during sign-in. It contains no
+  authentication data.</p>
+<p>The session cookie and the browser storage entries are technically necessary to provide the application. The legal
+  basis is Art. 6(1)(e) GDPR in conjunction with Section 25(2) no. 2 TDDDG.</p>
 <p>In addition to your university credentials, you may optionally register one or more <strong>passkeys</strong>
   (WebAuthn/FIDO2) as a passwordless sign-in method. Passkeys are managed and stored by the authentication service
   (Keycloak), not by this application. For each passkey, a device name derived from your operating system and browser
@@ -335,6 +342,8 @@
   <li><strong>Uploaded documents:</strong> Retained for the same period as the associated thesis or application data.</li>
   <li><strong>Data export files:</strong> Available for download for 7 days after generation, after which they are
     automatically deleted.</li>
+  <li><strong>Session data:</strong> Stored while the session is active and automatically deleted 30 days after the
+    session has ended (see <a href="#authentication">Authentication and session data</a>).</li>
   <li><strong>Server log files:</strong> Automatically deleted after 90 days.</li>
 </ul>
 <p>The automated data lifecycle processing described above (account deactivation, application deletion, thesis
