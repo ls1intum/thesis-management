@@ -31,6 +31,7 @@ import org.apache.commons.io.FilenameUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.mail.MailSendException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
@@ -332,11 +333,17 @@ public class MailingService {
 	 * applications get no email. The digest lists the student's name, the thesis topic and a link per application;
 	 * it never has attachments or other personal details, whatever the group's email content setting.
 	 *
-	 * <p>All emails are prepared before the first one is sent, so a missing template sends none of them.</p>
+	 * <p>All emails are prepared before the first one is sent, so a missing template sends none of them. Each email is
+	 * tried once, without the background retry, because the waiting applications are the durable record: if none of
+	 * the emails is delivered (the mail server is unreachable or rejects the login, or the template does not render),
+	 * this method throws and the caller keeps the applications for the next run. If only some members' emails fail,
+	 * the others' are not sent again, so one undeliverable address cannot make them get the same applications every
+	 * day; the failures are logged.</p>
 	 *
 	 * @param researchGroup the research group, with its settings loaded
 	 * @param applications the applications in the digest, with their topics loaded, in the order to list them
-	 * @return the number of digest emails sent
+	 * @return the number of digest emails delivered
+	 * @throws MailSendException if there were digest emails to send and none of them was delivered
 	 */
 	public int sendApplicationDigestEmails(ResearchGroup researchGroup, List<Application> applications) {
 		if (applications.isEmpty()) {
@@ -368,11 +375,19 @@ public class MailingService {
 			mailBuilders.add(mailBuilder);
 		}
 
+		int delivered = 0;
 		for (MailBuilder mailBuilder : mailBuilders) {
-			mailBuilder.send(mailDelivery, uploadService);
+			if (mailBuilder.sendWithoutRetry(mailDelivery, uploadService) == 0) {
+				delivered++;
+			}
 		}
 
-		return mailBuilders.size();
+		if (delivered == 0 && !mailBuilders.isEmpty()) {
+			throw new MailSendException(String.format("None of the %d application digest emails of research group %s could be delivered",
+					mailBuilders.size(), researchGroup.getId()));
+		}
+
+		return delivered;
 	}
 
 	/**

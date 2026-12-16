@@ -539,6 +539,22 @@ public class MailBuilder {
 	 * @param uploadService upload service used for stored attachments
 	 */
 	public void send(MailDeliveryService mailDelivery, UploadService uploadService) {
+		deliver(mailDelivery, uploadService, true);
+	}
+
+	/**
+	 * Renders and sends the email like {@link #send}, but tries each message once, without the background retry, and
+	 * reports how many could not be delivered. For callers that keep a durable record of what is still to be sent.
+	 *
+	 * @param mailDelivery the service that delivers the prepared messages
+	 * @param uploadService upload service used for stored attachments
+	 * @return the number of messages that failed to render or to be delivered; failures are logged
+	 */
+	public int sendWithoutRetry(MailDeliveryService mailDelivery, UploadService uploadService) {
+		return deliver(mailDelivery, uploadService, false);
+	}
+
+	private int deliver(MailDeliveryService mailDelivery, UploadService uploadService, boolean retry) {
 		List<User> toRecipients = new ArrayList<>();
 		List<User> ccRecipients = new ArrayList<>();
 
@@ -576,6 +592,7 @@ public class MailBuilder {
 					subject, primaryRecipients.size(), notificationNames);
 		}
 
+		int failed = 0;
 		for (User recipient : toRecipients) {
 			try {
 				MimeMessage message = mailDelivery.createMimeMessage();
@@ -631,10 +648,17 @@ public class MailBuilder {
 
 				message.setContent(messageContent);
 
-				mailDelivery.send(message, subject);
+				if (retry) {
+					mailDelivery.send(message, subject);
+				} else {
+					mailDelivery.sendWithoutRetry(message, subject);
+				}
 			} catch (Exception exception) {
+				failed++;
 				log.warn("Failed to send email '{}' to {}", subject, recipient.getUniversityId(), exception);
 			}
 		}
+
+		return failed;
 	}
 }

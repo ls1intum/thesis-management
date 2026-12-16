@@ -108,8 +108,8 @@ public class ApplicationDigest {
 						|| application.getState() == ApplicationState.INTERVIEWING)
 				.toList();
 
-		// Sending first and marking second: if the update fails, the applications are sent again at the next run
-		// rather than lost.
+		// Sending first and marking second: if no digest email is delivered, this throws and the applications stay
+		// marked; if the update fails, they are sent again at the next run rather than lost.
 		int sentEmails = mailingService.sendApplicationDigestEmails(researchGroup, openApplications);
 		applicationRepository.clearDigestPending(applications.stream().map(Application::getId).toList());
 

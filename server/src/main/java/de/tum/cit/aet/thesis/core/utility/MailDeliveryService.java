@@ -141,6 +141,23 @@ public class MailDeliveryService {
 	}
 
 	/**
+	 * Sends the message once, without the background retry, for callers that keep a durable record of what is still
+	 * to be sent and try again themselves. When mail is disabled the message is only logged.
+	 *
+	 * @param message the prepared message
+	 * @param subject the subject, used for logging only
+	 * @throws RuntimeException any failure, temporary or permanent
+	 */
+	public void sendWithoutRetry(MimeMessage message, String subject) {
+		if (!config.isEnabled()) {
+			log.debug("Sending Mail '{}' (mail disabled)\n{}", subject, MailLogger.getTextFromMimeMessage(message));
+			return;
+		}
+
+		mailSender.send(message);
+	}
+
+	/**
 	 * Returns the number of emails currently waiting for a retry.
 	 *
 	 * @return the number of queued emails

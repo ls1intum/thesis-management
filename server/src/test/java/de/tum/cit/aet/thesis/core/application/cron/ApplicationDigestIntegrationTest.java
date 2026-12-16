@@ -1,6 +1,10 @@
 package de.tum.cit.aet.thesis.core.application.cron;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.tum.cit.aet.thesis.core.application.constants.ApplicationState;
@@ -9,6 +13,7 @@ import de.tum.cit.aet.thesis.core.application.entity.Application;
 import de.tum.cit.aet.thesis.core.application.repository.ApplicationRepository;
 import de.tum.cit.aet.thesis.core.group.repository.EmailTemplateRepository;
 import de.tum.cit.aet.thesis.core.topic.controller.payload.ReplaceTopicPayload;
+import de.tum.cit.aet.thesis.core.utility.MailDeliveryService;
 import de.tum.cit.aet.thesis.mock.BaseIntegrationTest;
 import de.tum.cit.aet.thesis.mock.MutableClock;
 import org.junit.jupiter.api.AfterEach;
@@ -22,8 +27,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mail.MailSendException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -89,6 +96,9 @@ class ApplicationDigestIntegrationTest extends BaseIntegrationTest {
 
 	@Autowired
 	private JdbcTemplate jdbcTemplate;
+
+	@MockitoSpyBean
+	private MailDeliveryService mailDeliveryService;
 
 	private TestUser head;
 	private UUID researchGroupId;
@@ -588,6 +598,69 @@ class ApplicationDigestIntegrationTest extends BaseIntegrationTest {
 
 			assertThat(digestsTo(head)).hasSize(1);
 			assertThat(digestPendingSince(waiting)).isNull();
+		}
+
+		@Test
+		void mailServerUnavailable_KeepsTheApplicationsForTheNextRun() throws Exception {
+			setDigest(true, "DAILY");
+			UUID waiting = apply(createStudent(), null, "Waiting", berlin("2027-01-06T10:00"));
+			clearEmails();
+			doThrow(new MailSendException("Mail server connection failed"))
+					.when(mailDeliveryService).sendWithoutRetry(any(), any());
+
+			runDigestAt(berlin("2027-01-07T08:00"));
+
+			assertThat(getReceivedEmails()).isEmpty();
+			assertThat(digestPendingSince(waiting)).isNotNull();
+			// Not handed to the in-memory retry either, which would send it a second time or lose it on a restart.
+			assertThat(mailDeliveryService.pendingCount()).isZero();
+
+			doCallRealMethod().when(mailDeliveryService).sendWithoutRetry(any(), any());
+			runDigestAt(berlin("2027-01-08T08:00"));
+
+			assertThat(digestsTo(head)).hasSize(1);
+			assertThat(digestPendingSince(waiting)).isNull();
+		}
+
+		@Test
+		void templateFailsToRender_KeepsTheApplicationsForTheNextRun() throws Exception {
+			setDigest(true, "DAILY");
+			UUID waiting = apply(createStudent(), null, "Waiting", berlin("2027-01-06T10:00"));
+			// Stored directly, past the template validation, so that rendering fails for every member.
+			jdbcTemplate.update("UPDATE email_templates SET body_html = ? WHERE template_case = 'APPLICATION_DIGEST'",
+					"<p>[[${applications[5].studentName}]]</p>");
+			clearEmails();
+
+			runDigestAt(berlin("2027-01-07T08:00"));
+
+			assertThat(getReceivedEmails()).isEmpty();
+			assertThat(digestPendingSince(waiting)).isNotNull();
+		}
+
+		@Test
+		void deliveryFailsForOneMemberOnly_TheOthersGetTheDigestAndNothingIsSentAgain() throws Exception {
+			TestUser member = createMember();
+			setDigest(true, "DAILY");
+			UUID applicationId = apply(createStudent(), null, "Partly delivered", berlin("2027-01-06T10:00"));
+			clearEmails();
+			doAnswer(invocation -> {
+				MimeMessage email = invocation.getArgument(0);
+				if (recipients(email).stream().anyMatch(recipient -> recipient.contains(member.universityId() + "@"))) {
+					throw new MailSendException("Recipient address rejected");
+				}
+				return invocation.callRealMethod();
+			}).when(mailDeliveryService).sendWithoutRetry(any(), any());
+
+			runDigestAt(berlin("2027-01-07T08:00"));
+
+			assertThat(digestsTo(head)).hasSize(1);
+			assertThat(digestsTo(member)).isEmpty();
+			assertThat(digestPendingSince(applicationId)).isNull();
+
+			// One undeliverable address must not make the others get the same applications every day.
+			runDigestAt(berlin("2027-01-08T08:00"));
+
+			assertThat(digestsTo(head)).hasSize(1);
 		}
 
 		@Test
