@@ -300,6 +300,102 @@ class ResearchGroupSettingsControllerTest extends BaseIntegrationTest {
 	}
 
 	@Nested
+	class ApplicationDigestSettings {
+		private JsonNode saveDigest(UUID groupId, Map<String, Object> digestSettings) throws Exception {
+			String response = mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(Map.of("applicationDigestSettings", digestSettings))))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			return objectMapper.readTree(response).path("applicationDigestSettings");
+		}
+
+		@Test
+		void getSettings_DigestIsOffAndDailyByDefault() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Digest Default Group", head.universityId());
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication()))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			JsonNode digest = objectMapper.readTree(response).path("applicationDigestSettings");
+			assertThat(digest.path("applicationDigestEnabled").asBoolean()).isFalse();
+			assertThat(digest.path("applicationDigestInterval").asString()).isEqualTo("DAILY");
+		}
+
+		@Test
+		void updateSettings_TurningTheDigestOffKeepsTheInterval() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Digest Toggle Group", head.universityId());
+
+			JsonNode enabled = saveDigest(groupId, Map.of("applicationDigestEnabled", true, "applicationDigestInterval", "WEEKLY"));
+			assertThat(enabled.path("applicationDigestEnabled").asBoolean()).isTrue();
+			assertThat(enabled.path("applicationDigestInterval").asString()).isEqualTo("WEEKLY");
+
+			JsonNode disabled = saveDigest(groupId, Map.of("applicationDigestEnabled", false));
+			assertThat(disabled.path("applicationDigestEnabled").asBoolean()).isFalse();
+			assertThat(disabled.path("applicationDigestInterval").asString()).isEqualTo("WEEKLY");
+		}
+
+		@Test
+		void updateSettings_DigestDoesNotAffectOtherSettings() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Digest Isolated Group", head.universityId());
+
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(Map.of(
+									"emailSettings", Map.of("applicationNotificationEmail", "copy@example.com"),
+									"applicationEmailSettings", Map.of("includeApplicationDataInEmail", true)))))
+					.andExpect(status().isOk());
+
+			saveDigest(groupId, Map.of("applicationDigestEnabled", true, "applicationDigestInterval", "DAILY"));
+
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication()))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			JsonNode json = objectMapper.readTree(response);
+			assertThat(json.get("emailSettings").get("applicationNotificationEmail").asString()).isEqualTo("copy@example.com");
+			assertThat(json.get("applicationEmailSettings").get("includeApplicationDataInEmail").asBoolean()).isTrue();
+			assertThat(json.path("applicationDigestSettings").path("applicationDigestEnabled").asBoolean()).isTrue();
+		}
+
+		@Test
+		void updateSettings_UnknownInterval_ReturnsBadRequest() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Digest Invalid Group", head.universityId());
+
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content("{\"applicationDigestSettings\":{\"applicationDigestEnabled\":true,"
+									+ "\"applicationDigestInterval\":\"HOURLY\"}}"))
+					.andExpect(status().isBadRequest());
+		}
+
+		@Test
+		void updateSettings_GroupAdminOfAnotherGroup_Forbidden() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Digest Target Group", head.universityId());
+			TestUser otherHead = createRandomTestUser(List.of("supervisor"));
+			createTestResearchGroup("Digest Other Group", otherHead.universityId());
+
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", generateTestAuthenticationHeader(otherHead.universityId(),
+									List.of("supervisor", "group-admin")))
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(Map.of("applicationDigestSettings",
+									Map.of("applicationDigestEnabled", true, "applicationDigestInterval", "DAILY")))))
+					.andExpect(status().isForbidden());
+		}
+	}
+
+	@Nested
 	class GradingSchemeSettings {
 		@Test
 		void getSettings_DefaultGradingSchemeIsEmpty() throws Exception {

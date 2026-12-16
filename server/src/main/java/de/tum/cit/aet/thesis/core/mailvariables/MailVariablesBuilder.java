@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.core.mailvariables;
 
 import de.tum.cit.aet.thesis.core.application.mailvariables.MailApplication;
+import de.tum.cit.aet.thesis.core.application.mailvariables.MailApplicationDigestEntry;
 import de.tum.cit.aet.thesis.core.application.mailvariables.MailApplicationReminder;
 import de.tum.cit.aet.thesis.core.dto.MailVariableDto;
 import de.tum.cit.aet.thesis.core.user.mailvariables.MailUser;
@@ -95,6 +96,7 @@ public class MailVariablesBuilder {
 			}
 			case "APPLICATION_REMINDER" -> mailVariables.addAll(MailApplicationReminder.templateVariables());
 			case "APPLICATION_AUTOMATIC_REJECT_REMINDER" -> mailVariables.addAll(automaticRejectReminderTemplateVariables());
+			case "APPLICATION_DIGEST" -> mailVariables.addAll(MailApplicationDigestEntry.templateVariables());
 			case "THESIS_ANONYMIZATION_REMINDER" -> mailVariables.addAll(anonymizationReminderTemplateVariables());
 			case "INTERVIEW_INVITATION", "INTERVIEW_INVITATION_REMINDER" -> {
 				mailVariables.addAll(MailApplication.templateVariables());

@@ -78,6 +78,10 @@ describe('email template editor round trip', () => {
       '<div th:if="${presentation.streamUrl != null}"><p>Stream: <a th:href="${presentation.streamUrl}">join</a></p></div>',
     ],
     ['raw HTML from a field', '<p>Abstract:</p><div th:utext="${thesis.abstractText}"></div>'],
+    [
+      'the application digest list',
+      '<ul><li th:each="app : ${applications}"><strong>[[${app.studentName}]]</strong><span th:if="${app.thesisTitle != \'\'}"> applied for "[[${app.thesisTitle}]]"</span>: <a target="_blank" rel="noopener noreferrer nofollow" th:href="${app.applicationUrl}">[[${app.applicationUrl}]]</a></li></ul>',
+    ],
   ])('keeps %s', (_, template) => {
     const saved = roundTrip(template)
 

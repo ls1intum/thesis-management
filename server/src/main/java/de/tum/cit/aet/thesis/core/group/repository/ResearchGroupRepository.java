@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -64,4 +65,13 @@ Page<ResearchGroup> searchResearchGroup(
 	List<ResearchGroup> findAllBySchoolIsNull();
 
 	boolean existsByDepartmentId(UUID departmentId);
+
+	/**
+	 * Returns the research group with its settings loaded, for use outside a request (scheduled jobs).
+	 *
+	 * @param researchGroupId the research group
+	 * @return the research group, if it exists
+	 */
+	@Query("SELECT r FROM ResearchGroup r LEFT JOIN FETCH r.researchGroupSettings WHERE r.id = :researchGroupId")
+	Optional<ResearchGroup> findByIdWithSettings(@Param("researchGroupId") UUID researchGroupId);
 }

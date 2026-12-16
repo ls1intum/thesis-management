@@ -1,5 +1,6 @@
 package de.tum.cit.aet.thesis.core.group.controller.payload;
 
+import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsApplicationDigestDTO;
 import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsApplicationEmailDTO;
 import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsApplicationLimitDTO;
 import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsEmailDTO;
@@ -18,6 +19,7 @@ public record UpdateResearchGroupSettingsPayload(
 		ResearchGroupSettingsWritingGuideDTO writingGuideSettings,
 		ResearchGroupSettingsApplicationEmailDTO applicationEmailSettings,
 		ResearchGroupSettingsGradingSchemeDTO gradingSchemeSettings,
-		ResearchGroupSettingsApplicationLimitDTO applicationLimitSettings
+		ResearchGroupSettingsApplicationLimitDTO applicationLimitSettings,
+		ResearchGroupSettingsApplicationDigestDTO applicationDigestSettings
 ) {
 }

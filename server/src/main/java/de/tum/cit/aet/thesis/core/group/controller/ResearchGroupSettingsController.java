@@ -110,6 +110,12 @@ public class ResearchGroupSettingsController {
 			toSave.setApplicationLimitEnabled(newSettings.applicationLimitSettings().applicationLimitEnabled());
 			toSave.setMaxOpenApplications(maxOpenApplications);
 		}
+		if (newSettings.applicationDigestSettings() != null) {
+			toSave.setApplicationDigestEnabled(newSettings.applicationDigestSettings().applicationDigestEnabled());
+			if (newSettings.applicationDigestSettings().applicationDigestInterval() != null) {
+				toSave.setApplicationDigestInterval(newSettings.applicationDigestSettings().applicationDigestInterval());
+			}
+		}
 
 		if (newSettings.gradingSchemeSettings() != null) {
 			service.validateGradingScheme(newSettings.gradingSchemeSettings());

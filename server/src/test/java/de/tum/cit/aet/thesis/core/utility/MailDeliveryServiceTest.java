@@ -158,6 +158,32 @@ class MailDeliveryServiceTest {
 	}
 
 	@Test
+	void sendWithoutRetry_TemporaryFailureIsRethrownAndNotQueued() {
+		doThrow(connectionFailure()).when(mailSender).send(message);
+		MailDeliveryService service = newService(DELAYS, 10);
+
+		assertThatThrownBy(() -> service.sendWithoutRetry(message, "Subject")).isInstanceOf(MailSendException.class);
+
+		verify(mailSender, times(1)).send(message);
+		assertThat(service.pendingCount()).isZero();
+		verifyNoInteractions(scheduler);
+	}
+
+	@Test
+	void sendWithoutRetry_MailDisabled_OnlyLogs() throws Exception {
+		message.setFrom("sender@example.com");
+		message.setSubject("Subject");
+		message.setRecipient(MimeMessage.RecipientType.TO, new InternetAddress("someone@example.com"));
+		message.setContent("body", "text/plain");
+		when(config.isEnabled()).thenReturn(false);
+		MailDeliveryService service = newService(DELAYS, 10);
+
+		service.sendWithoutRetry(message, "Subject");
+
+		verifyNoInteractions(mailSender, scheduler);
+	}
+
+	@Test
 	void permanentFailureIsRethrownAndNotRetried() {
 		doThrow(smtpReply(550)).when(mailSender).send(message);
 		MailDeliveryService service = newService(DELAYS, 10);

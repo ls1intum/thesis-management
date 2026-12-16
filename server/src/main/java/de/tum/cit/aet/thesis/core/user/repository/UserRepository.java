@@ -54,6 +54,23 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 	List<User> getRoleMembers(@Param("roles") Set<String> roles,
 							@Param("researchGroupId") UUID researchGroupId);
 
+	/**
+	 * Returns the members of a research group with any of the given roles, with their notification settings loaded,
+	 * so emails can be filtered by them outside a request (scheduled jobs).
+	 *
+	 * @param roles the roles
+	 * @param researchGroupId the research group
+	 * @return the members
+	 */
+	@Query("""
+			SELECT DISTINCT u FROM User u
+			LEFT JOIN FETCH u.notificationSettings
+			WHERE u.researchGroup.id = :researchGroupId
+			AND EXISTS (SELECT g FROM UserGroup g WHERE g.id.userId = u.id AND g.id.group IN :roles)
+			""")
+	List<User> getRoleMembersWithNotificationSettings(@Param("roles") Set<String> roles,
+							@Param("researchGroupId") UUID researchGroupId);
+
 	// Explicit JPQL (rather than a derived `countByResearchGroup_Id` method
 	// name) to make the property path unambiguous for Spring Data: User has
 	// a `researchGroup` association, not a `researchGroupId` property.

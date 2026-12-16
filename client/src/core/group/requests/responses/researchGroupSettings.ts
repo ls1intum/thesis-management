@@ -7,6 +7,7 @@ export interface IResearchGroupSettings {
   applicationEmailSettings: IResearchGroupSettingsApplicationEmail
   gradingSchemeSettings?: IResearchGroupSettingsGradingScheme
   applicationLimitSettings: IResearchGroupSettingsApplicationLimit
+  applicationDigestSettings?: IResearchGroupSettingsApplicationDigest
 }
 
 export interface IResearchGroupSettingsReject {
@@ -38,6 +39,13 @@ export interface IResearchGroupSettingsWritingGuide {
 
 export interface IResearchGroupSettingsApplicationEmail {
   includeApplicationDataInEmail: boolean
+}
+
+export type ApplicationDigestInterval = 'DAILY' | 'WEEKLY'
+
+export interface IResearchGroupSettingsApplicationDigest {
+  applicationDigestEnabled?: boolean
+  applicationDigestInterval?: ApplicationDigestInterval
 }
 
 export interface IGradingSchemeComponent {

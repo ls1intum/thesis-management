@@ -199,6 +199,20 @@ class MailVariablesBuilderTest {
 	}
 
 	@Nested
+	class ApplicationDigest {
+		@Test
+		void returnsTheDigestVariablesWithoutPersonalDetails() {
+			List<MailVariableDto> variables = builder.getMailVariables("APPLICATION_DIGEST");
+
+			assertThat(variables).extracting(MailVariableDto::templateVariable).contains(
+					"[[${applicationCount}]]", "[[${applicationsUrl}]]", "[[${app.studentName}]]",
+					"[[${app.thesisTitle}]]", "[[${app.applicationUrl}]]", "[(${emailSignature})]");
+			// The digest never offers the application's personal details.
+			assertThat(variables).noneMatch(v -> v.group().equals("Application"));
+		}
+	}
+
+	@Nested
 	class AnonymizationReminder {
 		@Test
 		void returnsAnonymizationReminderVariables() {

@@ -13,6 +13,7 @@ import de.tum.cit.aet.thesis.core.application.repository.ApplicationReviewerRepo
 import de.tum.cit.aet.thesis.core.exception.request.ResourceInvalidParametersException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
+import de.tum.cit.aet.thesis.core.group.entity.ResearchGroupSettings;
 import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
 import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
 import de.tum.cit.aet.thesis.core.topic.entity.Topic;
@@ -238,6 +239,12 @@ public class ApplicationService {
 		application.setResearchGroup(researchGroup);
 
 		applicationLimitService.assertCanAddOpenApplication(user, researchGroup);
+
+		// Saved with the application, so it is in the next digest exactly when the members got no email about it.
+		ResearchGroupSettings settings = researchGroup.getResearchGroupSettings();
+		if (settings != null && settings.isApplicationDigestEnabled()) {
+			application.setDigestPendingSince(now);
+		}
 
 		application = applicationRepository.save(application);
 

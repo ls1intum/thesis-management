@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -148,4 +149,34 @@ public interface ApplicationRepository extends JpaRepository<Application, UUID> 
 	@Transactional
 	@Query("DELETE FROM Application a WHERE a.user.id = :userId")
 	void deleteAllByUserId(@Param("userId") UUID userId);
+
+	@Query("SELECT DISTINCT a.researchGroup.id FROM Application a WHERE a.digestPendingSince IS NOT NULL")
+	List<UUID> findResearchGroupIdsWithDigestPending();
+
+	/**
+	 * Returns the applications of a research group that wait for its application digest, oldest first, with their
+	 * topic (and its roles) loaded, so the digest can be composed outside a request.
+	 *
+	 * @param researchGroupId the research group
+	 * @return the waiting applications
+	 */
+	@Query("""
+			SELECT a FROM Application a
+			LEFT JOIN FETCH a.topic
+			WHERE a.researchGroup.id = :researchGroupId AND a.digestPendingSince IS NOT NULL
+			ORDER BY a.createdAt ASC, a.id ASC
+			""")
+	List<Application> findDigestPendingByResearchGroupId(@Param("researchGroupId") UUID researchGroupId);
+
+	/**
+	 * Marks applications as sent in a digest. Native, because the mapped column is not updatable through the entity.
+	 *
+	 * @param applicationIds the applications that were sent
+	 * @return the number of applications that were still waiting
+	 */
+	@Modifying
+	@Transactional
+	@Query(value = "UPDATE applications SET digest_pending_since = NULL "
+			+ "WHERE application_id IN (:applicationIds) AND digest_pending_since IS NOT NULL", nativeQuery = true)
+	int clearDigestPending(@Param("applicationIds") Collection<UUID> applicationIds);
 }
