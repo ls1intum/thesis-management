@@ -444,9 +444,9 @@ class ApplicationControllerTest extends BaseIntegrationTest {
 			String authorization = createRandomAdminAuthentication();
 			UUID applicationId = createTestApplication(authorization, "Original Title");
 
-			UUID newResearchGroupId = createDefaultResearchGroup();
+			UUID researchGroupId = applicationRepository.findById(applicationId).orElseThrow().getResearchGroup().getId();
 			CreateApplicationPayload updatePayload = new CreateApplicationPayload(
-					null, "Updated Thesis", "BACHELOR", Instant.now(), "Updated motivation", newResearchGroupId,
+					null, "Updated Thesis", "BACHELOR", Instant.now(), "Updated motivation", researchGroupId,
 			true);
 
 			String response = mockMvc.perform(MockMvcRequestBuilders.put("/v2/applications/{applicationId}", applicationId)

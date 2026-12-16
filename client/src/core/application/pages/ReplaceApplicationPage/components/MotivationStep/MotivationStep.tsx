@@ -14,6 +14,9 @@ import TopicAccordionItem from '@/core/topic/components/TopicAccordionItem/Topic
 import { formatThesisType } from '@/core/utils/format'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
 import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
+import { useApplicationLimit } from '@/core/hooks/fetcher'
+import ApplicationLimitInfo from '@/core/application/components/ApplicationLimitInfo/ApplicationLimitInfo'
+import { isApplicationLimitReached } from '@/core/application/requests/responses/applicationLimit'
 
 interface IMotivationStepProps {
   topic: ITopic | undefined
@@ -133,6 +136,12 @@ const MotivationStep = (props: IMotivationStepProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-run when the merged topic changes
   }, [mergedTopic])
 
+  const applicationLimit = useApplicationLimit(form.values.researchGroupId)
+  // An application cannot move to another research group and already counts towards its group's limit, so
+  // editing it is always possible.
+  const limitApplies = !application
+  const limitReached = limitApplies && isApplicationLimitReached(applicationLimit)
+
   const onSubmit = async (values: IMotivationStepForm) => {
     setLoading(true)
 
@@ -185,13 +194,15 @@ const MotivationStep = (props: IMotivationStepProps) => {
           label='Research Group'
           required
           nothingFoundMessage={!loading ? 'Nothing found...' : 'Loading...'}
-          disabled={Boolean(mergedTopic)}
+          // An application stays in its research group; a different group needs a new application.
+          disabled={Boolean(mergedTopic) || Boolean(application)}
           data={(researchGroups?.content ?? []).map((researchGroup: ILightResearchGroup) => ({
             label: researchGroup.name,
             value: researchGroup.id,
           }))}
           {...form.getInputProps('researchGroupId')}
         />
+        <ApplicationLimitInfo limit={applicationLimit} showLimitReached={limitApplies} />
         <Select
           label='Thesis Type'
           required={true}
@@ -217,7 +228,12 @@ const MotivationStep = (props: IMotivationStepProps) => {
           maxLength={1000}
           {...form.getInputProps('motivation')}
         />
-        <Button type='submit' ml='auto' disabled={!form.isValid()} loading={loading}>
+        <Button
+          type='submit'
+          ml='auto'
+          disabled={!form.isValid() || limitReached}
+          loading={loading}
+        >
           {application ? 'Update Application' : 'Submit Application'}
         </Button>
       </Stack>

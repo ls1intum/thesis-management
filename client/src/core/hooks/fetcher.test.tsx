@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
-import { useAllTopics } from '@/core/hooks/fetcher'
+import { useAllTopics, useApplicationLimit } from '@/core/hooks/fetcher'
 
 const doRequest = vi.hoisted(() => vi.fn())
 const showSimpleError = vi.hoisted(() => vi.fn())
@@ -63,5 +63,43 @@ describe('useAllTopics', () => {
 
     await waitFor(() => expect(result.current).toEqual([]))
     expect(showSimpleError).toHaveBeenCalled()
+  })
+})
+
+describe('useApplicationLimit', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  test('loads the limit of the research group', async () => {
+    respondWith({ ok: true, status: 200, data: { maxOpenApplications: 3, openApplications: 1 } })
+
+    const { result } = renderHook(() => useApplicationLimit('group-1'))
+
+    await waitFor(() =>
+      expect(result.current).toEqual({ maxOpenApplications: 3, openApplications: 1 }),
+    )
+    expect(doRequest).toHaveBeenCalledWith(
+      '/v2/research-groups/group-1/application-limit',
+      { method: 'GET', requiresAuth: false },
+      expect.any(Function),
+    )
+  })
+
+  test('sends no request without a research group', () => {
+    const { result } = renderHook(() => useApplicationLimit(''))
+
+    expect(result.current).toBeUndefined()
+    expect(doRequest).not.toHaveBeenCalled()
+  })
+
+  // The limit is only a hint for students; the server enforces it.
+  test('shows no error when the request fails', () => {
+    respondWith({ ok: false, status: 500, data: undefined })
+
+    const { result } = renderHook(() => useApplicationLimit('group-1'))
+
+    expect(result.current).toBeUndefined()
+    expect(showSimpleError).not.toHaveBeenCalled()
   })
 })

@@ -6,12 +6,15 @@ import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import type { IResearchGroupSettings } from '@/core/group/requests/responses/researchGroupSettings'
 import { WarningCircleIcon } from '@phosphor-icons/react'
+import type { ReactNode } from 'react'
 
 interface ApplicationPhaseSettingsCard {
   automaticRejectionEnabledSettings: boolean
   setAutomaticRejectionEnabledSettings: (value: boolean) => void
   rejectDurationSettings: number
   setRejectDurationSettings: (value: number) => void
+  /** Further application settings, shown below automatic rejection. */
+  children?: ReactNode
 }
 
 const ApplicationPhaseSettingsCard = ({
@@ -19,6 +22,7 @@ const ApplicationPhaseSettingsCard = ({
   rejectDurationSettings,
   setAutomaticRejectionEnabledSettings,
   setRejectDurationSettings,
+  children,
 }: ApplicationPhaseSettingsCard) => {
   const { researchGroupId } = useParams<{ researchGroupId: string }>()
 
@@ -118,6 +122,7 @@ const ApplicationPhaseSettingsCard = ({
             </Stack>
           </Group>
         )}
+        {children}
       </Stack>
     </ResearchGroupSettingsCard>
   )

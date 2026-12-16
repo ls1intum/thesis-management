@@ -34,6 +34,18 @@ public User getUser() {
 	return cachedUser;
 }
 
+/**
+ * Returns the signed-in user, or null for a request without login. Meant for public endpoints that show more to
+ * signed-in users.
+ */
+public User getUserOrNull() {
+	Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+	if (authentication instanceof UserSessionAuthentication || authentication instanceof JwtAuthenticationToken) {
+		return getUser();
+	}
+	return null;
+}
+
 public ResearchGroup getResearchGroupOrThrow() {
 	ResearchGroup researchGroup = getUser().getResearchGroup();
 	if (!canSeeAllResearchGroups() && researchGroup == null) {

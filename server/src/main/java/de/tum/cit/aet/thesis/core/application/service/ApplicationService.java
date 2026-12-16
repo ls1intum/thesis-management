@@ -61,6 +61,7 @@ public class ApplicationService {
 	private final ObjectProvider<CurrentUserProvider> currentUserProviderProvider;
 	private final ResearchGroupRepository researchGroupRepository;
 	private final InterviewProcessRepository interviewProcessRepository;
+	private final ApplicationLimitService applicationLimitService;
 	private final Clock clock;
 
 	/**
@@ -75,6 +76,7 @@ public class ApplicationService {
 	 * @param currentUserProviderProvider the current user provider
 	 * @param researchGroupRepository the research group repository
 	 * @param interviewProcessRepository the interview process repository
+	 * @param applicationLimitService the service that applies the research groups' limits on open applications
 	 * @param clock the clock used to read the current time; injected so tests can pin
 	 *              it for deterministic deadline math
 	 */
@@ -89,6 +91,7 @@ public class ApplicationService {
 			ObjectProvider<CurrentUserProvider> currentUserProviderProvider,
 			ResearchGroupRepository researchGroupRepository,
 			InterviewProcessRepository interviewProcessRepository,
+			ApplicationLimitService applicationLimitService,
 			Clock clock
 	) {
 		this.applicationRepository = applicationRepository;
@@ -100,6 +103,7 @@ public class ApplicationService {
 		this.currentUserProviderProvider = currentUserProviderProvider;
 		this.researchGroupRepository = researchGroupRepository;
 		this.interviewProcessRepository = interviewProcessRepository;
+		this.applicationLimitService = applicationLimitService;
 		this.clock = clock;
 	}
 
@@ -242,6 +246,8 @@ public class ApplicationService {
 				String.format("Research Group with id %s not found.", researchGroupId)));
 		application.setResearchGroup(researchGroup);
 
+		applicationLimitService.assertCanAddOpenApplication(user, researchGroup);
+
 		application = applicationRepository.save(application);
 
 		mailingService.sendApplicationCreatedEmail(application);
@@ -249,11 +255,38 @@ public class ApplicationService {
 		return application;
 	}
 
+	/**
+	 * Updates an application that has not been assessed yet. The application stays in its research group: a topic
+	 * of another research group, or another research group for a suggested topic, is rejected, because the
+	 * application carries the group's internal comment and reviewers and the other group was never notified. The
+	 * student submits a new application there instead, which that group's limit on open applications applies to.
+	 * Edits within the research group are never blocked by the limit.
+	 *
+	 * @param application      the application to update
+	 * @param researchGroupId  the research group for a suggested topic; null keeps the current one
+	 * @param topicId          the topic, or null for a suggested topic
+	 * @param thesisTitle      the suggested thesis title
+	 * @param thesisType       the type of thesis
+	 * @param desiredStartDate the desired start date
+	 * @param motivation       the applicant's motivation text
+	 * @return the updated application
+	 */
 	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
 	@Transactional
-	public Application updateApplication(Application application, UUID topicId, String thesisTitle, String thesisType, Instant desiredStartDate, String motivation) {
+	public Application updateApplication(Application application, UUID researchGroupId, UUID topicId, String thesisTitle,
+			String thesisType, Instant desiredStartDate, String motivation) {
 		currentUserProvider().assertCanAccessResearchGroup(application.getResearchGroup());
-		application.setTopic(topicId == null ? null : topicService.findById(topicId));
+		Topic topic = topicId == null ? null : topicService.findById(topicId);
+
+		// Keeping the current topic is always allowed, also for older applications whose topic belongs to another group.
+		boolean keepsTopic = topic != null && application.getTopic() != null && topic.getId().equals(application.getTopic().getId());
+		UUID targetResearchGroupId = topic != null ? topic.getResearchGroup().getId() : researchGroupId;
+		if (!keepsTopic && targetResearchGroupId != null && !targetResearchGroupId.equals(application.getResearchGroup().getId())) {
+			throw new ResourceInvalidParametersException(
+					"An application cannot be moved to another research group. Please submit a new application to that research group instead.");
+		}
+
+		application.setTopic(topic);
 		application.setThesisTitle(thesisTitle);
 		application.setThesisType(thesisType);
 		application.setMotivation(motivation);

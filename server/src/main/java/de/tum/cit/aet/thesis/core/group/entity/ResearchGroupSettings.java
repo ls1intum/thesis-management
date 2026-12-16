@@ -42,4 +42,10 @@ public class ResearchGroupSettings {
 
 	@Column(name = "email_signature")
 	private String emailSignature;
+
+	@Column(name = "application_limit_enabled", nullable = false)
+	private boolean applicationLimitEnabled = false;
+
+	@Column(name = "max_open_applications", nullable = false)
+	private int maxOpenApplications = 3;
 }
