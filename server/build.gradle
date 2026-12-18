@@ -5,7 +5,7 @@ plugins {
 	id "jacoco"
 	id "com.github.andygoossens.modernizer" version "1.15.0"
 	id "com.gorylenko.gradle-git-properties" version "4.0.2"
-	id "org.springframework.boot" version "4.2.0"
+	id "org.springframework.boot" version "4.2.1"
 	id "io.spring.dependency-management" version "1.1.7"
 	id "io.github.ben-manes.versions" version "0.67.0"
 	id "com.diffplug.spotless" version "8.12.0"
@@ -13,12 +13,12 @@ plugins {
 }
 
 group = "de.tum.cit.aet.thesis"
-version = "4.14.0"
+version = "4.14.1"
 description = "Thesis Management"
 
 // The explicit Tomcat and Netty version overrides that previously pulled security
-// fixes ahead of the BOM are no longer needed: the Spring Boot 4.2.0 BOM now manages
-// Tomcat 11.0.27 and Netty 4.2.20.Final, so we let the BOM manage both rather than
+// fixes ahead of the BOM are no longer needed: the Spring Boot 4.2.1 BOM now manages
+// Tomcat 11.0.30 and Netty 4.2.22.Final, so we let the BOM manage both rather than
 // risk pinning to an older release.
 
 gitProperties {
@@ -51,9 +51,9 @@ repositories {
 	mavenCentral()
 }
 
-// Override Spring Boot's managed Jackson 2 BOM (default 2.21.8) up to 2.23.0.
+// Override Spring Boot's managed Jackson 2 BOM (default 2.21.9) up to 2.23.0.
 // iText requests a jackson-databind 2.22.x release to fix CVE-2026-54515, but the
-// Spring Boot 4.2.0 BOM otherwise constrains Jackson 2.x back down to the
+// Spring Boot 4.2.1 BOM otherwise constrains Jackson 2.x back down to the
 // vulnerable 2.21.x on the runtime classpath. Bumping the BOM property lets the
 // patched release resolve. Verify with:
 //   ./gradlew dependencyInsight --dependency jackson-databind --configuration runtimeClasspath
