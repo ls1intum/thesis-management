@@ -3,6 +3,7 @@ package de.tum.cit.aet.thesis.thesis.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -587,6 +588,26 @@ class ThesisServiceTest {
 				List.of(), null, true, testResearchGroup.getId()));
 
 		// No thesis without roles is left behind and nobody is notified.
+		verify(thesisRepository, org.mockito.Mockito.never()).save(any(Thesis.class));
+		verify(thesisRoleRepository, org.mockito.Mockito.never()).save(any(ThesisRole.class));
+		verify(mailingService, org.mockito.Mockito.never()).sendThesisCreatedEmail(any(), any());
+		verify(accessManagementService, org.mockito.Mockito.never()).addStudentGroup(any());
+	}
+
+	@Test
+	void createThesis_ForAForeignResearchGroup_IsRefusedBeforeAnythingIsWritten() {
+		User examiner = EntityMockFactory.createUserWithGroup("Examiner", "supervisor");
+		User supervisor = EntityMockFactory.createUserWithGroup("Supervisor", "advisor");
+		User student = EntityMockFactory.createUserWithGroup("Student", "student");
+		when(researchGroupRepository.findById(testResearchGroup.getId())).thenReturn(Optional.of(testResearchGroup));
+		doThrow(new org.springframework.security.access.AccessDeniedException("No access"))
+				.when(currentUserProvider).assertCanAccessResearchGroup(testResearchGroup);
+
+		// The check comes first: the roles are not even looked up, and nothing is saved.
+		assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> thesisService.createThesis(
+				"Title", "Bachelor", "ENGLISH", idsOf(examiner), idsOf(supervisor), idsOf(student),
+				List.of(), null, true, testResearchGroup.getId()));
+
 		verify(thesisRepository, org.mockito.Mockito.never()).save(any(Thesis.class));
 		verify(thesisRoleRepository, org.mockito.Mockito.never()).save(any(ThesisRole.class));
 		verify(mailingService, org.mockito.Mockito.never()).sendThesisCreatedEmail(any(), any());

@@ -295,6 +295,8 @@ public class ThesisService {
 	) {
 		ResearchGroup researchGroup = researchGroupRepository.findById(researchGroupId)
 				.orElseThrow(() -> new ResourceNotFoundException("Research group not found"));
+		// Checked before anything is written: without a transaction nothing would undo a thesis saved for a foreign group.
+		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
 
 		ResearchGroupSettings researchGroupSettings = researchGroupSettingsService.getByResearchGroupId(researchGroupId).orElseGet(ResearchGroupSettings::new);
 		Thesis thesis = new Thesis();

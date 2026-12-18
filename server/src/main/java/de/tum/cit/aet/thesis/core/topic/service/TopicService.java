@@ -246,6 +246,8 @@ public class TopicService {
 		ResearchGroup researchGroup = researchGroupRepository.findById(researchGroupId).orElseThrow(
 				() -> new ResourceNotFoundException("Research group not found")
 		);
+		// Checked before anything is written: without a transaction nothing would undo a topic saved for a foreign group.
+		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
 
 		// Validated before the topic is written, so invalid roles do not leave a topic without roles.
 		List<TopicRoleAssignment> roleAssignments = resolveRoleAssignments(supervisorIds, examinerIds);

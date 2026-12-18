@@ -97,6 +97,28 @@ class TopicControllerTest extends BaseIntegrationTest {
 	}
 
 	@Test
+	void createTopic_ByAdvisorOfAnotherResearchGroup_IsForbiddenAndSavesNothing() throws Exception {
+		TestUser foreignAdvisor = createTestUser("foreignadvisor", List.of("supervisor", "advisor"));
+		createTestResearchGroup("Foreign Research Group", foreignAdvisor.universityId());
+		TestUser staff = createTestUser("targetstaff", List.of("supervisor", "advisor"));
+		UUID targetGroupId = createTestResearchGroup("Target Research Group", staff.universityId());
+		String title = "Foreign topic " + UUID.randomUUID();
+
+		ReplaceTopicPayload payload = new ReplaceTopicPayload(title, Set.of("MASTER"), "Problem Statement",
+				"Requirements", "Goals", "References", List.of(staff.userId()), List.of(staff.userId()),
+				targetGroupId, null, null, false);
+
+		mockMvc.perform(MockMvcRequestBuilders.post("/v2/topics")
+						.header("Authorization", generateTestAuthenticationHeader(foreignAdvisor.universityId(), List.of("supervisor", "advisor")))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(objectMapper.writeValueAsString(payload)))
+				.andExpect(status().isForbidden());
+
+		// Nothing may be left behind by the refused request: without a transaction nothing would undo it.
+		assertThat(topicRepository.findAll()).noneMatch(topic -> title.equals(topic.getTitle()));
+	}
+
+	@Test
 	void createTopic_AsStudent_Forbidden() throws Exception {
 		UUID researchGroupId = createTestResearchGroup("Test Research Group", createTestUser("supervisor", List.of("supervisor", "advisor")).universityId());
 		ReplaceTopicPayload payload = new ReplaceTopicPayload(

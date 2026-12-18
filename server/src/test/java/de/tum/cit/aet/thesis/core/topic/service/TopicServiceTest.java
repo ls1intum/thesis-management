@@ -162,6 +162,29 @@ class TopicServiceTest {
 	}
 
 	@Test
+	void createTopic_ForAForeignResearchGroup_IsRefusedBeforeAnythingIsWritten() {
+		User examiner = EntityMockFactory.createUserWithGroup("Examiner", "supervisor");
+		User supervisor = EntityMockFactory.createUserWithGroup("Supervisor", "advisor");
+		List<UUID> examinerIds = new ArrayList<>(List.of(examiner.getId()));
+		List<UUID> supervisorIds = new ArrayList<>(List.of(supervisor.getId()));
+		UUID researchGroupId = testUser.getResearchGroup().getId();
+
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(currentUserProvider.getUser()).thenReturn(testUser);
+		when(researchGroupRepository.findById(researchGroupId)).thenReturn(Optional.ofNullable(testResearchGroup));
+		org.mockito.Mockito.doThrow(new org.springframework.security.access.AccessDeniedException("No access"))
+				.when(currentUserProvider).assertCanAccessResearchGroup(testResearchGroup);
+
+		// The check comes first: the roles are not even looked up, and nothing is saved.
+		assertThrows(org.springframework.security.access.AccessDeniedException.class, () ->
+				topicService.createTopic("Test Topic", Set.of("Bachelor"), "Problem Statement", "Requirements",
+						"Goals", "References", examinerIds, supervisorIds, researchGroupId, null, null, false));
+
+		verify(topicRepository, org.mockito.Mockito.never()).save(any(Topic.class));
+		verify(topicRoleRepository, org.mockito.Mockito.never()).save(any(TopicRole.class));
+	}
+
+	@Test
 	void createTopic_WithInvalidExaminer_ThrowsException() {
 		User invalidExaminer = EntityMockFactory.createUserWithGroup("Student", "student");
 		User supervisor = EntityMockFactory.createUserWithGroup("Supervisor", "advisor");

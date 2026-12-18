@@ -443,6 +443,28 @@ class ThesisControllerAdditionalTest extends BaseIntegrationTest {
 	@Nested
 	class ThesisAdditionalAccessControl {
 		@Test
+		void createThesis_ByAdvisorOfAnotherResearchGroup_IsForbiddenAndSavesNothing() throws Exception {
+			TestUser foreignAdvisor = createTestUser("foreignadvisor", List.of("supervisor", "advisor"));
+			createTestResearchGroup("Foreign Research Group", foreignAdvisor.universityId());
+			TestUser staff = createTestUser("targetstaff", List.of("supervisor", "advisor"));
+			UUID targetGroupId = createTestResearchGroup("Target Research Group", staff.universityId());
+			TestUser student = createRandomTestUser(List.of("student"));
+			String title = "Foreign thesis " + UUID.randomUUID();
+
+			CreateThesisPayload payload = new CreateThesisPayload(title, "MASTER", "ENGLISH",
+					List.of(student.userId()), List.of(staff.userId()), List.of(staff.userId()), targetGroupId);
+
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/theses")
+							.header("Authorization", generateTestAuthenticationHeader(foreignAdvisor.universityId(), List.of("supervisor", "advisor")))
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isForbidden());
+
+			// Nothing may be left behind by the refused request: without a transaction nothing would undo it.
+			assertThat(thesisRepository.findAll()).noneMatch(thesis -> title.equals(thesis.getTitle()));
+		}
+
+		@Test
 		void requestChanges_AccessDenied_AsStudent() throws Exception {
 			UUID thesisId = createTestThesis("Test Thesis");
 			String studentAuth = createRandomAuthentication("student");
