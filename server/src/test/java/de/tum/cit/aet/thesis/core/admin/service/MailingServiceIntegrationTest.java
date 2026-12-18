@@ -3,10 +3,13 @@ package de.tum.cit.aet.thesis.core.admin.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import de.tum.cit.aet.thesis.core.admin.entity.DataExport;
 import de.tum.cit.aet.thesis.core.application.constants.ApplicationRejectReason;
 import de.tum.cit.aet.thesis.core.application.controller.payload.AcceptApplicationPayload;
 import de.tum.cit.aet.thesis.core.application.controller.payload.CreateApplicationPayload;
 import de.tum.cit.aet.thesis.core.application.controller.payload.RejectApplicationPayload;
+import de.tum.cit.aet.thesis.core.group.entity.EmailTemplate;
+import de.tum.cit.aet.thesis.core.group.repository.EmailTemplateRepository;
 import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.mock.BaseIntegrationTest;
 import org.junit.jupiter.api.Nested;
@@ -103,6 +106,9 @@ class MailingServiceIntegrationTest extends BaseIntegrationTest {
 	private MailingService mailingService;
 
 	@Autowired
+	private EmailTemplateRepository emailTemplateRepository;
+
+	@Autowired
 	private UserRepository userRepository;
 
 	@Autowired
@@ -136,6 +142,31 @@ class MailingServiceIntegrationTest extends BaseIntegrationTest {
 
 			setNotification(supervisor, "application-review-reminder", "none");
 			assertThat(sendReviewReminder(supervisor)).noneMatch(addr -> addr.contains(supervisor.universityId()));
+		}
+	}
+
+	@Nested
+	class BlockingEmails {
+		@Test
+		void dataExportReadyEmail_IsDeliveredWhenTheCallReturns() throws Exception {
+			TestUser user = createRandomTestUser(List.of("student"));
+			// A system template: the template API does not create it, so store it directly.
+			EmailTemplate template = new EmailTemplate();
+			template.setTemplateCase("DATA_EXPORT_READY");
+			template.setLanguage("en");
+			template.setSubject("Test Subject");
+			template.setBodyHtml("<p>Test Body</p>");
+			template.setDescription("Test description");
+			template.setUpdatedAt(Instant.now());
+			template.setUpdatedBy(userRepository.findById(user.userId()).orElseThrow());
+			emailTemplateRepository.save(template);
+			clearEmails();
+
+			transactionTemplate.executeWithoutResult(status ->
+					mailingService.sendDataExportReadyEmail(userRepository.findById(user.userId()).orElseThrow(), new DataExport()));
+
+			// No wait for background delivery: the export is marked EMAIL_SENT right after this call returns.
+			assertThat(greenMail.getReceivedMessages()).hasSize(1);
 		}
 	}
 

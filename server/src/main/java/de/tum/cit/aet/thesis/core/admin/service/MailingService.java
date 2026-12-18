@@ -788,6 +788,7 @@ public class MailingService {
 	 * @param export the completed data export
 	 */
 	public void sendDataExportReadyEmail(User user, DataExport export) {
+		// Blocking: the caller records the export as EMAIL_SENT afterwards.
 		EmailTemplate template = loadTemplate(null, "DATA_EXPORT_READY", "en");
 
 		String downloadUrl = config.getClientHost() + "/data-export";
@@ -796,7 +797,7 @@ public class MailingService {
 				.addPrimaryRecipient(user)
 				.fillUserPlaceholders(user, "user")
 				.fillPlaceholder("downloadUrl", downloadUrl)
-				.send(mailDelivery, uploadService);
+				.sendBlocking(mailDelivery, uploadService);
 	}
 
 	/**
@@ -826,10 +827,11 @@ public class MailingService {
 
 		MailBuilder mailBuilder = new MailBuilder(config, emailTemplate.getSubject(), emailTemplate.getBodyHtml());
 		applyGroupSignature(mailBuilder, researchGroup);
+		// Blocking: the caller marks the theses as notified afterwards, before their data is anonymized.
 		mailBuilder
 				.addPrimaryRecipient(researchGroup.getHead())
 				.fillPlaceholders(model)
-				.send(mailDelivery, uploadService);
+				.sendBlocking(mailDelivery, uploadService);
 	}
 
 	private void applyGroupSignature(MailBuilder builder, ResearchGroup group) {

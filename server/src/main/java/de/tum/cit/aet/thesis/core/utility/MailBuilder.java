@@ -545,6 +545,18 @@ public class MailBuilder {
 	}
 
 	/**
+	 * Renders the email like {@link #send}, but makes the first delivery attempt on the calling thread before it
+	 * returns; temporary failures are still retried in the background. For callers that record the email as sent
+	 * afterwards, where handing the message to a background thread would be too early to count as sent.
+	 *
+	 * @param mailDelivery the service that delivers the prepared messages and retries temporary failures
+	 * @param uploadService upload service used for stored attachments
+	 */
+	public void sendBlocking(MailDeliveryService mailDelivery, UploadService uploadService) {
+		deliver(mailDelivery, uploadService, DeliveryMode.WITH_RETRY);
+	}
+
+	/**
 	 * Renders the email like {@link #send}, but delivers each message once on the calling thread, without the
 	 * background retry, and reports how many could not be delivered. For callers that keep a durable record of what is still to be sent.
 	 *
@@ -556,7 +568,7 @@ public class MailBuilder {
 		return deliver(mailDelivery, uploadService, DeliveryMode.ONCE);
 	}
 
-	private enum DeliveryMode { ASYNC, ONCE }
+	private enum DeliveryMode { ASYNC, WITH_RETRY, ONCE }
 
 	private int deliver(MailDeliveryService mailDelivery, UploadService uploadService, DeliveryMode mode) {
 		List<User> toRecipients = new ArrayList<>();
@@ -654,6 +666,7 @@ public class MailBuilder {
 
 				switch (mode) {
 					case ONCE -> mailDelivery.sendWithoutRetry(message, subject);
+					case WITH_RETRY -> mailDelivery.send(message, subject);
 					case ASYNC -> mailDelivery.sendAsync(message, subject, recipient.getUniversityId());
 				}
 			} catch (Exception exception) {
