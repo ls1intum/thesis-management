@@ -21,7 +21,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -216,8 +215,20 @@ public class ResearchGroupService {
 		return researchGroup;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Creates a research group with the given user as head. The head's roles are granted first, which can be repeated
+	 * without harm, and the head is linked to the group last, so creating the group again after a failure works.
+	 *
+	 * @param headUsername the university ID of the head
+	 * @param name the name
+	 * @param abbreviation the abbreviation
+	 * @param description the description
+	 * @param websiteUrl the website URL
+	 * @param campus the campus
+	 * @param school the school
+	 * @param department the department
+	 * @return the created research group
+	 */
 	public ResearchGroup createResearchGroup(
 			String headUsername,
 			String name,

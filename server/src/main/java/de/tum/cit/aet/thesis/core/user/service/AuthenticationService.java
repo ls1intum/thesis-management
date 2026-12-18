@@ -13,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
@@ -237,8 +236,15 @@ public class AuthenticationService {
 		return user.getNotificationSettings();
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Sets the delivery address of one notification setting of a user, {@code none} disables the notification; the
+	 * setting is created when missing.
+	 *
+	 * @param user the user whose setting is changed
+	 * @param name the name of the notification setting
+	 * @param email the address the notification is sent to, or {@code none}
+	 * @return the notification settings of the user
+	 */
 	public List<NotificationSetting> updateNotificationSettings(User user, String name, String email) {
 		List<NotificationSetting> settings = user.getNotificationSettings();
 

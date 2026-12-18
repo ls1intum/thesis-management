@@ -22,7 +22,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
 
@@ -110,7 +109,12 @@ public class DataExportService {
 		}
 	}
 
-	@Transactional
+	/**
+	 * Records a data export request of a user, if the cooldown allows it.
+	 *
+	 * @param user the requesting user
+	 * @return the saved request
+	 */
 	public DataExport requestDataExport(User user) {
 		RequestStatus status = canRequestDataExport(user);
 		if (!status.canRequest()) {
@@ -181,7 +185,13 @@ public class DataExportService {
 				.orElseThrow(() -> new ResourceNotFoundException("Data export not found"));
 	}
 
-	@Transactional
+	/**
+	 * Returns the file of a data export and records the download.
+	 *
+	 * @param export the export to download
+	 * @param user the downloading user, who must own the export or be an admin
+	 * @return the export file
+	 */
 	public Resource downloadDataExport(DataExport export, User user) {
 		if (!export.getUser().getId().equals(user.getId()) && !user.hasAnyGroup("admin")) {
 			throw new org.springframework.security.access.AccessDeniedException("You are not allowed to download this export");

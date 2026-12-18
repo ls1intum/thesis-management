@@ -9,6 +9,7 @@ import de.tum.cit.aet.thesis.presentation.constants.ThesisPresentationType;
 import de.tum.cit.aet.thesis.presentation.constants.ThesisPresentationVisibility;
 import de.tum.cit.aet.thesis.presentation.controller.payload.ReplacePresentationPayload;
 import de.tum.cit.aet.thesis.presentation.controller.payload.SchedulePresentationPayload;
+import de.tum.cit.aet.thesis.presentation.repository.ThesisPresentationInviteRepository;
 import de.tum.cit.aet.thesis.presentation.repository.ThesisPresentationRepository;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisCommentType;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisFeedbackType;
@@ -58,7 +59,12 @@ class ThesisControllerAdditionalTest extends BaseIntegrationTest {
 	private ThesisPresentationRepository thesisPresentationRepository;
 
 	@Autowired
+	private ThesisPresentationInviteRepository thesisPresentationInviteRepository;
+
+	@Autowired
 	private ThesisAssessmentRepository thesisAssessmentRepository;
+
+	private static final String GUEST_DOMAIN = "presentation-guest.invalid";
 
 	private UUID createDraftedPresentation(UUID thesisId, String adminAuth) throws Exception {
 		ReplacePresentationPayload createPayload = new ReplacePresentationPayload(
@@ -1063,6 +1069,92 @@ class ThesisControllerAdditionalTest extends BaseIntegrationTest {
 							setup.thesisId, presentationId)
 							.header("Authorization", setup.supervisorAuth))
 					.andExpect(status().isOk());
+		}
+
+		/** The invited addresses are blind copies, which are only visible in the mailbox they were delivered to. */
+		private int mailsDeliveredTo(String address) throws Exception {
+			var user = greenMail.getManagers().getUserManager().getUserByEmail(address);
+			return user == null ? 0 : greenMail.getManagers().getImapHostManager().getInbox(user).getMessageCount();
+		}
+
+		private void schedulePresentationWithGuest(ThesisSetup setup, UUID presentationId) throws Exception {
+			createTestEmailTemplate("THESIS_PRESENTATION_SCHEDULED");
+			createTestEmailTemplate("THESIS_PRESENTATION_INVITATION");
+
+			mockMvc.perform(MockMvcRequestBuilders.post(
+							"/v2/theses/{thesisId}/presentations/{presentationId}/schedule",
+							setup.thesisId, presentationId)
+							.header("Authorization", setup.supervisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(Map.of(
+									"optionalAttendees", List.of("guest@" + GUEST_DOMAIN),
+									"inviteChairMembers", false,
+									"inviteThesisStudents", false))))
+					.andExpect(status().isOk());
+		}
+
+		@Test
+		void deletePresentation_Scheduled_SendsTheCancellationToTheInvitedAddresses() throws Exception {
+			createTestEmailTemplate("THESIS_PRESENTATION_DELETED");
+			createTestEmailTemplate("THESIS_PRESENTATION_INVITATION_CANCELLED");
+
+			ThesisSetup setup = createThesisWithAdvisor();
+			UUID presentationId = createDraftedPresentation(setup.thesisId, setup.supervisorAuth);
+			schedulePresentationWithGuest(setup, presentationId);
+			clearEmails();
+
+			mockMvc.perform(MockMvcRequestBuilders.delete(
+							"/v2/theses/{thesisId}/presentations/{presentationId}",
+							setup.thesisId, presentationId)
+							.header("Authorization", setup.supervisorAuth))
+					.andExpect(status().isOk());
+
+			// The invites are deleted with the presentation, so they have to be read before; the guest is only
+			// invited by address and receives the public cancellation.
+			awaitMailDelivery();
+			assertThat(mailsDeliveredTo("guest@" + GUEST_DOMAIN)).isEqualTo(1);
+			assertThat(thesisPresentationRepository.findById(presentationId)).isEmpty();
+			assertThat(thesisPresentationInviteRepository.findAll())
+					.noneMatch(invite -> invite.getId().getPresentationId().equals(presentationId));
+		}
+
+		@Test
+		void schedulePresentation_SavesTheInvitesAndMarksThePresentationScheduled() throws Exception {
+			ThesisSetup setup = createThesisWithAdvisor();
+			UUID presentationId = createDraftedPresentation(setup.thesisId, setup.supervisorAuth);
+
+			schedulePresentationWithGuest(setup, presentationId);
+
+			var presentation = thesisPresentationRepository.findById(presentationId).orElseThrow();
+			assertThat(presentation.getState()).isEqualTo(
+					de.tum.cit.aet.thesis.presentation.constants.ThesisPresentationState.SCHEDULED);
+			assertThat(thesisPresentationInviteRepository.findAll())
+					.filteredOn(invite -> invite.getId().getPresentationId().equals(presentationId))
+					.extracting(invite -> invite.getId().getEmail())
+					.anyMatch(email -> email.contains("guest@" + GUEST_DOMAIN));
+			awaitMailDelivery();
+			assertThat(mailsDeliveredTo("guest@" + GUEST_DOMAIN)).isEqualTo(1);
+		}
+
+		@Test
+		void schedulePresentation_Twice_IsRefusedAndKeepsTheInvites() throws Exception {
+			ThesisSetup setup = createThesisWithAdvisor();
+			UUID presentationId = createDraftedPresentation(setup.thesisId, setup.supervisorAuth);
+			schedulePresentationWithGuest(setup, presentationId);
+			long invitesBefore = thesisPresentationInviteRepository.count();
+
+			mockMvc.perform(MockMvcRequestBuilders.post(
+							"/v2/theses/{thesisId}/presentations/{presentationId}/schedule",
+							setup.thesisId, presentationId)
+							.header("Authorization", setup.supervisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(Map.of(
+									"optionalAttendees", List.of("other@" + GUEST_DOMAIN),
+									"inviteChairMembers", false,
+									"inviteThesisStudents", false))))
+					.andExpect(status().isBadRequest());
+
+			assertThat(thesisPresentationInviteRepository.count()).isEqualTo(invitesBefore);
 		}
 	}
 

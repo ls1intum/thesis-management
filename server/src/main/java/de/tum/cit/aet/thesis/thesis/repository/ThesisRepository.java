@@ -1,9 +1,9 @@
 package de.tum.cit.aet.thesis.thesis.repository;
 
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
-import de.tum.cit.aet.thesis.thesis.constants.ThesisRoleName;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisState;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisVisibility;
+import de.tum.cit.aet.thesis.thesis.dto.ThesisTaskRow;
 import de.tum.cit.aet.thesis.thesis.entity.Thesis;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -69,19 +69,32 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 			Pageable page
 	);
 
+	/**
+	 * Reads what the dashboard needs about the unfinished theses of a user, one row per role the user holds on a thesis,
+	 * in a single statement and without loading the theses as entities. Texts are cut to their first characters, as
+	 * the dashboard only asks whether they are blank.
+	 *
+	 * @param userId the ID of the user
+	 * @param researchGroupId the ID of the research group the theses must belong to, or {@code null} for any
+	 * @return the rows, ordered by the creation of the theses
+	 */
 	@Query("""
-			SELECT DISTINCT t FROM Thesis t LEFT JOIN ThesisRole r ON (t.id = r.thesis.id) WHERE
-			(:userId IS NULL OR r.user.id = :userId) AND
-			(:researchGroupId IS NULL OR t.researchGroup.id = :researchGroupId) AND
-			(t.state != 'FINISHED' AND t.state != 'DROPPED_OUT') AND
-			(:roleNames IS NULL OR r.id.role IN :roleNames) AND
-			(:states IS NULL OR t.state IN :states)
+			SELECT new de.tum.cit.aet.thesis.thesis.dto.ThesisTaskRow(
+				t.id, t.title, t.state, t.startDate, t.endDate, r.id.role,
+				SUBSTRING(t.abstractField, 1, 64), SUBSTRING(t.info, 1, 64),
+				(SELECT COUNT(p) FROM ThesisProposal p WHERE p.thesis.id = t.id),
+				(SELECT COUNT(pr) FROM ThesisPresentation pr WHERE pr.thesis.id = t.id),
+				(SELECT COUNT(pr) FROM ThesisPresentation pr WHERE pr.thesis.id = t.id AND pr.state = 'DRAFTED')
+			)
+			FROM Thesis t JOIN ThesisRole r ON r.thesis.id = t.id
+			WHERE r.user.id = :userId
+			AND (:researchGroupId IS NULL OR t.researchGroup.id = :researchGroupId)
+			AND t.state != 'FINISHED' AND t.state != 'DROPPED_OUT'
+			ORDER BY t.createdAt, t.id
 			""")
-	List<Thesis> findActiveThesesForRole(
+	List<ThesisTaskRow> findActiveTaskRowsForUser(
 			@Param("userId") UUID userId,
-			@Param("researchGroupId") UUID researchGroupId,
-			@Param("roleNames") Set<ThesisRoleName> roleNames,
-			@Param("states") Set<ThesisState> states
+			@Param("researchGroupId") UUID researchGroupId
 	);
 
 	@Query("""

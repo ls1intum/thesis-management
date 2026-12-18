@@ -717,6 +717,51 @@ class ApplicationControllerTest extends BaseIntegrationTest {
 		}
 
 		@Test
+		void acceptApplication_WithInvalidExaminer_LeavesTheApplicationOpenAndCanBeRetried() throws Exception {
+			UUID applicationId = createTestApplication(createRandomAdminAuthentication(), "Accept Application");
+			TestUser supervisor = createTestUser("advisor-accept-invalid", List.of("advisor"));
+			TestUser notAnExaminer = createTestUser("advisor-accept-invalid-2", List.of("advisor"));
+			TestUser examiner = createTestUser("supervisor-accept-invalid", List.of("supervisor"));
+			createTestEmailTemplate("APPLICATION_ACCEPTED");
+			createTestEmailTemplate("THESIS_CREATED");
+			long thesesBefore = thesisRepository.count();
+
+			AcceptApplicationPayload invalid = new AcceptApplicationPayload(
+					"Final Thesis Title", "MASTER", "ENGLISH",
+					List.of(supervisor.userId()), List.of(notAnExaminer.userId()),
+					true, false
+			);
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/applications/{applicationId}/accept", applicationId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(invalid)))
+					.andExpect(status().isBadRequest());
+
+			// There is no surrounding transaction to roll back: nothing may have been written.
+			var untouched = applicationRepository.findById(applicationId).orElseThrow();
+			assertThat(untouched.getState()).isEqualTo(ApplicationState.NOT_ASSESSED);
+			assertThat(untouched.getReviewedAt()).isNull();
+			assertThat(applicationReviewerRepository.count()).isZero();
+			assertThat(thesisRepository.count()).isEqualTo(thesesBefore);
+
+			AcceptApplicationPayload corrected = new AcceptApplicationPayload(
+					"Final Thesis Title", "MASTER", "ENGLISH",
+					List.of(supervisor.userId()), List.of(examiner.userId()),
+					true, false
+			);
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/applications/{applicationId}/accept", applicationId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(corrected)))
+					.andExpect(status().isOk());
+
+			assertThat(applicationRepository.findById(applicationId).orElseThrow().getState())
+					.isEqualTo(ApplicationState.ACCEPTED);
+			assertThat(thesisRepository.count()).isEqualTo(thesesBefore + 1);
+			assertThat(applicationReviewerRepository.count()).isEqualTo(1);
+		}
+
+		@Test
 		void acceptApplication_AccessDenied_AsStudent() throws Exception {
 			UUID applicationId = createTestApplication(createRandomAdminAuthentication(), "Application");
 			String studentAuth = createRandomAuthentication("student");

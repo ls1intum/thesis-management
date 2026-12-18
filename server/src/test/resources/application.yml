@@ -25,6 +25,7 @@ spring:
     properties:
       hibernate:
         format_sql: false
+        default_batch_fetch_size: 50
   servlet:
     multipart:
       max-file-size: 25MB

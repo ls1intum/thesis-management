@@ -23,6 +23,9 @@ spring:
     properties:
       hibernate:
         format_sql: ${DEBUG_MODE:false}
+        # Loads the lazy and eager collections of a page of entities with one statement per 50 of them,
+        # instead of one per entity (the N+1 problem), without changing any query.
+        default_batch_fetch_size: 50
   servlet:
     multipart:
       max-file-size: 25MB

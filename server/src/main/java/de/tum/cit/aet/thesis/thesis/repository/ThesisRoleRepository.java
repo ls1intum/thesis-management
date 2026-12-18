@@ -15,8 +15,6 @@ import java.util.UUID;
 
 @Repository
 public interface ThesisRoleRepository extends JpaRepository<ThesisRole, ThesisRoleId> {
-	List<ThesisRole> deleteByThesisId(UUID thesisId);
-
 	@Modifying
 	@Transactional
 	@Query("DELETE FROM ThesisRole tr WHERE tr.id.thesisId = :thesisId")

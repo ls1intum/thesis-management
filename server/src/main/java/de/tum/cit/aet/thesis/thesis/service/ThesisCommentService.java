@@ -14,7 +14,6 @@ import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.Instant;
@@ -66,8 +65,15 @@ public class ThesisCommentService {
 		);
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Saves a comment, with its attachment, and notifies the participants.
+	 *
+	 * @param thesis the thesis the comment belongs to
+	 * @param commentType the type of the comment
+	 * @param message the message
+	 * @param file the attachment, may be {@code null}
+	 * @return the saved comment
+	 */
 	public ThesisComment postComment(Thesis thesis, ThesisCommentType commentType, String message, MultipartFile file) {
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
 		ThesisComment comment = new ThesisComment();
@@ -101,8 +107,12 @@ public class ThesisCommentService {
 		return uploadService.load(comment.getFilename());
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Deletes a comment.
+	 *
+	 * @param comment the comment to delete
+	 * @return the deleted comment
+	 */
 	public ThesisComment deleteComment(ThesisComment comment) {
 		currentUserProvider().assertCanAccessResearchGroup(comment.getResearchGroup());
 		thesisCommentRepository.deleteById(comment.getId());
