@@ -668,6 +668,7 @@ public class MailBuilder {
 					case ONCE -> mailDelivery.sendWithoutRetry(message, subject);
 					case WITH_RETRY -> mailDelivery.send(message, subject);
 					case ASYNC -> mailDelivery.sendAsync(message, subject, recipient.getUniversityId());
+					default -> throw new IllegalStateException("Unknown delivery mode " + mode);
 				}
 			} catch (Exception exception) {
 				failed++;

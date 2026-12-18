@@ -1196,6 +1196,18 @@ public class ThesisService {
 	}
 
 	/* GRADING */
+
+	/**
+	 * Stores the final grade, moves the thesis to {@code GRADED} and emails the students. The state history and the
+	 * thesis are saved by separate repository calls, both are upserts, so submitting the grade again after a partial
+	 * failure completes it.
+	 *
+	 * @param thesis the thesis to grade
+	 * @param finalGrade the final grade
+	 * @param finalFeedback the feedback for the students
+	 * @param visibility the visibility of the thesis after grading
+	 * @return the graded thesis
+	 */
 	public Thesis gradeThesis(Thesis thesis, String finalGrade, String finalFeedback, ThesisVisibility visibility) {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
