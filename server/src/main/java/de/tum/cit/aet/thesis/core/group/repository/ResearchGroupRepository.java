@@ -58,6 +58,8 @@ Page<ResearchGroup> searchResearchGroup(
 	@Query("SELECT r FROM ResearchGroup r WHERE r.abbreviation = :abbreviation")
 	ResearchGroup findByAbbreviation(String abbreviation);
 
+	boolean existsByName(String name);
+
 	boolean existsByHeadId(UUID headId);
 
 	boolean existsBySchoolId(UUID schoolId);

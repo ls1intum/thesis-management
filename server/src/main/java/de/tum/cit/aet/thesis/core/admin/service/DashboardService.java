@@ -79,7 +79,7 @@ public class DashboardService {
 
 		// general student tasks
 		for (ThesisTaskRow thesis : theses(theses, Set.of(ThesisRoleName.STUDENT), null)) {
-			if (thesis.abstractBlank() || thesis.infoBlank()) {
+			if (isAbstractOrInfoBlank(thesis)) {
 				tasks.add(new TaskDto(
 						"Add the abstract and additional information to thesis \"" + thesis.title() + "\"",
 						getThesisLink(thesis),
@@ -218,6 +218,17 @@ public class DashboardService {
 		tasks.sort(Comparator.comparingInt(a -> a.priority().intValue()));
 
 		return tasks.reversed();
+	}
+
+	/**
+	 * The query only reads the first characters of both texts. Only when those are blank and more text follows is
+	 * the text read in full, so a long run of spaces before the real text does not count as a missing text.
+	 */
+	private boolean isAbstractOrInfoBlank(ThesisTaskRow thesis) {
+		String fullAbstract = thesis.abstractNeedsFullText() ? thesisRepository.findAbstractById(thesis.thesisId()) : null;
+		String fullInfo = thesis.infoNeedsFullText() ? thesisRepository.findInfoById(thesis.thesisId()) : null;
+
+		return thesis.abstractBlank(fullAbstract) || thesis.infoBlank(fullInfo);
 	}
 
 	private static String getThesisLink(ThesisTaskRow thesis) {

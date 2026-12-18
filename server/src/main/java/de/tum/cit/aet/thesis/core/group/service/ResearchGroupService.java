@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.core.group.service;
 
 import de.tum.cit.aet.thesis.core.exception.request.AccessDeniedException;
+import de.tum.cit.aet.thesis.core.exception.request.ResourceAlreadyExistsException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
@@ -243,6 +244,14 @@ public class ResearchGroupService {
 		User head = userService.findOrCreateByUniversityId(headUsername);
 		if (head.getResearchGroup() != null) {
 			throw new AccessDeniedException("User is already assigned to a research group.");
+		}
+
+		// Checked before the head's roles change: a refused creation must leave the user's permissions as they were.
+		if (researchGroupRepository.existsByName(name)) {
+			throw new ResourceAlreadyExistsException("A research group with this name already exists.");
+		}
+		if (abbreviation != null && researchGroupRepository.findByAbbreviation(abbreviation) != null) {
+			throw new ResourceAlreadyExistsException("A research group with this abbreviation already exists.");
 		}
 
 		accessManagementService.assignSupervisorRole(head);

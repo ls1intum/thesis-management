@@ -18,8 +18,10 @@ import java.util.UUID;
  * @param startDate the start date, may be {@code null}
  * @param endDate the end date, may be {@code null}
  * @param role the role the user holds on the thesis
- * @param abstractStart the first characters of the abstract, enough to tell whether it is blank
- * @param infoStart the first characters of the additional information, enough to tell whether it is blank
+ * @param abstractStart the first characters of the abstract
+ * @param abstractLength the length of the abstract
+ * @param infoStart the first characters of the additional information
+ * @param infoLength the length of the additional information
  * @param proposalCount the number of proposals of the thesis
  * @param presentationCount the number of presentations of the thesis
  * @param draftedPresentationCount the number of presentations of the thesis that are still drafts
@@ -32,18 +34,40 @@ public record ThesisTaskRow(
 		Instant endDate,
 		ThesisRoleName role,
 		String abstractStart,
+		Integer abstractLength,
 		String infoStart,
+		Integer infoLength,
 		Long proposalCount,
 		Long presentationCount,
 		Long draftedPresentationCount
 ) {
-	/** Whether the abstract is missing or blank. */
-	public boolean abstractBlank() {
-		return abstractStart == null || abstractStart.isBlank();
+	/** The number of characters of a text that are read; longer texts are only read in full when this is not enough. */
+	public static final int PREFIX_LENGTH = 64;
+
+	/** Whether the text starts with a non-blank character, so it is known to be non-blank without reading it all. */
+	private static boolean decided(String start, Integer length) {
+		return length == null || length == 0 || length <= PREFIX_LENGTH || !start.isBlank();
 	}
 
-	/** Whether the additional information is missing or blank. */
-	public boolean infoBlank() {
-		return infoStart == null || infoStart.isBlank();
+	/** Whether the abstract can only be judged by reading all of it, because its first characters are blank. */
+	public boolean abstractNeedsFullText() {
+		return !decided(abstractStart, abstractLength);
+	}
+
+	/** Whether the additional information can only be judged by reading all of it. */
+	public boolean infoNeedsFullText() {
+		return !decided(infoStart, infoLength);
+	}
+
+	/** Whether the abstract is missing or blank, given its full text when {@link #abstractNeedsFullText()}. */
+	public boolean abstractBlank(String fullText) {
+		return (abstractNeedsFullText() ? fullText : abstractStart) == null
+				|| (abstractNeedsFullText() ? fullText : abstractStart).isBlank();
+	}
+
+	/** Whether the additional information is missing or blank, given its full text when {@link #infoNeedsFullText()}. */
+	public boolean infoBlank(String fullText) {
+		return (infoNeedsFullText() ? fullText : infoStart) == null
+				|| (infoNeedsFullText() ? fullText : infoStart).isBlank();
 	}
 }

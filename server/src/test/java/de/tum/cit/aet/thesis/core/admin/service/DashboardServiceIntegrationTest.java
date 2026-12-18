@@ -19,6 +19,7 @@ import de.tum.cit.aet.thesis.proposal.repository.ThesisProposalRepository;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisRoleName;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisState;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisVisibility;
+import de.tum.cit.aet.thesis.thesis.dto.ThesisTaskRow;
 import de.tum.cit.aet.thesis.thesis.entity.Thesis;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisRole;
 import de.tum.cit.aet.thesis.thesis.entity.jsonb.ThesisMetadata;
@@ -189,6 +190,26 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		save(thesis, student, ThesisRoleName.STUDENT);
 
 		assertThat(messages(tasksOf(student))).noneMatch(message -> message.startsWith("Add the abstract and additional information"));
+	}
+
+	@Test
+	void aTextThatStartsWithLongBlankRunButHasContentCountsAsPresent() {
+		// The query only reads the first characters; a blank start must not decide on its own.
+		Thesis thesis = thesis("Long blank start", ThesisState.WRITING, group);
+		thesis.setAbstractField(" ".repeat(ThesisTaskRow.PREFIX_LENGTH) + "Actual abstract");
+		thesis.setInfo("\n".repeat(ThesisTaskRow.PREFIX_LENGTH + 10) + "Actual info");
+		save(thesis, student, ThesisRoleName.STUDENT);
+
+		assertThat(messages(tasksOf(student))).noneMatch(message -> message.startsWith("Add the abstract and additional information"));
+	}
+
+	@Test
+	void aTextThatIsBlankBeyondTheReadCharactersCountsAsMissing() {
+		Thesis thesis = thesis("Long blank text", ThesisState.WRITING, group);
+		thesis.setAbstractField(" \t\n".repeat(ThesisTaskRow.PREFIX_LENGTH));
+		save(thesis, student, ThesisRoleName.STUDENT);
+
+		assertThat(messages(tasksOf(student))).anyMatch(message -> message.startsWith("Add the abstract and additional information"));
 	}
 
 	@Test

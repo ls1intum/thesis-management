@@ -494,6 +494,53 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 		}
 
 		@Test
+		void createResearchGroup_WithTakenName_IsRefusedAndKeepsTheHeadsRoles() throws Exception {
+			UUID existing = createTestResearchGroup("Taken name", createRandomTestUser(List.of("supervisor")).universityId());
+			String name = researchGroupRepository.findById(existing).orElseThrow().getName();
+			TestUser candidate = createRandomTestUser(List.of("student"));
+
+			CreateResearchGroupPayload payload = new CreateResearchGroupPayload(
+					candidate.universityId(), name, "TN-" + UUID.randomUUID().toString().substring(0, 6),
+					null, null, null
+			);
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-groups")
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isConflict());
+
+			// Without a transaction nothing undoes a role change, so the refusal has to come before it.
+			var user = userRepository.findById(candidate.userId()).orElseThrow();
+			assertThat(user.hasAnyGroup("student")).isTrue();
+			assertThat(user.hasAnyGroup("supervisor", "advisor", "group-admin")).isFalse();
+			assertThat(user.getResearchGroup()).isNull();
+		}
+
+		@Test
+		void createResearchGroup_WithTakenAbbreviation_IsRefusedAndKeepsTheHeadsRoles() throws Exception {
+			String abbreviation = "TA-" + UUID.randomUUID().toString().substring(0, 6);
+			UUID existing = createTestResearchGroup("Abbreviation owner " + UUID.randomUUID(),
+					createRandomTestUser(List.of("supervisor")).universityId());
+			researchGroupRepository.findById(existing).ifPresent(group -> {
+				group.setAbbreviation(abbreviation);
+				researchGroupRepository.save(group);
+			});
+			TestUser candidate = createRandomTestUser(List.of("student"));
+
+			CreateResearchGroupPayload payload = new CreateResearchGroupPayload(
+					candidate.universityId(), "Another name " + UUID.randomUUID(), abbreviation, null, null, null
+			);
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-groups")
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isConflict());
+
+			var user = userRepository.findById(candidate.userId()).orElseThrow();
+			assertThat(user.hasAnyGroup("supervisor", "advisor", "group-admin")).isFalse();
+		}
+
+		@Test
 		void createResearchGroup_DuplicateHead_ReturnsError() throws Exception {
 			TestUser head = createRandomTestUser(List.of("supervisor"));
 			createTestResearchGroup("First Group", head.universityId());

@@ -68,6 +68,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -244,7 +245,7 @@ public class ThesisService {
 	 * @param application the application the thesis originates from, may be {@code null}
 	 * @param notifyUser whether to notify the involved users
 	 * @param researchGroupId the ID of the research group the thesis belongs to
-	 * @return the created thesis
+	 * @return the created thesis, or the thesis that already exists for the application
 	 */
 	public Thesis createThesis(
 			String thesisTitle,
@@ -297,6 +298,15 @@ public class ThesisService {
 				.orElseThrow(() -> new ResourceNotFoundException("Research group not found"));
 		// Checked before anything is written: without a transaction nothing would undo a thesis saved for a foreign group.
 		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
+
+		// An earlier attempt to accept the application may have created the thesis and failed afterwards. Creating
+		// another one would leave the application with two theses, so the existing one is the result.
+		if (application != null && application.getId() != null) {
+			Optional<Thesis> existing = thesisRepository.findFirstByApplicationId(application.getId());
+			if (existing.isPresent()) {
+				return existing.get();
+			}
+		}
 
 		ResearchGroupSettings researchGroupSettings = researchGroupSettingsService.getByResearchGroupId(researchGroupId).orElseGet(ResearchGroupSettings::new);
 		Thesis thesis = new Thesis();

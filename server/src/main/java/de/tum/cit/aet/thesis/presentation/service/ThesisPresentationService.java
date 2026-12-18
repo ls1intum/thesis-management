@@ -376,6 +376,10 @@ public class ThesisPresentationService {
 			invites.add(entity);
 		}
 
+		// A failed earlier attempt may have left invites behind. The presentation is only scheduled for the addresses
+		// of this request, so those are replaced rather than added to.
+		thesisPresentationInviteRepository.deleteByPresentationId(presentation.getId());
+
 		// One repository call, so the invites are saved together.
 		invites = thesisPresentationInviteRepository.saveAll(invites);
 

@@ -1159,6 +1159,30 @@ class ThesisControllerAdditionalTest extends BaseIntegrationTest {
 		}
 
 		@Test
+		void schedulePresentation_AfterAFailedAttemptLeftInvites_ReplacesThemWithTheRequestedAddresses() throws Exception {
+			ThesisSetup setup = createThesisWithAdvisor();
+			UUID presentationId = createDraftedPresentation(setup.thesisId, setup.supervisorAuth);
+
+			// What an interrupted earlier attempt leaves behind: an invite on a presentation that is still a draft.
+			var staleId = new de.tum.cit.aet.thesis.presentation.entity.key.ThesisPresentationInviteId();
+			staleId.setPresentationId(presentationId);
+			staleId.setEmail("stale@" + GUEST_DOMAIN);
+			var stale = new de.tum.cit.aet.thesis.presentation.entity.ThesisPresentationInvite();
+			stale.setId(staleId);
+			stale.setPresentation(thesisPresentationRepository.findById(presentationId).orElseThrow());
+			stale.setInvitedAt(java.time.Instant.now());
+			thesisPresentationInviteRepository.save(stale);
+
+			schedulePresentationWithGuest(setup, presentationId);
+
+			assertThat(thesisPresentationInviteRepository.findAll())
+					.filteredOn(invite -> invite.getId().getPresentationId().equals(presentationId))
+					.extracting(invite -> invite.getId().getEmail())
+					.anyMatch(email -> email.contains("guest@" + GUEST_DOMAIN))
+					.noneMatch(email -> email.contains("stale@" + GUEST_DOMAIN));
+		}
+
+		@Test
 		void schedulePresentation_Twice_IsRefusedAndKeepsTheInvites() throws Exception {
 			ThesisSetup setup = createThesisWithAdvisor();
 			UUID presentationId = createDraftedPresentation(setup.thesisId, setup.supervisorAuth);

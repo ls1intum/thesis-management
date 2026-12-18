@@ -13,11 +13,20 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
 @Repository
 public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
+	/**
+	 * Finds the thesis created from an application.
+	 *
+	 * @param applicationId the ID of the application
+	 * @return the thesis, if one was created
+	 */
+	Optional<Thesis> findFirstByApplicationId(UUID applicationId);
+
 	boolean existsByStudyProgramId(UUID studyProgramId);
 
 	@Query("""
@@ -71,8 +80,8 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 
 	/**
 	 * Reads what the dashboard needs about the unfinished theses of a user, one row per role the user holds on a thesis,
-	 * in a single statement and without loading the theses as entities. Texts are cut to their first characters, as
-	 * the dashboard only asks whether they are blank.
+	 * in a single statement and without loading the theses as entities. Texts are cut to their first characters,
+	 * which settles whether they are blank unless those characters are blank themselves and more text follows.
 	 *
 	 * @param userId the ID of the user
 	 * @param researchGroupId the ID of the research group the theses must belong to, or {@code null} for any
@@ -81,7 +90,7 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 	@Query("""
 			SELECT new de.tum.cit.aet.thesis.thesis.dto.ThesisTaskRow(
 				t.id, t.title, t.state, t.startDate, t.endDate, r.id.role,
-				SUBSTRING(t.abstractField, 1, 64), SUBSTRING(t.info, 1, 64),
+				SUBSTRING(t.abstractField, 1, 64), LENGTH(t.abstractField), SUBSTRING(t.info, 1, 64), LENGTH(t.info),
 				(SELECT COUNT(p) FROM ThesisProposal p WHERE p.thesis.id = t.id),
 				(SELECT COUNT(pr) FROM ThesisPresentation pr WHERE pr.thesis.id = t.id),
 				(SELECT COUNT(pr) FROM ThesisPresentation pr WHERE pr.thesis.id = t.id AND pr.state = 'DRAFTED')
@@ -96,6 +105,24 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 			@Param("userId") UUID userId,
 			@Param("researchGroupId") UUID researchGroupId
 	);
+
+	/**
+	 * Reads the abstract of a thesis.
+	 *
+	 * @param thesisId the ID of the thesis
+	 * @return the abstract
+	 */
+	@Query("SELECT t.abstractField FROM Thesis t WHERE t.id = :thesisId")
+	String findAbstractById(@Param("thesisId") UUID thesisId);
+
+	/**
+	 * Reads the additional information of a thesis.
+	 *
+	 * @param thesisId the ID of the thesis
+	 * @return the additional information
+	 */
+	@Query("SELECT t.info FROM Thesis t WHERE t.id = :thesisId")
+	String findInfoById(@Param("thesisId") UUID thesisId);
 
 	@Query("""
 	SELECT DISTINCT t.researchGroup FROM Thesis t
