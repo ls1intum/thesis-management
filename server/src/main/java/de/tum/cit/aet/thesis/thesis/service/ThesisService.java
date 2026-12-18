@@ -1208,9 +1208,13 @@ public class ThesisService {
 
 		saveStateChange(thesis, ThesisState.GRADED);
 
+		// Flush first, so a database error (for example a constraint violation) surfaces before the students are
+		// emailed. The delivery itself runs in the background.
+		thesis = thesisRepository.saveAndFlush(thesis);
+
 		mailingService.sendFinalGradeEmail(thesis);
 
-		return thesisRepository.save(thesis);
+		return thesis;
 	}
 
 	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems

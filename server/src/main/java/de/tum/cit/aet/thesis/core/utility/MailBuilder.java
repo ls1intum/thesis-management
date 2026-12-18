@@ -533,28 +533,32 @@ public class MailBuilder {
 	}
 
 	/**
-	 * Renders and sends the email with all configured recipients, placeholders, and attachments.
+	 * Renders the email with all configured recipients, placeholders, and attachments on the calling thread and hands
+	 * each message to a background thread for delivery, so the caller does not wait for the mail server. Temporary
+	 * delivery failures are retried, all failures are logged by the delivery service.
 	 *
 	 * @param mailDelivery the service that delivers the prepared messages and retries temporary failures
 	 * @param uploadService upload service used for stored attachments
 	 */
 	public void send(MailDeliveryService mailDelivery, UploadService uploadService) {
-		deliver(mailDelivery, uploadService, true);
+		deliver(mailDelivery, uploadService, DeliveryMode.ASYNC);
 	}
 
 	/**
-	 * Renders and sends the email like {@link #send}, but tries each message once, without the background retry, and
-	 * reports how many could not be delivered. For callers that keep a durable record of what is still to be sent.
+	 * Renders the email like {@link #send}, but delivers each message once on the calling thread, without the
+	 * background retry, and reports how many could not be delivered. For callers that keep a durable record of what is still to be sent.
 	 *
 	 * @param mailDelivery the service that delivers the prepared messages
 	 * @param uploadService upload service used for stored attachments
 	 * @return the number of messages that failed to render or to be delivered; failures are logged
 	 */
 	public int sendWithoutRetry(MailDeliveryService mailDelivery, UploadService uploadService) {
-		return deliver(mailDelivery, uploadService, false);
+		return deliver(mailDelivery, uploadService, DeliveryMode.ONCE);
 	}
 
-	private int deliver(MailDeliveryService mailDelivery, UploadService uploadService, boolean retry) {
+	private enum DeliveryMode { ASYNC, ONCE }
+
+	private int deliver(MailDeliveryService mailDelivery, UploadService uploadService, DeliveryMode mode) {
 		List<User> toRecipients = new ArrayList<>();
 		List<User> ccRecipients = new ArrayList<>();
 
@@ -648,10 +652,9 @@ public class MailBuilder {
 
 				message.setContent(messageContent);
 
-				if (retry) {
-					mailDelivery.send(message, subject);
-				} else {
-					mailDelivery.sendWithoutRetry(message, subject);
+				switch (mode) {
+					case ONCE -> mailDelivery.sendWithoutRetry(message, subject);
+					case ASYNC -> mailDelivery.sendAsync(message, subject, recipient.getUniversityId());
 				}
 			} catch (Exception exception) {
 				failed++;

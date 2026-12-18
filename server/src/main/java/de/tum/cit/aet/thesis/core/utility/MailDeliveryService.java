@@ -39,17 +39,22 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Delivers prepared emails through the {@link JavaMailSender} and keeps a small in-memory retry queue for
  * temporary failures (relay unreachable, timeouts, SMTP 4xx replies).
  * <p>
- * The first attempt runs synchronously on the calling thread. If it fails temporarily, the email waits in a bounded
+ * {@link #send} makes the first attempt on the calling thread, {@link #sendAsync} on a small pool of background
+ * threads so a request does not wait for the mail server. If an attempt fails temporarily, the email waits in a bounded
  * queue and a single background thread retries it after the configured delays. Permanent failures (SMTP 5xx replies,
  * invalid addresses, authentication errors) are rethrown to the caller and never retried. The queue lives in memory:
  * emails still waiting when the application stops are lost.
@@ -58,6 +63,9 @@ import java.util.concurrent.TimeUnit;
 @EnableConfigurationProperties(MailRetryProperties.class)
 public class MailDeliveryService {
 	private static final Logger log = LoggerFactory.getLogger(MailDeliveryService.class);
+	private static final int DELIVERY_THREADS = 4;
+	private static final int DELIVERY_QUEUE_CAPACITY = 100;
+	private static final long DELIVERY_DRAIN_SECONDS = 5;
 
 	/** Outcome of {@link #send(MimeMessage, String)} when no exception is thrown. */
 	public enum Status {
@@ -72,6 +80,8 @@ public class MailDeliveryService {
 	private final List<Duration> delays;
 	private final int queueCapacity;
 	private final ScheduledExecutorService scheduler;
+	private final ExecutorService deliveryExecutor = newDeliveryExecutor();
+	private final AtomicInteger inFlight = new AtomicInteger();
 
 	private final Deque<PendingMail> pending = new ArrayDeque<>();
 
@@ -141,6 +151,74 @@ public class MailDeliveryService {
 	}
 
 	/**
+	 * Hands the message to a background thread, which sends it like {@link #send}, so the caller does not wait for the
+	 * mail server. A failure cannot be reported to the caller; it is logged. If the background queue is full or already
+	 * stopped, the message is sent on the calling thread instead.
+	 *
+	 * @param message the prepared message; the caller must not touch it afterwards
+	 * @param subject the subject, used for logging only
+	 * @param recipient who the message is for, used for logging only
+	 */
+	public void sendAsync(MimeMessage message, String subject, String recipient) {
+		inFlight.incrementAndGet();
+		try {
+			deliveryExecutor.execute(() -> sendAndLog(message, subject, recipient));
+		} catch (RuntimeException exception) {
+			inFlight.decrementAndGet();
+			throw exception;
+		}
+	}
+
+	private void sendAndLog(MimeMessage message, String subject, String recipient) {
+		try {
+			send(message, subject);
+		} catch (RuntimeException exception) {
+			log.warn("Failed to send email '{}' to {}", subject, recipient, exception);
+		} finally {
+			inFlight.decrementAndGet();
+		}
+	}
+
+	/**
+	 * Waits until every email handed to {@link #sendAsync} has had its first delivery attempt. Meant for tests that
+	 * check the mail server after a request; emails waiting for a retry are not counted.
+	 *
+	 * @param timeout the longest time to wait
+	 * @return true if no delivery is outstanding, false if the timeout ran out first
+	 */
+	public boolean awaitIdle(Duration timeout) {
+		long deadline = System.nanoTime() + timeout.toNanos();
+		while (inFlight.get() > 0) {
+			if (System.nanoTime() >= deadline) {
+				return false;
+			}
+			try {
+				Thread.sleep(5);
+			} catch (InterruptedException interrupted) {
+				Thread.currentThread().interrupt();
+				return false;
+			}
+		}
+		return true;
+	}
+
+	private static ExecutorService newDeliveryExecutor() {
+		AtomicInteger threadNumber = new AtomicInteger();
+		ThreadPoolExecutor executor = new ThreadPoolExecutor(
+				DELIVERY_THREADS, DELIVERY_THREADS, 30, TimeUnit.SECONDS,
+				new ArrayBlockingQueue<>(DELIVERY_QUEUE_CAPACITY),
+				runnable -> {
+					Thread thread = new Thread(runnable, "mail-send-" + threadNumber.incrementAndGet());
+					thread.setDaemon(true);
+					return thread;
+				},
+				// Queue full or already stopped: send on the calling thread rather than lose the email.
+				(runnable, pool) -> runnable.run());
+		executor.allowCoreThreadTimeOut(true);
+		return executor;
+	}
+
+	/**
 	 * Sends the message once, without the background retry, for callers that keep a durable record of what is still
 	 * to be sent and try again themselves. When mail is disabled the message is only logged.
 	 *
@@ -168,15 +246,34 @@ public class MailDeliveryService {
 		}
 	}
 
-	/** Stops the background retry and reports how many emails are lost because they were still waiting. */
+	/**
+	 * Finishes the emails already handed to {@link #sendAsync}, then stops the background retry and reports how many
+	 * emails are lost because they were still waiting.
+	 */
 	@PreDestroy
 	public void shutdown() {
+		deliveryExecutor.shutdown();
+		try {
+			if (!deliveryExecutor.awaitTermination(DELIVERY_DRAIN_SECONDS, TimeUnit.SECONDS)) {
+				abandonDeliveries();
+			}
+		} catch (InterruptedException interrupted) {
+			abandonDeliveries();
+			Thread.currentThread().interrupt();
+		}
+
 		scheduler.shutdownNow();
 
 		int count = pendingCount();
 		if (count > 0) {
 			log.warn("Mail retry stopped with {} email(s) still waiting; they are not delivered (the retry queue is in memory)", count);
 		}
+	}
+
+	private void abandonDeliveries() {
+		int notStarted = deliveryExecutor.shutdownNow().size();
+		log.warn("Mail delivery was still busy after {} s; {} email(s) that were waiting to be sent are not delivered",
+				DELIVERY_DRAIN_SECONDS, notStarted);
 	}
 
 	/** Returns false if the mail could not be queued because the scheduler is already shut down. */

@@ -174,7 +174,15 @@ test.describe.serial('Thesis Grading Workflow', () => {
       timeout: 10_000,
     })
 
+    // The page is updated from the response without a reload: the grade is shown, it can be edited, and the
+    // thesis can now be marked as finished (the thesis state is GRADED)
+    const finalGradeSection = page.getByRole('region', { name: 'Final Grade' })
+    await expect(finalGradeSection.getByText('1.3', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Edit Final Grade' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Mark thesis as finished' })).toBeVisible()
+
     // --- Email verification ---
+    // The email is delivered in the background, after the response above.
     // THESIS_FINAL_GRADE is sent to the thesis students (student3)
     const newEmails = await waitForNewMessages('student3@test.local', beforeIds)
     expect(newEmails.length).toBeGreaterThanOrEqual(1)

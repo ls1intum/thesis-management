@@ -369,7 +369,7 @@ class ThesisServiceTest {
 
 	@Test
 	void gradeThesis_WithValidData_GradesThesis() {
-		when(thesisRepository.save(any(Thesis.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(thesisRepository.saveAndFlush(any(Thesis.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
 		Thesis result = thesisService.gradeThesis(
 				testThesis,
@@ -382,7 +382,7 @@ class ThesisServiceTest {
 		assertEquals("A", result.getFinalGrade());
 		assertEquals("Great work", result.getFinalFeedback());
 		assertEquals(ThesisVisibility.INTERNAL, result.getVisibility());
-		verify(thesisRepository).save(testThesis);
+		verify(thesisRepository).saveAndFlush(testThesis);
 		verify(mailingService).sendFinalGradeEmail(testThesis);
 	}
 

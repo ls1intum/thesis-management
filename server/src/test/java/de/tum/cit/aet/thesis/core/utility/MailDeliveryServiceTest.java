@@ -44,6 +44,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
@@ -438,5 +439,58 @@ class MailDeliveryServiceTest {
 		Address[] invalid = {new InternetAddress("nobody@example.com")};
 		SendFailedException invalidAddresses = new SendFailedException("Invalid Addresses", null, new Address[0], new Address[0], invalid);
 		assertThat(MailDeliveryService.isTemporary(new MailSendException("x", invalidAddresses))).isFalse();
+	}
+
+	@Test
+	void sendAsyncReturnsBeforeTheMailServerAnswers() throws Exception {
+		CountDownLatch serverAnswers = new CountDownLatch(1);
+		CountDownLatch sent = new CountDownLatch(1);
+		org.mockito.Mockito.doAnswer(invocation -> {
+			serverAnswers.await(5, TimeUnit.SECONDS);
+			sent.countDown();
+			return null;
+		}).when(mailSender).send(message);
+		MailDeliveryService service = newService(DELAYS, 10);
+
+		service.sendAsync(message, "Subject", "ab12cde");
+
+		assertThat(sent.getCount()).isEqualTo(1);
+		serverAnswers.countDown();
+		assertThat(sent.await(5, TimeUnit.SECONDS)).isTrue();
+		service.shutdown();
+	}
+
+	@Test
+	void sendAsyncLogsAPermanentFailureInsteadOfThrowing() throws Exception {
+		doThrow(new MailAuthenticationException("bad credentials")).when(mailSender).send(message);
+		MailDeliveryService service = newService(DELAYS, 10);
+
+		service.sendAsync(message, "Subject", "ab12cde");
+		service.shutdown();
+
+		assertThat(logs.list).anyMatch(event -> event.getLevel() == Level.WARN
+				&& event.getFormattedMessage().contains("Failed to send email 'Subject' to ab12cde"));
+		verify(scheduler, never()).schedule(any(Runnable.class), anyLong(), any(TimeUnit.class));
+	}
+
+	@Test
+	void sendAsyncQueuesATemporaryFailureForRetry() {
+		doThrow(connectionFailure()).when(mailSender).send(message);
+		MailDeliveryService service = newService(DELAYS, 10);
+
+		service.sendAsync(message, "Subject", "ab12cde");
+		service.shutdown();
+
+		assertThat(service.pendingCount()).isEqualTo(1);
+	}
+
+	@Test
+	void sendAsyncAfterShutdownStillSendsOnTheCallingThread() {
+		MailDeliveryService service = newService(DELAYS, 10);
+		service.shutdown();
+
+		service.sendAsync(message, "Subject", "ab12cde");
+
+		verify(mailSender).send(message);
 	}
 }

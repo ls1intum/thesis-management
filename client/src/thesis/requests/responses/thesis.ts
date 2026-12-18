@@ -174,6 +174,15 @@ export interface IThesis extends IThesisOverview {
   presentations?: IThesisPresentation[]
 }
 
+/** What submitting the final grade changes; merge it into the loaded thesis. */
+export interface IThesisGradeResult {
+  thesisId: string
+  state: ThesisState
+  visibility: string
+  grade: IThesis['grade']
+  states?: IThesis['states']
+}
+
 export interface IThesisComment {
   commentId: string
   message: string
