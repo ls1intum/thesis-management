@@ -1,5 +1,7 @@
 package de.tum.cit.aet.thesis.mock;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.github.tomakehurst.wiremock.WireMockServer;
@@ -23,6 +25,7 @@ import de.tum.cit.aet.thesis.core.topic.repository.TopicRoleRepository;
 import de.tum.cit.aet.thesis.core.user.repository.UserGroupRepository;
 import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.core.user.service.AccessManagementService;
+import de.tum.cit.aet.thesis.core.utility.MailDeliveryService;
 import de.tum.cit.aet.thesis.interview.repository.InterviewProcessRepository;
 import de.tum.cit.aet.thesis.interview.repository.IntervieweeRepository;
 import de.tum.cit.aet.thesis.presentation.repository.ThesisPresentationInviteRepository;
@@ -36,6 +39,7 @@ import de.tum.cit.aet.thesis.thesis.repository.ThesisFileRepository;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisRepository;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisRoleRepository;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisStateChangeRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,6 +58,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import jakarta.mail.internet.MimeMessage;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -67,6 +72,9 @@ import java.util.UUID;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 @Import(TestSecurityConfig.class)
 public abstract class BaseIntegrationTest {
+
+	@Autowired
+	private MailDeliveryService mailDeliveryService;
 
 	@Autowired
 	private ApplicationRepository applicationRepository;
@@ -241,12 +249,25 @@ public abstract class BaseIntegrationTest {
 		return jdbcTemplate.update(sql, args);
 	}
 
+	/** Mail server and inbox are shared by all Spring contexts, so no delivery may outlive its test. */
+	@AfterEach
+	void awaitPendingMailDelivery() {
+		awaitMailDelivery();
+	}
+
+	/** Emails are delivered in the background, so wait for the ones a request has handed over. */
+	protected void awaitMailDelivery() {
+		assertTrue(mailDeliveryService.awaitIdle(Duration.ofSeconds(10)), "Emails were still being delivered after 10 s");
+	}
+
 	protected MimeMessage[] getReceivedEmails() {
+		awaitMailDelivery();
 		return greenMail.getReceivedMessages();
 	}
 
 	protected void clearEmails() {
 		if (greenMail != null) {
+			awaitMailDelivery();
 			try {
 				greenMail.purgeEmailFromAllMailboxes();
 			} catch (com.icegreen.greenmail.store.FolderException e) {

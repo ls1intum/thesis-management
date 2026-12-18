@@ -1,4 +1,4 @@
-import type { IThesis } from '@/thesis/requests/responses/thesis'
+import type { IThesisGradeResult } from '@/thesis/requests/responses/thesis'
 import { Alert, Button, Modal, Stack, Text, TextInput } from '@mantine/core'
 import { doRequest } from '@/core/requests/request'
 import { useEffect, useState } from 'react'
@@ -44,7 +44,7 @@ const SubmitFinalGradeModal = (props: ISubmitFinalGradeModalProps) => {
   const isEmpty = !finalGrade
 
   const [submitting, onGradeSubmit] = useThesisUpdateAction(async () => {
-    const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}/grade`, {
+    const response = await doRequest<IThesisGradeResult>(`/v2/theses/${thesis.thesisId}/grade`, {
       method: 'POST',
       requiresAuth: true,
       data: {
@@ -57,7 +57,14 @@ const SubmitFinalGradeModal = (props: ISubmitFinalGradeModalProps) => {
     if (response.ok) {
       onClose()
 
-      return response.data
+      // The response only carries what the grade changed
+      return {
+        ...thesis,
+        state: response.data.state,
+        visibility: response.data.visibility,
+        grade: response.data.grade ?? null,
+        states: response.data.states ?? [],
+      }
     } else {
       throw new ApiError(response)
     }

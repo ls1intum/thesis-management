@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -54,7 +55,25 @@ public interface EmailTemplateRepository extends JpaRepository<EmailTemplate, UU
 			@Param("templateCase") String templateCase
 	);
 
+	/** The group's own template in the requested language, or else the default English one, in a single query. */
+	@Query("""
+			SELECT e FROM EmailTemplate e
+			WHERE e.templateCase = :templateCase
+			AND (e.researchGroup.id = :researchGroupId AND e.language = :language
+				OR e.researchGroup IS NULL AND e.language = 'en')
+			ORDER BY CASE WHEN e.researchGroup IS NULL THEN 1 ELSE 0 END
+			""")
+	List<EmailTemplate> findGroupOrDefaultTemplates(
+			@Param("researchGroupId") UUID researchGroupId,
+			@Param("templateCase") String templateCase,
+			@Param("language") String language
+	);
+
 	default Optional<EmailTemplate> findTemplateWithFallback(UUID researchGroupId, String templateCase, String language) {
+		if (researchGroupId != null) {
+			return findGroupOrDefaultTemplates(researchGroupId, templateCase, language).stream().findFirst();
+		}
+
 		Optional<EmailTemplate> specific = findByResearchGroupIdAndTemplateCaseAndLanguage(researchGroupId, templateCase, language);
 		if (specific.isPresent()) {
 			return specific;

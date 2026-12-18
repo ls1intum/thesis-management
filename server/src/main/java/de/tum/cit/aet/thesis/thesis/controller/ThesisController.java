@@ -28,6 +28,7 @@ import de.tum.cit.aet.thesis.thesis.dto.ThesisAnonymizationResultDto;
 import de.tum.cit.aet.thesis.thesis.dto.ThesisAnonymizationWarningsDto;
 import de.tum.cit.aet.thesis.thesis.dto.ThesisCommentDto;
 import de.tum.cit.aet.thesis.thesis.dto.ThesisDto;
+import de.tum.cit.aet.thesis.thesis.dto.ThesisGradeResultDto;
 import de.tum.cit.aet.thesis.thesis.dto.ThesisOverviewDto;
 import de.tum.cit.aet.thesis.thesis.entity.Thesis;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisComment;
@@ -1025,10 +1026,10 @@ public class ThesisController {
 	 *
 	 * @param thesisId the unique identifier of the thesis
 	 * @param payload the grade and feedback data
-	 * @return the updated thesis
+	 * @return the fields of the thesis that the grade changed (state, visibility, grade and state history)
 	 */
 	@PostMapping("/{thesisId}/grade")
-	public ResponseEntity<ThesisDto> addGrade(
+	public ResponseEntity<ThesisGradeResultDto> addGrade(
 			@PathVariable UUID thesisId,
 			@RequestBody AddThesisGradePayload payload
 	) {
@@ -1046,7 +1047,7 @@ public class ThesisController {
 				RequestValidator.validateNotNull(payload.visibility())
 		);
 
-		return ResponseEntity.ok(ThesisDto.fromThesisEntity(thesis, thesis.hasSupervisorAccess(currentUser), thesis.hasStudentAccess(currentUser)));
+		return ResponseEntity.ok(ThesisGradeResultDto.fromThesisEntity(thesis));
 	}
 
 	/**

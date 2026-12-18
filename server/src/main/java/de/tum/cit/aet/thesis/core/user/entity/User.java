@@ -5,6 +5,7 @@ import de.tum.cit.aet.thesis.core.notification.entity.NotificationSetting;
 import de.tum.cit.aet.thesis.core.organization.entity.StudyProgram;
 import lombok.Getter;
 import lombok.Setter;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -154,6 +155,7 @@ public class User {
 	private Set<UserGroup> groups = new HashSet<>();
 
 	@OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
+	@BatchSize(size = 50)
 	private List<NotificationSetting> notificationSettings = new ArrayList<>();
 
 	public InternetAddress getEmail() {

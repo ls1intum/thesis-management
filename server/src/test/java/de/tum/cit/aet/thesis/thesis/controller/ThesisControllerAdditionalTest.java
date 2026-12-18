@@ -636,6 +636,7 @@ class ThesisControllerAdditionalTest extends BaseIntegrationTest {
 		@Test
 		void gradeThesis_Success_AsExaminer() throws Exception {
 			TestUser examiner = createRandomTestUser(List.of("supervisor", "advisor"));
+			TestUser student = createRandomTestUser(List.of("student"));
 			UUID researchGroupId = createTestResearchGroup(
 					"Supervisor Test Group", examiner.universityId());
 			createTestEmailTemplate("THESIS_CREATED");
@@ -643,7 +644,7 @@ class ThesisControllerAdditionalTest extends BaseIntegrationTest {
 
 			CreateThesisPayload thesisPayload = new CreateThesisPayload(
 					"Supervisor Grade Test", "MASTER", "ENGLISH",
-					List.of(examiner.userId()), List.of(examiner.userId()),
+					List.of(student.userId()), List.of(examiner.userId()),
 					List.of(examiner.userId()), researchGroupId
 			);
 
@@ -654,6 +655,7 @@ class ThesisControllerAdditionalTest extends BaseIntegrationTest {
 					.andExpect(status().isOk())
 					.andReturn().getResponse().getContentAsString();
 			UUID thesisId = UUID.fromString(objectMapper.readTree(response).get("thesisId").asString());
+			clearEmails();
 
 			String examinerAuth = generateTestAuthenticationHeader(
 					examiner.universityId(), List.of("supervisor", "advisor"));
@@ -662,15 +664,36 @@ class ThesisControllerAdditionalTest extends BaseIntegrationTest {
 					"1.3", "Good work", ThesisVisibility.PUBLIC
 			);
 
-			mockMvc.perform(MockMvcRequestBuilders.post("/v2/theses/{thesisId}/grade", thesisId)
+			String gradeResponse = mockMvc.perform(MockMvcRequestBuilders.post("/v2/theses/{thesisId}/grade", thesisId)
 							.header("Authorization", examinerAuth)
 							.contentType(MediaType.APPLICATION_JSON)
 							.content(objectMapper.writeValueAsString(gradePayload)))
-					.andExpect(status().isOk());
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			// The response only carries what the grade changed; the client merges it into its thesis.
+			JsonNode result = objectMapper.readTree(gradeResponse);
+			assertThat(result.get("thesisId").asString()).isEqualTo(thesisId.toString());
+			assertThat(result.get("state").asString()).isEqualTo("GRADED");
+			assertThat(result.get("visibility").asString()).isEqualTo("PUBLIC");
+			assertThat(result.get("grade").get("finalGrade").asString()).isEqualTo("1.3");
+			assertThat(result.get("grade").get("feedback").asString()).isEqualTo("Good work");
+			assertThat(result.get("states").toString()).contains("GRADED");
+			assertThat(result.has("proposals")).isFalse();
+			assertThat(result.has("files")).isFalse();
 
 			Thesis thesis = thesisRepository.findById(thesisId).orElseThrow();
 			assertThat(thesis.getState()).isEqualTo(ThesisState.GRADED);
 			assertThat(thesis.getFinalGrade()).isEqualTo("1.3");
+
+			// The email is delivered in the background, after the response.
+			boolean studentGotEmail = false;
+			for (var email : getReceivedEmails()) {
+				for (var address : email.getAllRecipients()) {
+					studentGotEmail |= address.toString().contains(student.universityId());
+				}
+			}
+			assertThat(studentGotEmail).isTrue();
 		}
 
 		@Test
