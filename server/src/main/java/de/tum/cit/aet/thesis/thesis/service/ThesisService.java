@@ -1196,8 +1196,6 @@ public class ThesisService {
 	}
 
 	/* GRADING */
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
 	public Thesis gradeThesis(Thesis thesis, String finalGrade, String finalFeedback, ThesisVisibility visibility) {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
@@ -1208,9 +1206,9 @@ public class ThesisService {
 
 		saveStateChange(thesis, ThesisState.GRADED);
 
-		// Flush first, so a database error (for example a constraint violation) surfaces before the students are
-		// emailed. The delivery itself runs in the background.
-		thesis = thesisRepository.saveAndFlush(thesis);
+		// Each repository call commits on its own, so the grade is stored before the students are emailed. Both
+		// writes are upserts, so submitting again after a partial failure completes the grade.
+		thesis = thesisRepository.save(thesis);
 
 		mailingService.sendFinalGradeEmail(thesis);
 
