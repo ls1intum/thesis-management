@@ -1,3 +1,7 @@
+# NOT CALLED ANYMORE. Deployments moved to Helios with Ansible-managed runners (the SSH gateway this workflow used
+# is gone). The file is kept as a reference for the files and environment variables a deployment needs, see
+# documentation/docs/admins/production-setup.mdx.
+#
 # Deploy workflow using a "pull-before-restart" strategy to minimize downtime.
 #
 # How it works:

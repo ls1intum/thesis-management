@@ -26,7 +26,7 @@ The client needs Node.js 26 (exact version in `.node-version`, read by CI via `.
 
 - **Server**: Spring Boot 4, Java 25, PostgreSQL, Keycloak for auth, Liquibase for migrations
 - **Client**: React 19, TypeScript, Mantine UI, Vite
-- **Deployment**: Docker multi-platform images (amd64/arm64), deployed via GitHub Actions
+- **Deployment**: Docker multi-platform images (amd64/arm64), images built by GitHub Actions, deployed with Helios (Ansible-managed runners)
 
 ## Local Dev Ports
 

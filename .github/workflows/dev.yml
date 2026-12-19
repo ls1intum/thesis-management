@@ -1,4 +1,4 @@
-name: Build and Deploy to Dev
+name: Build and Test
 
 on:
   pull_request:
@@ -8,13 +8,15 @@ on:
     branches: [develop, main]
 
 concurrency:
-  group: deploy-dev-${{ github.event.pull_request.number || github.ref }}
+  group: build-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
   packages: write
 
+# This workflow tests the change and builds the Docker images. It does not deploy: deployments are done by Helios
+# with Ansible-managed runners, which pull the images built here.
 jobs:
   run-tests:
     uses: ./.github/workflows/run_tests.yml
@@ -23,19 +25,3 @@ jobs:
   build-dev-container:
     uses: ./.github/workflows/build_docker.yml
     secrets: inherit
-  deploy-dev-container:
-    needs:
-      - run-tests
-      - run-e2e-tests
-      - build-dev-container
-    # Skip the Dev deploy for renovate/dependabot PRs: the Dev environment
-    # requires reviewer approval, and these PRs sit in "waiting" until GitHub's
-    # 30-day approval window expires and auto-fails the job — adding red checks
-    # to every dependency PR. Human PRs still trigger the deploy as usual.
-    if: github.event_name == 'push' || (github.event.pull_request.user.login != 'renovate[bot]' && github.event.pull_request.user.login != 'dependabot[bot]')
-    uses: ./.github/workflows/deploy_docker.yml
-    secrets: inherit
-    with:
-      environment: Dev
-      server_image_tag: "${{ needs.build-dev-container.outputs.server_image_tag }}"
-      client_image_tag: "${{ needs.build-dev-container.outputs.client_image_tag }}"
