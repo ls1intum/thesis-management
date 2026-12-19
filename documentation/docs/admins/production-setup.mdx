@@ -147,7 +147,7 @@ tls:
         - secp521r1
 ```
 
-- Traefik applies a change within a second, without a restart. It logs a warning that connections may use a key
+- Traefik applies a change without a restart, after its provider throttle delay (two seconds by default). It logs a warning that connections may use a key
   exchange that is not post-quantum, because the list keeps the NIST curves as a fallback for clients without
   ML-KEM. A list with only ML-KEM groups would lock those clients out.
 - Define the `default` option in one provider only. If two providers define it, Traefik discards both and the
