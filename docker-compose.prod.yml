@@ -53,8 +53,11 @@ services:
       # includeSubdomains and preload: the parent domain hosts other services this project does not own.
       # Each container defines its own middleware: Traefik drops a container's labels while it is down, and a
       # router that references a missing middleware is disabled, so the two routers must not share one.
+      # The HSTS middleware comes first: the incident gate answers 403 itself (and the client router serves the landing
+      # page), and a response that never reaches a later middleware would go out without the Strict-Transport-Security
+      # header, which costs the A+ of SSL Labs for visitors outside the VPN allowlist.
       - "traefik.http.middlewares.server-hsts.headers.stsSeconds=31536000"
-      - "traefik.http.routers.server.middlewares=incident-gate-api@file,api-ratelimit,server-compress,server-hsts"
+      - "traefik.http.routers.server.middlewares=server-hsts,incident-gate-api@file,api-ratelimit,server-compress"
       - "traefik.http.routers.server.priority=10"
     depends_on:
       db:
@@ -114,7 +117,7 @@ services:
       - "traefik.http.routers.client.tls.certresolver=letsencrypt"
       - "traefik.http.middlewares.client-compress.compress=true"
       - "traefik.http.middlewares.client-hsts.headers.stsSeconds=31536000"
-      - "traefik.http.routers.client.middlewares=incident-gate@file,client-compress,client-hsts"
+      - "traefik.http.routers.client.middlewares=client-hsts,incident-gate@file,client-compress"
       - "traefik.http.routers.client.priority=1"
     restart: unless-stopped
     # Maintenance banner (MAINTENANCE_MESSAGE), written by aet-infrastructure.
