@@ -44,30 +44,30 @@ public record ThesisTaskRow(
 	/** The number of characters of a text that are read; longer texts are only read in full when this is not enough. */
 	public static final int PREFIX_LENGTH = 64;
 
-	/** Whether the first characters settle whether the text is blank: it is short, or those characters are not blank. */
+	/** Whether the first characters of a text settle whether it is blank: it is short, or those characters are not blank. */
 	private static boolean decided(String start, Integer length) {
 		return length == null || length == 0 || length <= PREFIX_LENGTH || !start.isBlank();
 	}
 
-	/** Whether the abstract can only be judged by reading all of it, because its first characters are blank. */
-	public boolean abstractNeedsFullText() {
-		return !decided(abstractStart, abstractLength);
+	/**
+	 * Whether the texts can only be judged by reading them in full, because the first characters of one of them are
+	 * blank while more text follows.
+	 */
+	public boolean needsFullText() {
+		return !decided(abstractStart, abstractLength) || !decided(infoStart, infoLength);
 	}
 
-	/** Whether the additional information can only be judged by reading all of it. */
-	public boolean infoNeedsFullText() {
-		return !decided(infoStart, infoLength);
-	}
+	/**
+	 * Whether the abstract or the additional information is missing or blank.
+	 *
+	 * @param fullTexts both texts read in full, required when {@link #needsFullText()}; both are judged from them
+	 *                  then, so they always come from the same state of the thesis
+	 * @return true if one of the texts is blank
+	 */
+	public boolean hasBlankText(ThesisTexts fullTexts) {
+		String abstractText = fullTexts != null ? fullTexts.abstractText() : abstractStart;
+		String infoText = fullTexts != null ? fullTexts.info() : infoStart;
 
-	/** Whether the abstract is missing or blank, given its full text when {@link #abstractNeedsFullText()}. */
-	public boolean abstractBlank(String fullText) {
-		return (abstractNeedsFullText() ? fullText : abstractStart) == null
-				|| (abstractNeedsFullText() ? fullText : abstractStart).isBlank();
-	}
-
-	/** Whether the additional information is missing or blank, given its full text when {@link #infoNeedsFullText()}. */
-	public boolean infoBlank(String fullText) {
-		return (infoNeedsFullText() ? fullText : infoStart) == null
-				|| (infoNeedsFullText() ? fullText : infoStart).isBlank();
+		return abstractText == null || abstractText.isBlank() || infoText == null || infoText.isBlank();
 	}
 }

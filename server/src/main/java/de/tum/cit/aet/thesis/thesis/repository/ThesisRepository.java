@@ -4,6 +4,7 @@ import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisState;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisVisibility;
 import de.tum.cit.aet.thesis.thesis.dto.ThesisTaskRow;
+import de.tum.cit.aet.thesis.thesis.dto.ThesisTexts;
 import de.tum.cit.aet.thesis.thesis.entity.Thesis;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -109,22 +110,13 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 	);
 
 	/**
-	 * Reads the abstract of a thesis.
+	 * Reads the abstract and the additional information of a thesis together.
 	 *
 	 * @param thesisId the ID of the thesis
-	 * @return the abstract
+	 * @return both texts
 	 */
-	@Query("SELECT t.abstractField FROM Thesis t WHERE t.id = :thesisId")
-	String findAbstractById(@Param("thesisId") UUID thesisId);
-
-	/**
-	 * Reads the additional information of a thesis.
-	 *
-	 * @param thesisId the ID of the thesis
-	 * @return the additional information
-	 */
-	@Query("SELECT t.info FROM Thesis t WHERE t.id = :thesisId")
-	String findInfoById(@Param("thesisId") UUID thesisId);
+	@Query("SELECT new de.tum.cit.aet.thesis.thesis.dto.ThesisTexts(t.abstractField, t.info) FROM Thesis t WHERE t.id = :thesisId")
+	ThesisTexts findTextsById(@Param("thesisId") UUID thesisId);
 
 	@Query("""
 	SELECT DISTINCT t.researchGroup FROM Thesis t

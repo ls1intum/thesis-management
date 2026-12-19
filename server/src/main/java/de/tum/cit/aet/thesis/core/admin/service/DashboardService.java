@@ -10,6 +10,7 @@ import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisRoleName;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisState;
 import de.tum.cit.aet.thesis.thesis.dto.ThesisTaskRow;
+import de.tum.cit.aet.thesis.thesis.dto.ThesisTexts;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisRepository;
 import org.springframework.stereotype.Service;
 
@@ -221,14 +222,14 @@ public class DashboardService {
 	}
 
 	/**
-	 * The query only reads the first characters of both texts. Only when those are blank and more text follows is
-	 * the text read in full, so a long run of spaces before the real text does not count as a missing text.
+	 * The query only reads the first characters of both texts. Only when those are blank and more text follows are
+	 * both texts read in full, in one statement, so a long run of spaces before the real text does not count as a
+	 * missing text.
 	 */
 	private boolean isAbstractOrInfoBlank(ThesisTaskRow thesis) {
-		String fullAbstract = thesis.abstractNeedsFullText() ? thesisRepository.findAbstractById(thesis.thesisId()) : null;
-		String fullInfo = thesis.infoNeedsFullText() ? thesisRepository.findInfoById(thesis.thesisId()) : null;
+		ThesisTexts fullTexts = thesis.needsFullText() ? thesisRepository.findTextsById(thesis.thesisId()) : null;
 
-		return thesis.abstractBlank(fullAbstract) || thesis.infoBlank(fullInfo);
+		return thesis.hasBlankText(fullTexts);
 	}
 
 	private static String getThesisLink(ThesisTaskRow thesis) {
