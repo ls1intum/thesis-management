@@ -60,7 +60,7 @@ repositories {
 ext['jackson-2-bom.version'] = '2.23.0'
 
 // The Spring Boot BOM manages Logback 1.5.x; use the newer 1.6 line
-ext['logback.version'] = '1.6.8'
+ext['logback.version'] = '1.6.10'
 
 // Exclude Jackson 2.x databind from compile classpath to prevent accidental usage.
 // Jackson 3.x (tools.jackson) is the primary Jackson version in Spring Boot 4.x.
