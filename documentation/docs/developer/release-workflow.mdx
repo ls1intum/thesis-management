@@ -35,7 +35,7 @@ Once a task is complete:
    > Keep PRs small and easy to review. As a general guideline, limit PRs to a maximum of **600 changed lines**.  
    > Large PRs are harder to review and more prone to delays or missed issues.
 3. At least one Maintainer must approve the PR.
-4. Merge using **Squash Merge** — this automatically triggers a **test server deployment**.
+4. Merge using **Squash Merge** — this builds the Docker images, which Helios can then deploy to the **test server**.
 
 After thorough testing of the new features on the test server:
 
@@ -47,7 +47,7 @@ After thorough testing of the new features on the test server:
 | Target                 | Branch    | Server            |
 |------------------------|-----------|-------------------|
 | Development Deployment | `develop` | Test Server       |
-| Production Deployment  | `main`    | Production Server |
+| Production Deployment  | `main` or `develop` (released version) | Production Server |
 
 ### 🌐 Deployment URLs
 
@@ -60,11 +60,12 @@ After thorough testing of the new features on the test server:
 
 **Automation:**
 
-- Merges into `develop` → automatically trigger a deployment to the **Test Environment** (⚠️ this is **not** considered
-  a release)
-- Merges into `main` → automatically trigger a deployment to **Production**, *provided* that version numbers in Client
-  and Server were updated and are identical
-- Manual deployments to **Production** from `main` or `develop` remain possible
+- GitHub Actions tests every change and builds the Docker images on pushes to `develop` and `main`. It does **not**
+  deploy.
+- Deployments are done with [Helios](https://github.com/ls1intum/Helios) on Ansible-managed runners, which pull the
+  images built by GitHub Actions. Deploying `develop` to the **Test Environment** is **not** considered a release.
+- A **Production** deployment requires that the version numbers in Client and Server were updated and are identical,
+  and a GitHub release for that version
 
 ### ⚠️ Production Release Behavior
 
