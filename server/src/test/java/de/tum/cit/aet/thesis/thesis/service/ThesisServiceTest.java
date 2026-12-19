@@ -634,6 +634,55 @@ class ThesisServiceTest {
 	}
 
 	@Test
+	void updateThesis_WithAnIncompleteStateChange_FailsBeforeAnyWrite() {
+		when(researchGroupRepository.findById(testResearchGroup.getId())).thenReturn(Optional.of(testResearchGroup));
+		String titleBefore = testThesis.getTitle();
+
+		for (var state : List.of(
+				new de.tum.cit.aet.thesis.thesis.controller.payload.ThesisStatePayload(ThesisState.WRITING, null),
+				new de.tum.cit.aet.thesis.thesis.controller.payload.ThesisStatePayload(null, Instant.now()))) {
+			assertThrows(ResourceInvalidParametersException.class, () -> thesisService.updateThesis(
+					testThesis, "New title", "Master", "GERMAN", ThesisVisibility.PUBLIC, Set.of("k"), null, null,
+					List.of(), List.of(), List.of(), List.of(state), testResearchGroup.getId()));
+		}
+
+		assertEquals(titleBefore, testThesis.getTitle());
+		verify(thesisRepository, org.mockito.Mockito.never()).save(any(Thesis.class));
+		verify(thesisRoleRepository, org.mockito.Mockito.never()).save(any(ThesisRole.class));
+		verify(thesisStateChangeRepository, org.mockito.Mockito.never()).save(any());
+	}
+
+	@Test
+	void createThesis_ForAnApplicationWithAThesis_ReturnsItAndRepeatsTheFollowUpSteps() {
+		var application = new de.tum.cit.aet.thesis.core.application.entity.Application();
+		application.setId(UUID.randomUUID());
+		User student = EntityMockFactory.createUserWithGroup("Student", "student");
+		testThesis.setRoles(new ArrayList<>());
+		var role = new ThesisRole();
+		var roleId = new de.tum.cit.aet.thesis.thesis.entity.key.ThesisRoleId();
+		roleId.setThesisId(testThesis.getId());
+		roleId.setUserId(student.getId());
+		roleId.setRole(de.tum.cit.aet.thesis.thesis.constants.ThesisRoleName.STUDENT);
+		role.setId(roleId);
+		role.setThesis(testThesis);
+		role.setUser(student);
+		testThesis.getRoles().add(role);
+		when(researchGroupRepository.findById(testResearchGroup.getId())).thenReturn(Optional.of(testResearchGroup));
+		when(thesisRepository.findFirstByApplicationId(application.getId())).thenReturn(Optional.of(testThesis));
+		when(currentUserProvider.getUser()).thenReturn(testUser);
+
+		Thesis result = thesisService.createThesis("Title", "Bachelor", "ENGLISH", List.of(), List.of(), List.of(student.getId()),
+				List.of(), application, true, testResearchGroup.getId());
+
+		// A second thesis would leave the application with two; what may have failed after the first save is repeated.
+		assertEquals(testThesis, result);
+		verify(thesisRepository, org.mockito.Mockito.never()).save(any(Thesis.class));
+		var order = org.mockito.Mockito.inOrder(accessManagementService, mailingService);
+		order.verify(accessManagementService).addStudentGroup(student);
+		order.verify(mailingService).sendThesisCreatedEmail(testUser, testThesis);
+	}
+
+	@Test
 	void updateThesis_WithOnlyOneDate_FailsBeforeAnyWrite() {
 		when(researchGroupRepository.findById(testResearchGroup.getId())).thenReturn(Optional.of(testResearchGroup));
 

@@ -245,7 +245,7 @@ public class ThesisService {
 	 * @param application the application the thesis originates from, may be {@code null}
 	 * @param notifyUser whether to notify the involved users
 	 * @param researchGroupId the ID of the research group the thesis belongs to
-	 * @return the created thesis, or the thesis that already exists for the application
+	 * @return the created thesis, or the existing thesis of the application
 	 */
 	public Thesis createThesis(
 			String thesisTitle,
@@ -299,12 +299,11 @@ public class ThesisService {
 		// Checked before anything is written: without a transaction nothing would undo a thesis saved for a foreign group.
 		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
 
-		// An earlier attempt to accept the application may have created the thesis and failed afterwards. Creating
-		// another one would leave the application with two theses, so the existing one is the result.
+		// An earlier attempt may have created the thesis and failed afterwards: reuse it instead of creating a second.
 		if (application != null && application.getId() != null) {
 			Optional<Thesis> existing = thesisRepository.findFirstByApplicationId(application.getId());
 			if (existing.isPresent()) {
-				return existing.get();
+				return finishCreation(existing.get(), notifyUser);
 			}
 		}
 
@@ -342,12 +341,17 @@ public class ThesisService {
 			thesis = thesisRepository.save(thesis);
 		}
 
-		if (notifyUser) {
-			mailingService.sendThesisCreatedEmail(currentUserProvider().getUser(), thesis);
-		}
+		return finishCreation(thesis, notifyUser);
+	}
 
+	/** The steps after saving a new thesis: the student role (safe to repeat), then the notification. */
+	private Thesis finishCreation(Thesis thesis, boolean notifyUser) {
 		for (User student : thesis.getStudents()) {
 			accessManagementService.addStudentGroup(student);
+		}
+
+		if (notifyUser) {
+			mailingService.sendThesisCreatedEmail(currentUserProvider().getUser(), thesis);
 		}
 
 		return thesis;
@@ -475,6 +479,13 @@ public class ThesisService {
 
 		if ((startDate == null && endDate != null) || (startDate != null && endDate == null)) {
 			throw new ResourceInvalidParametersException("Both start and end date must be provided.");
+		}
+
+		// Checked before the first write, as the database would only reject an entry after the roles were saved.
+		for (ThesisStatePayload state : states) {
+			if (state == null || state.state() == null || state.changedAt() == null) {
+				throw new ResourceInvalidParametersException("Every state change needs a state and a time.");
+			}
 		}
 
 		List<ThesisRoleAssigner.RoleAssignment> roleAssignments = thesisRoleAssigner.resolve(examinerIds, supervisorIds, studentIds);

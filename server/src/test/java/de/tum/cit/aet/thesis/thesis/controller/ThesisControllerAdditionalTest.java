@@ -1183,6 +1183,35 @@ class ThesisControllerAdditionalTest extends BaseIntegrationTest {
 		}
 
 		@Test
+		void updateThesis_WithAStateChangeWithoutATime_IsRefusedAndChangesNothing() throws Exception {
+			ThesisSetup setup = createThesisWithAdvisor();
+			Thesis before = thesisRepository.findById(setup.thesisId).orElseThrow();
+			Map<String, Object> state = new java.util.HashMap<>();
+			state.put("state", "WRITING");
+			state.put("changedAt", null);
+			Map<String, Object> payload = new java.util.HashMap<>();
+			payload.put("thesisTitle", "Changed title");
+			payload.put("thesisType", "MASTER");
+			payload.put("language", "ENGLISH");
+			payload.put("visibility", "INTERNAL");
+			payload.put("keywords", List.of());
+			payload.put("studentIds", before.getStudents().stream().map(u -> u.getId()).toList());
+			payload.put("supervisorIds", before.getSupervisors().stream().map(u -> u.getId()).toList());
+			payload.put("examinerIds", before.getExaminers().stream().map(u -> u.getId()).toList());
+			payload.put("states", List.of(state));
+			payload.put("researchGroupId", before.getResearchGroup().getId());
+
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/theses/{thesisId}", setup.thesisId)
+							.header("Authorization", setup.supervisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isBadRequest());
+
+			// Without a transaction the refusal has to come before the title and roles are written.
+			assertThat(thesisRepository.findById(setup.thesisId).orElseThrow().getTitle()).isEqualTo(before.getTitle());
+		}
+
+		@Test
 		void schedulePresentation_Twice_IsRefusedAndKeepsTheInvites() throws Exception {
 			ThesisSetup setup = createThesisWithAdvisor();
 			UUID presentationId = createDraftedPresentation(setup.thesisId, setup.supervisorAuth);
