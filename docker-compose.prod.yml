@@ -7,11 +7,17 @@ services:
       - "--providers.docker.network=thesis-management-network"
       - "--entrypoints.web.address=:80"
       - "--entrypoints.websecure.address=:443"
+      # HTTP/3 (QUIC) on UDP 443 next to HTTP/2 on TCP 443. Traefik advertises it with an Alt-Svc header, and clients
+      # that cannot reach UDP 443 stay on HTTP/2. Needs UDP 443 open in front of the host.
+      - "--entrypoints.websecure.http3=true"
       - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
       - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
       - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
       - "--certificatesresolvers.letsencrypt.acme.email=admin@tum.de"
       - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
+      # TLS options (minimum version, cipher suites, key exchange groups) are the default option in
+      # ./traefik-dynamic/tls.yml, managed by aet-infrastructure like incident.yml. A "default" option must be defined
+      # by one provider only: do not add one through labels. Without that file Traefik uses the Go defaults.
       # Incident mode: ./traefik-dynamic/incident.yml defines incident-gate and
       # incident-gate-api, which the client and server routers always use. It is
       # managed by aet-infrastructure (services/thesis_management): open to
@@ -23,6 +29,7 @@ services:
     ports:
       - "80:80"
       - "443:443"
+      - "443:443/udp"
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./letsencrypt:/letsencrypt

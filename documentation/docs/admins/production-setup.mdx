@@ -96,6 +96,7 @@ command:
   - "--providers.docker.network=thesis-management-network"
   - "--entrypoints.web.address=:80"
   - "--entrypoints.websecure.address=:443"
+  - "--entrypoints.websecure.http3=true"
   - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
   - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
   - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
@@ -105,10 +106,52 @@ restart: unless-stopped
 ports:
   - "80:80"
   - "443:443"
+  - "443:443/udp"
 volumes:
   - /var/run/docker.sock:/var/run/docker.sock
   - ./letsencrypt:/letsencrypt
 ```
+
+### HTTP/2 and HTTP/3
+
+HTTP/2 is on by default. `--entrypoints.websecure.http3=true` and the UDP port 443 add HTTP/3 (QUIC); Traefik tells
+browsers about it with an `Alt-Svc` header. Open UDP 443 in front of the host. Where it is blocked, browsers keep
+using HTTP/2, so nothing breaks.
+
+### TLS profile
+
+Traefik reads its TLS options from the dynamic configuration, not from the command line. The following file, saved
+in the directory the file provider watches (`traefik-dynamic/tls.yml` in the production compose file), offers only
+algorithms that the German BSI (TR-02102-2) or the NSA (CNSA 2.0) recommend, as far as Traefik can restrict them:
+
+```yaml
+tls:
+  options:
+    default:
+      minVersion: VersionTLS12
+      # TLS 1.2: AES-256-GCM with ECDHE only
+      cipherSuites:
+        - TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384
+        - TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384
+      # Hybrid post-quantum key exchange first (browsers lead with X25519MLKEM768), then ML-KEM-1024 and the NIST curves
+      curvePreferences:
+        - X25519MLKEM768
+        - SecP384r1MLKEM1024
+        - SecP256r1MLKEM768
+        - MLKEM1024
+        - secp384r1
+        - secp256r1
+        - secp521r1
+```
+
+- Traefik applies a change within a second, without a restart. It logs a warning that connections may use a key
+  exchange that is not post-quantum, because the list keeps the NIST curves as a fallback for clients without
+  ML-KEM. A list with only ML-KEM groups would lock those clients out.
+- Define the `default` option in one provider only. If two providers define it, Traefik discards both and the
+  routers that depend on it stop working.
+- Plain `x25519` is not offered. TLS 1.3 cipher suites are not configurable in Traefik (Go), so TLS 1.3 connections
+  can still use AES-128-GCM, AES-256-GCM or ChaCha20-Poly1305.
+- The group names need a Traefik that supports them (3.8.2 and 3.8.3 do). A version that does not know a name rejects the option.
 
 ## Backup Strategy
 There are 2 places that require backups:
