@@ -8,14 +8,11 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.List;
 import java.util.UUID;
 
 
 @Repository
 public interface TopicRoleRepository extends JpaRepository<TopicRole, TopicRoleId> {
-	List<TopicRole> deleteByTopicId(UUID topicId);
-
 	@Modifying
 	@Transactional
 	@Query("DELETE FROM TopicRole tr WHERE tr.id.userId = :userId")

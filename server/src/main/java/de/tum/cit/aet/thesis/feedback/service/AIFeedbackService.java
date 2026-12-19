@@ -160,9 +160,8 @@ public class AIFeedbackService {
 					reviewed.documentVersionId());
 		}
 
-		// Last, so the summary only ever describes findings that actually landed: requestChanges is
-		// transactional, and persisting the score first would leave it standing on its own if saving
-		// the feedback rows failed and rolled them back.
+		// Last, so the summary only ever describes findings that actually landed: requestChanges saves its rows
+		// in one batch, and persisting the score first would leave it standing on its own if that batch failed.
 		summaryWriter.record(thesis, reviewType, reviewed.result(), reviewed.documentVersionId(),
 				reviewed.resolvedIds(), reviewed.baselineCapturedAt());
 

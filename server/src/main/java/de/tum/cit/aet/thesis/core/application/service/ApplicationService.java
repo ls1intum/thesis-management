@@ -33,7 +33,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -295,8 +294,6 @@ public class ApplicationService {
 	 * @param motivation       the applicant's motivation text
 	 * @return the updated application
 	 */
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
 	public Application updateApplication(Application application, UUID researchGroupId, UUID topicId, String thesisTitle,
 			String thesisType, Instant desiredStartDate, String motivation) {
 		currentUserProvider().assertCanAccessResearchGroup(application.getResearchGroup());
@@ -327,8 +324,22 @@ public class ApplicationService {
 		return application;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Accepts an application and creates the thesis for it. The thesis is created first, and fails without leaving
+	 * any trace when the roles are invalid; only then is the application marked as accepted, so an application is never
+	 * accepted without a thesis. Closing the topic and rejecting the remaining applications of the topic follow.
+	 *
+	 * @param reviewingUser the user accepting the application
+	 * @param application the application to accept
+	 * @param thesisTitle the title of the new thesis
+	 * @param thesisType the type of the new thesis
+	 * @param language the language of the new thesis
+	 * @param supervisorIds the IDs of the supervisors of the new thesis
+	 * @param examinerIds the IDs of the examiners of the new thesis
+	 * @param notifyUser whether the applicant is notified
+	 * @param closeTopic whether the topic is closed and its other applications are rejected
+	 * @return the applications rejected with the topic followed by the accepted application
+	 */
 	public List<Application> accept(
 			User reviewingUser,
 			Application application,
@@ -343,11 +354,8 @@ public class ApplicationService {
 		currentUserProvider().assertCanAccessResearchGroup(application.getResearchGroup());
 		List<Application> result = new ArrayList<>();
 
-		application.setState(ApplicationState.ACCEPTED);
-		application.setReviewedAt(Instant.now());
-
-		application = reviewApplication(application, reviewingUser, ApplicationReviewReason.INTERESTED);
-
+		// The thesis is not announced yet: its notification follows the acceptance, so nobody is told about a thesis
+		// whose application is still open.
 		Thesis thesis = thesisService.createThesis(
 				thesisTitle,
 				thesisType,
@@ -357,23 +365,29 @@ public class ApplicationService {
 				List.of(application.getUser().getId()),
 				List.of(),
 				application,
-				notifyUser,
+				false,
 				application.getResearchGroup().getId()
 		);
 
-		application = applicationRepository.save(application);
+		application.setState(ApplicationState.ACCEPTED);
+		application.setReviewedAt(Instant.now());
+
+		// Saves the application together with the reviewer, so it is accepted before the topic's other applications
+		// are rejected below.
+		application = reviewApplication(application, reviewingUser, ApplicationReviewReason.INTERESTED);
 
 		Topic topic = application.getTopic();
 
 		if (topic != null && closeTopic) {
-			topic.setClosedAt(Instant.now());
-
 			result.addAll(rejectApplicationsForTopic(reviewingUser, topic, ApplicationRejectReason.TOPIC_FILLED, true));
 
+			// Set last: the topic is a managed entity, so any save before this would already write the closing.
+			topic.setClosedAt(Instant.now());
 			application.setTopic(topicRepository.save(topic));
 		}
 
 		if (notifyUser) {
+			mailingService.sendThesisCreatedEmail(currentUserProvider().getUser(), thesis);
 			mailingService.sendApplicationAcceptanceEmail(application, thesis);
 		}
 
@@ -382,8 +396,18 @@ public class ApplicationService {
 		return result;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Rejects an application, and for {@code FAILED_STUDENT_REQUIREMENTS} all other unassessed applications of the
+	 * applicant. Every application is saved on its own and only unassessed ones are touched, so repeating a rejection
+	 * after a failure completes it.
+	 *
+	 * @param reviewingUser the user rejecting the application
+	 * @param application the application to reject
+	 * @param reason the reason for the rejection
+	 * @param notifyUser whether the applicant is notified
+	 * @param authenticated whether the caller's access to the research group is checked; {@code false} for automatic rejections
+	 * @return the rejected applications
+	 */
 	public List<Application> reject(User reviewingUser, Application application,
 			ApplicationRejectReason reason, boolean notifyUser, boolean authenticated) {
 		// if auto is provided and true, skip access check (used for automatic rejects)
@@ -427,8 +451,15 @@ public class ApplicationService {
 		return result;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Rejects the unassessed applications of a topic that are older than the configured duration. Applications are
+	 * rejected one by one, so a failure stops this run and the next run continues with the remaining ones.
+	 *
+	 * @param topic the topic whose applications to check
+	 * @param afterDuration the duration in weeks after which applications are rejected
+	 * @param referenceDate the reference date to calculate the rejection timing, may be {@code null}
+	 * @param researchGroupId the ID of the research group the topic belongs to
+	 */
 	public void rejectAllApplicationsAutomatically(Topic topic, int afterDuration, Instant referenceDate, UUID researchGroupId) {
 		List<Application> applications = applicationRepository.findAllByTopic(topic);
 
@@ -498,8 +529,13 @@ public class ApplicationService {
 		return result;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Rejects those of the given unassessed applications that are older than the given duration, at least 14 days.
+	 *
+	 * @param applications the applications to check
+	 * @param afterDuration the age in days after which an application is rejected
+	 * @param researchGroupId the ID of the research group whose head is the reviewer
+	 */
 	public void rejectListOfApplicationsIfOlderThan(
 			List<Application> applications, int afterDuration, UUID researchGroupId) {
 		ResearchGroup topicGroup = researchGroupRepository.findById(researchGroupId)
@@ -517,12 +553,17 @@ public class ApplicationService {
 		}
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Closes a topic, rejects its open applications and completes its interview process. The topic is saved last, so
+	 * closing it again after a failure completes the remaining steps.
+	 *
+	 * @param topic the topic to close
+	 * @param reason the reason for rejecting the open applications
+	 * @param notifyUser whether the applicants are notified
+	 * @return the closed topic
+	 */
 	public Topic closeTopic(Topic topic, ApplicationRejectReason reason, boolean notifyUser) {
 		currentUserProvider().assertCanAccessResearchGroup(topic.getResearchGroup());
-		topic.setClosedAt(Instant.now());
-
 		rejectApplicationsForTopic(currentUserProvider().getUser(), topic, reason, notifyUser);
 
 		InterviewProcess interviewProcess = interviewProcessRepository.findByTopicId(topic.getId());
@@ -531,11 +572,22 @@ public class ApplicationService {
 			interviewProcessRepository.save(interviewProcess);
 		}
 
+		// Set last: the topic is a managed entity, so any save before this would already write the closing, and a
+		// closed topic is no longer processed by the automatic rejection.
+		topic.setClosedAt(Instant.now());
+
 		return topicRepository.save(topic);
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Rejects all applications of a topic that are not yet assessed or in an interview.
+	 *
+	 * @param closer the user closing the topic
+	 * @param topic the topic whose applications are rejected
+	 * @param reason the reason for the rejections
+	 * @param notifyUser whether the applicants are notified
+	 * @return the rejected applications
+	 */
 	public List<Application> rejectApplicationsForTopic(User closer, Topic topic, ApplicationRejectReason reason, boolean notifyUser) {
 		currentUserProvider().assertCanAccessResearchGroup(topic.getResearchGroup());
 		List<Application> applications = applicationRepository.findAllByTopic(topic);
@@ -552,16 +604,29 @@ public class ApplicationService {
 		return result;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Records the review of an application by a reviewer, checking the access to the research group.
+	 *
+	 * @param application the reviewed application
+	 * @param reviewer the reviewing user
+	 * @param reason the review result
+	 * @return the saved application
+	 */
 	public Application reviewApplication(Application application, User reviewer, ApplicationReviewReason reason) {
 		currentUserProvider().assertCanAccessResearchGroup(application.getResearchGroup());
 
 		return reviewApplicationWithoutAuth(application, reviewer, reason);
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Records the review of an application by a reviewer without checking access; used for automatic rejections.
+	 * The review is written before the application, so the application is only saved with a review that exists.
+	 *
+	 * @param application the reviewed application
+	 * @param reviewer the reviewing user
+	 * @param reason the review result, {@code NOT_REVIEWED} removes the review
+	 * @return the saved application
+	 */
 	public Application reviewApplicationWithoutAuth(Application application, User reviewer, ApplicationReviewReason reason) {
 		ApplicationReviewer entity = application.getReviewer(reviewer).orElseGet(() -> {
 			ApplicationReviewerId id = new ApplicationReviewerId();
@@ -594,8 +659,13 @@ public class ApplicationService {
 		return applicationRepository.save(application);
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Replaces the internal comment of an application.
+	 *
+	 * @param application the application to update
+	 * @param comment the new comment
+	 * @return the saved application
+	 */
 	public Application updateComment(Application application, String comment) {
 		currentUserProvider().assertCanAccessResearchGroup(application.getResearchGroup());
 		application.setComment(comment);

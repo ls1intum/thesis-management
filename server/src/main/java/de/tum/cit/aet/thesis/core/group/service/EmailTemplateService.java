@@ -20,7 +20,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
@@ -164,8 +163,17 @@ public class EmailTemplateService {
 		return emailTemplate;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Creates an email template; an existing template for the same case and research group is updated instead.
+	 *
+	 * @param researchGroupId the research group, {@code null} for a default template (admins only)
+	 * @param templateCase the case the template is used for
+	 * @param description the description
+	 * @param subject the subject
+	 * @param bodyHtml the body as HTML
+	 * @param language the language of the template
+	 * @return the saved template
+	 */
 	public EmailTemplate createEmailTemplate(
 			UUID researchGroupId,
 			String templateCase,
@@ -208,8 +216,17 @@ public class EmailTemplateService {
 		return emailTemplateRepository.save(emailTemplate);
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Updates an email template.
+	 *
+	 * @param emailTemplate the template to update
+	 * @param templateCase the case the template is used for
+	 * @param description the description
+	 * @param subject the subject
+	 * @param bodyHtml the body as HTML
+	 * @param language the language of the template
+	 * @return the saved template
+	 */
 	public EmailTemplate updateEmailTemplate(
 			EmailTemplate emailTemplate,
 			String templateCase,
@@ -238,8 +255,11 @@ public class EmailTemplateService {
 		return emailTemplateRepository.save(emailTemplate);
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Deletes an email template.
+	 *
+	 * @param emailTemplateId the ID of the template to delete
+	 */
 	public void deleteEmailTemplate(UUID emailTemplateId) {
 		EmailTemplate emailTemplate = emailTemplateRepository.findById(emailTemplateId)
 				.orElseThrow(() -> new ResourceNotFoundException(

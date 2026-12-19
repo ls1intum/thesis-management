@@ -25,6 +25,7 @@ import de.tum.cit.aet.thesis.core.topic.service.TopicService;
 import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.interview.repository.InterviewProcessRepository;
 import de.tum.cit.aet.thesis.mock.EntityMockFactory;
+import de.tum.cit.aet.thesis.thesis.entity.Thesis;
 import de.tum.cit.aet.thesis.thesis.service.ThesisService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -37,6 +38,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
@@ -231,8 +233,9 @@ class ApplicationServiceTest {
 		User reviewer = new User();
 		reviewer.setId(UUID.randomUUID());
 		when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> invocation.getArgument(0));
-		when(thesisService.createThesis(any(), any(), any(), any(), any(), any(), any(), any(), eq(true), any()))
-				.thenReturn(EntityMockFactory.createThesis("Test Thesis", testResearchGroup));
+		Thesis thesis = EntityMockFactory.createThesis("Test Thesis", testResearchGroup);
+		when(thesisService.createThesis(any(), any(), any(), any(), any(), any(), any(), any(), eq(false), any()))
+				.thenReturn(thesis);
 		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
 
 		List<Application> results = applicationService.accept(
@@ -249,8 +252,44 @@ class ApplicationServiceTest {
 
 		assertFalse(results.isEmpty());
 		assertEquals(ApplicationState.ACCEPTED, results.getFirst().getState());
-		verify(thesisService).createThesis(any(), any(), any(), any(), any(), any(), any(), any(), eq(true), any());
-		verify(mailingService).sendApplicationAcceptanceEmail(any(), any());
+		// The thesis is created silently; its notification follows the acceptance, so nobody hears of a thesis whose
+		// application is still open.
+		verify(thesisService).createThesis(any(), any(), any(), any(), any(), any(), any(), any(), eq(false), any());
+		var order = org.mockito.Mockito.inOrder(thesisService, mailingService);
+		order.verify(thesisService).createThesis(any(), any(), any(), any(), any(), any(), any(), any(), eq(false), any());
+		order.verify(mailingService).sendThesisCreatedEmail(any(), eq(thesis));
+		order.verify(mailingService).sendApplicationAcceptanceEmail(any(), eq(thesis));
+	}
+
+	@Test
+	void accept_WithClosingTheTopic_MarksTheTopicClosedOnlyAfterTheOtherApplicationsWereRejected() {
+		User reviewer = new User();
+		reviewer.setId(UUID.randomUUID());
+		Application other = EntityMockFactory.createApplication(testResearchGroup);
+		other.setState(ApplicationState.NOT_ASSESSED);
+		testApplication.setTopic(testTopic);
+		other.setTopic(testTopic);
+		List<Instant> closedAtDuringRejection = new ArrayList<>();
+		when(applicationRepository.findAllByTopic(testTopic)).thenReturn(List.of(testApplication, other));
+		when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> {
+			Application saved = invocation.getArgument(0);
+			if (saved.getState() == ApplicationState.REJECTED) {
+				closedAtDuringRejection.add(testTopic.getClosedAt());
+			}
+			return saved;
+		});
+		when(topicRepository.save(any(Topic.class))).thenReturn(testTopic);
+		when(thesisService.createThesis(any(), any(), any(), any(), any(), any(), any(), any(), eq(false), any()))
+				.thenReturn(EntityMockFactory.createThesis("Test Thesis", testResearchGroup));
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+
+		applicationService.accept(reviewer, testApplication, "Test Thesis", "Bachelor", "ENGLISH",
+				List.of(UUID.randomUUID()), List.of(UUID.randomUUID()), false, true);
+
+		assertEquals(ApplicationState.REJECTED, other.getState());
+		assertFalse(closedAtDuringRejection.isEmpty());
+		assertTrue(closedAtDuringRejection.stream().allMatch(java.util.Objects::isNull));
+		assertNotNull(testTopic.getClosedAt());
 	}
 
 	@Test
@@ -278,6 +317,7 @@ class ApplicationServiceTest {
 		assertEquals(ApplicationState.ACCEPTED, results.getFirst().getState());
 		verify(thesisService).createThesis(any(), any(), any(), any(), any(), any(), any(), any(), eq(false), any());
 		verify(mailingService, never()).sendApplicationAcceptanceEmail(any(), any());
+		verify(mailingService, never()).sendThesisCreatedEmail(any(), any());
 	}
 
 	@Test
@@ -340,6 +380,29 @@ class ApplicationServiceTest {
 		assertNotNull(result.getClosedAt());
 		verify(topicRepository).save(testTopic);
 		verify(applicationRepository).findAllByTopic(testTopic);
+	}
+
+	@Test
+	void closeTopic_MarksTheTopicClosedOnlyAfterItsApplicationsWereRejected() {
+		User closer = new User();
+		closer.setId(UUID.randomUUID());
+		// A managed topic is written by any save of the shared session, so it must not look closed while the
+		// applications are still being rejected: a failure then would leave a closed topic with open applications.
+		List<Instant> closedAtDuringRejection = new ArrayList<>();
+		when(applicationRepository.findAllByTopic(testTopic)).thenReturn(List.of(testApplication));
+		when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> {
+			closedAtDuringRejection.add(testTopic.getClosedAt());
+			return invocation.getArgument(0);
+		});
+		when(topicRepository.save(any(Topic.class))).thenReturn(testTopic);
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(currentUserProvider.getUser()).thenReturn(closer);
+
+		applicationService.closeTopic(testTopic, ApplicationRejectReason.TOPIC_FILLED, true);
+
+		assertFalse(closedAtDuringRejection.isEmpty());
+		assertTrue(closedAtDuringRejection.stream().allMatch(java.util.Objects::isNull));
+		assertNotNull(testTopic.getClosedAt());
 	}
 
 	@Test

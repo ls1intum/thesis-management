@@ -35,11 +35,13 @@ import org.springframework.mail.MailSendException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.util.HtmlUtils;
 
+import jakarta.mail.internet.InternetAddress;
 import jakarta.mail.util.ByteArrayDataSource;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -647,8 +649,9 @@ public class MailingService {
 	 *
 	 * @param deletingUser the user who deleted the presentation
 	 * @param presentation the deleted thesis presentation
+	 * @param invitees the invited addresses, read before the presentation and its invites were deleted
 	 */
-	public void sendPresentationDeletedEmail(User deletingUser, ThesisPresentation presentation) {
+	public void sendPresentationDeletedEmail(User deletingUser, ThesisPresentation presentation, Collection<InternetAddress> invitees) {
 		if (presentation.getScheduledAt().isBefore(Instant.now())) {
 			return;
 		}
@@ -679,8 +682,8 @@ public class MailingService {
 					.addPrimaryRecipient(presentation.getThesis().getStudents().getFirst())
 					.fillThesisPresentationPlaceholders(presentation);
 
-			for (ThesisPresentationInvite invite : presentation.getInvites()) {
-				publicMailBuilder.addBccRecipient(invite.getEmail());
+			for (InternetAddress invitee : invitees) {
+				publicMailBuilder.addBccRecipient(invitee);
 			}
 
 			publicMailBuilder.send(mailDelivery, uploadService);

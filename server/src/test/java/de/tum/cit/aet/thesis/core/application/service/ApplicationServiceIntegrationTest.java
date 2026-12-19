@@ -11,6 +11,7 @@ import de.tum.cit.aet.thesis.core.application.repository.ApplicationRepository;
 import de.tum.cit.aet.thesis.core.topic.controller.payload.ReplaceTopicPayload;
 import de.tum.cit.aet.thesis.core.topic.entity.Topic;
 import de.tum.cit.aet.thesis.core.topic.repository.TopicRepository;
+import de.tum.cit.aet.thesis.core.utility.BackgroundSessionRunner;
 import de.tum.cit.aet.thesis.mock.BaseIntegrationTest;
 import de.tum.cit.aet.thesis.mock.MutableClock;
 import org.junit.jupiter.api.AfterEach;
@@ -67,6 +68,9 @@ class ApplicationServiceIntegrationTest extends BaseIntegrationTest {
 
 	@Autowired
 	private ApplicationService applicationService;
+
+	@Autowired
+	private BackgroundSessionRunner sessionRunner;
 
 	@Autowired
 	private ApplicationRepository applicationRepository;
@@ -135,14 +139,18 @@ class ApplicationServiceIntegrationTest extends BaseIntegrationTest {
 		@Test
 		void rejectOldApplications_Success() throws Exception {
 			TopicAppSetup setup = createTopicWithOldApplication();
-			Topic topic = topicRepository.findById(setup.topicId).orElseThrow();
 
-			// afterDuration=2 weeks, referenceDate=30 days ago
-			applicationService.rejectAllApplicationsAutomatically(
-					topic, 2,
-					Instant.now().minus(30, ChronoUnit.DAYS),
-					setup.researchGroupId
-			);
+			// Services run in a web request's session or in a scheduled job's; entities are loaded inside it.
+			sessionRunner.run(() -> {
+				Topic topic = topicRepository.findById(setup.topicId).orElseThrow();
+
+				// afterDuration=2 weeks, referenceDate=30 days ago
+				applicationService.rejectAllApplicationsAutomatically(
+						topic, 2,
+						Instant.now().minus(30, ChronoUnit.DAYS),
+						setup.researchGroupId
+				);
+			});
 
 			Application app = applicationRepository.findById(setup.applicationId).orElseThrow();
 			assertThat(app.getState()).isEqualTo(ApplicationState.REJECTED);
@@ -151,11 +159,14 @@ class ApplicationServiceIntegrationTest extends BaseIntegrationTest {
 		@Test
 		void rejectOldApplications_WithNullReferenceDate_UsesCreatedAt() throws Exception {
 			TopicAppSetup setup = createTopicWithOldApplication();
-			Topic topic = topicRepository.findById(setup.topicId).orElseThrow();
 
-			applicationService.rejectAllApplicationsAutomatically(
-					topic, 2, null, setup.researchGroupId
-			);
+			sessionRunner.run(() -> {
+				Topic topic = topicRepository.findById(setup.topicId).orElseThrow();
+
+				applicationService.rejectAllApplicationsAutomatically(
+						topic, 2, null, setup.researchGroupId
+				);
+			});
 
 			Application app = applicationRepository.findById(setup.applicationId).orElseThrow();
 			assertThat(app.getState()).isEqualTo(ApplicationState.REJECTED);
@@ -281,11 +292,14 @@ class ApplicationServiceIntegrationTest extends BaseIntegrationTest {
 		@Test
 		void rejectList_OldApplications_Rejected() throws Exception {
 			TopicAppSetup setup = createTopicWithOldApplication();
-			Application app = applicationRepository.findById(setup.applicationId).orElseThrow();
 
-			applicationService.rejectListOfApplicationsIfOlderThan(
-					List.of(app), 14, setup.researchGroupId
-			);
+			sessionRunner.run(() -> {
+				Application app = applicationRepository.findById(setup.applicationId).orElseThrow();
+
+				applicationService.rejectListOfApplicationsIfOlderThan(
+						List.of(app), 14, setup.researchGroupId
+				);
+			});
 
 			Application updated = applicationRepository.findById(setup.applicationId).orElseThrow();
 			assertThat(updated.getState()).isEqualTo(ApplicationState.REJECTED);

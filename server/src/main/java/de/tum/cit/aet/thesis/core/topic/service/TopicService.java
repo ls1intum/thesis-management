@@ -23,7 +23,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -31,8 +30,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -209,8 +211,23 @@ public class TopicService {
 		return topicRepository.findPublishedTopics(researchGroupId);
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Creates a topic with its examiners and supervisors. The roles are validated before the topic is written.
+	 *
+	 * @param title the title
+	 * @param thesisTypes the thesis types the topic is offered for
+	 * @param problemStatement the problem statement
+	 * @param requirements the requirements
+	 * @param goals the goals
+	 * @param references the references
+	 * @param examinerIds the IDs of the examiners
+	 * @param supervisorIds the IDs of the supervisors
+	 * @param researchGroupId the ID of the research group the topic belongs to
+	 * @param intendedStart the intended start of the thesis, may be {@code null}
+	 * @param applicationDeadline the application deadline, may be {@code null}
+	 * @param isDraft whether the topic is kept unpublished
+	 * @return the created topic
+	 */
 	public Topic createTopic(
 			String title,
 			Set<String> thesisTypes,
@@ -229,6 +246,12 @@ public class TopicService {
 		ResearchGroup researchGroup = researchGroupRepository.findById(researchGroupId).orElseThrow(
 				() -> new ResourceNotFoundException("Research group not found")
 		);
+		// Checked before anything is written: without a transaction nothing would undo a topic saved for a foreign group.
+		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
+
+		// Validated before the topic is written, so invalid roles do not leave a topic without roles.
+		List<TopicRoleAssignment> roleAssignments = resolveRoleAssignments(supervisorIds, examinerIds);
+
 		Topic topic = new Topic();
 
 		topic.setTitle(title);
@@ -249,13 +272,31 @@ public class TopicService {
 
 		topic = topicRepository.save(topic);
 
-		assignTopicRoles(topic, supervisorIds, examinerIds);
+		replaceTopicRoles(topic, roleAssignments);
 
-		return topicRepository.save(topic);
+		return topic;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Updates a topic and replaces its examiners and supervisors. Everything is validated before the first write; the
+	 * topic is saved first and the roles are replaced afterwards, so submitting the same update again completes it
+	 * after a failure.
+	 *
+	 * @param topic the topic to update
+	 * @param title the title
+	 * @param thesisTypes the thesis types the topic is offered for
+	 * @param problemStatement the problem statement
+	 * @param requirements the requirements
+	 * @param goals the goals
+	 * @param references the references
+	 * @param examinerIds the IDs of the examiners
+	 * @param supervisorIds the IDs of the supervisors
+	 * @param researchGroupId the ID of the research group the topic belongs to
+	 * @param intendedStart the intended start of the thesis, may be {@code null}
+	 * @param applicationDeadline the application deadline, may be {@code null}
+	 * @param isDraft whether the topic is kept unpublished
+	 * @return the updated topic
+	 */
 	public Topic updateTopic(
 			Topic topic,
 			String title,
@@ -289,6 +330,7 @@ public class TopicService {
 			currentUserProvider().assertCanAccessResearchGroup(topic.getResearchGroup());
 		}
 		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
+		List<TopicRoleAssignment> roleAssignments = resolveRoleAssignments(supervisorIds, examinerIds);
 		topic.setTitle(title);
 		topic.setThesisTypes(thesisTypes);
 		topic.setProblemStatement(problemStatement);
@@ -303,9 +345,11 @@ public class TopicService {
 		topic.setIntendedStart(intendedStart);
 		topic.setApplicationDeadline(applicationDeadline);
 
-		assignTopicRoles(topic, supervisorIds, examinerIds);
+		topic = topicRepository.save(topic);
 
-		return topicRepository.save(topic);
+		replaceTopicRoles(topic, roleAssignments);
+
+		return topic;
 	}
 
 	/**
@@ -375,8 +419,12 @@ public class TopicService {
 				.orElseThrow(() -> new ResourceNotFoundException(String.format("Topic with id %s not found.", topicId)));
 	}
 
-	private void assignTopicRoles(Topic topic, List<UUID> supervisorIds, List<UUID> examinerIds) {
-		currentUserProvider().assertCanAccessResearchGroup(topic.getResearchGroup());
+	/** A validated role of a user on a topic, ready to be written. */
+	private record TopicRoleAssignment(User user, ThesisRoleName role, int position) {
+	}
+
+	/** Validates the examiners and supervisors of a topic without writing anything. */
+	private List<TopicRoleAssignment> resolveRoleAssignments(List<UUID> supervisorIds, List<UUID> examinerIds) {
 		List<User> supervisors = userRepository.findAllById(supervisorIds);
 		List<User> examiners = userRepository.findAllById(examinerIds);
 
@@ -391,8 +439,7 @@ public class TopicService {
 			throw new ResourceInvalidParametersException("No examiners selected or examiners not found");
 		}
 
-		topicRoleRepository.deleteByTopicId(topic.getId());
-		topic.setRoles(new ArrayList<>());
+		List<TopicRoleAssignment> assignments = new ArrayList<>();
 
 		for (int i = 0; i < examiners.size(); i++) {
 			User examiner = examiners.get(i);
@@ -401,7 +448,7 @@ public class TopicService {
 				throw new ResourceInvalidParametersException("User is not an examiner");
 			}
 
-			saveTopicRole(topic, examiner, ThesisRoleName.EXAMINER, i);
+			assignments.add(new TopicRoleAssignment(examiner, ThesisRoleName.EXAMINER, i));
 		}
 
 		for (int i = 0; i < supervisors.size(); i++) {
@@ -411,38 +458,60 @@ public class TopicService {
 				throw new ResourceInvalidParametersException("User is not a supervisor");
 			}
 
-			saveTopicRole(topic, supervisor, ThesisRoleName.SUPERVISOR, i);
+			assignments.add(new TopicRoleAssignment(supervisor, ThesisRoleName.SUPERVISOR, i));
 		}
+
+		return assignments;
 	}
 
-	private void saveTopicRole(Topic topic, User user, ThesisRoleName role, int position) {
+	/**
+	 * Makes the given assignments the complete set of roles of a topic. Roles are written (inserted or updated by
+	 * their key) before the obsolete ones are removed, so a failure part-way never leaves the topic without examiner
+	 * or supervisor, and running the same replacement again finishes the job.
+	 */
+	private void replaceTopicRoles(Topic topic, List<TopicRoleAssignment> assignments) {
 		currentUserProvider().assertCanAccessResearchGroup(topic.getResearchGroup());
 		User assigner = currentUserProvider().getUser();
-		if (assigner == null || user == null) {
+		if (assigner == null) {
 			throw new ResourceInvalidParametersException("Assigner and user must be provided.");
 		}
 
-		TopicRole topicRole = new TopicRole();
-		TopicRoleId topicRoleId = new TopicRoleId();
+		Map<TopicRoleId, TopicRole> existingById = new HashMap<>();
+		if (topic.getRoles() != null) {
+			for (TopicRole existing : topic.getRoles()) {
+				existingById.put(existing.getId(), existing);
+			}
+		}
 
-		topicRoleId.setTopicId(topic.getId());
-		topicRoleId.setUserId(user.getId());
-		topicRoleId.setRole(role);
+		List<TopicRole> roles = new ArrayList<>();
+		for (TopicRoleAssignment assignment : assignments) {
+			TopicRoleId topicRoleId = new TopicRoleId();
+			topicRoleId.setTopicId(topic.getId());
+			topicRoleId.setUserId(assignment.user().getId());
+			topicRoleId.setRole(assignment.role());
 
-		topicRole.setId(topicRoleId);
-		topicRole.setUser(user);
-		topicRole.setAssignedBy(assigner);
-		topicRole.setAssignedAt(Instant.now());
-		topicRole.setTopic(topic);
-		topicRole.setPosition(position);
+			TopicRole kept = existingById.remove(topicRoleId);
+			if (kept != null && Objects.equals(kept.getPosition(), assignment.position())) {
+				roles.add(kept);
+				continue;
+			}
 
-		topicRoleRepository.save(topicRole);
+			TopicRole topicRole = new TopicRole();
+			topicRole.setId(topicRoleId);
+			topicRole.setUser(assignment.user());
+			topicRole.setAssignedBy(kept != null ? kept.getAssignedBy() : assigner);
+			topicRole.setAssignedAt(kept != null ? kept.getAssignedAt() : Instant.now());
+			topicRole.setTopic(topic);
+			topicRole.setPosition(assignment.position());
+			roles.add(topicRoleRepository.save(topicRole));
+		}
 
-		List<TopicRole> roles = topic.getRoles();
+		// What is left in the map is no longer assigned.
+		if (!existingById.isEmpty()) {
+			topicRoleRepository.deleteAllById(existingById.keySet());
+		}
 
-		roles.add(topicRole);
 		roles.sort(Comparator.comparingInt(TopicRole::getPosition));
-
 		topic.setRoles(roles);
 	}
 }

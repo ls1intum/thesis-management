@@ -9,6 +9,7 @@ import de.tum.cit.aet.thesis.presentation.constants.ThesisPresentationType;
 import de.tum.cit.aet.thesis.presentation.constants.ThesisPresentationVisibility;
 import de.tum.cit.aet.thesis.presentation.controller.payload.ReplacePresentationPayload;
 import de.tum.cit.aet.thesis.presentation.controller.payload.SchedulePresentationPayload;
+import de.tum.cit.aet.thesis.presentation.repository.ThesisPresentationInviteRepository;
 import de.tum.cit.aet.thesis.presentation.repository.ThesisPresentationRepository;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisCommentType;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisFeedbackType;
@@ -58,7 +59,12 @@ class ThesisControllerAdditionalTest extends BaseIntegrationTest {
 	private ThesisPresentationRepository thesisPresentationRepository;
 
 	@Autowired
+	private ThesisPresentationInviteRepository thesisPresentationInviteRepository;
+
+	@Autowired
 	private ThesisAssessmentRepository thesisAssessmentRepository;
+
+	private static final String GUEST_DOMAIN = "presentation-guest.invalid";
 
 	private UUID createDraftedPresentation(UUID thesisId, String adminAuth) throws Exception {
 		ReplacePresentationPayload createPayload = new ReplacePresentationPayload(
@@ -436,6 +442,28 @@ class ThesisControllerAdditionalTest extends BaseIntegrationTest {
 
 	@Nested
 	class ThesisAdditionalAccessControl {
+		@Test
+		void createThesis_ByAdvisorOfAnotherResearchGroup_IsForbiddenAndSavesNothing() throws Exception {
+			TestUser foreignAdvisor = createTestUser("foreignadvisor", List.of("supervisor", "advisor"));
+			createTestResearchGroup("Foreign Research Group", foreignAdvisor.universityId());
+			TestUser staff = createTestUser("targetstaff", List.of("supervisor", "advisor"));
+			UUID targetGroupId = createTestResearchGroup("Target Research Group", staff.universityId());
+			TestUser student = createRandomTestUser(List.of("student"));
+			String title = "Foreign thesis " + UUID.randomUUID();
+
+			CreateThesisPayload payload = new CreateThesisPayload(title, "MASTER", "ENGLISH",
+					List.of(student.userId()), List.of(staff.userId()), List.of(staff.userId()), targetGroupId);
+
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/theses")
+							.header("Authorization", generateTestAuthenticationHeader(foreignAdvisor.universityId(), List.of("supervisor", "advisor")))
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isForbidden());
+
+			// Nothing may be left behind by the refused request: without a transaction nothing would undo it.
+			assertThat(thesisRepository.findAll()).noneMatch(thesis -> title.equals(thesis.getTitle()));
+		}
+
 		@Test
 		void requestChanges_AccessDenied_AsStudent() throws Exception {
 			UUID thesisId = createTestThesis("Test Thesis");
@@ -1063,6 +1091,145 @@ class ThesisControllerAdditionalTest extends BaseIntegrationTest {
 							setup.thesisId, presentationId)
 							.header("Authorization", setup.supervisorAuth))
 					.andExpect(status().isOk());
+		}
+
+		/** The invited addresses are blind copies, which are only visible in the mailbox they were delivered to. */
+		private int mailsDeliveredTo(String address) throws Exception {
+			var user = greenMail.getManagers().getUserManager().getUserByEmail(address);
+			return user == null ? 0 : greenMail.getManagers().getImapHostManager().getInbox(user).getMessageCount();
+		}
+
+		private void schedulePresentationWithGuest(ThesisSetup setup, UUID presentationId) throws Exception {
+			createTestEmailTemplate("THESIS_PRESENTATION_SCHEDULED");
+			createTestEmailTemplate("THESIS_PRESENTATION_INVITATION");
+
+			mockMvc.perform(MockMvcRequestBuilders.post(
+							"/v2/theses/{thesisId}/presentations/{presentationId}/schedule",
+							setup.thesisId, presentationId)
+							.header("Authorization", setup.supervisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(Map.of(
+									"optionalAttendees", List.of("guest@" + GUEST_DOMAIN),
+									"inviteChairMembers", false,
+									"inviteThesisStudents", false))))
+					.andExpect(status().isOk());
+		}
+
+		@Test
+		void deletePresentation_Scheduled_SendsTheCancellationToTheInvitedAddresses() throws Exception {
+			createTestEmailTemplate("THESIS_PRESENTATION_DELETED");
+			createTestEmailTemplate("THESIS_PRESENTATION_INVITATION_CANCELLED");
+
+			ThesisSetup setup = createThesisWithAdvisor();
+			UUID presentationId = createDraftedPresentation(setup.thesisId, setup.supervisorAuth);
+			schedulePresentationWithGuest(setup, presentationId);
+			clearEmails();
+
+			mockMvc.perform(MockMvcRequestBuilders.delete(
+							"/v2/theses/{thesisId}/presentations/{presentationId}",
+							setup.thesisId, presentationId)
+							.header("Authorization", setup.supervisorAuth))
+					.andExpect(status().isOk());
+
+			// The invites are deleted with the presentation, so they have to be read before; the guest is only
+			// invited by address and receives the public cancellation.
+			awaitMailDelivery();
+			assertThat(mailsDeliveredTo("guest@" + GUEST_DOMAIN)).isEqualTo(1);
+			assertThat(thesisPresentationRepository.findById(presentationId)).isEmpty();
+			assertThat(thesisPresentationInviteRepository.findAll())
+					.noneMatch(invite -> invite.getId().getPresentationId().equals(presentationId));
+		}
+
+		@Test
+		void schedulePresentation_SavesTheInvitesAndMarksThePresentationScheduled() throws Exception {
+			ThesisSetup setup = createThesisWithAdvisor();
+			UUID presentationId = createDraftedPresentation(setup.thesisId, setup.supervisorAuth);
+
+			schedulePresentationWithGuest(setup, presentationId);
+
+			var presentation = thesisPresentationRepository.findById(presentationId).orElseThrow();
+			assertThat(presentation.getState()).isEqualTo(
+					de.tum.cit.aet.thesis.presentation.constants.ThesisPresentationState.SCHEDULED);
+			assertThat(thesisPresentationInviteRepository.findAll())
+					.filteredOn(invite -> invite.getId().getPresentationId().equals(presentationId))
+					.extracting(invite -> invite.getId().getEmail())
+					.anyMatch(email -> email.contains("guest@" + GUEST_DOMAIN));
+			awaitMailDelivery();
+			assertThat(mailsDeliveredTo("guest@" + GUEST_DOMAIN)).isEqualTo(1);
+		}
+
+		@Test
+		void schedulePresentation_AfterAFailedAttemptLeftInvites_ReplacesThemWithTheRequestedAddresses() throws Exception {
+			ThesisSetup setup = createThesisWithAdvisor();
+			UUID presentationId = createDraftedPresentation(setup.thesisId, setup.supervisorAuth);
+
+			// What an interrupted earlier attempt leaves behind: an invite on a presentation that is still a draft.
+			var staleId = new de.tum.cit.aet.thesis.presentation.entity.key.ThesisPresentationInviteId();
+			staleId.setPresentationId(presentationId);
+			staleId.setEmail("stale@" + GUEST_DOMAIN);
+			var stale = new de.tum.cit.aet.thesis.presentation.entity.ThesisPresentationInvite();
+			stale.setId(staleId);
+			stale.setPresentation(thesisPresentationRepository.findById(presentationId).orElseThrow());
+			stale.setInvitedAt(java.time.Instant.now());
+			thesisPresentationInviteRepository.save(stale);
+
+			schedulePresentationWithGuest(setup, presentationId);
+
+			assertThat(thesisPresentationInviteRepository.findAll())
+					.filteredOn(invite -> invite.getId().getPresentationId().equals(presentationId))
+					.extracting(invite -> invite.getId().getEmail())
+					.anyMatch(email -> email.contains("guest@" + GUEST_DOMAIN))
+					.noneMatch(email -> email.contains("stale@" + GUEST_DOMAIN));
+		}
+
+		@Test
+		void updateThesis_WithAStateChangeWithoutATime_IsRefusedAndChangesNothing() throws Exception {
+			ThesisSetup setup = createThesisWithAdvisor();
+			Thesis before = thesisRepository.findById(setup.thesisId).orElseThrow();
+			Map<String, Object> state = new java.util.HashMap<>();
+			state.put("state", "WRITING");
+			state.put("changedAt", null);
+			Map<String, Object> payload = new java.util.HashMap<>();
+			payload.put("thesisTitle", "Changed title");
+			payload.put("thesisType", "MASTER");
+			payload.put("language", "ENGLISH");
+			payload.put("visibility", "INTERNAL");
+			payload.put("keywords", List.of());
+			payload.put("studentIds", before.getStudents().stream().map(u -> u.getId()).toList());
+			payload.put("supervisorIds", before.getSupervisors().stream().map(u -> u.getId()).toList());
+			payload.put("examinerIds", before.getExaminers().stream().map(u -> u.getId()).toList());
+			payload.put("states", List.of(state));
+			payload.put("researchGroupId", before.getResearchGroup().getId());
+
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/theses/{thesisId}", setup.thesisId)
+							.header("Authorization", setup.supervisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isBadRequest());
+
+			// Without a transaction the refusal has to come before the title and roles are written.
+			assertThat(thesisRepository.findById(setup.thesisId).orElseThrow().getTitle()).isEqualTo(before.getTitle());
+		}
+
+		@Test
+		void schedulePresentation_Twice_IsRefusedAndKeepsTheInvites() throws Exception {
+			ThesisSetup setup = createThesisWithAdvisor();
+			UUID presentationId = createDraftedPresentation(setup.thesisId, setup.supervisorAuth);
+			schedulePresentationWithGuest(setup, presentationId);
+			long invitesBefore = thesisPresentationInviteRepository.count();
+
+			mockMvc.perform(MockMvcRequestBuilders.post(
+							"/v2/theses/{thesisId}/presentations/{presentationId}/schedule",
+							setup.thesisId, presentationId)
+							.header("Authorization", setup.supervisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(Map.of(
+									"optionalAttendees", List.of("other@" + GUEST_DOMAIN),
+									"inviteChairMembers", false,
+									"inviteThesisStudents", false))))
+					.andExpect(status().isBadRequest());
+
+			assertThat(thesisPresentationInviteRepository.count()).isEqualTo(invitesBefore);
 		}
 	}
 

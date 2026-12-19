@@ -205,21 +205,29 @@ class ThesisPresentationServiceTest {
 	}
 
 	@Test
-	void deletePresentation_WithScheduledPresentation_DeletesAndNotifies() {
+	void deletePresentation_WithScheduledPresentation_DeletesAndNotifies() throws Exception {
 		testPresentation.setState(ThesisPresentationState.SCHEDULED);
 		testThesis.setPresentations(List.of(testPresentation));
 		when(thesisRepository.save(any(Thesis.class))).thenAnswer(invocation -> invocation.getArgument(0));
 		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
 		when(currentUserProvider.getUser()).thenReturn(testUser);
 
+		when(thesisPresentationInviteRepository.findEmailsByPresentationId(testPresentation.getId()))
+				.thenReturn(List.of("guest@example.com", "not an address"));
+
 		Thesis result = presentationService.deletePresentation(testPresentation);
 
 		assertNotNull(result);
 		assertTrue(result.getPresentations().isEmpty());
-		verify(thesisPresentationInviteRepository).deleteByPresentationId(testPresentation.getId());
 		verify(thesisPresentationRepository).deleteById(testPresentation.getId());
-		verify(mailingService).sendPresentationDeletedEmail(testUser, testPresentation);
-		verify(thesisRepository).save(testThesis);
+		// The invitees are read before the invites are deleted, and an address that cannot be parsed is skipped.
+		var order = org.mockito.Mockito.inOrder(thesisPresentationInviteRepository, thesisPresentationRepository, thesisRepository, mailingService);
+		order.verify(thesisPresentationInviteRepository).findEmailsByPresentationId(testPresentation.getId());
+		order.verify(thesisPresentationInviteRepository).deleteByPresentationId(testPresentation.getId());
+		order.verify(thesisPresentationRepository).deleteById(testPresentation.getId());
+		order.verify(thesisRepository).save(testThesis);
+		order.verify(mailingService).sendPresentationDeletedEmail(testUser, testPresentation,
+				List.of(new jakarta.mail.internet.InternetAddress("guest@example.com")));
 	}
 
 	@Test

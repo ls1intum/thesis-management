@@ -15,7 +15,6 @@ import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
 import de.tum.cit.aet.thesis.core.upload.constants.UploadFileType;
 import de.tum.cit.aet.thesis.core.upload.service.UploadService;
 import de.tum.cit.aet.thesis.core.user.entity.User;
-import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.core.user.service.AccessManagementService;
 import de.tum.cit.aet.thesis.core.user.service.UserService;
 import de.tum.cit.aet.thesis.core.utility.DataFormatter;
@@ -27,7 +26,6 @@ import de.tum.cit.aet.thesis.proposal.entity.ThesisProposal;
 import de.tum.cit.aet.thesis.proposal.repository.ThesisProposalRepository;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisAbstractSource;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisFeedbackType;
-import de.tum.cit.aet.thesis.thesis.constants.ThesisRoleName;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisState;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisVisibility;
 import de.tum.cit.aet.thesis.thesis.controller.payload.GradeComponentPayload;
@@ -38,16 +36,13 @@ import de.tum.cit.aet.thesis.thesis.entity.ThesisAssessment;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisFeedback;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisFile;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisGradeComponent;
-import de.tum.cit.aet.thesis.thesis.entity.ThesisRole;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisStateChange;
 import de.tum.cit.aet.thesis.thesis.entity.jsonb.ThesisMetadata;
-import de.tum.cit.aet.thesis.thesis.entity.key.ThesisRoleId;
 import de.tum.cit.aet.thesis.thesis.entity.key.ThesisStateChangeId;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisAssessmentRepository;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisFeedbackRepository;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisFileRepository;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisRepository;
-import de.tum.cit.aet.thesis.thesis.repository.ThesisRoleRepository;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisStateChangeRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -60,7 +55,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
@@ -74,6 +68,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -86,10 +81,9 @@ public class ThesisService {
 	/** The index that allows each feedback entry at most one follow-up. */
 	private static final String FOLLOW_UP_UNIQUE_INDEX = "uq_thesis_feedback_follows_up_id";
 
-	private final ThesisRoleRepository thesisRoleRepository;
+	private final ThesisRoleAssigner thesisRoleAssigner;
 	private final ThesisRepository thesisRepository;
 	private final ThesisStateChangeRepository thesisStateChangeRepository;
-	private final UserRepository userRepository;
 	private final UploadService uploadService;
 	private final ThesisProposalRepository thesisProposalRepository;
 	private final ThesisAssessmentRepository thesisAssessmentRepository;
@@ -109,10 +103,9 @@ public class ThesisService {
 	/**
 	 * Injects all required repositories, services, and providers.
 	 *
-	 * @param thesisRoleRepository the thesis role repository
+	 * @param thesisRoleAssigner the assigner of the roles of a thesis
 	 * @param thesisRepository the thesis repository
 	 * @param thesisStateChangeRepository the thesis state change repository
-	 * @param userRepository the user repository
 	 * @param thesisProposalRepository the thesis proposal repository
 	 * @param thesisAssessmentRepository the thesis assessment repository
 	 * @param uploadService the upload service
@@ -128,10 +121,9 @@ public class ThesisService {
 	 */
 	@Autowired
 	public ThesisService(
-			ThesisRoleRepository thesisRoleRepository,
+			ThesisRoleAssigner thesisRoleAssigner,
 			ThesisRepository thesisRepository,
 			ThesisStateChangeRepository thesisStateChangeRepository,
-			UserRepository userRepository,
 			ThesisProposalRepository thesisProposalRepository,
 			ThesisAssessmentRepository thesisAssessmentRepository,
 			UploadService uploadService,
@@ -142,10 +134,9 @@ public class ThesisService {
 			UserService userService,
 			AbstractAutoFillService abstractAutoFillService
 	) {
-		this.thesisRoleRepository = thesisRoleRepository;
+		this.thesisRoleAssigner = thesisRoleAssigner;
 		this.thesisRepository = thesisRepository;
 		this.thesisStateChangeRepository = thesisStateChangeRepository;
-		this.userRepository = userRepository;
 		this.uploadService = uploadService;
 		this.thesisProposalRepository = thesisProposalRepository;
 		this.thesisAssessmentRepository = thesisAssessmentRepository;
@@ -254,7 +245,7 @@ public class ThesisService {
 	 * @param application the application the thesis originates from, may be {@code null}
 	 * @param notifyUser whether to notify the involved users
 	 * @param researchGroupId the ID of the research group the thesis belongs to
-	 * @return the created thesis
+	 * @return the created thesis, or the existing thesis of the application
 	 */
 	public Thesis createThesis(
 			String thesisTitle,
@@ -288,7 +279,7 @@ public class ThesisService {
 	 * @param notifyUser whether to notify the involved users
 	 * @param researchGroupId the ID of the research group the thesis belongs to
 	 * @param studyProgram the study program of the thesis, may be {@code null} to derive it from the students
-	 * @return the created thesis
+	 * @return the created thesis, or the thesis of the application when an earlier attempt created it, completed
 	 */
 	public Thesis createThesis(
 			String thesisTitle,
@@ -305,6 +296,25 @@ public class ThesisService {
 	) {
 		ResearchGroup researchGroup = researchGroupRepository.findById(researchGroupId)
 				.orElseThrow(() -> new ResourceNotFoundException("Research group not found"));
+		// Checked before anything is written: without a transaction nothing would undo a thesis saved for a foreign group.
+		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
+
+		// Resolved before anything is written, so an invalid role assignment does not leave a thesis without roles.
+		List<UUID> effectiveStudentIds = mergeAdditionalStudents(studentIds, additionalStudentUsernames);
+		List<ThesisRoleAssigner.RoleAssignment> roleAssignments = thesisRoleAssigner.resolve(examinerIds, supervisorIds, effectiveStudentIds);
+
+		// An earlier attempt may have created the thesis and failed afterwards: it is completed instead of creating a
+		// second one. Every step below is safe to repeat.
+		Optional<Thesis> existing = application != null && application.getId() != null
+				? thesisRepository.findFirstByApplicationId(application.getId()) : Optional.empty();
+		if (existing.isPresent()) {
+			Thesis thesis = existing.get();
+			thesisRoleAssigner.replace(thesis, roleAssignments);
+			if (thesis.getStates().isEmpty()) {
+				saveStateChange(thesis, thesis.getState());
+			}
+			return finishCreation(thesis, studyProgram, notifyUser);
+		}
 
 		ResearchGroupSettings researchGroupSettings = researchGroupSettingsService.getByResearchGroupId(researchGroupId).orElseGet(ResearchGroupSettings::new);
 		Thesis thesis = new Thesis();
@@ -326,24 +336,26 @@ public class ThesisService {
 
 		thesis = thesisRepository.save(thesis);
 
-		List<UUID> effectiveStudentIds = mergeAdditionalStudents(studentIds, additionalStudentUsernames);
-
-		assignThesisRoles(thesis, examinerIds, supervisorIds, effectiveStudentIds);
+		thesisRoleAssigner.replace(thesis, roleAssignments);
 		saveStateChange(thesis, nextState);
 
-		StudyProgram thesisStudyProgram = studyProgram != null ? studyProgram : firstStudyProgramOfStudents(thesis);
+		return finishCreation(thesis, studyProgram, notifyUser);
+	}
 
-		if (thesisStudyProgram != null) {
+	/** The steps after saving a new thesis: its study program and the student role, then the notification. */
+	private Thesis finishCreation(Thesis thesis, StudyProgram studyProgram, boolean notifyUser) {
+		StudyProgram thesisStudyProgram = studyProgram != null ? studyProgram : firstStudyProgramOfStudents(thesis);
+		if (thesis.getStudyProgram() == null && thesisStudyProgram != null) {
 			thesis.setStudyProgram(thesisStudyProgram);
 			thesis = thesisRepository.save(thesis);
 		}
 
-		if (notifyUser) {
-			mailingService.sendThesisCreatedEmail(currentUserProvider().getUser(), thesis);
-		}
-
 		for (User student : thesis.getStudents()) {
 			accessManagementService.addStudentGroup(student);
+		}
+
+		if (notifyUser) {
+			mailingService.sendThesisCreatedEmail(currentUserProvider().getUser(), thesis);
 		}
 
 		return thesis;
@@ -395,8 +407,15 @@ public class ThesisService {
 		return new ArrayList<>(merged);
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Closes a thesis that is not completed yet. The thesis is marked as dropped out, students without another
+	 * pending thesis lose the student role, and the participants are notified. The thesis is saved before the
+	 * roles change, because the pending-thesis check must no longer count this thesis.
+	 *
+	 * @param thesis the thesis to close
+	 * @return the closed thesis
+	 * @throws ResourceInvalidParametersException if the thesis is already completed
+	 */
 	public Thesis closeThesis(Thesis thesis) {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
@@ -409,19 +428,39 @@ public class ThesisService {
 
 		thesis = thesisRepository.save(thesis);
 
-		mailingService.sendThesisClosedEmail(currentUserProvider().getUser(), thesis);
-
 		for (User student : thesis.getStudents()) {
 			if (!existsPendingThesis(student)) {
 				accessManagementService.removeStudentGroup(student);
 			}
 		}
 
+		mailingService.sendThesisClosedEmail(currentUserProvider().getUser(), thesis);
+
 		return thesis;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Updates the master data, the roles and the state history of a thesis. Everything is validated before the first
+	 * write, so an invalid request leaves the thesis unchanged. The thesis is saved first and the roles are replaced
+	 * afterwards (new roles are written before obsolete ones are removed), so the thesis never has no roles at all and
+	 * submitting the same update again completes it after a partial failure.
+	 *
+	 * @param thesis the thesis to update
+	 * @param thesisTitle the new title
+	 * @param thesisType the new type
+	 * @param language the new language
+	 * @param visibility the new visibility
+	 * @param keywords the new keywords
+	 * @param startDate the start date, must be given together with the end date
+	 * @param endDate the end date, must be given together with the start date
+	 * @param studentIds the IDs of the students
+	 * @param supervisorIds the IDs of the supervisors
+	 * @param examinerIds the IDs of the examiners
+	 * @param states the state changes to record
+	 * @param researchGroupId the ID of the research group the thesis belongs to
+	 * @return the updated thesis
+	 * @throws ResourceInvalidParametersException if the dates or the role assignment are invalid
+	 */
 	public Thesis updateThesis(
 			Thesis thesis,
 			String thesisTitle,
@@ -441,33 +480,47 @@ public class ThesisService {
 		ResearchGroup researchGroup = researchGroupRepository.findById(researchGroupId)
 				.orElseThrow(() -> new ResourceNotFoundException("Research group not found"));
 		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
+
+		if ((startDate == null && endDate != null) || (startDate != null && endDate == null)) {
+			throw new ResourceInvalidParametersException("Both start and end date must be provided.");
+		}
+
+		// Checked before the first write, as the database would only reject an entry after the roles were saved.
+		if (states.stream().anyMatch(state -> state == null || state.state() == null || state.changedAt() == null)) {
+			throw new ResourceInvalidParametersException("Every state change needs a state and a time.");
+		}
+
+		List<ThesisRoleAssigner.RoleAssignment> roleAssignments = thesisRoleAssigner.resolve(examinerIds, supervisorIds, studentIds);
+
 		thesis.setTitle(thesisTitle);
 		thesis.setType(thesisType);
 		thesis.setLanguage(language);
 		thesis.setVisibility(visibility);
 		thesis.setKeywords(keywords);
 		thesis.setResearchGroup(researchGroup);
-
-		if ((startDate == null && endDate != null) || (startDate != null && endDate == null)) {
-			throw new ResourceInvalidParametersException("Both start and end date must be provided.");
-		}
-
 		thesis.setStartDate(startDate);
 		thesis.setEndDate(endDate);
 
-		assignThesisRoles(thesis, examinerIds, supervisorIds, studentIds);
+		thesis = thesisRepository.save(thesis);
+
+		thesisRoleAssigner.replace(thesis, roleAssignments);
 
 		for (ThesisStatePayload state : states) {
 			saveStateChange(thesis, state.state(), state.changedAt());
 		}
 
-		thesis = thesisRepository.save(thesis);
-
 		return thesis;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Saves the abstract and the info text written by a person. The abstract is marked as manual, so a later upload
+	 * never overwrites it, and a pending extraction suggestion is cleared.
+	 *
+	 * @param thesis the thesis to update
+	 * @param abstractText the abstract, {@code null} is stored as an empty text
+	 * @param infoText the info text, {@code null} is stored as an empty text
+	 * @return the updated thesis
+	 */
 	public Thesis updateThesisInfo(
 			Thesis thesis,
 			String abstractText,
@@ -531,8 +584,14 @@ public class ThesisService {
 		return thesisRepository.save(thesis);
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Updates the title and the translated titles of a thesis.
+	 *
+	 * @param thesis the thesis to update
+	 * @param primaryTitle the new title, {@code null} keeps the current one
+	 * @param titles the translated titles by language, {@code null} keeps the current ones
+	 * @return the updated thesis
+	 */
 	public Thesis updateThesisTitles(
 			Thesis thesis,
 			String primaryTitle,
@@ -555,8 +614,13 @@ public class ThesisService {
 		return thesis;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Updates the credits of a thesis.
+	 *
+	 * @param thesis the thesis to update
+	 * @param credits the credits by study program ID
+	 * @return the updated thesis
+	 */
 	public Thesis updateThesisCredits(
 			Thesis thesis,
 			Map<UUID, Number> credits
@@ -593,8 +657,15 @@ public class ThesisService {
 		return thesis;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Deletes a feedback item of a thesis. Follow-ups of the deleted item are unlinked by the database; the loaded
+	 * entities are updated to match.
+	 *
+	 * @param thesis the thesis containing the feedback
+	 * @param feedbackId the ID of the feedback item to delete
+	 * @return the updated thesis
+	 * @throws ResourceNotFoundException if the thesis has no such feedback item
+	 */
 	public Thesis deleteFeedback(Thesis thesis, UUID feedbackId) {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
@@ -616,8 +687,14 @@ public class ThesisService {
 		return thesis;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Persists a batch of manually written feedback items.
+	 *
+	 * @param thesis the thesis the feedback belongs to
+	 * @param type the feedback type (proposal, thesis, or presentation)
+	 * @param requestedChanges the feedback rows to persist
+	 * @return the thesis with the new feedback rows attached
+	 */
 	public Thesis requestChanges(Thesis thesis, ThesisFeedbackType type, List<RequestChangesPayload.RequestedChange> requestedChanges) {
 		return requestChanges(thesis, type, requestedChanges, de.tum.cit.aet.thesis.thesis.constants.ThesisFeedbackSource.HUMAN);
 	}
@@ -634,7 +711,6 @@ public class ThesisService {
 	 * @param source the batch-level source applied when a row does not specify its own
 	 * @return the thesis with the new feedback rows attached
 	 */
-	@Transactional
 	public Thesis requestChanges(
 			Thesis thesis,
 			ThesisFeedbackType type,
@@ -657,7 +733,6 @@ public class ThesisService {
 	 *                          currently-latest revision
 	 * @return the thesis with the new feedback rows attached
 	 */
-	@Transactional
 	public Thesis requestChanges(
 			Thesis thesis,
 			ThesisFeedbackType type,
@@ -728,6 +803,9 @@ public class ThesisService {
 						+ ". Please remove that entry and save again.");
 			}
 		}
+		// Built completely before anything is written, and written by a single repository call, which is one
+		// database transaction: the batch is saved as a whole or not at all.
+		List<ThesisFeedback> newFeedback = new ArrayList<>();
 		for (var requestedChange : changesToSave) {
 			ThesisFeedback feedback = new ThesisFeedback();
 
@@ -752,27 +830,26 @@ public class ThesisService {
 			feedback.setDeferredToSupervisor(followsUpId != null
 					&& Boolean.TRUE.equals(requestedChange.deferredToSupervisor()));
 
-			if (followsUpId == null) {
-				feedback = thesisFeedbackRepository.save(feedback);
-			} else {
-				try {
-					// Flushed so a concurrent save that linked the same parent first fails here, as
-					// a conflict, rather than at commit with an opaque error. The whole batch rolls back.
-					feedback = thesisFeedbackRepository.saveAndFlush(feedback);
-				} catch (DataIntegrityViolationException e) {
-					// Only the one-successor index means a concurrent follow-up; any other violation,
-					// such as the parent being deleted meanwhile, is a different failure.
-					if (!violates(e, FOLLOW_UP_UNIQUE_INDEX)) {
-						throw e;
-					}
-					throw new ResourceAlreadyExistsException(
-							"Another follow-up to the same feedback entry was just saved. Please reload and try again.");
-				}
-			}
-
-			thesis.getFeedback().add(feedback);
-			thesis.setFeedback(thesis.getFeedback());
+			newFeedback.add(feedback);
 		}
+
+		List<ThesisFeedback> savedFeedback;
+		try {
+			// Flushed so a concurrent save that linked the same parent first fails here, as a conflict,
+			// rather than later with an opaque error.
+			savedFeedback = thesisFeedbackRepository.saveAllAndFlush(newFeedback);
+		} catch (DataIntegrityViolationException e) {
+			// Only the one-successor index means a concurrent follow-up; any other violation,
+			// such as the parent being deleted meanwhile, is a different failure.
+			if (!violates(e, FOLLOW_UP_UNIQUE_INDEX)) {
+				throw e;
+			}
+			throw new ResourceAlreadyExistsException(
+					"Another follow-up to the same feedback entry was just saved. Please reload and try again.");
+		}
+
+		thesis.getFeedback().addAll(savedFeedback);
+		thesis.setFeedback(thesis.getFeedback());
 
 		if (type == ThesisFeedbackType.PROPOSAL && source != de.tum.cit.aet.thesis.thesis.constants.ThesisFeedbackSource.AI) {
 			// Only notify supervisors by email for human-initiated change requests. Auto AI
@@ -849,8 +926,13 @@ public class ThesisService {
 		return uploadService.load(proposal.getProposalFilename());
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Stores a new proposal document, tries to fill the abstract from it, and notifies the supervisors.
+	 *
+	 * @param thesis the thesis the proposal belongs to
+	 * @param proposalFile the proposal PDF
+	 * @return the updated thesis
+	 */
 	public Thesis uploadProposal(Thesis thesis, MultipartFile proposalFile) {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
@@ -868,16 +950,24 @@ public class ThesisService {
 
 		thesisProposalRepository.save(proposal);
 
-		mailingService.sendProposalUploadedEmail(proposal);
-
 		// Auto-fill the abstract from the uploaded proposal PDF (best-effort; never fails the upload).
 		abstractAutoFillService.process(thesis, proposalFile);
 
-		return thesisRepository.save(thesis);
+		thesis = thesisRepository.save(thesis);
+
+		mailingService.sendProposalUploadedEmail(proposal);
+
+		return thesis;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Deletes a proposal document of a thesis.
+	 *
+	 * @param thesis the thesis the proposal belongs to
+	 * @param proposalId the ID of the proposal to delete
+	 * @return the updated thesis
+	 * @throws ResourceNotFoundException if the thesis has no such proposal
+	 */
 	public Thesis deleteProposal(Thesis thesis, UUID proposalId) {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
@@ -893,8 +983,14 @@ public class ThesisService {
 		return thesis;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Approves the latest proposal, moves the thesis to the writing phase and notifies the student. Accepting again
+	 * after a partial failure repeats the steps that did not complete.
+	 *
+	 * @param thesis the thesis whose proposal is accepted
+	 * @return the updated thesis
+	 * @throws ResourceNotFoundException if the thesis has no proposal yet
+	 */
 	public Thesis acceptProposal(Thesis thesis) {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
@@ -915,15 +1011,22 @@ public class ThesisService {
 
 		thesis.setState(ThesisState.WRITING);
 
+		thesis = thesisRepository.save(thesis);
+
 		mailingService.sendProposalAcceptedEmail(proposal);
 
-		return thesisRepository.save(thesis);
+		return thesis;
 	}
 
 	/* WRITING */
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Submits the thesis for assessment and notifies the supervisors.
+	 *
+	 * @param thesis the thesis to submit
+	 * @return the submitted thesis
+	 * @throws ResourceInvalidParametersException if no thesis file was uploaded yet
+	 */
 	public Thesis submitThesis(Thesis thesis) {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
@@ -935,13 +1038,21 @@ public class ThesisService {
 
 		saveStateChange(thesis, ThesisState.SUBMITTED);
 
+		thesis = thesisRepository.save(thesis);
+
 		mailingService.sendFinalSubmissionEmail(thesis);
 
-		return thesisRepository.save(thesis);
+		return thesis;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Stores a document of a thesis. An uploaded thesis document is also used to fill the abstract, if possible.
+	 *
+	 * @param thesis the thesis the file belongs to
+	 * @param type the document type, for example {@code THESIS}
+	 * @param file the uploaded file
+	 * @return the updated thesis
+	 */
 	public Thesis uploadThesisFile(Thesis thesis, String type, MultipartFile file) {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
@@ -965,8 +1076,14 @@ public class ThesisService {
 		return thesisRepository.save(thesis);
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Deletes a document of a thesis.
+	 *
+	 * @param thesis the thesis the file belongs to
+	 * @param fileId the ID of the file to delete
+	 * @return the updated thesis
+	 * @throws ResourceNotFoundException if the thesis has no such file
+	 */
 	public Thesis deleteThesisFile(Thesis thesis, UUID fileId) {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
@@ -996,8 +1113,21 @@ public class ThesisService {
 	}
 
 	/* ASSESSMENT */
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+
+	/**
+	 * Adds an assessment to a thesis, moves the thesis to {@code ASSESSED} and notifies the examiner. The grade
+	 * components are validated first; the assessment and its components are saved by one repository call, so they
+	 * exist together or not at all.
+	 *
+	 * @param thesis the thesis to assess
+	 * @param summary the summary of the assessment
+	 * @param positives the positive aspects
+	 * @param negatives the negative aspects
+	 * @param gradeSuggestion the suggested grade
+	 * @param gradeComponentPayloads the grade components, may be {@code null} or empty
+	 * @return the assessed thesis
+	 * @throws ResourceInvalidParametersException if a grade component is invalid
+	 */
 	public Thesis submitAssessment(
 			Thesis thesis,
 			String summary,
@@ -1008,6 +1138,10 @@ public class ThesisService {
 	) {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
+		if (gradeComponentPayloads != null && !gradeComponentPayloads.isEmpty()) {
+			validateGradeComponents(gradeComponentPayloads);
+		}
+
 		ThesisAssessment assessment = new ThesisAssessment();
 
 		assessment.setThesis(thesis);
@@ -1019,13 +1153,6 @@ public class ThesisService {
 		assessment.setGradeSuggestion(gradeSuggestion);
 
 		if (gradeComponentPayloads != null && !gradeComponentPayloads.isEmpty()) {
-			validateGradeComponents(gradeComponentPayloads);
-		}
-
-		thesisAssessmentRepository.save(assessment);
-
-		if (gradeComponentPayloads != null && !gradeComponentPayloads.isEmpty()) {
-
 			List<ThesisGradeComponent> gradeComponents = new ArrayList<>();
 			for (int i = 0; i < gradeComponentPayloads.size(); i++) {
 				GradeComponentPayload payload = gradeComponentPayloads.get(i);
@@ -1039,8 +1166,10 @@ public class ThesisService {
 				gradeComponents.add(component);
 			}
 			assessment.setGradeComponents(gradeComponents);
-			thesisAssessmentRepository.save(assessment);
 		}
+
+		// The components are saved with the assessment (cascade), in one transaction.
+		assessment = thesisAssessmentRepository.save(assessment);
 
 		List<ThesisAssessment> assessments = Objects.requireNonNullElse(thesis.getAssessments(), new ArrayList<>());
 		assessments.addFirst(assessment);
@@ -1050,9 +1179,11 @@ public class ThesisService {
 
 		saveStateChange(thesis, ThesisState.ASSESSED);
 
+		thesis = thesisRepository.save(thesis);
+
 		mailingService.sendAssessmentAddedEmail(assessment);
 
-		return thesisRepository.save(thesis);
+		return thesis;
 	}
 
 	private void validateGradeComponents(List<GradeComponentPayload> components) {
@@ -1227,8 +1358,12 @@ public class ThesisService {
 		return thesis;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Marks a graded thesis as finished. Students without another pending thesis lose the student role.
+	 *
+	 * @param thesis the thesis to complete
+	 * @return the finished thesis
+	 */
 	public Thesis completeThesis(Thesis thesis) {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
@@ -1341,62 +1476,6 @@ public class ThesisService {
 		return thesis;
 	}
 
-	private void assignThesisRoles(
-			Thesis thesis,
-			List<UUID> examinerIds,
-			List<UUID> supervisorIds,
-			List<UUID> studentIds
-	) {
-		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
-		List<User> examiners = userRepository.findAllById(examinerIds);
-		List<User> supervisors = userRepository.findAllById(supervisorIds);
-		List<User> students = userRepository.findAllById(studentIds);
-
-		examiners.sort(Comparator.comparing(user -> examinerIds.indexOf(user.getId())));
-		supervisors.sort(Comparator.comparing(user -> supervisorIds.indexOf(user.getId())));
-		students.sort(Comparator.comparing(user -> studentIds.indexOf(user.getId())));
-
-		if (examiners.isEmpty() || examiners.size() != examinerIds.size()) {
-			throw new ResourceInvalidParametersException("No examiners selected or examiners not found");
-		}
-
-		if (supervisors.isEmpty() || supervisors.size() != supervisorIds.size()) {
-			throw new ResourceInvalidParametersException("No supervisors selected or supervisors not found");
-		}
-
-		if (students.isEmpty() || students.size() != studentIds.size()) {
-			throw new ResourceInvalidParametersException("No students selected or students not found");
-		}
-
-		thesisRoleRepository.deleteByThesisId(thesis.getId());
-		thesis.setRoles(new ArrayList<>());
-
-		for (int i = 0; i < examiners.size(); i++) {
-			User examiner = examiners.get(i);
-
-			if (!examiner.hasAnyGroup("supervisor")) {
-				throw new ResourceInvalidParametersException("User is not an examiner");
-			}
-
-			saveThesisRole(thesis, examiner, ThesisRoleName.EXAMINER, i);
-		}
-
-		for (int i = 0; i < supervisors.size(); i++) {
-			User supervisor = supervisors.get(i);
-
-			if (!supervisor.hasAnyGroup("advisor", "supervisor")) {
-				throw new ResourceInvalidParametersException("User is not a supervisor");
-			}
-
-			saveThesisRole(thesis, supervisor, ThesisRoleName.SUPERVISOR, i);
-		}
-
-		for (int i = 0; i < students.size(); i++) {
-			User student = students.get(i);
-			saveThesisRole(thesis, student, ThesisRoleName.STUDENT, i);
-		}
-	}
-
 	private void saveStateChange(Thesis thesis, ThesisState state) {
 		saveStateChange(thesis, state, Instant.now());
 	}
@@ -1417,36 +1496,5 @@ public class ThesisService {
 		Set<ThesisStateChange> stateChanges = thesis.getStates();
 		stateChanges.add(stateChange);
 		thesis.setStates(stateChanges);
-	}
-
-	private void saveThesisRole(Thesis thesis, User user, ThesisRoleName role, int position) {
-		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
-		User assigner = currentUserProvider().getUser();
-		if (assigner == null || user == null) {
-			throw new ResourceInvalidParametersException("Assigner and user must be provided.");
-		}
-
-		ThesisRole thesisRole = new ThesisRole();
-		ThesisRoleId thesisRoleId = new ThesisRoleId();
-
-		thesisRoleId.setThesisId(thesis.getId());
-		thesisRoleId.setUserId(user.getId());
-		thesisRoleId.setRole(role);
-
-		thesisRole.setId(thesisRoleId);
-		thesisRole.setUser(user);
-		thesisRole.setAssignedBy(assigner);
-		thesisRole.setAssignedAt(Instant.now());
-		thesisRole.setThesis(thesis);
-		thesisRole.setPosition(position);
-
-		thesisRoleRepository.save(thesisRole);
-
-		List<ThesisRole> roles = thesis.getRoles();
-
-		roles.add(thesisRole);
-		roles.sort(Comparator.comparingInt(ThesisRole::getPosition));
-
-		thesis.setRoles(roles);
 	}
 }

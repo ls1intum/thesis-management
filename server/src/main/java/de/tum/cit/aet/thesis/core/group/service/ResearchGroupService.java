@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.core.group.service;
 
 import de.tum.cit.aet.thesis.core.exception.request.AccessDeniedException;
+import de.tum.cit.aet.thesis.core.exception.request.ResourceAlreadyExistsException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
@@ -21,7 +22,6 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -216,8 +216,21 @@ public class ResearchGroupService {
 		return researchGroup;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Creates a research group with the given user as head. A taken name or abbreviation is refused before anything is
+	 * written. The head's roles are granted next, which can be repeated without harm, and the head is linked to the
+	 * group last.
+	 *
+	 * @param headUsername the university ID of the head
+	 * @param name the name
+	 * @param abbreviation the abbreviation
+	 * @param description the description
+	 * @param websiteUrl the website URL
+	 * @param campus the campus
+	 * @param school the school
+	 * @param department the department
+	 * @return the created research group
+	 */
 	public ResearchGroup createResearchGroup(
 			String headUsername,
 			String name,
@@ -232,6 +245,14 @@ public class ResearchGroupService {
 		User head = userService.findOrCreateByUniversityId(headUsername);
 		if (head.getResearchGroup() != null) {
 			throw new AccessDeniedException("User is already assigned to a research group.");
+		}
+
+		// Checked before the head's roles change: a refused creation must leave the user's permissions as they were.
+		if (researchGroupRepository.existsByName(name)) {
+			throw new ResourceAlreadyExistsException("A research group with this name already exists.");
+		}
+		if (abbreviation != null && researchGroupRepository.findByAbbreviation(abbreviation) != null) {
+			throw new ResourceAlreadyExistsException("A research group with this abbreviation already exists.");
 		}
 
 		accessManagementService.assignSupervisorRole(head);

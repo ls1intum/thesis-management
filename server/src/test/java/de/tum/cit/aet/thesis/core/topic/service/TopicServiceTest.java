@@ -12,12 +12,14 @@ import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
 import de.tum.cit.aet.thesis.core.topic.constants.TopicState;
 import de.tum.cit.aet.thesis.core.topic.entity.Topic;
 import de.tum.cit.aet.thesis.core.topic.entity.TopicRole;
+import de.tum.cit.aet.thesis.core.topic.entity.key.TopicRoleId;
 import de.tum.cit.aet.thesis.core.topic.repository.TopicRepository;
 import de.tum.cit.aet.thesis.core.topic.repository.TopicRoleRepository;
 import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.interview.repository.InterviewProcessRepository;
 import de.tum.cit.aet.thesis.mock.EntityMockFactory;
+import de.tum.cit.aet.thesis.thesis.constants.ThesisRoleName;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -74,6 +76,8 @@ class TopicServiceTest {
 				interviewProcessRepository,
 				Clock.fixed(NOW, ZoneOffset.UTC)
 		);
+		// Repositories hand back what they saved, which the service continues with.
+		lenient().when(topicRoleRepository.save(any(TopicRole.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
 		testUser = EntityMockFactory.createUser("Test User");
 		testResearchGroup = EntityMockFactory.createResearchGroup("Test Research Group");
@@ -151,8 +155,33 @@ class TopicServiceTest {
 		);
 
 		assertNotNull(result);
-		verify(topicRepository, times(2)).save(any(Topic.class));
+		// The topic is written once; its roles are written by their own repository.
+		verify(topicRepository, times(1)).save(any(Topic.class));
 		verify(topicRoleRepository, times(2)).save(any(TopicRole.class));
+		assertEquals(2, result.getRoles().size());
+	}
+
+	@Test
+	void createTopic_ForAForeignResearchGroup_IsRefusedBeforeAnythingIsWritten() {
+		User examiner = EntityMockFactory.createUserWithGroup("Examiner", "supervisor");
+		User supervisor = EntityMockFactory.createUserWithGroup("Supervisor", "advisor");
+		List<UUID> examinerIds = new ArrayList<>(List.of(examiner.getId()));
+		List<UUID> supervisorIds = new ArrayList<>(List.of(supervisor.getId()));
+		UUID researchGroupId = testUser.getResearchGroup().getId();
+
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(currentUserProvider.getUser()).thenReturn(testUser);
+		when(researchGroupRepository.findById(researchGroupId)).thenReturn(Optional.ofNullable(testResearchGroup));
+		org.mockito.Mockito.doThrow(new org.springframework.security.access.AccessDeniedException("No access"))
+				.when(currentUserProvider).assertCanAccessResearchGroup(testResearchGroup);
+
+		// The check comes first: the roles are not even looked up, and nothing is saved.
+		assertThrows(org.springframework.security.access.AccessDeniedException.class, () ->
+				topicService.createTopic("Test Topic", Set.of("Bachelor"), "Problem Statement", "Requirements",
+						"Goals", "References", examinerIds, supervisorIds, researchGroupId, null, null, false));
+
+		verify(topicRepository, org.mockito.Mockito.never()).save(any(Topic.class));
+		verify(topicRoleRepository, org.mockito.Mockito.never()).save(any(TopicRole.class));
 	}
 
 	@Test
@@ -166,7 +195,6 @@ class TopicServiceTest {
 
 		when(userRepository.findAllById(examinerIds)).thenReturn(new ArrayList<>(List.of(invalidExaminer)));
 		when(userRepository.findAllById(supervisorIds)).thenReturn(new ArrayList<>(List.of(supervisor)));
-		when(topicRepository.save(any(Topic.class))).thenAnswer(invocation -> invocation.getArgument(0));
 		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
 		when(currentUserProvider.getUser()).thenReturn(testUser);
 		when(researchGroupRepository.findById(researchGroupId)).thenReturn(Optional.ofNullable(testResearchGroup));
@@ -187,6 +215,10 @@ class TopicServiceTest {
 						false
 				)
 		);
+
+		// The roles are validated before anything is written, so no topic without roles is left behind.
+		verify(topicRepository, never()).save(any(Topic.class));
+		verify(topicRoleRepository, never()).save(any(TopicRole.class));
 	}
 
 	@Test
@@ -223,8 +255,113 @@ class TopicServiceTest {
 
 		assertNotNull(result);
 		assertEquals("Updated Topic", result.getTitle());
-		verify(topicRoleRepository).deleteByTopicId(testTopic.getId());
 		verify(topicRepository).save(testTopic);
+		assertEquals(
+				List.of(examiner.getId(), supervisor.getId()),
+				result.getRoles().stream().map(role -> role.getId().getUserId()).toList()
+		);
+	}
+
+	@Test
+	void updateTopic_ReplacesRoles_WritesNewRolesBeforeRemovingObsoleteOnes() {
+		User examiner = EntityMockFactory.createUserWithGroup("Examiner", "supervisor");
+		User supervisor = EntityMockFactory.createUserWithGroup("Supervisor", "advisor");
+		TopicRole obsolete = topicRole(testTopic, supervisor, ThesisRoleName.EXAMINER, 0, testUser);
+		testTopic.setRoles(new ArrayList<>(List.of(obsolete)));
+
+		List<UUID> examinerIds = new ArrayList<>(List.of(examiner.getId()));
+		List<UUID> supervisorIds = new ArrayList<>(List.of(supervisor.getId()));
+		UUID researchGroupId = testUser.getResearchGroup().getId();
+
+		when(userRepository.findAllById(examinerIds)).thenReturn(new ArrayList<>(List.of(examiner)));
+		when(userRepository.findAllById(supervisorIds)).thenReturn(new ArrayList<>(List.of(supervisor)));
+		when(topicRepository.save(any(Topic.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(topicRoleRepository.save(any(TopicRole.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(currentUserProvider.getUser()).thenReturn(testUser);
+		when(researchGroupRepository.findById(researchGroupId)).thenReturn(Optional.ofNullable(testResearchGroup));
+
+		Topic result = topicService.updateTopic(testTopic, "Title", Set.of("Master"), "P", "R", "G", "Ref",
+				examinerIds, supervisorIds, researchGroupId, null, null, false);
+
+		var order = inOrder(topicRoleRepository);
+		order.verify(topicRoleRepository, times(2)).save(any(TopicRole.class));
+		order.verify(topicRoleRepository).deleteAllById(Set.of(obsolete.getId()));
+		assertEquals(2, result.getRoles().size());
+		assertTrue(result.getRoles().stream().noneMatch(role -> role.getId().equals(obsolete.getId())));
+	}
+
+	@Test
+	void updateTopic_KeepsAssignmentOfUnchangedRole() {
+		User examiner = EntityMockFactory.createUserWithGroup("Examiner", "supervisor");
+		User supervisor = EntityMockFactory.createUserWithGroup("Supervisor", "advisor");
+		User firstAssigner = EntityMockFactory.createUser("First Assigner");
+		TopicRole unchanged = topicRole(testTopic, examiner, ThesisRoleName.EXAMINER, 0, firstAssigner);
+		testTopic.setRoles(new ArrayList<>(List.of(unchanged)));
+
+		List<UUID> examinerIds = new ArrayList<>(List.of(examiner.getId()));
+		List<UUID> supervisorIds = new ArrayList<>(List.of(supervisor.getId()));
+		UUID researchGroupId = testUser.getResearchGroup().getId();
+
+		when(userRepository.findAllById(examinerIds)).thenReturn(new ArrayList<>(List.of(examiner)));
+		when(userRepository.findAllById(supervisorIds)).thenReturn(new ArrayList<>(List.of(supervisor)));
+		when(topicRepository.save(any(Topic.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(topicRoleRepository.save(any(TopicRole.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(currentUserProvider.getUser()).thenReturn(testUser);
+		when(researchGroupRepository.findById(researchGroupId)).thenReturn(Optional.ofNullable(testResearchGroup));
+
+		Topic result = topicService.updateTopic(testTopic, "Title", Set.of("Master"), "P", "R", "G", "Ref",
+				examinerIds, supervisorIds, researchGroupId, null, null, false);
+
+		// Only the new supervisor is written; the examiner role is neither rewritten nor removed.
+		verify(topicRoleRepository, times(1)).save(any(TopicRole.class));
+		verify(topicRoleRepository, never()).deleteAllById(any());
+		assertTrue(result.getRoles().contains(unchanged));
+	}
+
+	@Test
+	void updateTopic_WithInvalidSupervisor_WritesNothing() {
+		User examiner = EntityMockFactory.createUserWithGroup("Examiner", "supervisor");
+		User notASupervisor = EntityMockFactory.createUserWithGroup("Student", "student");
+		TopicRole existing = topicRole(testTopic, examiner, ThesisRoleName.EXAMINER, 0, testUser);
+		testTopic.setRoles(new ArrayList<>(List.of(existing)));
+
+		List<UUID> examinerIds = new ArrayList<>(List.of(examiner.getId()));
+		List<UUID> supervisorIds = new ArrayList<>(List.of(notASupervisor.getId()));
+		UUID researchGroupId = testUser.getResearchGroup().getId();
+
+		when(userRepository.findAllById(examinerIds)).thenReturn(new ArrayList<>(List.of(examiner)));
+		when(userRepository.findAllById(supervisorIds)).thenReturn(new ArrayList<>(List.of(notASupervisor)));
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+		when(currentUserProvider.getUser()).thenReturn(testUser);
+		when(researchGroupRepository.findById(researchGroupId)).thenReturn(Optional.ofNullable(testResearchGroup));
+
+		assertThrows(ResourceInvalidParametersException.class, () -> topicService.updateTopic(
+				testTopic, "Title", Set.of("Master"), "P", "R", "G", "Ref",
+				examinerIds, supervisorIds, researchGroupId, null, null, false));
+
+		// Validation comes first: neither the topic nor its roles were written, and the old roles are intact.
+		verify(topicRepository, never()).save(any(Topic.class));
+		verify(topicRoleRepository, never()).save(any(TopicRole.class));
+		verify(topicRoleRepository, never()).deleteAllById(any());
+		assertEquals(List.of(existing), testTopic.getRoles());
+	}
+
+	private static TopicRole topicRole(Topic topic, User user, ThesisRoleName role, int position, User assigner) {
+		TopicRoleId id = new TopicRoleId();
+		id.setTopicId(topic.getId());
+		id.setUserId(user.getId());
+		id.setRole(role);
+
+		TopicRole topicRole = new TopicRole();
+		topicRole.setId(id);
+		topicRole.setTopic(topic);
+		topicRole.setUser(user);
+		topicRole.setPosition(position);
+		topicRole.setAssignedBy(assigner);
+		topicRole.setAssignedAt(NOW.minus(1, ChronoUnit.DAYS));
+		return topicRole;
 	}
 
 	@Test

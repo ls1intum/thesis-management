@@ -53,7 +53,7 @@ All DTOs use `@JsonInclude(JsonInclude.Include.NON_EMPTY)`. `null`, empty string
 
 ### Avoid `@Transactional` in Services
 
-Do **not** use `@Transactional` on service methods. It causes performance issues (long-held DB connections) and concurrency problems (large transaction scopes leading to lock contention). Instead, rely on Spring Data's per-repository-call transactions and design operations to be idempotent. The only acceptable place for `@Transactional` is on `@Modifying` repository methods (where Spring Data requires it) and on simple controller-level read operations that need a consistent view.
+Do **not** use `@Transactional` on service methods. It causes performance issues (long-held DB connections) and concurrency problems (large transaction scopes leading to lock contention). Instead, rely on Spring Data's per-repository-call transactions and design operations to be idempotent. The only acceptable place for `@Transactional` is on `@Modifying` repository methods (where Spring Data requires it) and on simple controller-level read operations that need a consistent view. `NoServiceTransactionsArchitectureTest` fails the build if a non-repository class uses it. Order writes so a failed request can be retried (validate first, write, notify last). Scheduled jobs have no web request and therefore no session for lazy loading: wrap their per-item work in `BackgroundSessionRunner.run(...)`. Prefer projections or `@BatchSize`/`default_batch_fetch_size` over loading entity graphs for lists; `QueryCountIntegrationTest` guards the statement counts of the list endpoints.
 
 ### Authorization Architecture: DB as Single Source of Truth
 

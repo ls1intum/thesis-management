@@ -24,6 +24,8 @@ import de.tum.cit.aet.thesis.thesis.entity.ThesisRole;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisRepository;
 import net.fortuna.ical4j.model.Calendar;
 import net.fortuna.ical4j.model.property.immutable.ImmutableMethod;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -31,8 +33,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
+import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
 
 import java.time.Instant;
@@ -49,6 +51,7 @@ import java.util.UUID;
 /** Manages thesis presentations, including scheduling, calendar integration, and email invitations. */
 @Service
 public class ThesisPresentationService {
+	private static final Logger log = LoggerFactory.getLogger(ThesisPresentationService.class);
 	private final CalendarService calendarService;
 	private final ThesisRepository thesisRepository;
 	private final MailingService mailingService;
@@ -195,8 +198,18 @@ public class ThesisPresentationService {
 		return calendar;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Creates a drafted presentation for a thesis.
+	 *
+	 * @param thesis the thesis the presentation belongs to
+	 * @param type the type of the presentation
+	 * @param visibility the visibility of the presentation
+	 * @param location the location, may be {@code null}
+	 * @param streamUrl the stream URL, may be {@code null}
+	 * @param language the language of the presentation
+	 * @param date the scheduled date
+	 * @return the updated thesis
+	 */
 	public Thesis createPresentation(
 			Thesis thesis,
 			ThesisPresentationType type,
@@ -230,8 +243,18 @@ public class ThesisPresentationService {
 		return thesisRepository.save(thesis);
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Updates a presentation and informs the invitees when it is already scheduled.
+	 *
+	 * @param presentation the presentation to update
+	 * @param type the type of the presentation
+	 * @param visibility the visibility of the presentation
+	 * @param location the location, may be {@code null}
+	 * @param streamUrl the stream URL, may be {@code null}
+	 * @param language the language of the presentation
+	 * @param date the scheduled date
+	 * @return the thesis of the presentation
+	 */
 	public Thesis updatePresentation(
 			ThesisPresentation presentation,
 			ThesisPresentationType type,
@@ -261,8 +284,13 @@ public class ThesisPresentationService {
 		return thesis;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Sets the note of a presentation; an empty note removes it.
+	 *
+	 * @param presentation the presentation to update
+	 * @param note the note as HTML
+	 * @return the thesis of the presentation
+	 */
 	public Thesis updatePresentationNote(ThesisPresentation presentation, String note) {
 		Thesis thesis = presentation.getThesis();
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
@@ -277,8 +305,18 @@ public class ThesisPresentationService {
 		return thesis;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Schedules a presentation: the invites are saved and the invitees are notified. The presentation is marked as
+	 * scheduled last. Scheduling is refused for a scheduled presentation, so marking it last is what makes scheduling
+	 * again possible after a failure, and an invite saved twice is the same invite.
+	 *
+	 * @param presentation the presentation to schedule
+	 * @param inviteChairMembers whether the members of the research group are invited
+	 * @param inviteThesisStudents whether the students with an active thesis of the research group are invited
+	 * @param additionalInvites further addresses to invite
+	 * @return the thesis of the presentation
+	 * @throws ResourceInvalidParametersException if the presentation is already scheduled
+	 */
 	public Thesis schedulePresentation(
 			ThesisPresentation presentation,
 			boolean inviteChairMembers,
@@ -293,10 +331,6 @@ public class ThesisPresentationService {
 		if (presentation.getState() == ThesisPresentationState.SCHEDULED) {
 			throw new ResourceInvalidParametersException("Presentation is already scheduled");
 		}
-
-		presentation.setState(ThesisPresentationState.SCHEDULED);
-
-		presentation = thesisPresentationRepository.save(presentation);
 
 		Set<InternetAddress> addresses = new HashSet<>();
 
@@ -339,10 +373,18 @@ public class ThesisPresentationService {
 			entity.setId(entityId);
 			entity.setInvitedAt(Instant.now());
 
-			invites.add(thesisPresentationInviteRepository.save(entity));
+			invites.add(entity);
 		}
 
+		// A failed earlier attempt may have left invites behind. The presentation is only scheduled for the addresses
+		// of this request, so those are replaced rather than added to.
+		thesisPresentationInviteRepository.deleteByPresentationId(presentation.getId());
+
+		// One repository call, so the invites are saved together.
+		invites = thesisPresentationInviteRepository.saveAll(invites);
+
 		presentation.setInvites(invites);
+		presentation.setState(ThesisPresentationState.SCHEDULED);
 		presentation = thesisPresentationRepository.save(presentation);
 
 		mailingService.sendScheduledPresentationEmail("CREATED", presentation, getPresentationInvite(presentation).toString());
@@ -350,11 +392,27 @@ public class ThesisPresentationService {
 		return thesis;
 	}
 
-	// TODO: we should avoid using @Transactional because it can lead to performance issue and concurrency problems
-	@Transactional
+	/**
+	 * Deletes a presentation with its invites and informs the invitees when it was scheduled.
+	 *
+	 * @param presentation the presentation to delete
+	 * @return the updated thesis
+	 */
 	public Thesis deletePresentation(ThesisPresentation presentation) {
 		Thesis thesis = presentation.getThesis();
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
+
+		// The cancellation mail below is addressed to the invitees, and the invites cannot be read once the
+		// presentation is deleted, so their addresses are read first. As plain addresses and not as entities, so no
+		// invite that refers to the deleted presentation is left in the persistence context.
+		List<InternetAddress> invitees = new ArrayList<>();
+		for (String email : thesisPresentationInviteRepository.findEmailsByPresentationId(presentation.getId())) {
+			try {
+				invitees.add(new InternetAddress(email));
+			} catch (AddressException e) {
+				log.warn("Skipping the invalid invite address of presentation {}", presentation.getId());
+			}
+		}
 
 		thesisPresentationInviteRepository.deleteByPresentationId(presentation.getId());
 		thesisPresentationRepository.deleteById(presentation.getId());
@@ -368,7 +426,7 @@ public class ThesisPresentationService {
 		thesis = thesisRepository.save(thesis);
 
 		if (presentation.getState() == ThesisPresentationState.SCHEDULED) {
-			mailingService.sendPresentationDeletedEmail(currentUserProvider().getUser(), presentation);
+			mailingService.sendPresentationDeletedEmail(currentUserProvider().getUser(), presentation, invitees);
 		}
 
 		return thesis;
