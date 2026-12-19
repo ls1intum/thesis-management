@@ -653,33 +653,63 @@ class ThesisServiceTest {
 	}
 
 	@Test
-	void createThesis_ForAnApplicationWithAThesis_ReturnsItAndRepeatsTheFollowUpSteps() {
+	void createThesis_ForAnApplicationWithAThesis_CompletesItInsteadOfCreatingAnother() {
+		// What an interrupted first attempt can leave: a thesis without roles, state history and study program.
 		var application = new de.tum.cit.aet.thesis.core.application.entity.Application();
 		application.setId(UUID.randomUUID());
+		User examiner = EntityMockFactory.createUserWithGroup("Examiner", "supervisor");
+		User supervisor = EntityMockFactory.createUserWithGroup("Supervisor", "advisor");
 		User student = EntityMockFactory.createUserWithGroup("Student", "student");
+		StudyProgram program = new StudyProgram();
+		student.setStudyProgram(program);
 		testThesis.setRoles(new ArrayList<>());
-		var role = new ThesisRole();
-		var roleId = new de.tum.cit.aet.thesis.thesis.entity.key.ThesisRoleId();
-		roleId.setThesisId(testThesis.getId());
-		roleId.setUserId(student.getId());
-		roleId.setRole(de.tum.cit.aet.thesis.thesis.constants.ThesisRoleName.STUDENT);
-		role.setId(roleId);
-		role.setThesis(testThesis);
-		role.setUser(student);
-		testThesis.getRoles().add(role);
+		testThesis.setStates(new java.util.HashSet<>());
+		testThesis.setState(ThesisState.WRITING);
+		stubRoleLookup(examiner, supervisor, student);
+		when(researchGroupRepository.findById(testResearchGroup.getId())).thenReturn(Optional.of(testResearchGroup));
+		when(thesisRepository.findFirstByApplicationId(application.getId())).thenReturn(Optional.of(testThesis));
+		when(thesisRepository.save(any(Thesis.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(currentUserProvider.getUser()).thenReturn(testUser);
+
+		Thesis result = thesisService.createThesis("Title", "Bachelor", "ENGLISH", idsOf(examiner), idsOf(supervisor),
+				idsOf(student), List.of(), application, true, testResearchGroup.getId());
+
+		assertEquals(testThesis, result);
+		// No second thesis; the missing parts are written and the follow-up steps repeated, notification last.
+		verify(thesisRepository, org.mockito.Mockito.times(1)).save(testThesis);
+		assertEquals(3, testThesis.getRoles().size());
+		assertEquals(1, testThesis.getStates().size());
+		assertEquals(ThesisState.WRITING, testThesis.getStates().iterator().next().getId().getState());
+		assertEquals(program, testThesis.getStudyProgram());
+		var order = org.mockito.Mockito.inOrder(accessManagementService, mailingService);
+		order.verify(accessManagementService).addStudentGroup(student);
+		order.verify(mailingService).sendThesisCreatedEmail(testUser, testThesis);
+	}
+
+	@Test
+	void createThesis_ForAnApplicationWithAThesis_KeepsItsStateHistoryAndStudyProgram() {
+		var application = new de.tum.cit.aet.thesis.core.application.entity.Application();
+		application.setId(UUID.randomUUID());
+		User examiner = EntityMockFactory.createUserWithGroup("Examiner", "supervisor");
+		User supervisor = EntityMockFactory.createUserWithGroup("Supervisor", "advisor");
+		User student = EntityMockFactory.createUserWithGroup("Student", "student");
+		StudyProgram existingProgram = new StudyProgram();
+		testThesis.setStudyProgram(existingProgram);
+		var existingChange = new de.tum.cit.aet.thesis.thesis.entity.ThesisStateChange();
+		testThesis.setStates(new java.util.HashSet<>(Set.of(existingChange)));
+		stubRoleLookup(examiner, supervisor, student);
 		when(researchGroupRepository.findById(testResearchGroup.getId())).thenReturn(Optional.of(testResearchGroup));
 		when(thesisRepository.findFirstByApplicationId(application.getId())).thenReturn(Optional.of(testThesis));
 		when(currentUserProvider.getUser()).thenReturn(testUser);
 
-		Thesis result = thesisService.createThesis("Title", "Bachelor", "ENGLISH", List.of(), List.of(), List.of(student.getId()),
-				List.of(), application, true, testResearchGroup.getId());
+		thesisService.createThesis("Title", "Bachelor", "ENGLISH", idsOf(examiner), idsOf(supervisor),
+				idsOf(student), List.of(), application, false, testResearchGroup.getId());
 
-		// A second thesis would leave the application with two; what may have failed after the first save is repeated.
-		assertEquals(testThesis, result);
+		assertEquals(Set.of(existingChange), testThesis.getStates());
+		assertEquals(existingProgram, testThesis.getStudyProgram());
+		verify(thesisStateChangeRepository, org.mockito.Mockito.never()).save(any());
 		verify(thesisRepository, org.mockito.Mockito.never()).save(any(Thesis.class));
-		var order = org.mockito.Mockito.inOrder(accessManagementService, mailingService);
-		order.verify(accessManagementService).addStudentGroup(student);
-		order.verify(mailingService).sendThesisCreatedEmail(testUser, testThesis);
+		verify(mailingService, org.mockito.Mockito.never()).sendThesisCreatedEmail(any(), any());
 	}
 
 	@Test

@@ -35,9 +35,14 @@ spring:
     port: 25
     properties:
       mail:
+        # Also used for the Message-ID of every message, which otherwise asks the operating system for the host name.
+        host: localhost
         transport:
           protocol: smtp
         smtp:
+          # Without it, Jakarta Mail asks the operating system for the host name before every connection, which
+          # takes seconds on some developer machines and made the tests wait for mail deliveries.
+          localhost: localhost
           starttls:
             enable: true
   ai:

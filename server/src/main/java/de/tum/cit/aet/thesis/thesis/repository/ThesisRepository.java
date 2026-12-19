@@ -90,7 +90,9 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 	@Query("""
 			SELECT new de.tum.cit.aet.thesis.thesis.dto.ThesisTaskRow(
 				t.id, t.title, t.state, t.startDate, t.endDate, r.id.role,
-				SUBSTRING(t.abstractField, 1, 64), LENGTH(t.abstractField), SUBSTRING(t.info, 1, 64), LENGTH(t.info),
+				SUBSTRING(t.abstractField, 1, """ + ThesisTaskRow.PREFIX_LENGTH + """
+				), LENGTH(t.abstractField), SUBSTRING(t.info, 1, """ + ThesisTaskRow.PREFIX_LENGTH + """
+				), LENGTH(t.info),
 				(SELECT COUNT(p) FROM ThesisProposal p WHERE p.thesis.id = t.id),
 				(SELECT COUNT(pr) FROM ThesisPresentation pr WHERE pr.thesis.id = t.id),
 				(SELECT COUNT(pr) FROM ThesisPresentation pr WHERE pr.thesis.id = t.id AND pr.state = 'DRAFTED')

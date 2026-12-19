@@ -44,7 +44,7 @@ public record ThesisTaskRow(
 	/** The number of characters of a text that are read; longer texts are only read in full when this is not enough. */
 	public static final int PREFIX_LENGTH = 64;
 
-	/** Whether the text starts with a non-blank character, so it is known to be non-blank without reading it all. */
+	/** Whether the first characters settle whether the text is blank: it is short, or those characters are not blank. */
 	private static boolean decided(String start, Integer length) {
 		return length == null || length == 0 || length <= PREFIX_LENGTH || !start.isBlank();
 	}

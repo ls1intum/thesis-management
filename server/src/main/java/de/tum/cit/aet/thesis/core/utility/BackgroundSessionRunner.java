@@ -16,7 +16,7 @@ import jakarta.persistence.EntityManagerFactory;
  * keeps one open for its whole duration; scheduled jobs have none, and would fail with a
  * {@code LazyInitializationException} as soon as, for example, a mail is rendered from a loaded entity. Running such
  * a job through this class opens the same kind of session, which is bound to the thread, and closes it afterwards.
- * No transaction is started and no database connection is held between statements.
+ * No transaction is started, so every repository call still commits on its own.
  */
 @Component
 public class BackgroundSessionRunner {

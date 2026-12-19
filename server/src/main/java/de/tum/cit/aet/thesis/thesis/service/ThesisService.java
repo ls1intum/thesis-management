@@ -279,7 +279,7 @@ public class ThesisService {
 	 * @param notifyUser whether to notify the involved users
 	 * @param researchGroupId the ID of the research group the thesis belongs to
 	 * @param studyProgram the study program of the thesis, may be {@code null} to derive it from the students
-	 * @return the created thesis
+	 * @return the created thesis, or the thesis of the application when an earlier attempt created it, completed
 	 */
 	public Thesis createThesis(
 			String thesisTitle,
@@ -299,12 +299,21 @@ public class ThesisService {
 		// Checked before anything is written: without a transaction nothing would undo a thesis saved for a foreign group.
 		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
 
-		// An earlier attempt may have created the thesis and failed afterwards: reuse it instead of creating a second.
-		if (application != null && application.getId() != null) {
-			Optional<Thesis> existing = thesisRepository.findFirstByApplicationId(application.getId());
-			if (existing.isPresent()) {
-				return finishCreation(existing.get(), notifyUser);
+		// Resolved before anything is written, so an invalid role assignment does not leave a thesis without roles.
+		List<UUID> effectiveStudentIds = mergeAdditionalStudents(studentIds, additionalStudentUsernames);
+		List<ThesisRoleAssigner.RoleAssignment> roleAssignments = thesisRoleAssigner.resolve(examinerIds, supervisorIds, effectiveStudentIds);
+
+		// An earlier attempt may have created the thesis and failed afterwards: it is completed instead of creating a
+		// second one. Every step below is safe to repeat.
+		Optional<Thesis> existing = application != null && application.getId() != null
+				? thesisRepository.findFirstByApplicationId(application.getId()) : Optional.empty();
+		if (existing.isPresent()) {
+			Thesis thesis = existing.get();
+			thesisRoleAssigner.replace(thesis, roleAssignments);
+			if (thesis.getStates().isEmpty()) {
+				saveStateChange(thesis, thesis.getState());
 			}
+			return finishCreation(thesis, studyProgram, notifyUser);
 		}
 
 		ResearchGroupSettings researchGroupSettings = researchGroupSettingsService.getByResearchGroupId(researchGroupId).orElseGet(ResearchGroupSettings::new);
@@ -325,27 +334,22 @@ public class ThesisService {
 		thesis.setCreatedAt(Instant.now());
 		thesis.setResearchGroup(researchGroup);
 
-		// Resolved before the thesis is written, so an invalid role assignment does not leave a thesis without roles.
-		List<UUID> effectiveStudentIds = mergeAdditionalStudents(studentIds, additionalStudentUsernames);
-		List<ThesisRoleAssigner.RoleAssignment> roleAssignments = thesisRoleAssigner.resolve(examinerIds, supervisorIds, effectiveStudentIds);
-
 		thesis = thesisRepository.save(thesis);
 
 		thesisRoleAssigner.replace(thesis, roleAssignments);
 		saveStateChange(thesis, nextState);
 
-		StudyProgram thesisStudyProgram = studyProgram != null ? studyProgram : firstStudyProgramOfStudents(thesis);
+		return finishCreation(thesis, studyProgram, notifyUser);
+	}
 
-		if (thesisStudyProgram != null) {
+	/** The steps after saving a new thesis: its study program and the student role, then the notification. */
+	private Thesis finishCreation(Thesis thesis, StudyProgram studyProgram, boolean notifyUser) {
+		StudyProgram thesisStudyProgram = studyProgram != null ? studyProgram : firstStudyProgramOfStudents(thesis);
+		if (thesis.getStudyProgram() == null && thesisStudyProgram != null) {
 			thesis.setStudyProgram(thesisStudyProgram);
 			thesis = thesisRepository.save(thesis);
 		}
 
-		return finishCreation(thesis, notifyUser);
-	}
-
-	/** The steps after saving a new thesis: the student role (safe to repeat), then the notification. */
-	private Thesis finishCreation(Thesis thesis, boolean notifyUser) {
 		for (User student : thesis.getStudents()) {
 			accessManagementService.addStudentGroup(student);
 		}
@@ -482,10 +486,8 @@ public class ThesisService {
 		}
 
 		// Checked before the first write, as the database would only reject an entry after the roles were saved.
-		for (ThesisStatePayload state : states) {
-			if (state == null || state.state() == null || state.changedAt() == null) {
-				throw new ResourceInvalidParametersException("Every state change needs a state and a time.");
-			}
+		if (states.stream().anyMatch(state -> state == null || state.state() == null || state.changedAt() == null)) {
+			throw new ResourceInvalidParametersException("Every state change needs a state and a time.");
 		}
 
 		List<ThesisRoleAssigner.RoleAssignment> roleAssignments = thesisRoleAssigner.resolve(examinerIds, supervisorIds, studentIds);

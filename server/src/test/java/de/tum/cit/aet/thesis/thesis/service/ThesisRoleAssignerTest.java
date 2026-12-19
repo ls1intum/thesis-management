@@ -155,6 +155,18 @@ class ThesisRoleAssignerTest {
 		}
 
 		@Test
+		void rejectsAnUnknownSupervisor() {
+			UUID unknown = UUID.randomUUID();
+			when(userRepository.findAllById(ids(List.of(examiner)))).thenReturn(new ArrayList<>(List.of(examiner)));
+			when(userRepository.findAllById(List.of(unknown))).thenReturn(new ArrayList<>());
+			when(userRepository.findAllById(ids(List.of(student)))).thenReturn(new ArrayList<>(List.of(student)));
+
+			ResourceInvalidParametersException error = assertThrows(ResourceInvalidParametersException.class, () -> assigner.resolve(
+					List.of(examiner.getId()), List.of(unknown), List.of(student.getId())));
+			assertEquals("No supervisors selected or supervisors not found", error.getMessage());
+		}
+
+		@Test
 		void rejectsMissingStudents() {
 			UUID unknown = UUID.randomUUID();
 			when(userRepository.findAllById(ids(List.of(examiner)))).thenReturn(new ArrayList<>(List.of(examiner)));

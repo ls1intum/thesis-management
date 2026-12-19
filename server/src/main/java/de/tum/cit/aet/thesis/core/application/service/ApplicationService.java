@@ -338,7 +338,7 @@ public class ApplicationService {
 	 * @param examinerIds the IDs of the examiners of the new thesis
 	 * @param notifyUser whether the applicant is notified
 	 * @param closeTopic whether the topic is closed and its other applications are rejected
-	 * @return the accepted application followed by the applications rejected with the topic
+	 * @return the applications rejected with the topic followed by the accepted application
 	 */
 	public List<Application> accept(
 			User reviewingUser,
@@ -354,6 +354,8 @@ public class ApplicationService {
 		currentUserProvider().assertCanAccessResearchGroup(application.getResearchGroup());
 		List<Application> result = new ArrayList<>();
 
+		// The thesis is not announced yet: its notification follows the acceptance, so nobody is told about a thesis
+		// whose application is still open.
 		Thesis thesis = thesisService.createThesis(
 				thesisTitle,
 				thesisType,
@@ -363,7 +365,7 @@ public class ApplicationService {
 				List.of(application.getUser().getId()),
 				List.of(),
 				application,
-				notifyUser,
+				false,
 				application.getResearchGroup().getId()
 		);
 
@@ -377,14 +379,15 @@ public class ApplicationService {
 		Topic topic = application.getTopic();
 
 		if (topic != null && closeTopic) {
-			topic.setClosedAt(Instant.now());
-
 			result.addAll(rejectApplicationsForTopic(reviewingUser, topic, ApplicationRejectReason.TOPIC_FILLED, true));
 
+			// Set last: the topic is a managed entity, so any save before this would already write the closing.
+			topic.setClosedAt(Instant.now());
 			application.setTopic(topicRepository.save(topic));
 		}
 
 		if (notifyUser) {
+			mailingService.sendThesisCreatedEmail(currentUserProvider().getUser(), thesis);
 			mailingService.sendApplicationAcceptanceEmail(application, thesis);
 		}
 
@@ -561,8 +564,6 @@ public class ApplicationService {
 	 */
 	public Topic closeTopic(Topic topic, ApplicationRejectReason reason, boolean notifyUser) {
 		currentUserProvider().assertCanAccessResearchGroup(topic.getResearchGroup());
-		topic.setClosedAt(Instant.now());
-
 		rejectApplicationsForTopic(currentUserProvider().getUser(), topic, reason, notifyUser);
 
 		InterviewProcess interviewProcess = interviewProcessRepository.findByTopicId(topic.getId());
@@ -570,6 +571,10 @@ public class ApplicationService {
 			interviewProcess.setCompleted(true);
 			interviewProcessRepository.save(interviewProcess);
 		}
+
+		// Set last: the topic is a managed entity, so any save before this would already write the closing, and a
+		// closed topic is no longer processed by the automatic rejection.
+		topic.setClosedAt(Instant.now());
 
 		return topicRepository.save(topic);
 	}

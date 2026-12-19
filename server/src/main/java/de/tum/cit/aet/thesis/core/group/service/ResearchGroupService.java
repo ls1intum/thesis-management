@@ -217,8 +217,9 @@ public class ResearchGroupService {
 	}
 
 	/**
-	 * Creates a research group with the given user as head. The head's roles are granted first, which can be repeated
-	 * without harm, and the head is linked to the group last, so creating the group again after a failure works.
+	 * Creates a research group with the given user as head. A taken name or abbreviation is refused before anything is
+	 * written. The head's roles are granted next, which can be repeated without harm, and the head is linked to the
+	 * group last.
 	 *
 	 * @param headUsername the university ID of the head
 	 * @param name the name
