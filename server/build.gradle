@@ -85,7 +85,7 @@ dependencies {
 	implementation "org.springframework.boot:spring-boot-starter-actuator"
 	implementation "org.springframework.boot:spring-boot-starter-websocket"
 
-	implementation platform("org.springframework.ai:spring-ai-bom:2.1.0")
+	implementation platform("org.springframework.ai:spring-ai-bom:2.1.1")
 	implementation "org.springframework.ai:spring-ai-pdf-document-reader"
 	implementation 'org.springframework.ai:spring-ai-starter-model-openai'
 
@@ -102,7 +102,7 @@ dependencies {
 
 	implementation "commons-io:commons-io:2.22.0"
 	implementation "org.mnode.ical4j:ical4j:4.5.0"
-	implementation "com.itextpdf:itext-core:9.8.1"
+	implementation "com.itextpdf:itext-core:9.8.2"
 	implementation "com.itextpdf:html2pdf:6.3.4"
 	implementation "com.auth0:java-jwt:4.6.2"
 
