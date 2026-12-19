@@ -89,7 +89,7 @@ environment:
 
 ## Reverse Proxy
 ```yaml
-image: traefik:v3.8.2
+image: traefik:v3.8.3
 command:
   - "--providers.docker=true"
   - "--providers.docker.exposedByDefault=false"
@@ -102,6 +102,8 @@ command:
   - "--certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web"
   - "--certificatesresolvers.letsencrypt.acme.email=admin@tum.de"
   - "--certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json"
+  - "--providers.file.directory=/etc/traefik/dynamic"
+  - "--providers.file.watch=true"
 restart: unless-stopped
 ports:
   - "80:80"
@@ -110,6 +112,7 @@ ports:
 volumes:
   - /var/run/docker.sock:/var/run/docker.sock
   - ./letsencrypt:/letsencrypt
+  - ./traefik-dynamic:/etc/traefik/dynamic:ro
 ```
 
 ### HTTP/2 and HTTP/3
@@ -121,7 +124,7 @@ using HTTP/2, so nothing breaks.
 ### TLS profile
 
 Traefik reads its TLS options from the dynamic configuration, not from the command line. The following file, saved
-in the directory the file provider watches (`traefik-dynamic/tls.yml` in the production compose file), offers only
+as `traefik-dynamic/tls.yml` next to the compose file (the directory the file provider above watches), offers only
 algorithms that the German BSI (TR-02102-2) or the NSA (CNSA 2.0) recommend, as far as Traefik can restrict them:
 
 ```yaml
