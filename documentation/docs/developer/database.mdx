@@ -89,13 +89,14 @@ without a code change.
 
 ### How deployments pick the PostgreSQL version
 
-`deploy_docker.yml` copies `docker-compose.prod.yml` to the VM, **regenerates `.env.prod` from scratch
-on every deploy** (it contains no `POSTGRES_IMAGE_TAG`) and runs `up -d --force-recreate`. The tag a
-deployed environment runs is therefore the `${POSTGRES_IMAGE_TAG:-…}` fallback inside
-`docker-compose.prod.yml`. A `POSTGRES_IMAGE_TAG` line added to `.env.prod` by hand only lasts until
-the next deploy.
+The former GitHub deploy workflow (`deploy_docker.yml`, no longer called) copied `docker-compose.prod.yml`
+to the VM, **regenerated `.env.prod` from scratch on every deploy** (it contained no `POSTGRES_IMAGE_TAG`)
+and ran `up -d --force-recreate`. Deployments are now done with Helios; unless a deployment is known to keep
+`.env.prod`, assume the same: the tag an environment runs is the `${POSTGRES_IMAGE_TAG:-…}` fallback inside
+`docker-compose.prod.yml`, and a `POSTGRES_IMAGE_TAG` line added to `.env.prod` by hand only lasts until the
+next deploy.
 
-Consequence: **merging a PostgreSQL major bump to `develop` redeploys Dev with the new image against the
+Consequence: **deploying a PostgreSQL major bump from `develop` starts Dev with the new image against the
 old data directory, and the database container cannot start.** PostgreSQL refuses to open a data
 directory written by another major version. For that reason the database is upgraded first (below),
 and the release that carries the new tag is merged afterwards, when it is a no-op for the database.
@@ -213,9 +214,9 @@ rm -rf thesis_dump.dump pg-upgrade
 - **Do not let a deploy run between the manual upgrade and the merge of the tag bump.** A deploy
   regenerates `.env.prod` without `POSTGRES_IMAGE_TAG`, so the compose-file fallback applies: while
   it still says the old version, the old image would be started against the new data directory.
-  The Dev environment requires reviewer approval, but *do not approve* any Dev deployment of this
-  PR's own workflow run until the database has been upgraded. Production deploys are approval-gated
-  as well.
+  Do not start a Helios deployment of Dev or Production from this PR's changes until the database has
+  been upgraded. (At the time of the Dev and Production upgrades below, the GitHub deploy workflows
+  were still in use and their approval gates served this purpose.)
 - **Backups keep working.** `thesis-track-backup.sh` runs `pg_dump` inside the running database
   container, so it picks up the new version automatically.
 - **Production (2026-11-21, same day, Saturday morning):** 29 MB database, 35 tables, 36,260 rows,
