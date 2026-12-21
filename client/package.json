@@ -62,7 +62,7 @@
     "@tiptap/react": "3.35.3",
     "@tiptap/starter-kit": "3.35.3",
     "dayjs": "1.11.23",
-    "dompurify": "3.5.1",
+    "dompurify": "3.5.2",
     "embla-carousel": "8.6.0",
     "embla-carousel-react": "8.6.0",
     "i18n-iso-countries": "7.14.0",
