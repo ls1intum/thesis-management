@@ -21,7 +21,7 @@ interface IApplicationsListProps {
 const ApplicationsList = (props: IApplicationsListProps) => {
   const { selected, onSelect, onPageChange, focusedId } = props
 
-  const { applications, filters, studentFilter, page, limit } = useApplicationsContext()
+  const { applications, isLoading, filters, studentFilter, page, limit } = useApplicationsContext()
   const content = applications?.content ?? []
 
   const focused = useRef<HTMLButtonElement>(null)
@@ -31,7 +31,7 @@ const ApplicationsList = (props: IApplicationsListProps) => {
   const filteredState =
     !studentFilter && filters.states?.length === 1 ? filters.states[0] : undefined
 
-  if (!applications) {
+  if (!applications || (isLoading && content.length === 0)) {
     return <Loading>Loading applications</Loading>
   }
 
@@ -47,7 +47,7 @@ const ApplicationsList = (props: IApplicationsListProps) => {
 
   return (
     <>
-      <ul className={classes.items} aria-label='Applications'>
+      <ul className={classes.items} aria-label='Applications' aria-busy={isLoading}>
         {content.map((application) => (
           <li key={application.applicationId}>
             <button

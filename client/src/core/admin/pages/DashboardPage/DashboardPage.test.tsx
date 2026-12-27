@@ -1,6 +1,6 @@
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { render, screen, userEvent, within } from '@/../test/render'
+import { act, render, screen, userEvent, within } from '@/../test/render'
 import DashboardPage from './DashboardPage'
 
 type Params = Record<string, unknown>
@@ -8,6 +8,9 @@ const server = vi.hoisted(() => ({
   isManagement: true,
   data: {} as Record<string, unknown[]>,
   requests: [] as Array<{ url: string; params?: Record<string, unknown> }>,
+  /** Address whose answers wait until they are released. */
+  slowUrl: undefined as string | undefined,
+  waiting: [] as Array<() => void>,
 }))
 
 vi.mock('@/core/requests/request', () => ({
@@ -18,13 +21,19 @@ vi.mock('@/core/requests/request', () => ({
   ) => {
     server.requests.push({ url, params })
     const content = server.data[url] ?? []
-    callback({
-      ok: true,
-      status: 200,
-      data: url.endsWith('/tasks')
-        ? content
-        : { content, totalElements: content.length, totalPages: 1 },
-    })
+    const answer = () =>
+      callback({
+        ok: true,
+        status: 200,
+        data: url.endsWith('/tasks')
+          ? content
+          : { content, totalElements: content.length, totalPages: 1 },
+      })
+    if (url === server.slowUrl) {
+      server.waiting.push(answer)
+    } else {
+      answer()
+    }
     return () => undefined
   },
 }))
@@ -68,7 +77,11 @@ beforeEach(() => {
   server.isManagement = true
   server.data = { '/v2/theses': [thesis] }
   server.requests = []
+  server.slowUrl = undefined
+  server.waiting = []
 })
+
+const answerNow = () => act(() => server.waiting.splice(0).forEach((answer) => answer()))
 
 test('lists running theses by deadline, and remembers the switch to the timeline', async () => {
   const { unmount } = open()
@@ -126,4 +139,40 @@ test('lets students change an application that was not reviewed yet', () => {
 test('has no section for applications if staff never applied', () => {
   open()
   expect(screen.queryByRole('region', { name: 'My applications' })).not.toBeInTheDocument()
+})
+
+test('does not tell students that they have no applications before it is known', () => {
+  server.isManagement = false
+  server.slowUrl = '/v2/applications'
+  open()
+  const section = () => screen.getByRole('region', { name: 'My applications' })
+  expect(within(section()).getByRole('status')).toHaveTextContent('Loading applications')
+  expect(screen.queryByText('No applications yet')).not.toBeInTheDocument()
+
+  answerNow()
+  expect(within(section()).getByText('No applications yet')).toBeVisible()
+})
+
+test('shows staff no section for applications while it is not known whether there are any', () => {
+  server.slowUrl = '/v2/applications'
+  open()
+  expect(screen.queryByRole('region', { name: 'My applications' })).not.toBeInTheDocument()
+})
+
+test('keeps the applications and the focus while they are sorted', async () => {
+  server.isManagement = false
+  server.data = { '/v2/applications': [application] }
+  open()
+  const table = screen.getByRole('table', { name: 'Applications' })
+  server.slowUrl = '/v2/applications'
+  const sort = within(table).getByRole('button', { name: 'Submitted' })
+  await userEvent.click(sort)
+
+  expect(server.waiting).toHaveLength(1)
+  expect(table).toBeInTheDocument()
+  expect(table).toHaveAttribute('aria-busy', 'true')
+  expect(sort).toHaveFocus()
+  answerNow()
+  expect(table).toHaveAttribute('aria-busy', 'false')
+  expect(sort).toHaveFocus()
 })

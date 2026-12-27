@@ -5,6 +5,10 @@
     list-style: none;
   }
 
+  .items[aria-busy='true'] {
+    opacity: 0.6;
+  }
+
   /* The last application already ends with a line */
   .items + nav {
     padding: 0.5rem;

@@ -22,7 +22,10 @@ export interface IApplicationsSort {
 
 export interface IApplicationsContext {
   topics: ITopicOverview[] | undefined
+  /** `undefined` until the first request is answered. */
   applications: PaginationResponse<IApplication> | undefined
+  /** The applications still are those from before the last change of page, order or filters. */
+  isLoading: boolean
   filters: IApplicationsFilters
   /** Topics the user examines or supervises. They limit the list until the user chooses topics (or none). */
   ownTopics: { available: boolean; chosen: boolean }
