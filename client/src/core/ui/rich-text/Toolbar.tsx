@@ -160,8 +160,13 @@ export const Toolbar = ({ editor, disabled }: IToolbarProps) => {
       aria-label='Formatting'
       className={classes.toolbar}
       onKeyDown={onKeyDown}
-      // The text keeps the focus, so typing can go on right after a click
-      onMouseDown={(event) => event.preventDefault()}
+      // The text keeps the focus, so typing can go on right after a click. Not so in the window for links,
+      // whose events arrive here too although it is elsewhere in the page.
+      onMouseDown={(event) => {
+        if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
+          event.preventDefault()
+        }
+      }}
     >
       <div className={classes.group}>{TEXT.map(renderCommand)}</div>
       <div className={classes.group}>

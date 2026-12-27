@@ -403,7 +403,7 @@ test.describe('Account Deletion - Admin Operations', () => {
     await expect(page.getByRole('heading', { name: 'Data Retention' })).toBeVisible()
     await expect(page.getByPlaceholder(/Search by name, email, or ID/i)).toBeVisible()
     await expect(page.getByRole('button', { name: 'Search' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Run Cleanup' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Delete expired applications' })).toBeVisible()
   })
 
   test('admin can search for users and see results', async ({ page }) => {
