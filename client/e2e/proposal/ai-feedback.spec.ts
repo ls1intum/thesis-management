@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test'
 import { authStatePath, navigateToDetail } from '../helpers'
 
 // Thesis d000-0002 is a PROPOSAL-state thesis owned by student2. The seed data already
-// attaches a proposal PDF, so the "Get AI Feedback" and "Generate with AI" buttons render
+// attaches a proposal PDF, so the "Get AI feedback" and "Generate with AI" buttons render
 // without needing a prior upload step.
 const THESIS_ID = '00000000-0000-4000-d000-000000000002'
 const THESIS_URL = `/theses/${THESIS_ID}`
@@ -92,7 +92,9 @@ async function mockAutoEndpoint(
 test.describe('Proposal AI Feedback — student auto-generates feedback', () => {
   test.use({ storageState: authStatePath('student2') })
 
-  test('student can generate AI feedback for their proposal and see it appear', async ({ page }) => {
+  test('student can generate AI feedback for their proposal and see it appear', async ({
+    page,
+  }) => {
     const heading = page.getByRole('heading', { name: THESIS_TITLE })
     await navigateToDetail(page, THESIS_URL, heading)
 
@@ -114,16 +116,16 @@ test.describe('Proposal AI Feedback — student auto-generates feedback', () => 
       },
     ])
 
-    const aiButton = page.getByRole('button', { name: /Get AI Feedback/i })
+    const aiButton = page.getByRole('button', { name: 'Get AI feedback' })
     await aiButton.scrollIntoViewIfNeeded()
     await aiButton.click()
 
-    // The button flips to loading and then the feedback table re-renders with the
-    // AI-authored rows. Assert on the visible content the AI would produce.
+    // The button flips to loading, and then the AI-authored entries are in the list of the
+    // feedback. Assert on the visible content the AI would produce.
     await expect(page.getByText('Missing abstract').first()).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText('Insufficient bibliography').first()).toBeVisible()
 
-    // AI-authored rows carry a source badge that manual entries do not; the label is "AI".
+    // AI-authored entries carry a source tag that manual entries do not; the label is "AI".
     const aiBadges = page.getByText('AI', { exact: true })
     await expect(aiBadges.first()).toBeVisible()
   })
@@ -164,8 +166,8 @@ test.describe('Proposal AI Feedback — supervisor preview flow', () => {
     const heading = page.getByRole('heading', { name: THESIS_TITLE })
     await navigateToDetail(page, THESIS_URL, heading)
 
-    // Open the request-changes dialog. The button lives in the Proposal section.
-    const requestChangesButton = page.getByRole('button', { name: 'Request Changes' }).first()
+    // Open the request-changes dialog. The button belongs to the feedback on the proposal.
+    const requestChangesButton = page.getByRole('button', { name: 'Request changes' })
     await requestChangesButton.scrollIntoViewIfNeeded()
     await requestChangesButton.click()
 
@@ -175,11 +177,11 @@ test.describe('Proposal AI Feedback — supervisor preview flow', () => {
     // Kick off the AI preview from inside the dialog.
     await dialog.getByRole('button', { name: 'Generate with AI' }).click()
 
-    // The AI assessment banner surfaces the summary the endpoint returned.
+    // The review above the entries shows the summary the endpoint returned.
     await expect(dialog.getByText(/bibliography is thin/i)).toBeVisible({ timeout: 15_000 })
 
-    // Draft entries are appended as editable rows — verify both showed up and that they
-    // are wired to Textarea inputs (not plain text), so the instructor can edit them.
+    // Draft entries are appended as editable entries — verify both showed up and that they
+    // are text fields (not plain text), so the instructor can edit them.
     const entryTextareas = dialog.getByPlaceholder(
       'Describe the change you want the student to make…',
     )
@@ -194,7 +196,7 @@ test.describe('Proposal AI Feedback — supervisor preview flow', () => {
     )
 
     // The instructor can also remove a draft they disagree with. There are two "Remove entry"
-    // action icons — one per entry. Removing the second collapses the list to a single entry.
+    // icon buttons — one per entry. Removing the second collapses the list to a single entry.
     await dialog.getByRole('button', { name: 'Remove entry' }).nth(1).click()
     await expect(entryTextareas).toHaveCount(1)
   })
@@ -219,7 +221,7 @@ test.describe('Thesis AI Feedback — student auto-generates thesis feedback', (
       },
     ])
 
-    const aiButton = page.getByRole('button', { name: /Get AI Feedback/i })
+    const aiButton = page.getByRole('button', { name: 'Get AI feedback' })
     await aiButton.scrollIntoViewIfNeeded()
     await aiButton.click()
 

@@ -2,7 +2,6 @@ import { test, expect, type Page } from '@playwright/test'
 import {
   authStatePath,
   navigateTo,
-  expandAccordion,
   hideDevServerOverlay,
   createAbstractTestPdfBuffer,
   uploadInDialog,
@@ -17,14 +16,9 @@ const THESIS_1_URL = `/theses/${THESIS_1_ID}`
 const EXTRACTED = /comprehensive evaluation of automated review systems/i
 
 async function uploadThesisPdf(page: Page) {
-  await expandAccordion(page, 'Thesis', page.getByText('Files').first())
-  await expandAccordion(page, 'Files', page.getByRole('button', { name: 'Upload thesis' }))
-
-  const uploadThesisButton = page.getByRole('button', { name: 'Upload thesis' })
-  await uploadThesisButton.scrollIntoViewIfNeeded()
-  await uploadThesisButton.click()
-
-  await uploadInDialog(page, 'Upload thesis', {
+  // The seed data contains a thesis file, so this is a new version of it
+  await page.getByRole('button', { name: 'New version of Thesis' }).click()
+  await uploadInDialog(page, 'New version of Thesis', {
     name: 'thesis-with-abstract.pdf',
     mimeType: 'application/pdf',
     buffer: createAbstractTestPdfBuffer(),

@@ -1,12 +1,5 @@
 import { test, expect } from '@playwright/test'
-import {
-  appears,
-  authStatePath,
-  createTestPdfBuffer,
-  expandAccordion,
-  navigateTo,
-  uploadInDialog,
-} from '../helpers'
+import { appears, authStatePath, createTestPdfBuffer, navigateTo, uploadInDialog } from '../helpers'
 import {
   snapshotMailbox,
   waitForNewMessages,
@@ -54,10 +47,7 @@ test.describe('Thesis Lifecycle - Accept Proposal', () => {
         return
       }
 
-      // Expand the Proposal accordion to find the Accept button
-      await expandAccordion(page, 'Proposal', page.getByRole('button', { name: 'Accept proposal' }))
-
-      // Verify the "Accept proposal" button is visible
+      // The page starts with the current phase, the proposal
       const acceptButton = page.getByRole('button', { name: 'Accept proposal' })
       await expect(acceptButton).toBeVisible()
 
@@ -126,28 +116,22 @@ test.describe('Thesis Lifecycle - Final Submission', () => {
         3_000,
       )
       const submitButtonExists = await appears(
-        page.getByRole('button', { name: 'Mark submission as final' }),
+        page.getByRole('button', { name: 'Mark as final' }),
         3_000,
       )
       if (alreadySubmitted && !submitButtonExists) {
         return
       }
 
-      // Expand the Thesis accordion to find the submission button
-      await expandAccordion(page, 'Thesis', page.getByText('Mark submission as final'))
-
-      // Verify "Mark submission as final" button is visible and enabled (thesis file exists)
-      const submitButton = page.getByRole('button', { name: 'Mark submission as final' })
+      // The button is part of the checklist with the files
+      const checklist = page.getByRole('region', { name: 'Before the final submission' })
+      const submitButton = checklist.getByRole('button', { name: 'Mark as final' })
       await expect(submitButton).toBeVisible({ timeout: 10_000 })
 
       if (!(await submitButton.isEnabled())) {
-        const presentationFileRow = page
-          .locator('tr')
-          .filter({ hasText: 'Presentation (PDF)' })
-          .first()
-        await expect(presentationFileRow).toBeVisible({ timeout: 10_000 })
-
-        await presentationFileRow.getByRole('button', { name: 'Upload Presentation' }).click()
+        // The checklist says what is missing
+        await expect(checklist.getByText(/once “Presentation \(PDF\)” is uploaded/)).toBeVisible()
+        await checklist.getByRole('button', { name: 'Upload Presentation' }).click()
         await uploadInDialog(page, 'Upload Presentation', {
           name: 'final-submission-presentation.pdf',
           mimeType: 'application/pdf',
@@ -160,26 +144,26 @@ test.describe('Thesis Lifecycle - Final Submission', () => {
 
       await expect(submitButton).toBeEnabled()
 
-      // Click "Mark submission as final"
+      // Click "Mark as final"
       await submitButton.click()
 
       // Verify confirmation dialog opens with correct title and text
       const dialog = page.getByRole('alertdialog')
       await expect(dialog).toBeVisible({ timeout: 10_000 })
       await expect(
-        dialog.getByRole('heading', { name: 'Submit thesis?', exact: true }),
+        dialog.getByRole('heading', { name: 'Mark the submission as final?', exact: true }),
       ).toBeVisible()
       await expect(
-        dialog.getByText('You cannot change your files after the submission.'),
+        dialog.getByText('After the submission, only supervisors can change the files.'),
       ).toBeVisible()
-      await expect(dialog.getByText(/official submission website/i)).toBeVisible()
+      await expect(dialog.getByText(/not the official submission/i)).toBeVisible()
 
       // Verify the buttons, the confirming one repeats the action
       await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
-      await expect(dialog.getByRole('button', { name: 'Submit thesis' })).toBeVisible()
+      await expect(dialog.getByRole('button', { name: 'Mark as final' })).toBeVisible()
 
       // Confirm the submission
-      await dialog.getByRole('button', { name: 'Submit thesis' }).click()
+      await dialog.getByRole('button', { name: 'Mark as final' }).click()
 
       // Verify success notification
       await expect(page.getByText('Thesis submitted successfully')).toBeVisible({
