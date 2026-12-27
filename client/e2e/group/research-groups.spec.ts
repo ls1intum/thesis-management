@@ -62,16 +62,12 @@ test.describe('Research Groups - Admin', () => {
 test.describe('Research Group Settings - Examiner', () => {
   test.use({ storageState: authStatePath('examiner') })
 
-  test('examiner can access their research group settings', async ({ page }) => {
+  test('examiner who does not manage the group cannot open its settings', async ({ page }) => {
     // UUID matches the ASE research group seeded in seed_dev_test_data.sql
     await navigateTo(page, '/research-groups/00000000-0000-4000-a000-000000000001')
 
-    // Examiner should see either group settings or an unauthorized page
     await expect(
-      page
-        .getByText('Applied Software Engineering')
-        .first()
-        .or(page.getByText(/unauthorized/i)),
+      page.getByRole('heading', { name: 'You do not have access to this page' }),
     ).toBeVisible({ timeout: 15_000 })
   })
 })

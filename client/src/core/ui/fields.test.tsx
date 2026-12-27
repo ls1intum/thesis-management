@@ -1,13 +1,19 @@
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, userEvent } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import { CheckboxField } from './CheckboxField'
 import { DateField } from './DateField'
+import { Modal, ModalBody } from './Modal'
+import { MultiSelectField } from './MultiSelectField'
+import { NumberField } from './NumberField'
+import { SearchSelectField } from './SearchSelectField'
 import { SelectField } from './SelectField'
+import { TextareaField } from './TextareaField'
+import { TextField } from './TextField'
 
 const onSubmit = vi.fn()
 
-const Dates = (props: { required?: boolean; min?: Date; max?: Date }) => {
+const Dates = (props: { min?: Date; max?: Date }) => {
   const [value, setValue] = useState<Date | null>(null)
   return (
     <form
@@ -59,11 +65,41 @@ describe('DateField', () => {
     await submitWith('2099-01-10')
     expect(onSubmit).toHaveBeenCalledWith(new Date(2099, 0, 10))
   })
+})
 
-  it('does not submit a missing date that is required', async () => {
-    render(<Dates required />)
-    await submitWith('')
-    expect(onSubmit).not.toHaveBeenCalled()
+describe('DateField in a form with its own messages', () => {
+  it('shows the message of the form instead of the hint', () => {
+    render(
+      <DateField
+        label='Start'
+        hint='First day'
+        required
+        error='Choose a start date.'
+        value={null}
+        onChange={vi.fn()}
+      />,
+    )
+    expect(screen.getByLabelText(/^Start/)).toHaveAccessibleDescription('Choose a start date.')
+    expect(screen.getByLabelText(/^Start/)).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('can be disabled and says when it is left', async () => {
+    const onBlur = vi.fn()
+    const field = (disabled: boolean) => (
+      <DateField
+        label='Start'
+        disabled={disabled}
+        value={null}
+        onChange={vi.fn()}
+        onBlur={onBlur}
+      />
+    )
+    const { rerender } = render(field(false))
+    await userEvent.click(screen.getByLabelText('Start'))
+    await userEvent.tab()
+    await waitFor(() => expect(onBlur).toHaveBeenCalled())
+    rerender(field(true))
+    expect(screen.getByLabelText('Start')).toBeDisabled()
   })
 })
 
@@ -96,5 +132,198 @@ describe('CheckboxField', () => {
     expect(screen.getByRole('checkbox', { name: 'Notify students' })).toBeChecked()
     await userEvent.click(screen.getByText('Notify students'))
     expect(onChange).toHaveBeenCalledWith(false)
+  })
+})
+
+describe('TextField and TextareaField', () => {
+  it.each([
+    ['one line', TextField],
+    ['several lines', TextareaField],
+  ])('reports text, shows its hint and then its message: %s', async (_, Component) => {
+    const onChange = vi.fn()
+    const onBlur = vi.fn()
+    const props = {
+      label: 'Title',
+      hint: 'In English',
+      value: '',
+      onChange,
+      onBlur,
+      required: true,
+    }
+    const { rerender } = render(<Component {...props} />)
+    const field = screen.getByRole('textbox', { name: /^Title/ })
+    expect(field).toHaveAccessibleDescription('In English')
+    expect(field).toBeRequired()
+
+    await userEvent.type(field, 'A')
+    await userEvent.tab()
+    expect(onChange).toHaveBeenCalledWith('A')
+    expect(onBlur).toHaveBeenCalledTimes(1)
+
+    rerender(<Component {...props} error='Enter a title.' />)
+    expect(field).toBeInvalid()
+    expect(field).toHaveAccessibleDescription('Enter a title.')
+  })
+
+  it('does not stop the form by itself, so that all messages are shown at once', async () => {
+    onSubmit.mockClear()
+    render(
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          onSubmit()
+        }}
+      >
+        <TextField label='Title' required value='' onChange={vi.fn()} />
+        <button type='submit'>Save</button>
+      </form>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(onSubmit).toHaveBeenCalled()
+  })
+})
+
+describe('NumberField', () => {
+  it('reports numbers and an empty field', async () => {
+    const onChange = vi.fn()
+    const Weight = () => {
+      const [value, setValue] = useState<number | null>(3)
+      return (
+        <NumberField
+          label='Weeks'
+          min={0}
+          max={52}
+          value={value}
+          onChange={(next) => {
+            onChange(next)
+            setValue(next)
+          }}
+        />
+      )
+    }
+    render(<Weight />)
+    const field = screen.getByLabelText('Weeks')
+    await userEvent.clear(field)
+    await userEvent.tab()
+    expect(onChange).toHaveBeenLastCalledWith(null)
+    await userEvent.type(field, '12')
+    await userEvent.tab()
+    expect(onChange).toHaveBeenLastCalledWith(12)
+  })
+})
+
+const types = [
+  { value: 'BACHELOR', label: 'Bachelor Thesis' },
+  { value: 'MASTER', label: 'Master Thesis' },
+]
+
+describe('SelectField without a value', () => {
+  it('says what to choose and why the form was not sent', () => {
+    render(
+      <SelectField
+        label='Type'
+        required
+        placeholder='Choose a type'
+        options={types}
+        value={null}
+        onChange={vi.fn()}
+        error='Choose a type of thesis.'
+      />,
+    )
+    const field = screen.getByRole('combobox', { name: /^Type/ })
+    expect(field).toHaveTextContent('Choose a type')
+    expect(field).toHaveAttribute('aria-invalid', 'true')
+    expect(field).toHaveAccessibleDescription('Choose a type of thesis.')
+  })
+})
+
+describe('SearchSelectField', () => {
+  it('finds an option by its text and can be emptied', async () => {
+    const onChange = vi.fn()
+    const { rerender } = render(
+      <SearchSelectField label='Type' options={types} value={null} onChange={onChange} />,
+    )
+    await userEvent.type(screen.getByRole('combobox', { name: 'Type' }), 'mast')
+    expect(await screen.findAllByRole('option')).toHaveLength(1)
+    await userEvent.click(screen.getByRole('option', { name: 'Master Thesis' }))
+    expect(onChange).toHaveBeenCalledWith('MASTER')
+
+    rerender(<SearchSelectField label='Type' options={types} value='MASTER' onChange={onChange} />)
+    expect(screen.getByRole('combobox', { name: 'Type' })).toHaveValue('Master Thesis')
+    await userEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+    expect(onChange).toHaveBeenLastCalledWith(null)
+  })
+
+  it('cannot be emptied when a choice is required', () => {
+    render(
+      <SearchSelectField label='Type' required options={types} value='MASTER' onChange={vi.fn()} />,
+    )
+    expect(screen.queryByRole('button', { name: 'Clear selection' })).toBeNull()
+  })
+})
+
+describe('MultiSelectField', () => {
+  const Types = () => {
+    const [value, setValue] = useState<string[]>(['BACHELOR'])
+    return (
+      <MultiSelectField
+        label='Types'
+        placeholder='Choose types'
+        options={types}
+        value={value}
+        onChange={(next) => {
+          onSubmit(next)
+          setValue(next)
+        }}
+      />
+    )
+  }
+
+  it('adds and removes options', async () => {
+    onSubmit.mockClear()
+    render(<Types />)
+    await userEvent.type(screen.getByRole('combobox', { name: 'Types' }), 'mas')
+    await userEvent.click(await screen.findByRole('option', { name: 'Master Thesis' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(['BACHELOR', 'MASTER'])
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Bachelor Thesis' }))
+    expect(onSubmit).toHaveBeenLastCalledWith(['MASTER'])
+  })
+})
+
+describe('Escape in a field with a list', () => {
+  const options = [
+    { value: 'a', label: 'Alpha' },
+    { value: 'b', label: 'Beta' },
+  ]
+
+  it.each([
+    [
+      'SearchSelectField',
+      (onChange: () => void) => (
+        <SearchSelectField label='Letter' options={options} value='a' onChange={onChange} />
+      ),
+    ],
+    [
+      'MultiSelectField',
+      (onChange: () => void) => (
+        <MultiSelectField label='Letter' options={options} value={['a']} onChange={onChange} />
+      ),
+    ],
+  ])('closes the list, then the dialog, and keeps the choice: %s', async (_, field) => {
+    const onChange = vi.fn()
+    const onClose = vi.fn()
+    render(
+      <Modal title='Letters' opened onClose={onClose}>
+        <ModalBody>{field(onChange)}</ModalBody>
+      </Modal>,
+    )
+    await userEvent.click(await screen.findByRole('combobox', { name: 'Letter' }))
+    await screen.findByRole('listbox')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+    expect(onClose).not.toHaveBeenCalled()
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+    expect(onChange).not.toHaveBeenCalled()
   })
 })

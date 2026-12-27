@@ -438,6 +438,7 @@ The user interface moves from Mantine to [`@tumaet/ui-react`](https://github.com
 - **Stylesheets** are in cascade layers. `client/index.html` sets their order: `mantine, mantine-datatable, tumaet-ui, app`. Styles of the application belong in `@layer app` and use the `--tumaet-ui-*` tokens, not `--mantine-*` variables or fixed colours.
 - **Dark mode**: `useColorScheme` (`core/hooks/color-scheme.ts`) stores what the user chose, follows the operating system otherwise, and writes the result to the `data-theme` attribute of the page, which the library reads. Mantine gets the same value.
 - **Page frame**: `PageLayout` (`app/layout`) puts banners, header, navigation, page and footer together. Use `getHeaderHeight()` for anything that has to stop below the header.
+- **Forms** use `useForm` (`core/hooks/form.ts`) with the fields of `core/ui`: `<TextField label='Name' required {...form.field('name')} />`. The submit button stays enabled: whoever presses it too early sees what is missing and gets to the first field that needs attention. `form.submitting` is true while the submit handler runs, and a second submit is ignored. In a dialog, put the form into the content of the `Modal`: it starts anew with every opening.
 - **Tests** select elements by role, label or text, never by a class name of a library.
 
 ### Coding Conventions

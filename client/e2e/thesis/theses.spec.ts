@@ -106,7 +106,7 @@ test.describe('Theses - Detail page (Supervisor)', () => {
     // Info section should be expanded by default and show thesis fields
     await expect(page.getByText('English Title')).toBeVisible()
     await expect(page.getByText('German Title')).toBeVisible()
-    await expect(page.getByText('Abstract')).toBeVisible()
+    await expect(page.getByText('Abstract', { exact: true })).toBeVisible()
   })
 
   test('thesis detail shows PROPOSAL state thesis', async ({ page }) => {

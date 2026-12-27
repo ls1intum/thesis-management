@@ -74,7 +74,7 @@ describe('StudyProgramsTab', () => {
     doRequest.mockResolvedValue({ ok: true, status: 200, data: {} })
 
     await user.click(screen.getByRole('button', { name: /add study program/i }))
-    const dialog = await screen.findByRole('dialog', { name: 'Add Study Program' })
+    const dialog = await screen.findByRole('dialog', { name: 'Add study program' })
     await user.type(within(dialog).getByLabelText(/^Name/), 'Data Engineering and Analytics')
     await user.click(within(dialog).getByRole('button', { name: 'Create' }))
 
@@ -94,7 +94,7 @@ describe('StudyProgramsTab', () => {
     doRequest.mockResolvedValue({ ok: true, status: 200, data: {} })
 
     await user.click(screen.getByRole('button', { name: 'Edit study program Informatics' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Edit Study Program' })
+    const dialog = await screen.findByRole('dialog', { name: 'Edit study program' })
     expect(within(dialog).getByRole('combobox', { name: /^School/ })).toHaveValue(
       'TUM School of CIT (CIT)',
     )

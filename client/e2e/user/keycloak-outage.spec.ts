@@ -98,9 +98,7 @@ test.describe('Keycloak outage', () => {
       await page.goto('/logout')
 
       await expect(page.locator('header').getByText('Log in')).toBeVisible()
-      await expect(
-        otherTab.locator('header').getByRole('button', { name: 'Log in', exact: true }),
-      ).toBeVisible()
+      await expect(otherTab.getByRole('dialog', { name: 'Log in' })).toBeVisible()
       await expect(otherTab.getByRole('heading', { name: /dashboard/i })).toBeHidden()
       expect((await context.request.get(`${SERVER_ORIGIN}/api/v2/auth/session`)).status()).toBe(401)
     } finally {

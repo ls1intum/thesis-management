@@ -1,5 +1,5 @@
-import type { ReactNode, RefObject } from 'react'
-import { useRef } from 'react'
+import type { FormEvent, ReactNode, RefObject } from 'react'
+import { memo, useRef } from 'react'
 import type { DialogSize } from '@tumaet/ui-react'
 import {
   Dialog,
@@ -15,6 +15,13 @@ import classes from './ui.module.css'
 // wants to use it: Enter must not close it right away.
 const FIRST_CONTROL =
   ':is(.tumaet-ui-dialog-content, .tumaet-ui-dialog-footer) :is(input, select, textarea, button, a[href], [tabindex]):not(:disabled, [tabindex="-1"])'
+
+// The owner of a dialog usually forgets what it was about when it closes. The dialog keeps showing it while it fades out.
+const Content = memo(
+  ({ children }: { opened: boolean; children: ReactNode }) => children,
+  (_, next) => !next.opened,
+)
+Content.displayName = 'ModalContent'
 
 interface IModalProps {
   title: string
@@ -66,11 +73,13 @@ export const Modal = (props: IModalProps) => {
           // React passes events on from portals: a clickable row around this dialog must not react to them
           onClick={(event) => event.stopPropagation()}
         >
-          <div className='tumaet-ui-dialog-header'>
-            <DialogTitle>{title}</DialogTitle>
-            {!busy && <DialogClose />}
-          </div>
-          {children}
+          <Content opened={opened}>
+            <div className='tumaet-ui-dialog-header'>
+              <DialogTitle>{title}</DialogTitle>
+              {!busy && <DialogClose />}
+            </div>
+            {children}
+          </Content>
         </DialogPopup>
       </DialogPortal>
     </Dialog>
@@ -78,8 +87,8 @@ export const Modal = (props: IModalProps) => {
 }
 
 interface IModalBodyProps {
-  /** Turns the body into a form. Called when its fields are valid. */
-  onSubmit?: () => unknown
+  /** Turns the body into a form, such as with `useForm().onSubmit(…)`. */
+  onSubmit?: (event: FormEvent<HTMLFormElement>) => unknown
   /** Buttons below the content. They stay visible while the content scrolls. */
   actions?: ReactNode
   children: ReactNode
@@ -101,7 +110,7 @@ export const ModalBody = ({ onSubmit, actions, children }: IModalBodyProps) => {
         event.preventDefault()
         // React passes events on from portals: a form around this dialog must not be submitted as well
         event.stopPropagation()
-        onSubmit()
+        void onSubmit(event)
       }}
     >
       {body}

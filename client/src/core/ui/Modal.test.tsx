@@ -57,6 +57,25 @@ describe('Modal', () => {
     await waitFor(() => expect(screen.getByLabelText('Reason')).toHaveFocus())
   })
 
+  it('keeps its text while it fades out, although its owner has already forgotten it', async () => {
+    const animation = { finished: new Promise(() => {}) } as unknown as Animation
+    Element.prototype.getAnimations = () => [animation]
+    try {
+      const modal = (opened: boolean, name: string) => (
+        <Modal title={`Edit ${name}`} opened={opened} onClose={vi.fn()}>
+          <ModalBody>{name} is open.</ModalBody>
+        </Modal>
+      )
+      const { rerender } = render(modal(true, 'Tests'))
+      await screen.findByRole('dialog', { name: 'Edit Tests' })
+      rerender(modal(false, 'nothing'))
+      expect(screen.getByText('Tests is open.')).toBeInTheDocument()
+      expect(screen.getByText('Edit Tests')).toBeInTheDocument()
+    } finally {
+      Reflect.deleteProperty(Element.prototype, 'getAnimations')
+    }
+  })
+
   it('submits its form with the Enter key without reloading the page', async () => {
     render(<Page />)
     await openDialog()

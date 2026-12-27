@@ -60,7 +60,7 @@ test.describe('Organization - Admin', () => {
     await dialog.getByLabel('Abbreviation').fill(abbreviation)
     await dialog.getByLabel('Thesis portal').fill('javascript:alert(1)')
     await dialog.getByRole('button', { name: 'Create' }).click()
-    await expect(dialog.getByText('Please enter a valid http(s) URL')).toBeVisible()
+    await expect(dialog.getByText('Enter an address that starts with https:// or http://.')).toBeVisible()
 
     // valid school
     await dialog.getByLabel('Thesis portal').fill(`https://portal.${suffix}.example.org/`)
