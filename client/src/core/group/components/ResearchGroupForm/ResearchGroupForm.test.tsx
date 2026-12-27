@@ -77,6 +77,8 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
     await user.clear(headInput)
     await user.type(headInput, 'Someone Else')
     expect(headInput).toHaveValue('Someone Else')
+    // The open list hides the buttons from screen readers
+    await user.keyboard('{Escape}')
 
     await user.click(screen.getByRole('button', { name: /discard changes/i }))
 
