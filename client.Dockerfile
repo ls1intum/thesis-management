@@ -10,8 +10,10 @@ RUN npm install --global corepack@0.37.0 && corepack enable
 
 # Copy dependency files first for layer caching:
 #   - scripts/ so the preinstall pnpm-only guard can find check-pnpm.js
+#   - vendor/ holds the unpublished AET UI library until the migration is finished
 COPY client/package.json client/pnpm-lock.yaml client/pnpm-workspace.yaml ./
 COPY client/scripts/ ./scripts/
+COPY client/vendor/ ./vendor/
 RUN pnpm install --frozen-lockfile
 
 # Copy source and build

@@ -1,6 +1,7 @@
 import { Button, createTheme, MantineProvider } from '@mantine/core'
 import { Notifications } from '@mantine/notifications'
 import AppRoutes from '@/app/Routes'
+import { ThemeSync } from '@/app/components/ThemeSync'
 import AuthenticationProvider from '@/core/providers/AuthenticationContext/AuthenticationProvider'
 
 import '@mantine/core/styles.layer.css'
@@ -10,6 +11,7 @@ import '@mantine/tiptap/styles.css'
 import '@mantine/dropzone/styles.css'
 import 'mantine-datatable/styles.layer.css'
 import '@mantine/carousel/styles.css'
+import '@tumaet/ui-react/styles.css'
 
 import buttonClasses from '@/app/styles/Buttons.module.css'
 
@@ -47,6 +49,7 @@ const theme = createTheme({
 const App = () => {
   return (
     <MantineProvider defaultColorScheme='auto' theme={theme}>
+      <ThemeSync />
       <AuthenticationProvider>
         <AppRoutes />
         <Notifications limit={5} position='top-right' />
