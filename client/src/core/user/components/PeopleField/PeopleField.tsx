@@ -98,7 +98,9 @@ export const PeopleField = (props: IPeopleFieldBaseProps) => {
       }}
       value={value}
       onValueChange={(next, details) => {
-        if (ignoresEscape(details)) {
+        // Choosing the only person again would remove them
+        const isChosenAgain = single && details.reason === 'item-press' && next.length === 0
+        if (ignoresEscape(details) || isChosenAgain) {
           return
         }
         const ids = single ? next.slice(-1) : next

@@ -402,7 +402,7 @@ test.describe('Account Deletion - Admin Operations', () => {
     await expect(page.getByRole('heading', { name: 'User Account Deletion' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Data Retention' })).toBeVisible()
     await expect(page.getByPlaceholder(/Search by name, email, or ID/i)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Search' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Search', exact: true })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Delete expired applications' })).toBeVisible()
   })
 
@@ -415,7 +415,7 @@ test.describe('Account Deletion - Admin Operations', () => {
 
     const searchInput = page.getByPlaceholder(/Search by name, email, or ID/i)
     await searchInput.fill('Student')
-    await page.getByRole('button', { name: 'Search' }).click()
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
 
     // Should show multiple student search results
     const results = page.getByRole('button', { name: /Student.*User/i })
@@ -434,7 +434,7 @@ test.describe('Account Deletion - Admin Operations', () => {
     // Search for student5 (has DROPPED_OUT thesis → retention blocked)
     const searchInput = page.getByPlaceholder(/Search by name, email, or ID/i)
     await searchInput.fill('Student5')
-    await page.getByRole('button', { name: 'Search' }).click()
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
 
     const userButton = page.getByRole('button', { name: /Student5.*User/i })
     await expect(userButton).toBeVisible({ timeout: 15_000 })
@@ -468,7 +468,7 @@ test.describe('Account Deletion - Admin Operations', () => {
     // Search for student (has active WRITING thesis)
     const searchInput = page.getByPlaceholder(/Search by name, email, or ID/i)
     await searchInput.fill('student')
-    await page.getByRole('button', { name: 'Search' }).click()
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
 
     const userButton = page.getByRole('button', { name: /Student User/i }).first()
     await expect(userButton).toBeVisible({ timeout: 15_000 })
@@ -502,7 +502,7 @@ test.describe('Account Deletion - Admin Operations', () => {
     // Search for examiner (research group head)
     const searchInput = page.getByPlaceholder(/Search by name, email, or ID/i)
     await searchInput.fill('Examiner User')
-    await page.getByRole('button', { name: 'Search' }).click()
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
 
     const userButton = page.getByRole('button', { name: /Examiner User/i }).first()
     await expect(userButton).toBeVisible({ timeout: 15_000 })

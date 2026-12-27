@@ -87,15 +87,16 @@ test.describe('Authentication - Supervisor', () => {
     await navigateTo(page, '/dashboard')
 
     await expect(page.getByRole('heading', { name: /dashboard/i })).toBeVisible({ timeout: 15_000 })
+    const menu = page.getByRole('navigation', { name: 'Main' })
     // Supervisor should see management items
-    await expect(page.getByRole('link', { name: 'Review Applications' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Manage Topics' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Theses Overview' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Interviews' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Review Applications' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Manage Topics' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Theses Overview' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Interviews' })).toBeVisible()
     // Supervisor should NOT see Submit Application (hidden from supervisor/examiner)
-    await expect(page.getByRole('link', { name: 'Submit Application' })).toBeHidden()
+    await expect(menu.getByRole('link', { name: 'Submit Application' })).toBeHidden()
     // Supervisor should NOT see admin-only items
-    await expect(page.getByRole('link', { name: 'Research Groups' })).toBeHidden()
+    await expect(menu.getByRole('link', { name: 'Research Groups' })).toBeHidden()
   })
 })
 
@@ -106,15 +107,16 @@ test.describe('Authentication - Examiner', () => {
     await navigateTo(page, '/dashboard')
 
     await expect(page.getByRole('heading', { name: /dashboard/i })).toBeVisible({ timeout: 15_000 })
+    const menu = page.getByRole('navigation', { name: 'Main' })
     // Examiner should see management items
-    await expect(page.getByRole('link', { name: 'Review Applications' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Manage Topics' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Theses Overview' })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Interviews' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Review Applications' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Manage Topics' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Theses Overview' })).toBeVisible()
+    await expect(menu.getByRole('link', { name: 'Interviews' })).toBeVisible()
     // Examiner should NOT see Submit Application
-    await expect(page.getByRole('link', { name: 'Submit Application' })).toBeHidden()
+    await expect(menu.getByRole('link', { name: 'Submit Application' })).toBeHidden()
     // Examiner should NOT see admin-only items
-    await expect(page.getByRole('link', { name: 'Research Groups' })).toBeHidden()
+    await expect(menu.getByRole('link', { name: 'Research Groups' })).toBeHidden()
   })
 })
 

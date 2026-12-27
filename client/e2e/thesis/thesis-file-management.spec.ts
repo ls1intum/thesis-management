@@ -27,7 +27,7 @@ test.describe('Thesis File Management - WRITING thesis', () => {
     await expect(thesisFile.getByText(/^Version \d+, uploaded/)).toBeVisible({ timeout: 10_000 })
     await expect(thesisFile.getByRole('button', { name: 'Open Thesis' })).toBeVisible()
     await expect(thesisFile.getByRole('button', { name: 'New version of Thesis' })).toBeVisible()
-    await expect(checklist.getByText('Presentation (PDF)')).toBeVisible()
+    await expect(checklist.getByText('Presentation (PDF)', { exact: true })).toBeVisible()
     await expect(checklist.getByText(/\d of \d required files uploaded/)).toBeVisible()
 
     // Earlier versions are in the history

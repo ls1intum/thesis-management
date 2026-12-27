@@ -131,7 +131,7 @@ test.describe('Thesis Lifecycle - Final Submission', () => {
       if (!(await submitButton.isEnabled())) {
         // The checklist says what is missing
         await expect(checklist.getByText(/once “Presentation \(PDF\)” is uploaded/)).toBeVisible()
-        await checklist.getByRole('button', { name: 'Upload Presentation' }).click()
+        await checklist.getByRole('button', { name: 'Upload Presentation', exact: true }).click()
         await uploadInDialog(page, 'Upload Presentation', {
           name: 'final-submission-presentation.pdf',
           mimeType: 'application/pdf',

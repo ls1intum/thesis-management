@@ -100,6 +100,16 @@ describe('UsersField', () => {
     expect(screen.queryByText('cleo Test (cleo)')).not.toBeInTheDocument()
   })
 
+  test('keeps the only person when they are chosen again', async () => {
+    render(<Users initial={[ben.userId]} known={[ben]} single />)
+    await userEvent.click(input())
+    await userEvent.click(await screen.findByRole('option', { name: /ben Test/ }))
+    expect(onChange).not.toHaveBeenCalled()
+    expect(
+      screen.getByRole('button', { name: /^Remove ben Test/, hidden: true }),
+    ).toBeInTheDocument()
+  })
+
   test('says when nobody was found, and why a search failed', async () => {
     respond([])
     render(<Users />)
