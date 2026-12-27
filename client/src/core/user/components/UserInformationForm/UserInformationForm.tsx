@@ -43,15 +43,12 @@ const CONSENT_STORAGE_KEY = 'declarationOfConsentAccepted'
 const optionsOf = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }))
 
-const semesterOf = (user: IUser) =>
-  user.enrolledAt ? Math.max(1, enrollmentDateToSemester(user.enrolledAt)) : null
-
 const valuesOf = (user: IUser) => ({
   gender: user.gender ?? null,
   nationality: user.nationality ?? null,
   studyDegree: user.studyDegree ?? null,
   studyProgramId: user.studyProgramId ?? null,
-  semester: semesterOf(user),
+  semester: enrollmentDateToSemester(user.enrolledAt),
   interests: user.interests ?? '',
   projects: user.projects ?? '',
   specialSkills: user.specialSkills ?? '',
@@ -185,7 +182,7 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
           studyDegree: values.studyDegree,
           studyProgramId: values.studyProgramId,
           enrolledAt:
-            user.enrolledAt && values.semester === semesterOf(user)
+            user.enrolledAt && values.semester === enrollmentDateToSemester(user.enrolledAt)
               ? new Date(user.enrolledAt)
               : semesterToEnrollmentDate(values.semester ?? ''),
           interests: values.interests || null,

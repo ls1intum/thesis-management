@@ -91,10 +91,7 @@ const Facts = ({ application, own }: { application: IApplication; own: boolean }
         <Fact label='Applied' value={formatDateTime(application.createdAt)} />
         <Fact label='University ID' value={user.universityId} copyable />
         <Fact label='Gender' value={GLOBAL_CONFIG.genders[user.gender ?? ''] ?? user.gender} />
-        <Fact
-          label='Semester'
-          value={user.enrolledAt && String(enrollmentDateToSemester(user.enrolledAt))}
-        />
+        <Fact label='Semester' value={enrollmentDateToSemester(user.enrolledAt)?.toString()} />
         {application.reviewedAt && (
           <Fact label='Decided' value={formatDateTime(application.reviewedAt)} />
         )}

@@ -6,13 +6,13 @@ export function semesterToEnrollmentDate(semester: string | number): Date | null
   return new Date(Date.now() - (Number(semester) * 1000 * 3600 * 24 * 365) / 2)
 }
 
-export function enrollmentDateToSemester(enrollmentDate: string): number {
+/** The current semester of a student, starting at 1, or null when the enrollment date is unknown. */
+export function enrollmentDateToSemester(enrollmentDate: string | null | undefined): number | null {
   if (!enrollmentDate) {
-    return 0
+    return null
   }
 
   const date = new Date(enrollmentDate).getTime()
 
-  // Somebody who enrolls soon has not studied yet
-  return Math.max(0, Math.floor((Date.now() - date) / ((1000 * 3600 * 24 * 365) / 2)))
+  return Math.max(1, Math.floor((Date.now() - date) / ((1000 * 3600 * 24 * 365) / 2)))
 }
