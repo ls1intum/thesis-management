@@ -23,17 +23,17 @@ const MAX_GRADE_LENGTH = 10
 
 const VISIBILITY_OPTIONS = [
   { value: 'PUBLIC', label: 'Public' },
-  { value: 'STUDENT', label: 'Thesis students' },
+  { value: 'STUDENT', label: 'Students' },
   { value: 'INTERNAL', label: 'Internal' },
   { value: 'PRIVATE', label: 'Private' },
 ]
 
 const VISIBILITY_EXPLANATIONS: Record<string, string> = {
   PUBLIC:
-    'Everybody who is signed in can see the thesis. Once it is finished, it is also shown on the public start page.',
-  STUDENT: 'Students of your research group who are writing a thesis can see it.',
+    'Everyone who is logged in can see the thesis. Once it is finished, it is also shown on the landing page.',
+  STUDENT: 'All students can see the thesis, and supervisors and examiners of the research group.',
   INTERNAL: 'Supervisors and examiners of the research group can see the thesis.',
-  PRIVATE: 'Only the people of this thesis can see it.',
+  PRIVATE: 'Only the people who take part in the thesis can see it.',
 }
 
 const valuesOf = (thesis: IThesis) => ({
