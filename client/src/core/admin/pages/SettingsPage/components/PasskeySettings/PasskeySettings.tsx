@@ -1,22 +1,23 @@
-import { Button, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { useCallback, useEffect, useState } from 'react'
+import { Button } from '@tumaet/ui-react'
+import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
 import { useAuthenticationContext } from '@/core/hooks/authentication'
-import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
-import { formatDateTime } from '@/core/utils/format'
 import type { IKeycloakCredential } from '@/core/providers/AuthenticationContext/context'
+import { Loading } from '@/core/ui/Loading'
+import { Row } from '@/core/ui/Row'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
+import { formatDateTime } from '@/core/utils/format'
+import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import {
   getPasskeyErrorMessage,
   isPasskeyCancellationError,
   isPasskeyCredential,
 } from '@/core/utils/passkey'
+import { Entry, EntryList } from '../EntryList'
 
-const formatCreatedDate = (createdDate?: number) => {
-  if (!createdDate) {
-    return 'Creation time unknown'
-  }
-
-  return `Created ${formatDateTime(new Date(createdDate))}`
-}
+const formatCreatedDate = (createdDate?: number) =>
+  createdDate ? `Created ${formatDateTime(new Date(createdDate))}` : 'Creation time unknown'
 
 const PasskeySettings = () => {
   const auth = useAuthenticationContext()
@@ -75,7 +76,7 @@ const PasskeySettings = () => {
     setDeletingCredentialId(credentialId)
     try {
       await auth.deleteCredential(credentialId)
-      showSimpleSuccess('Passkey deleted successfully.')
+      showSimpleSuccess('Passkey deleted')
       await loadPasskeyCredentials()
     } catch (error) {
       showSimpleError(await getPasskeyErrorMessage(error, undefined, 'delete'))
@@ -89,45 +90,54 @@ const PasskeySettings = () => {
   }
 
   return (
-    <Stack>
-      <Title order={3}>Passkeys</Title>
-      <Text>Register a passkey on this device for faster, more secure sign-in.</Text>
-      {isLoadingCredentials && <Loader size='sm' />}
-      {!isLoadingCredentials && credentials.length === 0 && (
-        <Text size='sm' c='dimmed'>
-          No passkeys registered yet.
-        </Text>
-      )}
-      {!isLoadingCredentials && credentials.length > 0 && (
-        <Stack gap='sm'>
-          {credentials.map((credential) => (
-            <Paper withBorder p='sm' key={credential.id}>
-              <Group justify='space-between' align='center'>
-                <Stack gap={0}>
-                  <Text fw={500}>{credential.userLabel?.trim() || 'Unnamed passkey'}</Text>
-                  <Text size='sm' c='dimmed'>
-                    {formatCreatedDate(credential.createdDate)}
-                  </Text>
-                </Stack>
-                <Button
-                  color='red'
-                  variant='light'
-                  onClick={() => void onDeleteCredential(credential.id)}
-                  loading={deletingCredentialId === credential.id}
-                >
-                  Delete
-                </Button>
-              </Group>
-            </Paper>
-          ))}
-        </Stack>
-      )}
-      <Group>
-        <Button onClick={() => void onRegisterPasskey()} loading={isRegistering}>
-          Register Passkey
-        </Button>
-      </Group>
-    </Stack>
+    <Section title='Passkeys'>
+      <Stack>
+        <p>Register a passkey on this device for faster, more secure sign-in.</p>
+        {isLoadingCredentials ? (
+          <Loading>Loading passkeys</Loading>
+        ) : credentials.length === 0 ? (
+          <p>No passkeys registered yet.</p>
+        ) : (
+          <EntryList label='Passkeys'>
+            {credentials.map((credential) => {
+              const name = credential.userLabel?.trim() || 'Unnamed passkey'
+              return (
+                <Entry
+                  key={credential.id}
+                  title={name}
+                  details={formatCreatedDate(credential.createdDate)}
+                  action={
+                    <ConfirmationButton
+                      confirmationTitle='Delete this passkey?'
+                      confirmationText={`You can no longer sign in with “${name}”. Your university login keeps working.`}
+                      confirmLabel='Delete passkey'
+                      aria-label={`Delete passkey ${name}`}
+                      size='small'
+                      variant='outlined'
+                      severity='danger'
+                      loading={deletingCredentialId === credential.id}
+                      onClick={() => onDeleteCredential(credential.id)}
+                    >
+                      Delete
+                    </ConfirmationButton>
+                  }
+                />
+              )
+            })}
+          </EntryList>
+        )}
+        <Row>
+          <Button
+            variant='outlined'
+            severity='secondary'
+            onClick={() => void onRegisterPasskey()}
+            loading={isRegistering}
+          >
+            Register passkey
+          </Button>
+        </Row>
+      </Stack>
+    </Section>
   )
 }
 

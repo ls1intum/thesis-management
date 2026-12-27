@@ -30,13 +30,14 @@ test.describe('Active sessions', () => {
       await expect(myPage.getByText('This device', { exact: true })).toBeVisible()
       // sessions are listed oldest first, so the newest matching row is the one created above
       const otherDevice = myPage
-        .locator('.mantine-Paper-root', { hasText: LINUX_FIREFOX_LABEL })
+        .getByRole('listitem')
+        .filter({ hasText: LINUX_FIREFOX_LABEL })
         .last()
       await expect(otherDevice).toBeVisible()
 
       await otherDevice.getByRole('button', { name: 'End session' }).click()
 
-      await expect(toast(myPage, 'Session ended.')).toBeVisible({ timeout: 15_000 })
+      await expect(toast(myPage, 'Session ended')).toBeVisible({ timeout: 15_000 })
       expect((await other.request.get(`${SERVER_ORIGIN}/api/v2/auth/session`)).status()).toBe(401)
       expect((await mine.request.get(`${SERVER_ORIGIN}/api/v2/auth/session`)).status()).toBe(200)
     } finally {

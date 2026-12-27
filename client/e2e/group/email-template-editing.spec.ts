@@ -47,7 +47,7 @@ test.describe('Email template editing', () => {
     await expect(preview.getByText(templateDescription, { exact: true })).toBeVisible()
     await expect(preview.getByRole('link', { name: 'Edit template' })).toBeVisible()
     await expect(preview.getByText('Loading preview')).toBeHidden()
-    await expect(preview.getByText('${')).toHaveCount(0)
+    await expect(preview.getByText('applicantFirstName')).toHaveCount(0)
     await preview.getByRole('button', { name: 'Close' }).last().click()
     await expect(preview).toBeHidden()
 

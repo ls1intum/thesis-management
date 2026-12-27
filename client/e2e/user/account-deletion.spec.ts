@@ -11,12 +11,12 @@ import { appears, authStatePath, navigateTo } from '../helpers'
 
 /**
  * Helper: navigate to the Account tab and check if the user's account
- * is still active (i.e. the Delete Account heading loads). Returns false
+ * is still active (i.e. the Delete account heading loads). Returns false
  * if the user was already deleted/deactivated in a prior run.
  */
 async function navigateToAccountTab(page: import('@playwright/test').Page): Promise<boolean> {
   await navigateTo(page, '/settings/account')
-  const heading = page.getByRole('heading', { name: 'Delete Account' })
+  const heading = page.getByRole('heading', { name: 'Delete account' })
   return appears(heading, 15_000)
 }
 
@@ -38,17 +38,17 @@ test.describe('Account Deletion - Self-Service (Full Deletion)', () => {
     await expect(page.getByText(/permanently deleted/i)).toBeVisible({ timeout: 10_000 })
 
     // No retention notice should be shown for this user
-    await expect(page.getByText('Data Retention Notice', { exact: true })).not.toBeVisible({
+    await expect(page.getByText(/legal retention requirements/i)).not.toBeVisible({
       timeout: 3_000,
     })
 
     // No research group head warning
-    await expect(page.getByText('Research Group Head', { exact: true })).not.toBeVisible({
+    await expect(page.getByText(/currently head of a research group/i)).not.toBeVisible({
       timeout: 3_000,
     })
 
     // Delete button should be enabled
-    const deleteButton = page.getByRole('button', { name: 'Delete My Account' })
+    const deleteButton = page.getByRole('button', { name: 'Delete account' })
     await expect(deleteButton).toBeVisible()
     await expect(deleteButton).toBeEnabled()
   })
@@ -57,43 +57,48 @@ test.describe('Account Deletion - Self-Service (Full Deletion)', () => {
     const isActive = await navigateToAccountTab(page)
     if (!isActive) return
 
-    const deleteButton = page.getByRole('button', { name: 'Delete My Account' })
+    const deleteButton = page.getByRole('button', { name: 'Delete account' })
     await expect(deleteButton).toBeEnabled({ timeout: 10_000 })
     await deleteButton.click()
 
     // Confirmation modal should appear
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('alertdialog')
     await expect(dialog).toBeVisible({ timeout: 5_000 })
 
     // Modal should indicate permanent deletion (not deactivation)
     await expect(dialog.getByText(/permanently deleted/i)).toBeVisible()
     await expect(dialog.getByText(/deactivated/i)).not.toBeVisible({ timeout: 2_000 })
 
-    // Confirm button should be disabled until full name is typed
-    const confirmButton = dialog.getByRole('button', { name: 'Yes, Delete My Account' })
-    await expect(confirmButton).toBeDisabled()
+    // Nothing is deleted without the full name
+    const confirmButton = dialog.getByRole('button', { name: 'Delete account' })
+    const nameMessage = dialog.getByText('Enter your full name: RejectedApp Deletable')
+    await confirmButton.click()
+    await expect(nameMessage).toBeVisible()
 
-    // Typing wrong name keeps button disabled
-    await dialog.getByRole('textbox').fill('Wrong Name')
-    await expect(confirmButton).toBeDisabled()
+    // A wrong name is not enough
+    await dialog.getByRole('textbox', { name: 'Your full name' }).fill('Wrong Name')
+    await confirmButton.click()
+    await expect(nameMessage).toBeVisible()
 
-    // Typing correct name enables button
-    await dialog.getByRole('textbox').fill('RejectedApp Deletable')
-    await expect(confirmButton).toBeEnabled()
+    // The correct name is
+    await dialog.getByRole('textbox', { name: 'Your full name' }).fill('RejectedApp Deletable')
+    await expect(nameMessage).toBeHidden()
     await confirmButton.click()
 
-    // Should redirect away from settings after logout
+    // The question stays open until the account is deleted, and hides the page from the roles
+    await expect(dialog).toBeHidden({ timeout: 30_000 })
+
     // After deletion, the app logs out and redirects to the homepage or login page
-    await expect(page.getByRole('heading', { name: 'Delete Account' })).not.toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Delete account' })).not.toBeVisible({
       timeout: 30_000,
     })
   })
 
   test('deleted user can no longer access protected pages', async ({ page }) => {
     // After deletion the session is invalidated — navigating to a protected
-    // page should NOT show the Delete Account section.
+    // page should NOT show the Delete account section.
     await page.goto('/settings/account', { waitUntil: 'domcontentloaded', timeout: 30_000 })
-    await expect(page.getByRole('heading', { name: 'Delete Account' })).not.toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Delete account' })).not.toBeVisible({
       timeout: 15_000,
     })
   })
@@ -114,10 +119,9 @@ test.describe('Account Deletion - Self-Service (Soft Deletion / Retention)', () 
     if (!isActive) return
 
     // Should show data retention notice (not full deletion message)
-    await expect(page.getByText('Data Retention Notice', { exact: true })).toBeVisible({
+    await expect(page.getByText(/legal retention requirements/i)).toBeVisible({
       timeout: 10_000,
     })
-    await expect(page.getByText(/legal retention requirements/i)).toBeVisible()
 
     // Verify thesis count is shown in the retention notice
     await expect(page.getByText(/\d+ thesis record/i)).toBeVisible()
@@ -129,12 +133,12 @@ test.describe('Account Deletion - Self-Service (Soft Deletion / Retention)', () 
     await expect(page.getByText(/deactivated/i).first()).toBeVisible()
 
     // No research group head warning
-    await expect(page.getByText('Research Group Head', { exact: true })).not.toBeVisible({
+    await expect(page.getByText(/currently head of a research group/i)).not.toBeVisible({
       timeout: 3_000,
     })
 
     // Delete button should be enabled (soft deletion is allowed)
-    const deleteButton = page.getByRole('button', { name: 'Delete My Account' })
+    const deleteButton = page.getByRole('button', { name: 'Delete account' })
     await expect(deleteButton).toBeEnabled()
   })
 
@@ -142,34 +146,36 @@ test.describe('Account Deletion - Self-Service (Soft Deletion / Retention)', () 
     const isActive = await navigateToAccountTab(page)
     if (!isActive) return
 
-    const deleteButton = page.getByRole('button', { name: 'Delete My Account' })
+    const deleteButton = page.getByRole('button', { name: 'Delete account' })
     await expect(deleteButton).toBeEnabled({ timeout: 10_000 })
     await deleteButton.click()
 
     // Modal should indicate deactivation (not permanent deletion)
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('alertdialog')
     await expect(dialog).toBeVisible({ timeout: 5_000 })
     await expect(
       dialog.getByText(/deactivated, with full deletion after the retention period/i),
     ).toBeVisible()
     await expect(dialog.getByText(/permanently deleted/i)).not.toBeVisible({ timeout: 2_000 })
 
-    // Type the full name to enable confirmation
+    // Type the full name to confirm
     await dialog.getByRole('textbox').fill('RecentThesis Retainable')
-    await dialog.getByRole('button', { name: 'Yes, Delete My Account' }).click()
+    await dialog.getByRole('button', { name: 'Delete account' }).click()
 
-    // Should redirect away from settings after logout
+    // The question stays open until the account is deleted, and hides the page from the roles
+    await expect(dialog).toBeHidden({ timeout: 30_000 })
+
     // After deletion, the app logs out and redirects to the homepage or login page
-    await expect(page.getByRole('heading', { name: 'Delete Account' })).not.toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Delete account' })).not.toBeVisible({
       timeout: 30_000,
     })
   })
 
   test('soft-deleted user can no longer access protected pages', async ({ page }) => {
     // After soft-deletion the session is invalidated — navigating to a protected
-    // page should NOT show the Delete Account section.
+    // page should NOT show the Delete account section.
     await page.goto('/settings/account', { waitUntil: 'domcontentloaded', timeout: 30_000 })
-    await expect(page.getByRole('heading', { name: 'Delete Account' })).not.toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Delete account' })).not.toBeVisible({
       timeout: 15_000,
     })
   })
@@ -193,16 +199,16 @@ test.describe('Account Deletion - Self-Service (Expired Retention)', () => {
     await expect(page.getByText(/permanently deleted/i)).toBeVisible({ timeout: 10_000 })
 
     // No retention notice should be shown
-    await expect(page.getByText('Data Retention Notice', { exact: true })).not.toBeVisible({
+    await expect(page.getByText(/legal retention requirements/i)).not.toBeVisible({
       timeout: 3_000,
     })
 
     // No research group head warning
-    await expect(page.getByText('Research Group Head', { exact: true })).not.toBeVisible({
+    await expect(page.getByText(/currently head of a research group/i)).not.toBeVisible({
       timeout: 3_000,
     })
 
-    const deleteButton = page.getByRole('button', { name: 'Delete My Account' })
+    const deleteButton = page.getByRole('button', { name: 'Delete account' })
     await expect(deleteButton).toBeEnabled()
   })
 
@@ -210,32 +216,33 @@ test.describe('Account Deletion - Self-Service (Expired Retention)', () => {
     const isActive = await navigateToAccountTab(page)
     if (!isActive) return
 
-    const deleteButton = page.getByRole('button', { name: 'Delete My Account' })
+    const deleteButton = page.getByRole('button', { name: 'Delete account' })
     await expect(deleteButton).toBeEnabled({ timeout: 10_000 })
     await deleteButton.click()
 
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('alertdialog')
     await expect(dialog).toBeVisible({ timeout: 5_000 })
 
     // Modal should indicate permanent deletion
     await expect(dialog.getByText(/permanently deleted/i)).toBeVisible()
     await expect(dialog.getByText(/deactivated/i)).not.toBeVisible({ timeout: 2_000 })
 
-    // Type the full name to enable confirmation
+    // Type the full name to confirm
     await dialog.getByRole('textbox').fill('OldThesis Deletable')
-    await dialog.getByRole('button', { name: 'Yes, Delete My Account' }).click()
+    await dialog.getByRole('button', { name: 'Delete account' }).click()
+    await expect(dialog).toBeHidden({ timeout: 30_000 })
 
     // After deletion, the app logs out and redirects to the homepage or login page
-    await expect(page.getByRole('heading', { name: 'Delete Account' })).not.toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Delete account' })).not.toBeVisible({
       timeout: 30_000,
     })
   })
 
   test('deleted user with old thesis can no longer access protected pages', async ({ page }) => {
     // After deletion the session is invalidated — navigating to a protected
-    // page should NOT show the Delete Account section.
+    // page should NOT show the Delete account section.
     await page.goto('/settings/account', { waitUntil: 'domcontentloaded', timeout: 30_000 })
-    await expect(page.getByRole('heading', { name: 'Delete Account' })).not.toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Delete account' })).not.toBeVisible({
       timeout: 15_000,
     })
   })
@@ -252,18 +259,18 @@ test.describe('Settings - Account Tab', () => {
     await navigateTo(page, '/settings')
 
     await expect(page.getByRole('tab', { name: 'Account' })).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('tab', { name: 'My Information' })).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Notification Settings' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'My information' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Notification settings' })).toBeVisible()
   })
 
   test('navigating to account tab shows deletion content', async ({ page }) => {
     await navigateTo(page, '/settings/account')
 
-    await expect(page.getByRole('heading', { name: 'Delete Account' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Delete account' })).toBeVisible({
       timeout: 15_000,
     })
     // Verify core UI elements are present
-    await expect(page.getByRole('button', { name: 'Delete My Account' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Delete account' })).toBeVisible()
     // A preview message should always be rendered
     await expect(page.locator('text=/deleted|deactivated|transfer/i').first()).toBeVisible({
       timeout: 10_000,
@@ -282,7 +289,7 @@ test.describe('Account Deletion - Active Thesis Shows Retention Notice', () => {
   test('account tab shows retention notice for user with active thesis', async ({ page }) => {
     await navigateTo(page, '/settings/account')
 
-    await expect(page.getByRole('heading', { name: 'Delete Account' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Delete account' })).toBeVisible({
       timeout: 15_000,
     })
 
@@ -292,10 +299,9 @@ test.describe('Account Deletion - Active Thesis Shows Retention Notice', () => {
     })
 
     // Should show data retention notice (thesis has recent activity)
-    await expect(page.getByText('Data Retention Notice', { exact: true })).toBeVisible({
+    await expect(page.getByText(/legal retention requirements/i)).toBeVisible({
       timeout: 10_000,
     })
-    await expect(page.getByText(/legal retention requirements/i)).toBeVisible()
 
     // Verify thesis count is displayed in the retention notice
     await expect(page.getByText(/\d+ thesis record/i)).toBeVisible()
@@ -304,7 +310,7 @@ test.describe('Account Deletion - Active Thesis Shows Retention Notice', () => {
     await expect(page.getByText(/retained until/i).first()).toBeVisible()
 
     // Delete button should be ENABLED (active theses no longer block deletion)
-    const deleteButton = page.getByRole('button', { name: 'Delete My Account' })
+    const deleteButton = page.getByRole('button', { name: 'Delete account' })
     await expect(deleteButton).toBeEnabled()
   })
 })
@@ -320,12 +326,12 @@ test.describe('Account Deletion - Research Group Head Blocks', () => {
   test('account tab shows research group head warning and disables delete', async ({ page }) => {
     await navigateTo(page, '/settings/account')
 
-    await expect(page.getByRole('heading', { name: 'Delete Account' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Delete account' })).toBeVisible({
       timeout: 15_000,
     })
 
     // Research group head warning should be visible
-    await expect(page.getByText('Research Group Head', { exact: true })).toBeVisible({
+    await expect(page.getByText(/currently head of a research group/i)).toBeVisible({
       timeout: 10_000,
     })
 
@@ -333,12 +339,12 @@ test.describe('Account Deletion - Research Group Head Blocks', () => {
     await expect(page.getByText(/transfer.*leadership/i).first()).toBeVisible()
 
     // No retention notice or active thesis warning
-    await expect(page.getByText('Data Retention Notice', { exact: true })).not.toBeVisible({
+    await expect(page.getByText(/legal retention requirements/i)).not.toBeVisible({
       timeout: 3_000,
     })
 
     // Delete button should be disabled
-    const deleteButton = page.getByRole('button', { name: 'Delete My Account' })
+    const deleteButton = page.getByRole('button', { name: 'Delete account' })
     await expect(deleteButton).toBeDisabled()
   })
 })
@@ -353,21 +359,21 @@ test.describe('Account Deletion - Confirmation Dialog Safety', () => {
   test('cancel button closes modal and resets state', async ({ page }) => {
     await navigateTo(page, '/settings/account')
 
-    await expect(page.getByRole('heading', { name: 'Delete Account' })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Delete account' })).toBeVisible({
       timeout: 15_000,
     })
 
-    const deleteButton = page.getByRole('button', { name: 'Delete My Account' })
+    const deleteButton = page.getByRole('button', { name: 'Delete account' })
     await expect(deleteButton).toBeEnabled({ timeout: 10_000 })
     await deleteButton.click()
 
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('alertdialog')
     await expect(dialog).toBeVisible({ timeout: 5_000 })
 
     // Type partial name
     await dialog.getByRole('textbox').fill('Student')
-    const confirmButton = dialog.getByRole('button', { name: 'Yes, Delete My Account' })
-    await expect(confirmButton).toBeDisabled()
+    await dialog.getByRole('button', { name: 'Delete account' }).click()
+    await expect(dialog.getByText('Enter your full name: Student User')).toBeVisible()
 
     // Click cancel
     await dialog.getByRole('button', { name: 'Cancel' }).click()
@@ -375,8 +381,8 @@ test.describe('Account Deletion - Confirmation Dialog Safety', () => {
 
     // Reopen — the text input should be cleared
     await deleteButton.click()
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
-    await expect(page.getByRole('dialog').getByRole('textbox')).toHaveValue('')
+    await expect(page.getByRole('alertdialog')).toBeVisible({ timeout: 5_000 })
+    await expect(page.getByRole('alertdialog').getByRole('textbox')).toHaveValue('')
   })
 })
 
