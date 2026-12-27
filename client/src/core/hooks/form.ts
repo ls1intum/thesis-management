@@ -40,6 +40,23 @@ const isSame = (a: unknown, b: unknown) =>
   (!(a instanceof File) && !(b instanceof File) && JSON.stringify(a) === JSON.stringify(b))
 
 /**
+ * Calls `takeOver` when the values that are stored on the server have changed. An effect that depends on
+ * them is not enough: it also runs when a hidden part of the page is shown again, and after every answer
+ * with the same values in new objects. Everything that is typed but not saved would be lost.
+ */
+export const useStoredValues = <Values>(stored: Values, takeOver: (stored: Values) => void) => {
+  const content = JSON.stringify(stored)
+  const known = useRef(content)
+
+  useEffect(() => {
+    if (known.current !== content) {
+      known.current = content
+      takeOver(stored)
+    }
+  })
+}
+
+/**
  * Values and messages of a form. The submit button stays enabled: whoever presses it too early sees
  * what is missing and gets to the first field that needs attention.
  */

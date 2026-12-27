@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button, Message } from '@tumaet/ui-react'
 import type { IResearchGroupSettingsGradingScheme } from '@/core/group/requests/responses/researchGroupSettings'
-import { useForm } from '@/core/hooks/form'
+import { useForm, useStoredValues } from '@/core/hooks/form'
 import { ApiError } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import { Modal, ModalBody } from '@/core/ui/Modal'
@@ -63,10 +63,11 @@ const getSuggestion = ({ ownSuggestion, gradeComponents }: IAssessmentValues) =>
 const ReplaceAssessmentModal = ({ opened, onClose }: IReplaceAssessmentModalProps) => {
   const { thesis } = useLoadedThesisContext()
 
-  const [schemeLoaded, setSchemeLoaded] = useState(false)
+  const stored = valuesOf(thesis.assessment)
+  const [schemeLoaded, setSchemeLoaded] = useState(stored.gradeComponents.length > 0)
 
   const form = useForm<IAssessmentValues>({
-    initialValues: valuesOf(thesis.assessment),
+    initialValues: stored,
     validate: (values) => ({
       summary: values.summary ? undefined : 'Enter a summary.',
       positives: values.positives ? undefined : 'Enter the strengths.',
@@ -113,10 +114,10 @@ const ReplaceAssessmentModal = ({ opened, onClose }: IReplaceAssessmentModalProp
     }
   }, 'Assessment submitted successfully')
 
-  useEffect(() => {
-    reset(valuesOf(thesis.assessment))
-    setSchemeLoaded(Boolean(thesis.assessment?.gradeComponents?.length))
-  }, [thesis.assessment, reset])
+  useStoredValues(stored, (next) => {
+    reset(next)
+    setSchemeLoaded(next.gradeComponents.length > 0)
+  })
 
   // The research group can define which components a grade has
   useEffect(() => {
