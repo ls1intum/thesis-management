@@ -4,14 +4,19 @@ import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/Researc
 import { useTopicsContext } from '@/core/topic/providers/TopicsProvider/hooks'
 import type { ITopicOverview } from '@/core/topic/requests/responses/topic'
 import { TopicState } from '@/core/topic/requests/responses/topic'
+import type { CardLayout } from '@/core/ui/CardList'
 import { CardList, ListCard } from '@/core/ui/CardList'
 import { ListPaginator } from '@/core/ui/ListPaginator'
 import { Loading } from '@/core/ui/Loading'
 import { Person } from '@/core/ui/Person'
 import { formatThesisType } from '@/core/utils/format'
 
+interface ITopicCardsProps {
+  layout?: CardLayout
+}
+
 /** Topics of the surrounding `TopicsProvider` for people who look for one. */
-export const TopicCards = () => {
+export const TopicCards = ({ layout }: ITopicCardsProps) => {
   const { topics, filters, page, setPage, limit, isLoading } = useTopicsContext()
 
   if (!topics) {
@@ -38,7 +43,7 @@ export const TopicCards = () => {
 
   return (
     <>
-      <CardList label='Topics' busy={isLoading}>
+      <CardList label='Topics' layout={layout} busy={isLoading}>
         {content.map((topic) => (
           <ListCard
             key={topic.topicId}

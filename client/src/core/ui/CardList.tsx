@@ -2,8 +2,12 @@ import type { ReactNode } from 'react'
 import { useId } from 'react'
 import classes from './CardList.module.css'
 
+export type CardLayout = 'list' | 'grid'
+
 interface ICardListProps {
   label: string
+  /** One card per row, or several where there is enough space. */
+  layout?: CardLayout
   /** The cards still show the previous result. */
   busy?: boolean
   /** `ListCard`s */
@@ -11,8 +15,8 @@ interface ICardListProps {
 }
 
 /** List whose entries are cards, for things people compare by reading rather than by columns. */
-export const CardList = ({ label, busy, children }: ICardListProps) => (
-  <ul aria-label={label} aria-busy={busy} className={classes.list}>
+export const CardList = ({ label, layout = 'list', busy, children }: ICardListProps) => (
+  <ul aria-label={label} aria-busy={busy} data-layout={layout} className={classes.list}>
     {children}
   </ul>
 )

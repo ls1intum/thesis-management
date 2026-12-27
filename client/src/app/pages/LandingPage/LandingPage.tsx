@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
-import { SelectButton } from '@tumaet/ui-react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import PublishedTheses from '@/app/pages/LandingPage/components/PublishedTheses/PublishedTheses'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import { useResearchGroups } from '@/core/hooks/fetcher'
-import { usePageTitle } from '@/core/hooks/theme'
+import { useLocalStorage } from '@/core/hooks/local-storage'
+import { useIsSmallerBreakpoint, usePageTitle } from '@/core/hooks/theme'
 import { doRequest } from '@/core/requests/request'
 import { CHECK_FIRST } from '@/core/topic/checkFirst'
 import { TopicCards } from '@/core/topic/components/TopicCards/TopicCards'
@@ -14,10 +14,13 @@ import { TopicSearch } from '@/core/topic/components/TopicSearch/TopicSearch'
 import type { TopicView } from '@/core/topic/hooks/useTopicSearch'
 import { useTopicSearch } from '@/core/topic/hooks/useTopicSearch'
 import TopicsProvider from '@/core/topic/providers/TopicsProvider/TopicsProvider'
+import type { CardLayout } from '@/core/ui/CardList'
 import { Loading } from '@/core/ui/Loading'
 import { PageHeader } from '@/core/ui/PageHeader'
+import { Segments } from '@/core/ui/Segments'
 import { Stack } from '@/core/ui/Stack'
 import { showSimpleError } from '@/core/utils/notification'
+import classes from './LandingPage.module.css'
 
 const PAGE_SIZE = 12
 
@@ -25,6 +28,11 @@ const VIEWS = Object.entries(GLOBAL_CONFIG.topic_views_options).map(([value, lab
   value: value as TopicView,
   label,
 }))
+
+const LAYOUTS: { value: CardLayout; label: string }[] = [
+  { value: 'list', label: 'List' },
+  { value: 'grid', label: 'Grid' },
+]
 
 const LandingPage = () => {
   usePageTitle('Find a thesis topic')
@@ -41,6 +49,11 @@ const LandingPage = () => {
   const group = researchGroups?.find(
     (x) => x.abbreviation.toLowerCase() === researchGroupAbbreviation?.toLowerCase(),
   )
+
+  const [storedLayout, setLayout] = useLocalStorage('landing_page_layout')
+  const layout = storedLayout === 'grid' ? 'grid' : 'list'
+  // On phones there is one card per row in any case
+  const hasLayouts = !useIsSmallerBreakpoint('sm')
 
   const isUnknownGroup = Boolean(researchGroupAbbreviation && researchGroups && !group)
   useEffect(() => {
@@ -65,23 +78,33 @@ const LandingPage = () => {
     <Stack gap='md'>
       <Introduction groupId={groupId} supervisor={supervisor} />
       <TopicSearch search={search} researchGroups={researchGroups} withGroupFilter={!group}>
-        {VIEWS.length > 1 && (
-          <SelectButton
-            aria-label='What to show'
-            size='small'
-            items={VIEWS}
-            value={[search.view]}
-            onValueChange={([view]) => view && search.setView(view)}
-          />
-        )}
+        <div className={classes.switches}>
+          {VIEWS.length > 1 && (
+            <Segments
+              label='What to show'
+              options={VIEWS}
+              value={search.view}
+              onChange={search.setView}
+            />
+          )}
+          {hasLayouts && (
+            <Segments
+              label='Layout'
+              className={classes.layout}
+              options={LAYOUTS}
+              value={layout}
+              onChange={setLayout}
+            />
+          )}
+        </div>
       </TopicSearch>
       {researchGroupAbbreviation && !researchGroups ? (
         <Loading>Loading topics</Loading>
       ) : search.view === 'PUBLISHED' ? (
-        <PublishedTheses {...filters} limit={PAGE_SIZE} />
+        <PublishedTheses {...filters} limit={PAGE_SIZE} layout={layout} />
       ) : (
         <TopicsProvider limit={PAGE_SIZE} researchSpecific={false} initialFilters={filters}>
-          <TopicCards />
+          <TopicCards layout={layout} />
         </TopicsProvider>
       )}
     </Stack>

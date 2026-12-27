@@ -61,6 +61,7 @@ const requests = (url: string) =>
 
 beforeEach(() => {
   vi.clearAllMocks()
+  localStorage.clear()
   topics = { content: [topic], totalElements: 1, totalPages: 1 }
   theses = { content: [thesis], totalElements: 1, totalPages: 1 }
   requestMock.doRequest.mockImplementation((url: string, _: unknown, respond: Respond) => {
@@ -210,5 +211,45 @@ describe('Published theses', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Remove Master Thesis' }))
     expect(requests('/v2/published-theses').at(-1)).toMatchObject({ page: 0, types: '' })
+  })
+})
+
+describe('List and grid', () => {
+  const layoutOf = (list: string) =>
+    screen.getByRole('list', { name: list }).getAttribute('data-layout')
+
+  test('are both offered, for topics and for theses, and the choice is remembered', async () => {
+    const { unmount } = open('/')
+    expect(layoutOf('Topics')).toBe('list')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Grid' }))
+    expect(layoutOf('Topics')).toBe('grid')
+    expect(screen.getByRole('link', { name: 'Apply for Automated Code Review' })).toBeVisible()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Published theses' }))
+    expect(layoutOf('Published theses')).toBe('grid')
+
+    unmount()
+    open('/')
+    expect(layoutOf('Topics')).toBe('grid')
+
+    await userEvent.click(screen.getByRole('button', { name: 'List' }))
+    expect(layoutOf('Topics')).toBe('list')
+  })
+
+  test('are not offered on phones, where both look the same', () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes('max-width'),
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    )
+    open('/')
+    expect(screen.getByRole('list', { name: 'Topics' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Grid' })).not.toBeInTheDocument()
+    vi.restoreAllMocks()
   })
 })

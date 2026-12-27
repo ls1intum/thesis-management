@@ -5,6 +5,7 @@ import { GLOBAL_CONFIG } from '@/core/config/global'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import type { CardLayout } from '@/core/ui/CardList'
 import { CardList, ListCard } from '@/core/ui/CardList'
 import { ListPaginator } from '@/core/ui/ListPaginator'
 import { Loading } from '@/core/ui/Loading'
@@ -21,11 +22,12 @@ interface IPublishedThesesProps {
   types: string[]
   supervisorName: string | undefined
   limit: number
+  layout: CardLayout
 }
 
 /** Finished theses that everybody may read. */
 const PublishedTheses = (props: IPublishedThesesProps) => {
-  const { search, supervisorName = '', limit } = props
+  const { search, supervisorName = '', limit, layout } = props
 
   const types = props.types.join(',')
   const researchGroupIds = props.researchGroupIds.join(',')
@@ -85,7 +87,7 @@ const PublishedTheses = (props: IPublishedThesesProps) => {
           }
         />
       ) : (
-        <CardList label='Published theses' busy={isLoading}>
+        <CardList label='Published theses' layout={layout} busy={isLoading}>
           {content.map((thesis) => (
             <ListCard
               key={thesis.thesisId}
