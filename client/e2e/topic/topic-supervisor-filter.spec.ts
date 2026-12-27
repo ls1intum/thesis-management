@@ -68,7 +68,7 @@ test.describe('Topics - Supervisor URL filter', () => {
   test('without supervisor filter, all open topics are visible', async ({ page }) => {
     await navigateTo(page, '/')
 
-    await expect(page.getByText('Find a Thesis Topic')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByText(/Automated Code Review/i).first()).toBeVisible({ timeout: 10_000 })
     await expect(page.getByText(/Continuous Integration/i).first()).toBeVisible({ timeout: 5_000 })
     await expect(page.getByText(/Anomaly Detection/i).first()).toBeVisible({ timeout: 5_000 })

@@ -7,62 +7,71 @@ test.describe('Topics - Public landing page', () => {
   test('topic search and filters work', async ({ page }) => {
     await navigateTo(page, '/')
 
-    await expect(page.getByText('Find a Thesis Topic')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible({ timeout: 15_000 })
     // Search input is present
-    const searchInput = page.getByPlaceholder(/search thesis topics/i)
+    const searchInput = page.getByRole('searchbox', { name: 'Search topics' })
     await expect(searchInput).toBeVisible()
 
-    // Thesis type filter is present
-    await expect(page.getByText('Thesis Types').first()).toBeVisible()
-
     // Should show all 3 open seeded topics
-    await expect(page.getByText(/Automated Code Review/i).first()).toBeVisible({ timeout: 10_000 })
-    await expect(page.getByText(/Continuous Integration/i).first()).toBeVisible({ timeout: 5_000 })
-    await expect(page.getByText(/Anomaly Detection/i).first()).toBeVisible({ timeout: 5_000 })
+    const topics = page.getByRole('list', { name: 'Topics', exact: true })
+    await expect(topics.getByRole('link', { name: /^Automated Code Review/ })).toBeVisible()
+    await expect(topics.getByRole('link', { name: /^Continuous Integration/ })).toBeVisible()
+    await expect(topics.getByRole('link', { name: /^Real-Time Anomaly Detection/ })).toBeVisible()
 
-    // Can switch between Open Topics and Published Topics (Mantine SegmentedControl)
-    await page.getByText('Published Topics').click()
-    // Published Topics should be the active selection (SegmentedControl sets data-active on active label)
-    await expect(
-      page.locator('label[data-active]').filter({ hasText: 'Published Topics' }),
-    ).toBeVisible()
-    // Switch back
-    await page.getByText('Open Topics').click()
-    await expect(page.getByText(/Automated Code Review/i).first()).toBeVisible({ timeout: 10_000 })
+    // Only the CI topic is offered as a bachelor thesis
+    await page.getByRole('button', { name: 'Filter' }).click()
+    await page.getByRole('checkbox', { name: 'Bachelor Thesis' }).check()
+    await page.keyboard.press('Escape')
+    await expect(topics.getByRole('link', { name: /^Automated Code Review/ })).toBeHidden()
+    await expect(topics.getByRole('link', { name: /^Continuous Integration/ })).toBeVisible()
+    await expect(page).toHaveURL(/types=BACHELOR/)
+
+    // The filter survives a reload and can be removed again
+    await page.reload()
+    await page.getByRole('button', { name: 'Remove Bachelor Thesis' }).click()
+    await expect(topics.getByRole('link', { name: /^Automated Code Review/ })).toBeVisible()
+  })
+
+  test('published theses can be read and downloaded', async ({ page }) => {
+    await navigateTo(page, '/')
+    await page.getByRole('button', { name: 'Published theses' }).click()
+    await expect(page).toHaveURL(/view=published/)
+
+    const theses = page.getByRole('list', { name: 'Published theses' })
+    const thesis = theses.getByRole('listitem').first()
+    await expect(thesis.getByRole('link', { name: /^Download / })).toBeVisible()
+    const title = thesis.getByRole('heading').getByRole('button')
+    const name = (await title.textContent()) ?? ''
+    await title.click()
+    await expect(page.getByRole('dialog', { name, exact: true })).toContainText('Abstract')
   })
 
   test('search filters topics by keyword', async ({ page }) => {
     await navigateTo(page, '/')
 
-    await expect(page.getByText('Find a Thesis Topic')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible({ timeout: 15_000 })
 
     // Search for "Anomaly" — should filter to only the matching topic
-    await page.getByPlaceholder(/search thesis topics/i).fill('Anomaly')
+    await page.getByRole('searchbox', { name: 'Search topics' }).fill('Anomaly')
     await expect(page.getByText(/Anomaly Detection/i).first()).toBeVisible({ timeout: 10_000 })
 
     // Other topics should be filtered out
     await expect(page.getByText(/Automated Code Review/i)).toBeHidden({ timeout: 3_000 })
   })
 
-  test('can switch between list and grid view', async ({ page }) => {
+  test('the whole card opens the topic', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
     await navigateTo(page, '/')
 
-    await expect(page.getByText('Find a Thesis Topic')).toBeVisible({ timeout: 15_000 })
-    // Default view controls
-    await expect(page.getByText('List')).toBeVisible()
-    await expect(page.getByText('Grid')).toBeVisible()
+    const card = page.getByRole('listitem', { name: /^Automated Code Review/ })
+    const apply = card.getByRole('link', { name: /^Apply for / })
+    await apply.scrollIntoViewIfNeeded()
+    await expect(apply).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
-    // Switch to grid view
-    await page.getByText('Grid').click()
-    // Grid should show topic cards (not table rows)
-    await expect(page.getByText(/Automated Code Review/i).first()).toBeVisible({ timeout: 10_000 })
-
-    // Switch back to list view
-    await page.getByText('List').click()
-    // Table headers should be back
-    await expect(page.getByText('Title').first()).toBeVisible()
-    // Topics should still be visible
-    await expect(page.getByText(/Automated Code Review/i).first()).toBeVisible({ timeout: 5_000 })
+    // The middle of the card, away from its title and buttons
+    await card.click()
+    await expect(page).toHaveURL(/\/topics\//)
   })
 })
 

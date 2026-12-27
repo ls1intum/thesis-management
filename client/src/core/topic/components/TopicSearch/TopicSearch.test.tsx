@@ -1,9 +1,13 @@
 import { Link, MemoryRouter, useLocation } from 'react-router'
-import { expect, test } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
 import { render, screen, userEvent, waitFor, within } from '@/../test/render'
 import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import { useTopicSearch } from '@/core/topic/hooks/useTopicSearch'
 import { TopicSearch } from './TopicSearch'
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
 
 const group = (id: string, name: string): ILightResearchGroup => ({
   id,
@@ -92,6 +96,23 @@ test('filters by thesis type and research group and shows what is filtered', asy
   await userEvent.click(screen.getByRole('button', { name: 'Remove Data Science' }))
   expect(address()).toBe('')
   expect(screen.getByRole('button', { name: 'Filter' })).toBeVisible()
+})
+
+test('ticks filters at once, although the address follows a little later', async () => {
+  open('/')
+  const filter = await openFilter()
+  const master = within(filter).getByRole<HTMLInputElement>('checkbox', { name: 'Master Thesis' })
+  const bachelor = within(filter).getByRole<HTMLInputElement>('checkbox', {
+    name: 'Bachelor Thesis',
+  })
+
+  // Clicks like in a browser: nothing waits until React is done
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false)
+  master.click()
+  expect(master.checked).toBe(true)
+  bachelor.click()
+  expect(bachelor.checked).toBe(true)
+  await waitFor(() => expect(address()).toBe('?types=MASTER,BACHELOR'))
 })
 
 test('keeps a text that is still being typed when a filter is chosen', async () => {

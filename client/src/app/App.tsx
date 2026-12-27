@@ -12,6 +12,7 @@ import '@mantine/dropzone/styles.css'
 import 'mantine-datatable/styles.layer.css'
 import '@mantine/carousel/styles.css'
 import '@tumaet/ui-react/styles.css'
+import '@/app/styles/global.css'
 
 import buttonClasses from '@/app/styles/Buttons.module.css'
 

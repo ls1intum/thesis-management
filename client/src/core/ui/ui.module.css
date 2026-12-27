@@ -74,6 +74,10 @@
     color: var(--tumaet-ui-muted-color);
   }
 
+  .pageMeta p {
+    margin: 0;
+  }
+
   .actions {
     display: flex;
     flex-wrap: wrap;

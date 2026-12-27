@@ -20,12 +20,12 @@ async function openTopicRow(page: Page) {
 // Returns the IDs of the topics the search found, so a check does not depend on how fast the results render
 async function searchLandingPage(page: Page): Promise<string[]> {
   await navigateTo(page, '/')
-  await expect(page.getByText('Find a Thesis Topic')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible({ timeout: 15_000 })
 
   const searchResponse = page.waitForResponse(
     (response) => response.url().includes('/v2/topics?') && response.url().includes('search=E2E'),
   )
-  await page.getByPlaceholder(/search thesis topics/i).fill('E2E Pause')
+  await page.getByRole('searchbox', { name: 'Search topics' }).fill('E2E Pause')
   const response = await searchResponse
   expect(response.ok()).toBe(true)
   const body = (await response.json()) as { content?: { topicId: string }[] }

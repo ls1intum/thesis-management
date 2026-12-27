@@ -116,7 +116,7 @@ test.describe('Keycloak outage', () => {
 
     await navigateTo(page, '/')
 
-    await expect(page.getByText('Find a Thesis Topic')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible()
     await expect(page.locator('header').getByText('Log in')).toBeVisible()
 
     // logging in needs Keycloak: the user is told so instead of being sent to a dead page or left waiting

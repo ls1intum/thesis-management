@@ -22,7 +22,7 @@ test.describe('Authentication - Unauthenticated', () => {
   test('public landing page is accessible without login', async ({ page }) => {
     await navigateTo(page, '/')
 
-    await expect(page.getByText('Find a Thesis Topic')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible()
     // Should show the log in button in header, not user menu
     await expect(page.locator('header').getByText('Log in')).toBeVisible()
   })

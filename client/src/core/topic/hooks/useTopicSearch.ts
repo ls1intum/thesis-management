@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { startTransition, useEffect, useOptimistic, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import { useDebounced } from '@/core/hooks/debounce'
@@ -13,21 +13,21 @@ const listOf = (value: string | null) => value?.split(',').filter(Boolean) ?? []
 
 /** Search and filters of a topic list. They are part of the address, so a filtered list can be shared and reloaded. */
 export const useTopicSearch = () => {
-  const [params, setParams] = useSearchParams()
+  const [address, setAddress] = useSearchParams()
+  // The router changes the address with low priority. Until then, a filter would seem to ignore the click.
+  const [params, setParams] = useOptimistic(address)
 
   const setParam = (name: string, value: string) =>
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current)
-        if (value) {
-          next.set(name, value)
-        } else {
-          next.delete(name)
-        }
-        return next
-      },
-      { replace: true },
-    )
+    startTransition(() => {
+      const next = new URLSearchParams(params)
+      if (value) {
+        next.set(name, value)
+      } else {
+        next.delete(name)
+      }
+      setParams(next)
+      setAddress(next, { replace: true })
+    })
 
   const search = params.get('search') ?? ''
   const [text, setText] = useState(search)
@@ -54,6 +54,8 @@ export const useTopicSearch = () => {
     .filter(Boolean)
     .includes(params.get('view') ?? '')
 
+  const view: TopicView = isPublished ? 'PUBLISHED' : 'OPEN'
+
   return {
     /** What is in the search field right now. */
     text,
@@ -64,7 +66,7 @@ export const useTopicSearch = () => {
     setTypes: (types: string[]) => setParam('types', types.join(',')),
     groups: listOf(params.get('groups')),
     setGroups: (groups: string[]) => setParam('groups', groups.join(',')),
-    view: (isPublished ? 'PUBLISHED' : 'OPEN') satisfies TopicView,
-    setView: (view: TopicView) => setParam('view', view === 'PUBLISHED' ? PUBLISHED : ''),
+    view: view,
+    setView: (next: TopicView) => setParam('view', next === 'PUBLISHED' ? PUBLISHED : ''),
   }
 }
