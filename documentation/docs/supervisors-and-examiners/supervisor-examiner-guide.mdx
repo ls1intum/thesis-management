@@ -57,7 +57,7 @@ Press **Create topic** to open the topic dialog. Fill in:
 - **Research group** — only administrators can choose it, for everybody else it
   is their own group
 - **Intended start** and **Application deadline** (optional dates, today or
-  later). Students can apply until the start of the day of the deadline.
+  later). Students can apply until the end of the day of the deadline.
 - **Problem statement** (rich text, required)
 - **Requirements**, **Goals**, **References** (rich text)
 
@@ -297,7 +297,8 @@ Click a candidate to open the assessment page (`/interviews/<processId>/intervie
 You can enter:
 
 - A **score**, from _No show_ to _Excellent_. It is saved as soon as you choose
-  it, and you can remove it again.
+  it, and you can remove it again. With a score, also with _No show_, the
+  interview is completed and the student cannot be invited again.
 - An **interview note** with formatted text. It is saved while you type and when
   you leave the page. The page shows whether everything is saved. If saving
   fails, press **Save again**.
@@ -490,7 +491,7 @@ Every thesis has a **visibility** setting that decides who can view it:
 | `PRIVATE`   | Only the assigned Examiner, Supervisor, and Student.                          |
 | `STUDENT`   | Assigned people + all students, and Supervisors and Examiners of the research group. |
 | `INTERNAL`  | Assigned people + Supervisors and Examiners of the research group.            |
-| `PUBLIC`    | Assigned people + any authenticated user. If the thesis is `FINISHED`, the page is even reachable by unauthenticated visitors. |
+| `PUBLIC`    | Assigned people + all students, and Supervisors and Examiners of the research group. Once the thesis is `FINISHED`, everyone, even without logging in. |
 
 Change it in the [configuration](#51-thesis-configuration) of the thesis. The
 full permission matrix is on the [Permissions](./permissions) page.

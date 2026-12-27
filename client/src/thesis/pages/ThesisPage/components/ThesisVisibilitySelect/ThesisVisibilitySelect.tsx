@@ -6,7 +6,7 @@ const OPTIONS = [
     value: 'PUBLIC',
     label: 'Public',
     description:
-      'Everyone who is logged in can see the thesis. Once it is finished, it is also shown on the landing page.',
+      'All students can see the thesis, and supervisors and examiners of the research group. Once it is finished, everyone can see it on the landing page.',
   },
   {
     value: 'STUDENT',

@@ -257,7 +257,7 @@ export const TopicForm = ({ topic, onClose }: ITopicFormProps) => {
         />
         <DateField
           label='Application deadline'
-          hint='Students can apply until the start of this day.'
+          hint='Students can apply until the end of this day.'
           min={firstDay(initialValues.applicationDeadline)}
           {...field('applicationDeadline')}
         />
