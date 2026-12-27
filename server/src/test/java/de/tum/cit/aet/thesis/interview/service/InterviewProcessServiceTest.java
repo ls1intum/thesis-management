@@ -194,39 +194,102 @@ class InterviewProcessServiceTest {
 
 	@Test
 	void addInterviewSlotsToProcess_WithOverlappingSlots_Throws() {
-		User user = new User();
-		user.setResearchGroup(new ResearchGroup());
-		when(currentUserProvider.getUser()).thenReturn(user);
-
+		InterviewProcess process = createProcessWithSlots();
 		Instant start = Instant.now().plusSeconds(3600);
-		List<InterviewSlotDto> slots = List.of(
-				new InterviewSlotDto(null, start, start.plusSeconds(3600), null, "Room 1", null),
-				new InterviewSlotDto(null, start.plusSeconds(1800), start.plusSeconds(5400), null, "Room 2", null)
-		);
 
-		assertThrows(IllegalStateException.class, () ->
-				interviewProcessService.addInterviewSlotsToProcess(UUID.randomUUID(), slots)
-		);
-		verify(interviewProcessRepository, never()).findById(any());
+		assertSlotsAreRefused(process, List.of(
+				createFreeSlotDto(start, start.plusSeconds(3600)),
+				createFreeSlotDto(start.plusSeconds(1800), start.plusSeconds(5400))
+		));
 	}
 
 	@Test
 	void addInterviewSlotsToProcess_WithOverlapAfterSeparateSlots_Throws() {
-		User user = new User();
+		InterviewProcess process = createProcessWithSlots();
+		Instant start = Instant.now().plusSeconds(3600);
+
+		assertSlotsAreRefused(process, List.of(
+				createFreeSlotDto(start, start.plusSeconds(1800)),
+				createFreeSlotDto(start.plusSeconds(3600), start.plusSeconds(7200)),
+				createFreeSlotDto(start.plusSeconds(5400), start.plusSeconds(9000))
+		));
+	}
+
+	@Test
+	void addInterviewSlotsToProcess_WithSlotDuringBookedSlotThatIsNotSent_Throws() {
+		Instant start = Instant.now().plusSeconds(3600);
+		InterviewProcess process = createProcessWithSlots(createBookedSlot(start, start.plusSeconds(1800)));
+
+		assertSlotsAreRefused(process, List.of(createFreeSlotDto(start, start.plusSeconds(1800))));
+	}
+
+	@Test
+	void addInterviewSlotsToProcess_WithSlotThatEndsBeforeItStarts_Throws() {
+		User user = createUser("Advisor");
+		user.setResearchGroup(new ResearchGroup());
+		when(currentUserProvider.getUser()).thenReturn(user);
+		Instant start = Instant.now().plusSeconds(3600);
+
+		for (Instant end : List.of(start.minusSeconds(1800), start)) {
+			assertThrows(IllegalStateException.class, () ->
+					interviewProcessService.addInterviewSlotsToProcess(UUID.randomUUID(), List.of(createFreeSlotDto(start, end)))
+			);
+		}
+		verify(interviewProcessRepository, never()).save(any());
+	}
+
+	/** Their times cannot be changed any more, so nobody could correct them. */
+	@Test
+	void addInterviewSlotsToProcess_WithBookedSlotsThatOverlapEachOther_SavesTheOthers() {
+		Instant start = Instant.now().plusSeconds(3600);
+		InterviewSlot first = createBookedSlot(start, start.plusSeconds(3600));
+		InterviewSlot second = createBookedSlot(start.plusSeconds(1800), start.plusSeconds(5400));
+		InterviewProcess process = createProcessWithSlots(first, second);
+
+		List<InterviewSlot> result = interviewProcessService.addInterviewSlotsToProcess(process.getId(), List.of(
+				InterviewSlotDto.fromInterviewSlot(first),
+				InterviewSlotDto.fromInterviewSlot(second),
+				createFreeSlotDto(start.plusSeconds(5400), start.plusSeconds(7200))
+		));
+
+		assertEquals(3, result.size());
+		verify(interviewProcessRepository).save(process);
+	}
+
+	private void assertSlotsAreRefused(InterviewProcess process, List<InterviewSlotDto> slots) {
+		List<InterviewSlot> before = List.copyOf(process.getSlots());
+
+		assertThrows(IllegalStateException.class, () ->
+				interviewProcessService.addInterviewSlotsToProcess(process.getId(), slots)
+		);
+		assertEquals(before, process.getSlots());
+		verify(interviewProcessRepository, never()).save(any());
+	}
+
+	private InterviewProcess createProcessWithSlots(InterviewSlot... slots) {
+		User user = createUser("Advisor");
 		user.setResearchGroup(new ResearchGroup());
 		when(currentUserProvider.getUser()).thenReturn(user);
 
-		Instant start = Instant.now().plusSeconds(3600);
-		List<InterviewSlotDto> slots = List.of(
-				new InterviewSlotDto(null, start, start.plusSeconds(1800), null, "Room 1", null),
-				new InterviewSlotDto(null, start.plusSeconds(3600), start.plusSeconds(7200), null, "Room 1", null),
-				new InterviewSlotDto(null, start.plusSeconds(5400), start.plusSeconds(9000), null, "Room 1", null)
-		);
+		Topic topic = new Topic();
+		topic.setResearchGroup(new ResearchGroup());
+		InterviewProcess process = new InterviewProcess();
+		process.setId(UUID.randomUUID());
+		process.setTopic(topic);
+		process.setSlots(new ArrayList<>(List.of(slots)));
+		when(interviewProcessRepository.findById(process.getId())).thenReturn(Optional.of(process));
+		return process;
+	}
 
-		assertThrows(IllegalStateException.class, () ->
-				interviewProcessService.addInterviewSlotsToProcess(UUID.randomUUID(), slots)
-		);
-		verify(interviewProcessRepository, never()).findById(any());
+	private InterviewSlot createBookedSlot(Instant start, Instant end) {
+		InterviewSlot slot = createSlot(null, start, end);
+		slot.setId(UUID.randomUUID());
+		slot.setInterviewee(createInterviewee(UUID.randomUUID(), UUID.randomUUID()));
+		return slot;
+	}
+
+	private InterviewSlotDto createFreeSlotDto(Instant start, Instant end) {
+		return new InterviewSlotDto(null, start, end, null, "Room 1", null);
 	}
 
 	@Test
