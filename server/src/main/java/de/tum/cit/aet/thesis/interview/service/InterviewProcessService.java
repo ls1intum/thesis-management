@@ -315,8 +315,8 @@ public class InterviewProcessService {
 			throw new IllegalStateException("Current user is not assigned to any research group.");
 		}
 
-		if (assertNoOverlappingSlots(interviewSlots)) {
-			throw new IllegalStateException("Interview slots cannot overlap.");
+		if (interviewSlots.stream().anyMatch(slot -> !slot.getEndDate().isAfter(slot.getStartDate()))) {
+			throw new IllegalStateException("Interview slots have to end after they start.");
 		}
 
 		InterviewProcess interviewProcess = findById(interviewProcessId);
@@ -329,6 +329,10 @@ public class InterviewProcessService {
 		}
 
 		List<InterviewSlot> existing = interviewProcess.getSlots();
+
+		if (hasOverlappingSlots(existing, interviewSlots)) {
+			throw new IllegalStateException("Interview slots cannot overlap.");
+		}
 
 		// Delete all existing slots if incoming is null (modify in-place)
 		if (interviewSlots == null) {
@@ -389,21 +393,32 @@ public class InterviewProcessService {
 		return interviewProcess.getSlots();
 	}
 
-	private boolean assertNoOverlappingSlots(List<InterviewSlotDto> slots) {
-		List<InterviewSlotDto> sortedSlots = slots.stream()
+	/**
+	 * Checks the slots as they are after the synchronization. Booked slots stay with their stored times, whether they
+	 * are sent or not. Two of them may overlap: nobody could correct that by saving the slots.
+	 */
+	private boolean hasOverlappingSlots(List<InterviewSlot> existing, List<InterviewSlotDto> incoming) {
+		List<InterviewSlot> booked = existing.stream().filter(slot -> slot.getInterviewee() != null).toList();
+		Set<UUID> bookedIds = booked.stream().map(InterviewSlot::getId).collect(Collectors.toSet());
+		List<InterviewSlotDto> free = incoming.stream()
+				.filter(slot -> !bookedIds.contains(slot.getSlotId()))
 				.sorted(Comparator.comparing(InterviewSlotDto::getStartDate))
 				.toList();
 
-		for (int i = 0; i < sortedSlots.size() - 1; i++) {
-			InterviewSlotDto current = sortedSlots.get(i);
-			InterviewSlotDto next = sortedSlots.get(i + 1);
+		for (int i = 0; i < free.size(); i++) {
+			InterviewSlotDto slot = free.get(i);
 
-			if (current.getEndDate().compareTo(next.getStartDate()) <= 0) {
-				return false;
+			if (i + 1 < free.size() && slot.getEndDate().isAfter(free.get(i + 1).getStartDate())) {
+				return true;
+			}
+
+			if (booked.stream().anyMatch(other -> slot.getStartDate().isBefore(other.getEndDate())
+					&& slot.getEndDate().isAfter(other.getStartDate()))) {
+				return true;
 			}
 		}
 
-		return true;
+		return false;
 	}
 
 	/**

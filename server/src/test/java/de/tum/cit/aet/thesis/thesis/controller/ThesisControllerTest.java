@@ -1,7 +1,9 @@
 package de.tum.cit.aet.thesis.thesis.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.tum.cit.aet.thesis.feedback.entity.AIReviewSummary;
@@ -1006,7 +1008,9 @@ class ThesisControllerTest extends BaseIntegrationTest {
 							.file(file)
 							.file(type)
 							.header("Authorization", createRandomAdminAuthentication()))
-					.andExpect(status().isOk());
+					.andExpect(status().isOk())
+					// The page shows this list, so the new file must be in it once
+					.andExpect(jsonPath("$.files", hasSize(1)));
 
 			assertThat(thesisFileRepository.count()).isEqualTo(1);
 		}

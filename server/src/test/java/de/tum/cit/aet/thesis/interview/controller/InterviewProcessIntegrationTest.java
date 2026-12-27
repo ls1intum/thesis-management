@@ -382,18 +382,13 @@ class InterviewProcessIntegrationTest extends BaseIntegrationTest {
 
 	private UUID addSlotsToProcess(InterviewSetup setup) throws Exception {
 		Instant now = Instant.now();
-		// Must include at least 2 non-overlapping slots (service overlap check returns true for single slot)
 		InterviewSlotDto slot = new InterviewSlotDto(
 				null, now.plus(1, ChronoUnit.DAYS), now.plus(1, ChronoUnit.DAYS).plus(30, ChronoUnit.MINUTES),
 				null, "Room 101", "https://meet.example.com"
 		);
-		InterviewSlotDto slot2 = new InterviewSlotDto(
-				null, now.plus(2, ChronoUnit.DAYS), now.plus(2, ChronoUnit.DAYS).plus(30, ChronoUnit.MINUTES),
-				null, "Room 102", null
-		);
 
 		CreateInterviewSlotsPayload slotsPayload = new CreateInterviewSlotsPayload(
-				setup.processId, List.of(slot, slot2)
+				setup.processId, List.of(slot)
 		);
 
 		String response = mockMvc.perform(MockMvcRequestBuilders.post("/v2/interview-process/interview-slots")
