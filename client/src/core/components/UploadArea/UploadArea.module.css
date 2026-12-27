@@ -42,6 +42,12 @@
     background: var(--tumaet-ui-hover-background);
   }
 
+  .dropArea[data-loading] {
+    border-color: var(--tumaet-ui-border-color);
+    background: none;
+    cursor: progress;
+  }
+
   .dropArea:has(:focus-visible) {
     outline: 2px solid var(--tumaet-ui-focus-color);
     outline-offset: 2px;

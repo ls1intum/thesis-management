@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { act, render, screen, userEvent, waitFor, within } from '@/../test/render'
+import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@/../test/render'
 import type { IStudyProgram } from '@/core/organization/requests/responses/organization'
 import type { IAuthenticationContext } from '@/core/providers/AuthenticationContext/context'
 import { AuthenticationContext } from '@/core/providers/AuthenticationContext/context'
@@ -154,6 +154,40 @@ describe('Entries', () => {
     await waitFor(() => expect(onComplete).toHaveBeenCalled())
   })
 
+  test('that are optional can be taken back', async () => {
+    renderForm(completeUser, { requireCompletion: false })
+    answerDocuments()
+    for (const name of ['Gender', 'Current degree']) {
+      await userEvent.click(screen.getByRole('combobox', { name }))
+      await userEvent.click(await screen.findByRole('option', { name: 'Not specified' }))
+      expect(screen.getByRole('combobox', { name })).toHaveTextContent('Not specified')
+    }
+    await acceptPrivacy()
+    await save()
+    await waitFor(() =>
+      expect(updateInformation).toHaveBeenCalledWith(
+        expect.objectContaining({ gender: null, studyDegree: null }),
+        undefined,
+        expect.anything(),
+        expect.anything(),
+        undefined,
+      ),
+    )
+  })
+
+  test('that are required cannot be taken back', async () => {
+    renderForm(completeUser)
+    await userEvent.click(screen.getByRole('combobox', { name: /^Gender/ }))
+    await screen.findByRole('listbox')
+    expect(screen.queryByRole('option', { name: 'Not specified' })).not.toBeInTheDocument()
+  })
+
+  test('name the study program although the list of programs is missing', () => {
+    studyPrograms = []
+    renderForm({ ...completeUser, studyProgram: 'Informatics' })
+    expect(screen.getByRole('combobox', { name: /^Study program/ })).toHaveValue('Informatics')
+  })
+
   test('are sent with the stored documents, the enrolment date as it was', async () => {
     const onComplete = vi.fn()
     renderForm(completeUser, { onComplete })
@@ -256,6 +290,52 @@ describe('Stored documents', () => {
         'Your stored file could not be loaded. Reload the page or choose the file again.',
       ),
     ).toHaveLength(2)
+  })
+
+  test('are not replaced or deleted by a file that is chosen while they are loading', async () => {
+    renderForm(completeUser, settings)
+    const cv = screen.getByRole('group', { name: 'CV' })
+    expect(within(cv).getByText('Loading your stored file')).toBeInTheDocument()
+    fireEvent.change(cv.querySelector('input')!, {
+      target: { files: [new File(['new'], 'new.pdf', { type: 'application/pdf' })] },
+    })
+    expect(within(cv).queryByRole('button', { name: 'Remove file' })).not.toBeInTheDocument()
+
+    answerDocuments()
+    expect(within(cv).getByTitle('cv-u1.pdf')).toBeInTheDocument()
+    expect(within(cv).queryByText('Loading your stored file')).not.toBeInTheDocument()
+  })
+
+  test('are not deleted by taking back the file that should replace one that could not be loaded', async () => {
+    renderForm(completeUser, settings)
+    answerDocuments(false)
+    // Said at once: the field would look as if there was no file
+    expect(screen.getAllByText(/could not be loaded/)).toHaveLength(2)
+
+    const upload = (name: string) =>
+      userEvent.upload(
+        screen.getByRole('group', { name }).querySelector('input')!,
+        new File(['new'], 'new.pdf', { type: 'application/pdf' }),
+      )
+    await upload('CV')
+    await upload('Examination report')
+    const cv = screen.getByRole('group', { name: 'CV' })
+    await userEvent.click(await within(cv).findByRole('button', { name: 'Remove file' }))
+    await acceptPrivacy()
+    await save()
+    expect(updateInformation).not.toHaveBeenCalled()
+    expect(within(cv).getByText(/could not be loaded/)).toBeInTheDocument()
+
+    await upload('CV')
+    await save()
+    await waitFor(() => expect(updateInformation).toHaveBeenCalled())
+    expect((updateInformation.mock.calls[0] as unknown[])[3]).toMatchObject({ name: 'new.pdf' })
+
+    // Now the server has the new file, so removing it is meant
+    await userEvent.click(within(cv).getByRole('button', { name: 'Remove file' }))
+    await save()
+    await waitFor(() => expect(updateInformation).toHaveBeenCalledTimes(2))
+    expect((updateInformation.mock.calls[1] as unknown[])[3]).toBeUndefined()
   })
 
   test('that do not exist any more do not block the form', async () => {

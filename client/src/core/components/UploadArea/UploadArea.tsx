@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { UploadSimpleIcon } from '@phosphor-icons/react'
-import { Button } from '@tumaet/ui-react'
+import { Button, ProgressSpinner } from '@tumaet/ui-react'
 import type { UploadFileType } from '@/core/config/types'
 import FilePreview from '@/core/components/FilePreview/FilePreview'
 import { describeAcceptedFiles, getAcceptAttribute, getFileProblem } from '@/core/utils/file'
@@ -15,11 +15,13 @@ interface IUploadAreaProps {
   required?: boolean
   /** What the form has to say about it, such as that it is missing. */
   error?: string
+  /** The server has a file that is not here yet. Until then, no other one can be chosen. */
+  loading?: boolean
 }
 
 /** Field for one file: chosen with a click or the keyboard, or dropped. */
 const UploadArea = (props: IUploadAreaProps) => {
-  const { label, required, value, onChange, maxSize, accept, error } = props
+  const { label, required, value, onChange, maxSize, accept, error, loading = false } = props
 
   const [dragging, setDragging] = useState(false)
   const [refusal, setRefusal] = useState<string>()
@@ -42,7 +44,7 @@ const UploadArea = (props: IUploadAreaProps) => {
   }, [value])
 
   const onSelect = (file: File | undefined) => {
-    if (!file) return
+    if (!file || loading) return
 
     const nextRefusal = getFileProblem(file, accept, maxSize)
     setRefusal(nextRefusal)
@@ -58,7 +60,7 @@ const UploadArea = (props: IUploadAreaProps) => {
       className={classes.field}
       onDragOver={(event) => {
         event.preventDefault()
-        setDragging(true)
+        setDragging(!loading)
       }}
       onDragLeave={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -77,7 +79,12 @@ const UploadArea = (props: IUploadAreaProps) => {
           {required && <span aria-hidden='true'> *</span>}
         </div>
       )}
-      <label className={classes.dropArea} data-dragging={dragging || undefined} hidden={!!value}>
+      <label
+        className={classes.dropArea}
+        data-dragging={dragging || undefined}
+        data-loading={loading || undefined}
+        hidden={!!value}
+      >
         <input
           ref={inputRef}
           type='file'
@@ -87,15 +94,22 @@ const UploadArea = (props: IUploadAreaProps) => {
           aria-labelledby={label ? `${labelId} ${promptId}` : promptId}
           aria-describedby={problem ? `${hintId} ${problemId}` : hintId}
           aria-invalid={problem ? true : undefined}
+          // Not `disabled`: the form leads here to say why it cannot be saved yet
+          aria-disabled={loading || undefined}
+          onClick={(event) => loading && event.preventDefault()}
           onChange={(event) => {
             onSelect(event.currentTarget.files?.[0])
             // Otherwise choosing the same file again would not be noticed
             event.currentTarget.value = ''
           }}
         />
-        <UploadSimpleIcon className={classes.icon} aria-hidden='true' />
+        {loading ? (
+          <ProgressSpinner aria-hidden />
+        ) : (
+          <UploadSimpleIcon className={classes.icon} aria-hidden='true' />
+        )}
         <span id={promptId} className={classes.prompt}>
-          Choose a file or drop it here
+          {loading ? 'Loading your stored file' : 'Choose a file or drop it here'}
         </span>
         <span id={hintId} className={classes.hint}>
           {describeAcceptedFiles(accept, maxSize)}

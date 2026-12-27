@@ -74,6 +74,35 @@ describe('UploadArea', () => {
     expect(input()).toHaveAccessibleDescription(/"scan.pdf" is larger than 1 MB/)
   })
 
+  it('takes no other file while the stored one is loading, and says that it does', async () => {
+    const onChange = vi.fn()
+    const area = (loading: boolean) => (
+      <UploadArea
+        label='CV'
+        accept='pdf'
+        maxSize={MB}
+        value={undefined}
+        onChange={onChange}
+        loading={loading}
+      />
+    )
+    const { rerender } = render(area(true))
+    expect(input()).toHaveAccessibleName('CV Loading your stored file')
+    expect(input()).toHaveAttribute('aria-disabled', 'true')
+
+    // false: the browser does not open its window to choose a file
+    expect(fireEvent.click(input())).toBe(false)
+    fireEvent.change(input(), { target: { files: [pdf()] } })
+    fireEvent.drop(screen.getByText('Loading your stored file'), {
+      dataTransfer: { files: [pdf()], types: ['Files'] },
+    })
+    expect(onChange).not.toHaveBeenCalled()
+
+    rerender(area(false))
+    fireEvent.change(input(), { target: { files: [pdf()] } })
+    expect(onChange).toHaveBeenCalledTimes(1)
+  })
+
   it('takes a dropped file', async () => {
     const onChange = vi.fn()
     render(<Area onChange={onChange} />)

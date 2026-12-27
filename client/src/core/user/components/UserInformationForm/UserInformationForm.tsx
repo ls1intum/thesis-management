@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Button } from '@tumaet/ui-react'
 import { Link } from 'react-router'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
@@ -68,6 +68,10 @@ const valuesOf = (user: IUser) => ({
   consent: localStorage.getItem(CONSENT_STORAGE_KEY) === 'true',
 })
 
+type DocumentKey = 'examinationReport' | 'cv' | 'degreeReport'
+
+const NOT_LOADED = 'Your stored file could not be loaded. Reload the page or choose the file again.'
+
 const fileOf = (file: StoredFile) => (file instanceof File ? file : undefined)
 
 /** The server removes a document that is not part of the request, so a stored one has to be here before saving. */
@@ -76,7 +80,7 @@ const findFileProblem = (file: StoredFile, missing: string | undefined) => {
     return 'Your stored file is still loading.'
   }
   if (file === 'failed') {
-    return 'Your stored file could not be loaded. Reload the page or choose the file again.'
+    return NOT_LOADED
   }
   return file ? undefined : missing
 }
@@ -145,19 +149,26 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
     }),
   })
 
+  /** Documents the server has although they could not be loaded. */
+  const notLoaded = useRef(new Set<DocumentKey>())
+  const showStored = (key: DocumentKey) => (file: StoredFile) => {
+    if (file === 'failed') {
+      notLoaded.current.add(key)
+    }
+    form.setValue(key, file)
+  }
+
   const base = `/v2/users/${user.userId}`
   useStoredPdf(
     user.hasExaminationReport ? `${base}/examination-report` : undefined,
     `examination-report-${user.userId}.pdf`,
-    (file) => form.setValue('examinationReport', file),
+    showStored('examinationReport'),
   )
-  useStoredPdf(user.hasCv ? `${base}/cv` : undefined, `cv-${user.userId}.pdf`, (file) =>
-    form.setValue('cv', file),
-  )
+  useStoredPdf(user.hasCv ? `${base}/cv` : undefined, `cv-${user.userId}.pdf`, showStored('cv'))
   useStoredPdf(
     user.hasDegreeReport ? `${base}/degree-report` : undefined,
     `degree-report-${user.userId}.pdf`,
-    (file) => form.setValue('degreeReport', file),
+    showStored('degreeReport'),
   )
 
   const save = async (values: typeof form.values) => {
@@ -193,12 +204,38 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
     }
 
     form.setValue('avatar', undefined)
+    // From now on, the server has exactly the documents of the form
+    notLoaded.current.clear()
     onComplete?.()
   }
 
-  const documentField = (key: 'examinationReport' | 'cv' | 'degreeReport') => {
+  const documentField = (key: DocumentKey) => {
     const { value, onChange, error } = form.field(key)
-    return { value: fileOf(value), onChange, error, accept: 'pdf', maxSize: MAX_FILE_SIZE } as const
+    return {
+      value: fileOf(value),
+      loading: value === 'loading',
+      // Without its file, an empty field would mean that the stored document has to be deleted
+      onChange: (file: File | undefined) =>
+        onChange(file ?? (notLoaded.current.has(key) ? 'failed' : undefined)),
+      error: value === 'failed' ? NOT_LOADED : error,
+      accept: 'pdf',
+      maxSize: MAX_FILE_SIZE,
+    } as const
+  }
+
+  /** One of a few choices. In the settings it is optional, so the first option takes it back. */
+  const choiceField = (key: 'gender' | 'studyDegree', labels: Record<string, string>) => {
+    const { value, onChange, ...field } = form.field(key)
+    const options = optionsOf(labels)
+    return {
+      ...field,
+      required: requireCompletion,
+      // The library shows a placeholder instead of an option without a value
+      placeholder: requireCompletion ? 'Choose' : undefined,
+      options: requireCompletion ? options : [{ value: '', label: 'Not specified' }, ...options],
+      value: value ?? (requireCompletion ? null : ''),
+      onChange: (next: string) => onChange(next || null),
+    }
   }
 
   const { value: customData, error: customDataError, ...customDataField } = form.field('customData')
@@ -237,13 +274,7 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
         </Section>
         <Section title='About you'>
           <div className={uiClasses.fields}>
-            <SelectField
-              label='Gender'
-              placeholder='Choose'
-              required={requireCompletion}
-              options={optionsOf(GLOBAL_CONFIG.genders)}
-              {...form.field('gender')}
-            />
+            <SelectField label='Gender' {...choiceField('gender', GLOBAL_CONFIG.genders)} />
             <SearchSelectField
               label='Nationality'
               placeholder='Choose'
@@ -272,15 +303,17 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
           <div className={uiClasses.fields}>
             <SelectField
               label='Current degree'
-              placeholder='Choose'
-              required={requireCompletion}
-              options={optionsOf(GLOBAL_CONFIG.study_degrees)}
-              {...form.field('studyDegree')}
+              {...choiceField('studyDegree', GLOBAL_CONFIG.study_degrees)}
             />
             <StudyProgramSelect
               label='Study program'
               placeholder='Choose'
               studyPrograms={studyPrograms}
+              current={
+                user.studyProgramId && user.studyProgram
+                  ? { id: user.studyProgramId, name: user.studyProgram }
+                  : undefined
+              }
               required={requireStudyProgram}
               {...form.field('studyProgramId')}
             />
