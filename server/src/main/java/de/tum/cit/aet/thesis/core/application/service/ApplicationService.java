@@ -337,7 +337,7 @@ public class ApplicationService {
 	 * @param supervisorIds the IDs of the supervisors of the new thesis
 	 * @param examinerIds the IDs of the examiners of the new thesis
 	 * @param notifyUser whether the applicant is notified
-	 * @param closeTopic whether the topic is closed, its other applications are rejected and its interviews are completed
+	 * @param closeTopic whether to close the topic, reject its other applications and complete its interviews
 	 * @return the applications rejected with the topic followed by the accepted application
 	 */
 	public List<Application> accept(
