@@ -1,5 +1,5 @@
 import { test, expect } from '../resource-lock'
-import { appears, authStatePath, navigateTo, navigateToDetail, selectOption } from '../helpers'
+import { authStatePath, navigateTo, navigateToDetail, selectOption } from '../helpers'
 import {
   snapshotMailbox,
   waitForNewMessageBySubject,
@@ -74,13 +74,9 @@ test.describe.serial('Presentation Workflow', () => {
     const section = page.getByRole('region', { name: 'Presentations', exact: true })
     await expect(section).toBeVisible({ timeout: 10_000 })
 
+    // The test before always leaves a draft: another attempt starts with it again
     const openDialogButton = section.getByRole('button', { name: 'Schedule presentation' }).first()
-
-    if (!(await appears(openDialogButton, 5_000))) {
-      // No draft left: a previous attempt has scheduled it already
-      await context.close()
-      return
-    }
+    await expect(openDialogButton).toBeVisible({ timeout: 10_000 })
 
     // Snapshot mailbox BEFORE scheduling the presentation
     const beforeIds = await snapshotMailbox('student3@test.local')

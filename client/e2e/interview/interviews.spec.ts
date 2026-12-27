@@ -77,10 +77,11 @@ test.describe('Interviews - Examiner2 (DSA group head)', () => {
 test.describe('Interviews - Student cannot access', () => {
   test.use({ storageState: authStatePath('student') })
 
-  test('student is redirected away from interviews page', async ({ page }) => {
+  test('student cannot open the interviews page', async ({ page }) => {
     await navigateTo(page, '/interviews')
 
-    // Student should not see the interviews management page
-    await expect(page.getByRole('heading', { name: 'Interviews', exact: true })).toBeHidden()
+    await expect(
+      page.getByRole('heading', { name: 'You do not have access to this page' }),
+    ).toBeVisible({ timeout: 15_000 })
   })
 })

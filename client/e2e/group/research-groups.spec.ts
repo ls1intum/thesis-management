@@ -131,8 +131,9 @@ test.describe('Research Groups - Student cannot access admin page', () => {
   test('student is denied access to research groups admin', async ({ page }) => {
     await navigateTo(page, '/research-groups')
 
-    // Student should not see the admin page content
-    await expect(page.getByRole('heading', { name: /research groups/i })).toBeHidden()
+    await expect(
+      page.getByRole('heading', { name: 'You do not have access to this page' }),
+    ).toBeVisible({ timeout: 15_000 })
   })
 })
 

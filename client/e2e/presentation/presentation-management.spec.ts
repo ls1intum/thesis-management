@@ -72,7 +72,7 @@ test.describe('Presentation Management - Delete', () => {
     const item = presentationAt(section, 'Room 00.08.038')
 
     // A previous attempt may have deleted it already
-    if (!(await appears(item, 5_000))) {
+    if (test.info().retry > 0 && !(await appears(item, 5_000))) {
       return
     }
 
