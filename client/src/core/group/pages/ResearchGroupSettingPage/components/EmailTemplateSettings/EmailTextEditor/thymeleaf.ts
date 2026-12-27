@@ -1,5 +1,5 @@
 import { Extension, Mark, Node, mergeAttributes } from '@tiptap/core'
-import { Link } from '@mantine/tiptap'
+import { Link } from '@tiptap/extension-link'
 
 /**
  * Email templates are Thymeleaf templates. Their logic lives in attributes the rich text editor
@@ -87,7 +87,22 @@ export const ThymeleafLink = Link.extend({
     }
     return this.parent!({ mark, HTMLAttributes })
   },
-})
+}).configure({ openOnClick: false, defaultProtocol: 'https' })
+
+/** Ctrl+K or Cmd+K opens the form for the link at the cursor. */
+export const editLinkShortcut = (onEditLink: () => void) =>
+  Extension.create({
+    name: 'editLinkShortcut',
+
+    addKeyboardShortcuts() {
+      return {
+        'Mod-k': () => {
+          onEditLink()
+          return true
+        },
+      }
+    },
+  })
 
 /** `<span th:if=…>` and `<span th:text=…>` around inline content. */
 export const ThymeleafSpan = Mark.create({

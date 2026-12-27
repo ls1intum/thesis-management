@@ -5,7 +5,8 @@ import {
   convertHtmlToTemplateVariables,
   convertTemplateVariablesToHtml,
   createEmailEditorExtensions,
-} from '@/core/group/pages/ResearchGroupSettingPage/components/EmailTemplateSettings/EmailTextEditor/EmailTextEditor'
+  fillInExamples,
+} from './template'
 
 // Saving a template in the editor used to drop Thymeleaf attributes: links to `${thesisUrl}`,
 // `th:if` conditions and `th:each` loops disappeared from the email without notice.
@@ -126,5 +127,16 @@ describe('email template editor round trip', () => {
     const once = roundTrip(template)
 
     expect(roundTrip(once)).toBe(once)
+  })
+})
+
+describe('email with example data', () => {
+  test('replaces variables, also those of a link without a text', () => {
+    expect(
+      fillInExamples(
+        '<p>[[${thesis.title}]]: <a th:href="${thesisUrl}" th:text="${thesisUrl}"></a></p><p>[(${emailSignature})]</p>',
+        variables,
+      ),
+    ).toBe('<p>A thesis: <a th:href="${thesisUrl}">https://example.org</a></p><p>Regards</p>')
   })
 })
