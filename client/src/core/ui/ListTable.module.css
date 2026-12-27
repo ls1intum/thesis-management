@@ -70,6 +70,7 @@
 
     .table tbody tr {
       display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
       gap: 0.5rem;
       padding: 0.875rem 1rem;
     }
@@ -80,8 +81,18 @@
 
     .table tbody td {
       display: block;
+      grid-column: 1 / -1;
       padding: 0;
       border: 0;
+    }
+
+    /* If there are actions, they share the first line with the title */
+    .table tbody tr:has(> td[data-actions]:not(:empty)) > :first-child {
+      grid-column: 1;
+    }
+
+    .table tbody td[data-actions] {
+      grid-area: 1 / 2;
     }
 
     .table tbody td[data-label] {

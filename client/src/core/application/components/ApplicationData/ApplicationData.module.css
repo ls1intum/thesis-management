@@ -24,6 +24,17 @@
     min-width: 0;
   }
 
+  .email {
+    min-width: 0;
+  }
+
+  /* An address would break in the middle in half of the width */
+  @media (max-width: 36em) {
+    .email {
+      grid-column: 1 / -1;
+    }
+  }
+
   .topic {
     padding: 0;
     border: 0;

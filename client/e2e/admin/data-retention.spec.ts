@@ -26,19 +26,11 @@ test.describe('Data Retention - Admin Operations', () => {
     const heading = page.getByRole('heading', { name: /Student2 User/i })
     await navigateToDetail(page, `/applications/${OLD_REJECTED_APPLICATION_ID}`, heading)
 
-    const deleteButton = page.getByRole('button', { name: 'Delete', exact: true })
-    await expect(deleteButton).toBeVisible({ timeout: 5_000 })
-    await deleteButton.click()
+    await page.getByRole('button', { name: 'Delete application', exact: true }).click()
 
-    // Confirm in modal
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible({ timeout: 5_000 })
-    await expect(dialog.getByRole('heading', { name: 'Delete Application' })).toBeVisible()
-    await expect(
-      page.getByText('Are you sure you want to permanently delete this application?'),
-    ).toBeVisible()
-
-    await dialog.getByRole('button', { name: 'Delete Application' }).click()
+    const dialog = page.getByRole('alertdialog')
+    await expect(dialog).toContainText('permanently deleted')
+    await confirm(page, 'Delete application')
 
     // Wait for the dialog to close (indicates the delete request completed)
     await expect(dialog).not.toBeVisible({ timeout: 15_000 })
@@ -98,8 +90,7 @@ test.describe('Data Retention - Non-Admin Restrictions', () => {
     await navigateToDetail(page, `/applications/${SUPERVISOR_VISIBLE_APPLICATION_ID}`, heading)
 
     // Delete button should not be visible for non-admin users
-    const deleteButton = page.getByRole('button', { name: 'Delete', exact: true })
-    await expect(deleteButton).not.toBeVisible({ timeout: 3_000 })
+    await expect(page.getByRole('button', { name: 'Delete application' })).toHaveCount(0)
   })
 
   test('supervisor cannot see admin page in navigation', async ({ page }) => {

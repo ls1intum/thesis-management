@@ -9,15 +9,10 @@ import { Modal, ModalBody } from '@/core/ui/Modal'
 interface IApplicationModalProps {
   application: IApplication | undefined
   onClose: () => void
-  /** Applications are reviewed on their own page, not in this dialog. */
-  allowReviews?: false
-  allowEdit?: boolean
 }
 
 /** Shows students an application they submitted. */
-const ApplicationModal = (props: IApplicationModalProps) => {
-  const { application, onClose, allowEdit = false } = props
-
+const ApplicationModal = ({ application, onClose }: IApplicationModalProps) => {
   return (
     <Modal
       title={application?.topic?.title ?? application?.thesisTitle ?? 'Application'}
@@ -28,7 +23,6 @@ const ApplicationModal = (props: IApplicationModalProps) => {
       {application && (
         <ModalBody
           actions={
-            allowEdit &&
             application.state === ApplicationState.NOT_ASSESSED && (
               <Link to={`/edit-application/${application.applicationId}`} {...buttonAttributes()}>
                 Edit application

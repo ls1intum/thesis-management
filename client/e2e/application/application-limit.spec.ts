@@ -60,6 +60,7 @@ test.describe('Application limit', () => {
     if ((await maximumInput.inputValue()) !== `${MAX_OPEN_APPLICATIONS}`) {
       const savePromise = page.waitForResponse(isLimitSave, { timeout: 30_000 })
       await maximumInput.fill(`${MAX_OPEN_APPLICATIONS}`)
+      await page.getByRole('button', { name: 'Save maximum' }).click()
       expect((await savePromise).ok()).toBe(true)
     }
 

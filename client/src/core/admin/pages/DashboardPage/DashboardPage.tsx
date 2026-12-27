@@ -135,12 +135,7 @@ const OwnApplications = () => {
           )
         }
       />
-      <ApplicationModal
-        application={application}
-        onClose={() => setApplication(undefined)}
-        allowReviews={false}
-        allowEdit={true}
-      />
+      <ApplicationModal application={application} onClose={() => setApplication(undefined)} />
     </Section>
   )
 }

@@ -13,5 +13,6 @@ export function enrollmentDateToSemester(enrollmentDate: string): number {
 
   const date = new Date(enrollmentDate).getTime()
 
-  return Math.floor((Date.now() - date) / ((1000 * 3600 * 24 * 365) / 2))
+  // Somebody who enrolls soon has not studied yet
+  return Math.max(0, Math.floor((Date.now() - date) / ((1000 * 3600 * 24 * 365) / 2)))
 }

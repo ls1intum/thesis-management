@@ -3,7 +3,7 @@ import { SortableColumnHeader, Table } from '@tumaet/ui-react'
 import classes from './ListTable.module.css'
 
 export interface IListColumn<Row> {
-  /** Also the name to sort by. The column `actions` has no label on a phone. */
+  /** Also the name to sort by. On a phone, the column `actions` is next to the first column, without a label. */
   key: string
   title: string
   render: (row: Row) => ReactNode
@@ -83,6 +83,7 @@ export const ListTable = <Row,>(props: IListTableProps<Row>) => {
               <td
                 key={key}
                 data-label={index === 0 || key === 'actions' ? undefined : title}
+                data-actions={key === 'actions' ? true : undefined}
                 data-nowrap={nowrap ? true : undefined}
               >
                 {render(row)}

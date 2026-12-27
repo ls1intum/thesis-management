@@ -25,6 +25,7 @@
   }
 
   .review label {
+    flex: none;
     color: var(--tumaet-ui-muted-color);
     white-space: nowrap;
   }
@@ -39,6 +40,10 @@
   @media (max-width: 62em) {
     .bar {
       padding-block: 0.625rem;
+    }
+
+    .review {
+      flex-grow: 1;
     }
   }
 }

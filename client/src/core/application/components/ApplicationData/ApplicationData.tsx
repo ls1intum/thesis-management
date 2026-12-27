@@ -80,7 +80,9 @@ const Facts = ({ application, own }: { application: IApplication; own: boolean }
             {topicOpened && <TopicData topic={topic} />}
           </div>
         )}
-        <Fact label='Email' value={user.email} copyable />
+        <div className={classes.email}>
+          <Fact label='Email' value={user.email} copyable />
+        </div>
         <Fact label='Matriculation number' value={user.matriculationNumber} copyable />
         <Fact
           label='Nationality'
