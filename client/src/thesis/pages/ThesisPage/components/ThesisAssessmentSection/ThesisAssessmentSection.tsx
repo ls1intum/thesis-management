@@ -1,107 +1,125 @@
-import { ThesisState } from '@/thesis/requests/responses/thesis'
 import { useState } from 'react'
-import { Accordion, Badge, Button, Group, Stack, Table, Text } from '@mantine/core'
-import ReplaceAssessmentModal from '@/thesis/pages/ThesisPage/components/ThesisAssessmentSection/components/ReplaceAssessmentModal/ReplaceAssessmentModal'
-import { LabeledText } from '@/core/ui/rich-text/LabeledText'
-import { checkMinimumThesisState, isThesisClosed } from '@/thesis/utils/thesis'
-import { useLoadedThesisContext } from '@/thesis/providers/ThesisProvider/hooks'
-import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
-import { formatThesisFilename } from '@/core/utils/format'
+import { Button, EmptyState, Tag } from '@tumaet/ui-react'
 import { AuthenticatedFileDownloadButton } from '@/core/components/AuthenticatedFileDownloadButton/AuthenticatedFileDownloadButton'
+import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
+import { ListTable } from '@/core/ui/ListTable'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
+import { LabeledText } from '@/core/ui/rich-text/LabeledText'
+import uiClasses from '@/core/ui/ui.module.css'
+import { formatThesisFilename } from '@/core/utils/format'
+import ReplaceAssessmentModal from '@/thesis/pages/ThesisPage/components/ThesisAssessmentSection/components/ReplaceAssessmentModal/ReplaceAssessmentModal'
+import { useLoadedThesisContext } from '@/thesis/providers/ThesisProvider/hooks'
+import type { IThesis } from '@/thesis/requests/responses/thesis'
+import { ThesisState } from '@/thesis/requests/responses/thesis'
 import { calculateGradeFromComponents } from '@/thesis/utils/grade'
+import { checkMinimumThesisState, isThesisClosed } from '@/thesis/utils/thesis'
 
+/** Panel of the assessment, which students do not see. */
 const ThesisAssessmentSection = () => {
   const { thesis, access } = useLoadedThesisContext()
 
-  const [assessmentModal, setAssessmentModal] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
 
   if (!access.supervisor || !checkMinimumThesisState(thesis, ThesisState.SUBMITTED)) {
-    return <></>
+    return null
   }
 
-  const gradeComponents = thesis.assessment?.gradeComponents ?? []
-  const calculatedGrade =
-    gradeComponents.length > 0 ? calculateGradeFromComponents(gradeComponents) : null
-  const gradeParam = calculatedGrade != null ? `?calculatedGrade=${calculatedGrade.toFixed(1)}` : ''
+  const { assessment } = thesis
+  const canEdit = !isThesisClosed(thesis)
 
   return (
-    <Accordion variant='separated' defaultValue='open'>
-      <Accordion.Item value='open'>
-        <Accordion.Control>
-          <Group gap='xs'>
-            <Text>Assessment</Text>
-            <Badge color='grey'>Not visible to student</Badge>
-          </Group>
-        </Accordion.Control>
-        <Accordion.Panel>
-          <Stack>
-            {thesis.assessment ? (
-              <Stack>
-                <LabeledText label='Summary' value={thesis.assessment.summary} />
-                <LabeledText label='Strengths' value={thesis.assessment.positives} />
-                <LabeledText label='Weaknesses' value={thesis.assessment.negatives} />
-
-                {gradeComponents.length > 0 && (
-                  <Stack gap='xs'>
-                    <Text fw={500} size='sm'>
-                      Grade Components
-                    </Text>
-                    <Table>
-                      <Table.Thead>
-                        <Table.Tr>
-                          <Table.Th>Name</Table.Th>
-                          <Table.Th>Weight</Table.Th>
-                          <Table.Th>Grade</Table.Th>
-                        </Table.Tr>
-                      </Table.Thead>
-                      <Table.Tbody>
-                        {gradeComponents.map((c) => (
-                          <Table.Tr key={c.gradeComponentId}>
-                            <Table.Td>{c.name}</Table.Td>
-                            <Table.Td>
-                              {c.isBonus ? <Badge color='blue'>Bonus</Badge> : `${c.weight}%`}
-                            </Table.Td>
-                            <Table.Td>{c.grade}</Table.Td>
-                          </Table.Tr>
-                        ))}
-                      </Table.Tbody>
-                    </Table>
-                    <Text size='sm' fw={500}>
-                      Calculated Grade: {calculatedGrade?.toFixed(1)}
-                    </Text>
-                  </Stack>
-                )}
-
-                <LabeledItem label='Grade Suggestion' value={thesis.assessment.gradeSuggestion} />
-              </Stack>
-            ) : (
-              <Text ta='center'>No assessment added yet</Text>
+    <Stack>
+      <Section
+        title='Assessment'
+        actions={
+          <>
+            <Tag size='sm'>Not visible to the student</Tag>
+            {assessment && canEdit && (
+              <Button variant='outlined' severity='secondary' onClick={() => setIsEditing(true)}>
+                Edit assessment
+              </Button>
             )}
-            <Group>
-              {thesis.assessment && (
-                <AuthenticatedFileDownloadButton
-                  url={`/v2/theses/${thesis.thesisId}/assessment${gradeParam}`}
-                  filename={formatThesisFilename(thesis, 'Assessment', 'assessment.pdf', 0)}
-                  severity='secondary'
-                  variant='outlined'
-                >
-                  Download as PDF
-                </AuthenticatedFileDownloadButton>
-              )}
-              {access.supervisor && !isThesisClosed(thesis) && (
-                <Button ml='auto' onClick={() => setAssessmentModal(true)}>
-                  {thesis.assessment ? 'Edit Assessment' : 'Add Assessment'}
-                </Button>
-              )}
-            </Group>
-          </Stack>
-          <ReplaceAssessmentModal
-            opened={assessmentModal}
-            onClose={() => setAssessmentModal(false)}
+          </>
+        }
+      >
+        {assessment ? (
+          <Assessment thesis={thesis} assessment={assessment} />
+        ) : (
+          <EmptyState
+            headingLevel={3}
+            title='No assessment added yet'
+            description='It consists of a summary, strengths, weaknesses and a suggested grade. The examiner sees it before giving the final grade.'
+            actions={canEdit && <Button onClick={() => setIsEditing(true)}>Add assessment</Button>}
           />
-        </Accordion.Panel>
-      </Accordion.Item>
-    </Accordion>
+        )}
+      </Section>
+      <ReplaceAssessmentModal opened={isEditing} onClose={() => setIsEditing(false)} />
+    </Stack>
+  )
+}
+
+interface IAssessmentProps {
+  thesis: IThesis
+  assessment: NonNullable<IThesis['assessment']>
+}
+
+const Assessment = ({ thesis, assessment }: IAssessmentProps) => {
+  const gradeComponents = assessment.gradeComponents ?? []
+  const calculatedGrade =
+    gradeComponents.length > 0
+      ? calculateGradeFromComponents(gradeComponents).toFixed(1)
+      : undefined
+
+  return (
+    <Stack>
+      <LabeledText label='Summary' value={assessment.summary} />
+      <LabeledText label='Strengths' value={assessment.positives} />
+      <LabeledText label='Weaknesses' value={assessment.negatives} />
+      {gradeComponents.length > 0 && (
+        <ListTable
+          label='Grade components'
+          rows={gradeComponents}
+          rowKey={(component) => component.gradeComponentId}
+          columns={[
+            { key: 'name', title: 'Grade component', render: ({ name }) => name },
+            {
+              key: 'weight',
+              title: 'Weight',
+              nowrap: true,
+              render: ({ isBonus, weight }) =>
+                isBonus ? (
+                  <Tag size='sm' severity='info'>
+                    Bonus
+                  </Tag>
+                ) : (
+                  `${weight ?? 0} %`
+                ),
+            },
+            {
+              key: 'grade',
+              title: 'Grade',
+              nowrap: true,
+              render: ({ grade }) => (grade ?? 0).toFixed(1),
+            },
+          ]}
+        />
+      )}
+      <div className={uiClasses.fields}>
+        {calculatedGrade && <LabeledItem label='Calculated grade' value={calculatedGrade} />}
+        <LabeledItem label='Grade suggestion' value={assessment.gradeSuggestion} />
+      </div>
+      <div>
+        <AuthenticatedFileDownloadButton
+          url={`/v2/theses/${thesis.thesisId}/assessment${calculatedGrade ? `?calculatedGrade=${calculatedGrade}` : ''}`}
+          filename={formatThesisFilename(thesis, 'Assessment', 'assessment.pdf', 0)}
+          severity='secondary'
+          variant='outlined'
+        >
+          Download as PDF
+        </AuthenticatedFileDownloadButton>
+      </div>
+    </Stack>
   )
 }
 

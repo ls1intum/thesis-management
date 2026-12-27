@@ -11,13 +11,8 @@ import ThesisFeedbackOverview from '@/thesis/pages/ThesisPage/components/ThesisF
 const mockDeleteFeedback = vi.fn()
 const mockToggleFeedback = vi.fn()
 
-// The component calls useThesisUpdateAction twice per render, in this
-// order: first to wire `toggleFeedback`, then `deleteFeedback`. We track
-// the call count on each render to return the right action handler.
-let useThesisUpdateActionCallCount = 0
-
 // Mock the thesis-context hooks the component reads. Returning a controlled
-// thesis lets us put one feedback item into the table without setting up
+// thesis lets us put one feedback item into the list without setting up
 // the whole ThesisContext.Provider tree.
 vi.mock('@/thesis/providers/ThesisProvider/hooks', () => ({
   useLoadedThesisContext: () => ({
@@ -44,20 +39,17 @@ vi.mock('@/thesis/providers/ThesisProvider/hooks', () => ({
     access: { student: false, supervisor: true, examiner: false },
     updateThesis: vi.fn(),
   }),
-  useThesisUpdateAction: () => {
-    useThesisUpdateActionCallCount += 1
-    if (useThesisUpdateActionCallCount % 2 === 1) {
-      return [false, mockToggleFeedback]
-    }
-    return [false, mockDeleteFeedback]
-  },
+  // The message tells the actions of the component apart
+  useThesisUpdateAction: (_action: unknown, message: string) => [
+    false,
+    message === 'Feedback successfully deleted' ? mockDeleteFeedback : mockToggleFeedback,
+  ],
 }))
 
 describe('ThesisFeedbackOverview — issue #463 (delete confirmation)', () => {
   beforeEach(() => {
     mockDeleteFeedback.mockClear()
     mockToggleFeedback.mockClear()
-    useThesisUpdateActionCallCount = 0
   })
 
   test('clicking the trash icon does not immediately delete - it opens the confirmation modal', async () => {

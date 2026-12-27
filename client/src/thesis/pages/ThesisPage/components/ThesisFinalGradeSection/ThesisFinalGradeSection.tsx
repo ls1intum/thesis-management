@@ -1,22 +1,25 @@
-import type { IThesis } from '@/thesis/requests/responses/thesis'
-import { ThesisState } from '@/thesis/requests/responses/thesis'
 import { useState } from 'react'
-import { Accordion, Button, Group, Stack, Text } from '@mantine/core'
-import SubmitFinalGradeModal from '@/thesis/pages/ThesisPage/components/ThesisFinalGradeSection/components/SubmitFinalGradeModal/SubmitFinalGradeModal'
+import { Button, EmptyState } from '@tumaet/ui-react'
+import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
+import { ApiError } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
 import { LabeledText } from '@/core/ui/rich-text/LabeledText'
-import { checkMinimumThesisState, isThesisClosed } from '@/thesis/utils/thesis'
+import SubmitFinalGradeModal from '@/thesis/pages/ThesisPage/components/ThesisFinalGradeSection/components/SubmitFinalGradeModal/SubmitFinalGradeModal'
 import {
   useLoadedThesisContext,
   useThesisUpdateAction,
 } from '@/thesis/providers/ThesisProvider/hooks'
-import { ApiError } from '@/core/requests/handler'
-import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
+import type { IThesis } from '@/thesis/requests/responses/thesis'
+import { ThesisState } from '@/thesis/requests/responses/thesis'
+import { checkMinimumThesisState, isThesisClosed } from '@/thesis/utils/thesis'
 
+/** Panel of the grade. Only examiners can give it and finish the thesis. */
 const ThesisFinalGradeSection = () => {
   const { thesis, access } = useLoadedThesisContext()
 
-  const [finalGradeModal, setFinalGradeModal] = useState(false)
+  const [isEditing, setIsEditing] = useState(false)
 
   const [submitting, onThesisComplete] = useThesisUpdateAction(async () => {
     const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}/complete`, {
@@ -40,41 +43,45 @@ const ThesisFinalGradeSection = () => {
   }
 
   return (
-    <Accordion variant='separated' defaultValue='open'>
-      <Accordion.Item value='open'>
-        <Accordion.Control>Final Grade</Accordion.Control>
-        <Accordion.Panel>
-          <Stack>
-            {thesis.grade ? (
-              <Stack>
-                {thesis.grade.feedback && (
-                  <LabeledText label='Feedback' value={thesis.grade.feedback} />
-                )}
-                <LabeledItem label='Grade' value={thesis.grade.finalGrade} />
-              </Stack>
-            ) : (
-              <Text ta='center'>No grade added yet</Text>
+    <Stack>
+      <Section
+        title='Final grade'
+        actions={
+          <>
+            {access.examiner && !isThesisClosed(thesis) && (
+              <Button
+                variant={thesis.grade ? 'outlined' : undefined}
+                severity={thesis.grade ? 'secondary' : undefined}
+                onClick={() => setIsEditing(true)}
+              >
+                {thesis.grade ? 'Edit final grade' : 'Add final grade'}
+              </Button>
             )}
-            <Group ml='auto'>
-              {access.examiner && !isThesisClosed(thesis) && (
-                <Button ml='auto' onClick={() => setFinalGradeModal(true)}>
-                  {thesis.grade ? 'Edit Final Grade' : 'Add Final Grade'}
-                </Button>
-              )}
-              {access.examiner && thesis.state === ThesisState.GRADED && (
-                <Button ml='auto' onClick={onThesisComplete} loading={submitting}>
-                  Mark thesis as finished
-                </Button>
-              )}
-            </Group>
+            {access.examiner && thesis.state === ThesisState.GRADED && (
+              <Button onClick={onThesisComplete} loading={submitting}>
+                Mark thesis as finished
+              </Button>
+            )}
+          </>
+        }
+      >
+        {thesis.grade ? (
+          <Stack>
+            <LabeledItem label='Grade' value={thesis.grade.finalGrade} />
+            {thesis.grade.feedback && (
+              <LabeledText label='Feedback' value={thesis.grade.feedback} />
+            )}
           </Stack>
-          <SubmitFinalGradeModal
-            opened={finalGradeModal}
-            onClose={() => setFinalGradeModal(false)}
+        ) : (
+          <EmptyState
+            headingLevel={3}
+            title='No grade added yet'
+            description='The examiner gives the final grade after the assessment.'
           />
-        </Accordion.Panel>
-      </Accordion.Item>
-    </Accordion>
+        )}
+      </Section>
+      <SubmitFinalGradeModal opened={isEditing} onClose={() => setIsEditing(false)} />
+    </Stack>
   )
 }
 

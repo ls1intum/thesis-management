@@ -80,7 +80,7 @@ describe('ThesisFeedbackOverview — comparison across iterations', () => {
 
     expect(screen.getByText('Follow-up')).toBeInTheDocument()
     expect(screen.getByText('Resolved since the last review')).toBeInTheDocument()
-    // Once in the resolved list, once in the table.
+    // Once in the resolved list, once in the list of all entries.
     expect(screen.getAllByText('Number every figure.')).toHaveLength(2)
   })
 

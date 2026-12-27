@@ -1,35 +1,26 @@
-import { Badge, Group, Tooltip } from '@mantine/core'
-
+import ExplainedTag from '@/thesis/components/ExplainedTag/ExplainedTag'
 import type { ThesisFeedbackCategory } from '@/thesis/requests/responses/thesis'
 import { CATEGORY_DESCRIPTION, humanizeFeedbackCategory } from '@/thesis/utils/feedbackLabels'
+import { Row } from '@/core/ui/Row'
 
 interface IFeedbackCategoryCountsProps {
   counts: Map<ThesisFeedbackCategory, number>
 }
 
 /**
- * "Structure: 3  Citation: 1" badges summarising how feedback items are spread over the
- * categories. Rendered identically for saved feedback (overview) and unsaved AI drafts
- * (request-changes dialog), so it lives here rather than in either of them.
+ * "Structure: 3  Citation: 1" tags summarising how feedback items are spread over the categories.
+ * Rendered identically for saved feedback (overview) and unsaved AI drafts (request-changes
+ * dialog), so it lives here rather than in either of them.
  */
-const FeedbackCategoryCounts = (props: IFeedbackCategoryCountsProps) => {
-  const { counts } = props
-
-  if (counts.size === 0) {
-    return null
-  }
-
-  return (
-    <Group gap={6}>
+const FeedbackCategoryCounts = ({ counts }: IFeedbackCategoryCountsProps) =>
+  counts.size > 0 && (
+    <Row wrap>
       {Array.from(counts.entries()).map(([category, count]) => (
-        <Tooltip key={category} label={CATEGORY_DESCRIPTION[category]} withArrow openDelay={300}>
-          <Badge size='sm' color='gray' variant='outline'>
-            {humanizeFeedbackCategory(category)}: {count}
-          </Badge>
-        </Tooltip>
+        <ExplainedTag key={category} explanation={CATEGORY_DESCRIPTION[category]}>
+          {`${humanizeFeedbackCategory(category)}: ${count}`}
+        </ExplainedTag>
       ))}
-    </Group>
+    </Row>
   )
-}
 
 export default FeedbackCategoryCounts

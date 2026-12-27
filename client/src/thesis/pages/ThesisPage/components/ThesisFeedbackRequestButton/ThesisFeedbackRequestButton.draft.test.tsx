@@ -1,6 +1,6 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest'
 
-// Feedback typed or imported into the "Request Changes" dialog is only saved by its submit button.
+// Feedback typed or imported into the "Request changes" dialog is only saved by its submit button.
 // These tests cover what keeps it from being lost silently (#1472): the "not saved yet" notice, the
 // sessionStorage draft that survives leaving the page, and the warning before the tab is closed.
 
@@ -47,13 +47,13 @@ const FEEDBACK_PLACEHOLDER = 'Describe the change you want the student to make�
 const DRAFT_KEY = feedbackDraftKey('user-1', 'thesis-1', 'THESIS')
 
 const openModal = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.click(screen.getAllByRole('button', { name: 'Request Changes' })[0])
-  await screen.findByText('New feedback entries')
+  await user.click(screen.getAllByRole('button', { name: 'Request changes' })[0])
+  await screen.findByRole('heading', { name: 'New changes' })
 }
 
 /** The submit button inside the dialog (the first match is the button that opens it). */
 const submitButton = () => {
-  const buttons = screen.getAllByRole('button', { name: 'Request Changes' })
+  const buttons = screen.getAllByRole('button', { name: 'Request changes' })
   return buttons[buttons.length - 1]
 }
 
@@ -74,11 +74,11 @@ describe('ThesisFeedbackRequestButton — unsaved feedback', () => {
     renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
 
-    expect(screen.queryByText('Not saved yet')).not.toBeInTheDocument()
+    expect(screen.queryByText('Not saved yet.')).not.toBeInTheDocument()
 
     await user.type(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER), 'Explain the method')
 
-    expect(screen.getByText('Not saved yet')).toBeInTheDocument()
+    expect(screen.getByText('Not saved yet.')).toBeInTheDocument()
   })
 
   test('restores the draft after leaving the page and coming back', async () => {
@@ -93,7 +93,7 @@ describe('ThesisFeedbackRequestButton — unsaved feedback', () => {
     await openModal(user)
 
     expect(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER)).toHaveValue('Explain the method')
-    expect(screen.getByText(/Restored your unsaved draft from/)).toBeInTheDocument()
+    expect(screen.getByText(/Your draft from .* was restored/)).toBeInTheDocument()
   })
 
   test('keeps drafts of other feedback types apart', async () => {
@@ -143,6 +143,18 @@ describe('ThesisFeedbackRequestButton — unsaved feedback', () => {
     await waitFor(() => expect(window.sessionStorage.getItem(DRAFT_KEY)).toBeNull())
   })
 
+  test('says what is missing instead of sending an empty request', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    await openModal(user)
+
+    await user.click(submitButton())
+
+    expect(screen.getByText('Describe at least one change.')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER)).toHaveFocus()
+    expect(requestMock.doRequest).not.toHaveBeenCalled()
+  })
+
   test('reopens the import panel with notes that were not imported yet', async () => {
     window.sessionStorage.setItem(
       DRAFT_KEY,
@@ -150,7 +162,7 @@ describe('ThesisFeedbackRequestButton — unsaved feedback', () => {
     )
     const user = userEvent.setup()
     renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
-    await user.click(screen.getAllByRole('button', { name: 'Request Changes' })[0])
+    await user.click(screen.getAllByRole('button', { name: 'Request changes' })[0])
 
     expect(await screen.findByLabelText('Your notes')).toHaveValue('Method unclear')
   })

@@ -1,0 +1,89 @@
+@layer app {
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem 1.125rem;
+  }
+
+  .intro + .intro {
+    padding-top: 0;
+  }
+
+  .intro > p {
+    margin: 0;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .counts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+  }
+
+  .addressed {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bar {
+    flex: 0 1 8rem;
+  }
+
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.875rem 1.125rem;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .checkbox {
+    flex: none;
+    margin-top: 0.125rem;
+  }
+
+  .body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .text {
+    margin: 0;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  .item[data-addressed] .text {
+    color: var(--tumaet-ui-muted-color);
+    text-decoration: line-through;
+  }
+
+  .tags,
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .tags:empty {
+    display: none;
+  }
+
+  .meta {
+    gap: 0.25rem 0.75rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+}

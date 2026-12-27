@@ -95,14 +95,14 @@ describe('ThesisFeedbackRequestButton — follow-ups from an AI preview', () => 
     })
 
     renderWithProviders(<ThesisFeedbackRequestButton type='PROPOSAL' />)
-    await user.click(screen.getAllByRole('button', { name: 'Request Changes' })[0])
-    await screen.findByText('New feedback entries')
+    await user.click(screen.getAllByRole('button', { name: 'Request changes' })[0])
+    await screen.findByRole('heading', { name: 'New changes' })
     await user.click(screen.getByRole('button', { name: 'Generate with AI' }))
 
     expect(await screen.findByText('Follow-up')).toBeInTheDocument()
     expect(screen.getByText('Resolved since the last review')).toBeInTheDocument()
 
-    const saveButtons = screen.getAllByRole('button', { name: 'Request Changes' })
+    const saveButtons = screen.getAllByRole('button', { name: 'Request changes' })
     await user.click(saveButtons[saveButtons.length - 1])
 
     await waitFor(() =>

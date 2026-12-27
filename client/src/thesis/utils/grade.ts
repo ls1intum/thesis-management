@@ -22,3 +22,11 @@ export function calculateGradeFromComponents(
   calculated = Math.max(1.0, Math.min(5.0, calculated))
   return Math.round(calculated * 10) / 10
 }
+
+/** Whether a grade that somebody entered is more than 0.3 away from the calculated one. */
+export function deviatesFromCalculatedGrade(grade: string, calculatedGrade: number | null) {
+  const value = parseFloat(grade.replace(',', '.'))
+
+  // 1.6 - 1.3 is a tiny bit more than 0.3 for a computer
+  return calculatedGrade !== null && Math.abs(value - calculatedGrade) > 0.3 + 1e-6
+}

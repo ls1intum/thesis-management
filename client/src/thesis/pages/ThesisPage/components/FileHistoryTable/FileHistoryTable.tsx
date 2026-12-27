@@ -1,113 +1,112 @@
-import type { IMinimalUser } from '@/core/user/requests/responses/user'
-import type { UploadFileType } from '@/core/config/types'
-import { Center, Group, Input, Table, Text } from '@mantine/core'
-import { formatDateTime } from '@/core/utils/format'
-import { AuthenticatedFilePreviewButton } from '@/core/components/AuthenticatedFilePreviewButton/AuthenticatedFilePreviewButton'
+import { useState } from 'react'
 import { DownloadSimple, Eye, Trash } from '@phosphor-icons/react'
 import { AuthenticatedFileDownloadButton } from '@/core/components/AuthenticatedFileDownloadButton/AuthenticatedFileDownloadButton'
+import { AuthenticatedFilePreviewButton } from '@/core/components/AuthenticatedFilePreviewButton/AuthenticatedFilePreviewButton'
 import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
+import type { UploadFileType } from '@/core/config/types'
+import { Disclosure } from '@/core/ui/Disclosure'
+import { ListTable } from '@/core/ui/ListTable'
 import { Person } from '@/core/ui/Person'
-import { useState } from 'react'
+import { Row } from '@/core/ui/Row'
+import type { IMinimalUser } from '@/core/user/requests/responses/user'
+import { formatDateTime } from '@/core/utils/format'
 
-interface IFileHistoryTableProps {
-  data: Array<{
-    name: string
-    type: UploadFileType
-    url: string
-    filename: string
-    uploadedAt: string
-    uploadedBy: IMinimalUser
-    onDelete?: () => PromiseLike<unknown>
-  }>
+interface IFileVersion {
+  name: string
+  type: UploadFileType
+  url: string
+  filename: string
+  uploadedAt: string
+  uploadedBy: IMinimalUser
+  onDelete?: () => PromiseLike<unknown>
 }
 
-const FileHistoryTable = (props: IFileHistoryTableProps) => {
-  const { data } = props
+interface IFileHistoryTableProps {
+  data: IFileVersion[]
+}
 
-  const [loading, setLoading] = useState(false)
+/** All versions of the uploaded files, the newest first. It belongs into a flush `Section`. */
+const FileHistoryTable = ({ data }: IFileHistoryTableProps) =>
+  data.length > 0 && (
+    <Disclosure
+      plain
+      title='File history'
+      meta={data.length === 1 ? '1 upload' : `${data.length} uploads`}
+    >
+      <ListTable
+        label='File history'
+        rows={data}
+        rowKey={(row) => row.url}
+        columns={[
+          { key: 'name', title: 'File', render: (row) => row.name },
+          {
+            key: 'uploadedBy',
+            title: 'Uploaded by',
+            render: (row) => <Person user={row.uploadedBy} />,
+          },
+          {
+            key: 'uploadedAt',
+            title: 'Uploaded',
+            nowrap: true,
+            render: (row) => formatDateTime(row.uploadedAt),
+          },
+          { key: 'actions', title: 'Actions', render: (row) => <FileActions file={row} /> },
+        ]}
+      />
+    </Disclosure>
+  )
 
-  if (data.length === 0) {
-    return null
-  }
+const FileActions = ({ file }: { file: IFileVersion }) => {
+  const { name, type, url, filename, onDelete } = file
 
-  const onDelete = async (row: IFileHistoryTableProps['data'][number]) => {
-    setLoading(true)
+  const [deleting, setDeleting] = useState(false)
+
+  const deleteFile = async () => {
+    setDeleting(true)
 
     try {
-      await row.onDelete?.()
+      await onDelete?.()
     } finally {
-      setLoading(false)
+      setDeleting(false)
     }
   }
 
   return (
-    <Input.Wrapper label='File Upload History'>
-      <Table.ScrollContainer minWidth={800}>
-        <Table>
-          <Table.Thead>
-            <Table.Tr>
-              <Table.Th>File</Table.Th>
-              <Table.Th>Uploaded By</Table.Th>
-              <Table.Th>Uploaded At</Table.Th>
-              <Table.Th ta='center'>Actions</Table.Th>
-            </Table.Tr>
-          </Table.Thead>
-          <Table.Tbody>
-            {data.map((row) => (
-              <Table.Tr key={row.url}>
-                <Table.Td>
-                  <Text>{row.name}</Text>
-                </Table.Td>
-                <Table.Td width={200}>
-                  <Person user={row.uploadedBy} />
-                </Table.Td>
-                <Table.Td width={170}>
-                  <Text>{formatDateTime(row.uploadedAt)}</Text>
-                </Table.Td>
-                <Table.Td width={220}>
-                  <Center>
-                    <Group gap='xs'>
-                      <AuthenticatedFilePreviewButton
-                        url={row.url}
-                        filename={row.filename}
-                        type={row.type}
-                        severity='secondary'
-                        variant='text'
-                        size='small'
-                        icon={<Eye />}
-                        aria-label={`Show ${row.name}`}
-                      />
-                      <AuthenticatedFileDownloadButton
-                        url={row.url}
-                        filename={row.filename}
-                        severity='secondary'
-                        variant='text'
-                        size='small'
-                        icon={<DownloadSimple />}
-                        aria-label={`Download ${row.name}`}
-                      />
-                      {row.onDelete && (
-                        <ConfirmationButton
-                          severity='danger'
-                          variant='text'
-                          size='small'
-                          icon={<Trash />}
-                          aria-label={`Delete ${row.name}`}
-                          confirmationTitle='Delete file?'
-                          confirmationText={`${row.name} will be removed permanently.`}
-                          loading={loading}
-                          onClick={() => void onDelete(row)}
-                        />
-                      )}
-                    </Group>
-                  </Center>
-                </Table.Td>
-              </Table.Tr>
-            ))}
-          </Table.Tbody>
-        </Table>
-      </Table.ScrollContainer>
-    </Input.Wrapper>
+    <Row gap='xs'>
+      <AuthenticatedFilePreviewButton
+        url={url}
+        filename={filename}
+        type={type}
+        severity='secondary'
+        variant='text'
+        size='small'
+        icon={<Eye />}
+        aria-label={`Show ${name}`}
+      />
+      <AuthenticatedFileDownloadButton
+        url={url}
+        filename={filename}
+        severity='secondary'
+        variant='text'
+        size='small'
+        icon={<DownloadSimple />}
+        aria-label={`Download ${name}`}
+      />
+      {onDelete && (
+        <ConfirmationButton
+          severity='danger'
+          variant='text'
+          size='small'
+          icon={<Trash />}
+          aria-label={`Delete ${name}`}
+          confirmationTitle='Delete file?'
+          confirmationText={`${name} will be removed permanently.`}
+          confirmLabel='Delete file'
+          loading={deleting}
+          onClick={() => void deleteFile()}
+        />
+      )}
+    </Row>
   )
 }
 

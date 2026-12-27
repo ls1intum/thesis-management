@@ -1,0 +1,24 @@
+@layer app {
+  .note {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+    color: var(--tumaet-ui-muted-color);
+    overflow-wrap: anywhere;
+  }
+
+  .resolved p {
+    margin: 0;
+    font-weight: 600;
+    color: var(--tumaet-ui-state-success-foreground);
+  }
+
+  .resolved ul {
+    margin: 0.25rem 0 0;
+    padding-inline-start: 1.25rem;
+  }
+
+  .resolved li {
+    overflow-wrap: anywhere;
+  }
+}
