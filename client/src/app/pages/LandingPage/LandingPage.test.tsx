@@ -105,6 +105,16 @@ describe('Open topics', () => {
     ).toHaveAttribute('href', '/submit-application/t1')
   })
 
+  test('lead to the website of the research group if it has one', () => {
+    topics.content = [
+      { ...topic, researchGroup: { ...group, websiteUrl: 'https://ase.example.org' } },
+    ]
+    open('/')
+    const link = screen.getByRole('link', { name: 'Applied Software Engineering' })
+    expect(link).toHaveAttribute('href', 'https://ase.example.org')
+    expect(link).toHaveAttribute('target', '_blank')
+  })
+
   test('can leave out types, supervisors and research group', () => {
     topics.content = [{ topicId: 't2', title: 'Anything', state: 'OPEN' }]
     open('/')

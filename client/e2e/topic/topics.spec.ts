@@ -73,8 +73,8 @@ test.describe('Topics - Public landing page', () => {
     await expect(apply).toBeInViewport({ ratio: 1 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
-    // The middle of the card, away from its title and buttons
-    await card.click()
+    // The corner of the card, away from its title, buttons and the link to the research group
+    await card.click({ position: { x: 8, y: 8 } })
     await expect(page).toHaveURL(/\/topics\//)
   })
 })
