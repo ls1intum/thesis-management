@@ -104,10 +104,12 @@ const ApplicationReviewForm = (props: IApplicationReviewFormProps) => {
         applicationId: application.applicationId,
         title: application.topic?.title ?? application.thesisTitle ?? '',
         comment: application.comment || '',
+        // Without a requested type, suggest the one that matches the student's current degree
         type:
-          application.thesisType || GLOBAL_CONFIG.thesis_types[application.user.studyDegree ?? '']
+          application.thesisType ??
+          (GLOBAL_CONFIG.thesis_types[application.user.studyDegree ?? '']
             ? application.user.studyDegree
-            : null,
+            : null),
         language: getDefaultLanguage(),
         supervisorIds: (application.topic?.supervisors ?? []).map(
           (supervisor) => supervisor.userId,

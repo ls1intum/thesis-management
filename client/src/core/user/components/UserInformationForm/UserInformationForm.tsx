@@ -178,7 +178,7 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
       nationality: user?.nationality ?? '',
       studyDegree: user?.studyDegree ?? '',
       studyProgramId: user?.studyProgramId ?? null,
-      semester: user?.enrolledAt ? enrollmentDateToSemester(user.enrolledAt).toString() : '',
+      semester: enrollmentDateToSemester(user?.enrolledAt)?.toString() ?? '',
       researchGroupName: user?.researchGroupName ?? '',
       specialSkills: user?.specialSkills ?? '',
       interests: user?.interests ?? '',

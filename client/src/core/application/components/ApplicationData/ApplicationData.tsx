@@ -104,7 +104,7 @@ const ApplicationData = (props: IApplicationDataProps) => {
             <Grid.Col span={{ xs: 4, sm: 3 }}>
               <LabeledItem
                 label='Semester'
-                value={enrollmentDateToSemester(application.user.enrolledAt ?? '')}
+                value={enrollmentDateToSemester(application.user.enrolledAt) ?? 'Not specified'}
               />
             </Grid.Col>
             <Grid.Col span={{ xs: 4, sm: 3 }}>
