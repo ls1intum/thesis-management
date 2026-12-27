@@ -315,7 +315,7 @@ public class InterviewProcessService {
 			throw new IllegalStateException("Current user is not assigned to any research group.");
 		}
 
-		if (assertNoOverlappingSlots(interviewSlots)) {
+		if (hasOverlappingSlots(interviewSlots)) {
 			throw new IllegalStateException("Interview slots cannot overlap.");
 		}
 
@@ -389,7 +389,7 @@ public class InterviewProcessService {
 		return interviewProcess.getSlots();
 	}
 
-	private boolean assertNoOverlappingSlots(List<InterviewSlotDto> slots) {
+	private boolean hasOverlappingSlots(List<InterviewSlotDto> slots) {
 		List<InterviewSlotDto> sortedSlots = slots.stream()
 				.sorted(Comparator.comparing(InterviewSlotDto::getStartDate))
 				.toList();
@@ -398,12 +398,12 @@ public class InterviewProcessService {
 			InterviewSlotDto current = sortedSlots.get(i);
 			InterviewSlotDto next = sortedSlots.get(i + 1);
 
-			if (current.getEndDate().compareTo(next.getStartDate()) <= 0) {
-				return false;
+			if (current.getEndDate().isAfter(next.getStartDate())) {
+				return true;
 			}
 		}
 
-		return true;
+		return false;
 	}
 
 	/**

@@ -23,6 +23,7 @@ import de.tum.cit.aet.thesis.core.topic.entity.Topic;
 import de.tum.cit.aet.thesis.core.topic.repository.TopicRepository;
 import de.tum.cit.aet.thesis.core.topic.service.TopicService;
 import de.tum.cit.aet.thesis.core.user.entity.User;
+import de.tum.cit.aet.thesis.interview.entity.InterviewProcess;
 import de.tum.cit.aet.thesis.interview.repository.InterviewProcessRepository;
 import de.tum.cit.aet.thesis.mock.EntityMockFactory;
 import de.tum.cit.aet.thesis.thesis.entity.Thesis;
@@ -290,6 +291,27 @@ class ApplicationServiceTest {
 		assertFalse(closedAtDuringRejection.isEmpty());
 		assertTrue(closedAtDuringRejection.stream().allMatch(java.util.Objects::isNull));
 		assertNotNull(testTopic.getClosedAt());
+	}
+
+	@Test
+	void accept_WithClosingTheTopic_CompletesItsInterviewProcess() {
+		User reviewer = new User();
+		reviewer.setId(UUID.randomUUID());
+		InterviewProcess interviewProcess = new InterviewProcess();
+		testApplication.setTopic(testTopic);
+		when(interviewProcessRepository.findByTopicId(testTopic.getId())).thenReturn(interviewProcess);
+		when(applicationRepository.findAllByTopic(testTopic)).thenReturn(List.of(testApplication));
+		when(applicationRepository.save(any(Application.class))).thenAnswer(invocation -> invocation.getArgument(0));
+		when(topicRepository.save(any(Topic.class))).thenReturn(testTopic);
+		when(thesisService.createThesis(any(), any(), any(), any(), any(), any(), any(), any(), eq(false), any()))
+				.thenReturn(EntityMockFactory.createThesis("Test Thesis", testResearchGroup));
+		when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
+
+		applicationService.accept(reviewer, testApplication, "Test Thesis", "Bachelor", "ENGLISH",
+				List.of(UUID.randomUUID()), List.of(UUID.randomUUID()), false, true);
+
+		assertTrue(interviewProcess.isCompleted());
+		verify(interviewProcessRepository).save(interviewProcess);
 	}
 
 	@Test

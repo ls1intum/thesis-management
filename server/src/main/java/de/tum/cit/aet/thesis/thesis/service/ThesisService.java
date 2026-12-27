@@ -1065,8 +1065,13 @@ public class ThesisService {
 		thesisFile.setThesis(thesis);
 		thesisFile.setType(type);
 
+		thesisFile = thesisFileRepository.save(thesisFile);
+
+		// The list may be loaded from the database only now, and then it already contains the new file
 		List<ThesisFile> files = thesis.getFiles();
-		files.addFirst(thesisFileRepository.save(thesisFile));
+		if (!files.contains(thesisFile)) {
+			files.addFirst(thesisFile);
+		}
 
 		// Auto-fill the abstract from the uploaded thesis document (best-effort; never fails the upload).
 		if ("THESIS".equals(type)) {

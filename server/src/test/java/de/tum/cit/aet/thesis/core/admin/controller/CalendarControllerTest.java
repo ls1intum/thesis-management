@@ -147,7 +147,7 @@ class CalendarControllerTest extends BaseIntegrationTest {
 			UUID intervieweeId = UUID.fromString(objectMapper.readTree(intervieweesResponse)
 					.get("content").get(0).get("intervieweeId").asString());
 
-			// Add slots (2 non-overlapping to avoid overlap bug)
+			// Add slots
 			Instant now = Instant.now();
 			InterviewSlotDto slot1 = new InterviewSlotDto(
 					null, now.plus(1, ChronoUnit.DAYS), now.plus(1, ChronoUnit.DAYS).plus(30, ChronoUnit.MINUTES),
