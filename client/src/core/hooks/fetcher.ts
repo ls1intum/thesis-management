@@ -61,11 +61,17 @@ export function useTopic(topicId: string | undefined) {
   return topic
 }
 
+/**
+ * Loads a stored PDF. Returns whether it is still loading or could not be loaded, so that a form
+ * does not take it for removed.
+ */
 export function useApiPdfFile(
   url: string | undefined,
   filename: string,
   onLoad: (data: File | undefined) => unknown,
-) {
+): 'loading' | 'failed' | undefined {
+  const [answer, setAnswer] = useState<{ url: string; failed: boolean }>()
+
   useEffect(() => {
     onLoad(undefined)
 
@@ -83,11 +89,21 @@ export function useApiPdfFile(
           } else {
             showSimpleError(getApiResponseErrorMessage(response))
           }
+          // Without the file on the server (404), there is nothing that could get lost
+          setAnswer({ url, failed: !response.ok && response.status !== 404 })
         },
       )
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- onLoad is recreated by callers each render; refetching on its identity would loop
   }, [url, filename])
+
+  if (!url) {
+    return undefined
+  }
+  if (answer?.url !== url) {
+    return 'loading'
+  }
+  return answer.failed ? 'failed' : undefined
 }
 
 // Without states, the server returns the open topics.

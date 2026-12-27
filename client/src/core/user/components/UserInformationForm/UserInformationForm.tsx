@@ -34,6 +34,11 @@ interface IUserInformationFormProps {
   onComplete?: () => unknown
 }
 
+const findFileProblem = (state: ReturnType<typeof useApiPdfFile>, file: File | undefined) =>
+  state === 'failed' && !file
+    ? 'Your stored file could not be loaded. Reload the page or choose the file again.'
+    : undefined
+
 /**
  * User profile form shown during the application process.
  *
@@ -190,21 +195,32 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; including it would loop on every form value change
   }, [user])
 
-  useApiPdfFile(
+  const cvState = useApiPdfFile(
     user.hasCv ? `/v2/users/${user.userId}/cv` : undefined,
     `cv-${user.userId}.pdf`,
     (file) => form.setFieldValue('cv', file),
   )
-  useApiPdfFile(
+  const examinationReportState = useApiPdfFile(
     user.hasExaminationReport ? `/v2/users/${user.userId}/examination-report` : undefined,
     `examination-report-${user.userId}.pdf`,
     (file) => form.setFieldValue('examinationReport', file),
   )
-  useApiPdfFile(
+  const degreeReportState = useApiPdfFile(
     user.hasDegreeReport ? `/v2/users/${user.userId}/degree-report` : undefined,
     `degree-report-${user.userId}.pdf`,
     (file) => form.setFieldValue('degreeReport', file),
   )
+
+  // The server removes every document that is not sent along, so a stored one has to be here before saving
+  const examinationReportProblem = findFileProblem(
+    examinationReportState,
+    form.values.examinationReport,
+  )
+  const cvProblem = findFileProblem(cvState, form.values.cv)
+  const degreeReportProblem = findFileProblem(degreeReportState, form.values.degreeReport)
+  const isFileMissing =
+    [examinationReportState, cvState, degreeReportState].includes('loading') ||
+    !!(examinationReportProblem ?? cvProblem ?? degreeReportProblem)
 
   return (
     <form
@@ -432,6 +448,8 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
           label='Examination Report'
           required={requireCompletion}
           value={form.values.examinationReport}
+          loading={examinationReportState === 'loading'}
+          error={examinationReportProblem}
           onChange={(file) => form.setFieldValue('examinationReport', file)}
           maxSize={2 * 1024 * 1024}
           accept='pdf'
@@ -440,15 +458,19 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
           label='CV'
           required={requireCompletion}
           value={form.values.cv}
+          loading={cvState === 'loading'}
+          error={cvProblem}
           onChange={(file) => form.setFieldValue('cv', file)}
           maxSize={2 * 1024 * 1024}
           accept='pdf'
         />
-        {form.values.studyDegree !== 'BACHELOR' && (
+        {(form.values.studyDegree !== 'BACHELOR' || degreeReportState === 'failed') && (
           <UploadArea
             label='Bachelor Report'
             required={requireCompletion}
             value={form.values.degreeReport}
+            loading={degreeReportState === 'loading'}
+            error={degreeReportProblem}
             onChange={(file) => form.setFieldValue('degreeReport', file)}
             maxSize={2 * 1024 * 1024}
             accept='pdf'
@@ -468,7 +490,12 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
           {...form.getInputProps('declarationOfConsentAccepted', { type: 'checkbox' })}
         />
         <Group>
-          <Button type='submit' ml='auto' disabled={!form.isValid()} loading={loading}>
+          <Button
+            type='submit'
+            ml='auto'
+            disabled={!form.isValid() || isFileMissing}
+            loading={loading}
+          >
             Update Information
           </Button>
         </Group>
