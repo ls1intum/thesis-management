@@ -1,38 +1,37 @@
-import { useThesesContext } from '@/thesis/providers/ThesesProvider/hooks'
-import GanttChart from '@/thesis/components/GanttChart/GanttChart'
 import { useMemo, useState } from 'react'
+import { PresentationIcon } from '@phosphor-icons/react'
+import { EmptyState } from '@tumaet/ui-react'
+import { ThesisStateColor, ThesisTypeColor } from '@/core/config/colors'
+import { ListPaginator } from '@/core/ui/ListPaginator'
+import { Loading } from '@/core/ui/Loading'
+import { Person } from '@/core/ui/Person'
+import { arrayUnique } from '@/core/utils/array'
 import {
   formatDate,
   formatDateTime,
   formatPresentationType,
+  formatThesisState,
   formatThesisType,
 } from '@/core/utils/format'
-import { ThesisStateColor, ThesisTypeColor } from '@/core/config/colors'
-import ThesisPreviewModal from '@/thesis/components/ThesisPreviewModal/ThesisPreviewModal'
-import { ThesisState } from '@/thesis/requests/responses/thesis'
-import { Badge, Center, Group, Indicator, Pagination, Stack, Text } from '@mantine/core'
-import ThesisStateBadge from '@/thesis/components/ThesisStateBadge/ThesisStateBadge'
-import { Presentation } from '@phosphor-icons/react'
-import { arrayUnique } from '@/core/utils/array'
-import { Person } from '@/core/ui/Person'
-import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import type { IGanttChartDataElement } from '@/thesis/components/GanttChart/context'
+import GanttChart from '@/thesis/components/GanttChart/GanttChart'
+import ThesisPreviewModal from '@/thesis/components/ThesisPreviewModal/ThesisPreviewModal'
+import { useThesesContext } from '@/thesis/providers/ThesesProvider/hooks'
+import { ThesisState } from '@/thesis/requests/responses/thesis'
+import classes from './ThesesGanttChart.module.css'
 
+/** Phases of the theses of the surrounding `ThesesProvider`, grouped by supervisor. */
 const ThesesGanttChart = () => {
-  const { theses, page, setPage } = useThesesContext()
+  const { theses, page, setPage, limit } = useThesesContext()
 
   const [openedThesisId, setOpenedThesisId] = useState<string>()
 
   const currentTime = useMemo(() => Date.now(), [])
 
-  const data = useMemo<IGanttChartDataElement[] | undefined>(() => {
-    if (!theses) {
-      return undefined
-    }
-
+  const data = useMemo<IGanttChartDataElement[]>(() => {
     const result: IGanttChartDataElement[] = []
 
-    for (const thesis of theses.content ?? []) {
+    for (const thesis of theses?.content ?? []) {
       const getAdjustedStartDate = (state: ThesisState, startDate: Date) => {
         if (state === ThesisState.PROPOSAL && thesis.startDate) {
           // Overwrite start date if it's in the writing phase
@@ -85,22 +84,16 @@ const ThesesGanttChart = () => {
         groupNode: <Person user={supervisor} />,
         columns: [
           student && <Person key='student' user={student} />,
-          <Indicator
-            key='title'
-            color={ThesisTypeColor[thesis.type]}
-            position='middle-start'
-            pl={10}
-            mx={5}
-            zIndex={5}
-            style={{ width: '100%' }}
-          >
-            <Text size='xs' truncate>
-              {thesis.title}
-            </Text>
-          </Indicator>,
-          <Text key='keywords' size='xs' truncate>
+          <span key='title' className={classes.title}>
+            <span
+              className={classes.type}
+              style={{ backgroundColor: ThesisTypeColor[thesis.type] }}
+            />
+            <span className={classes.text}>{thesis.title}</span>
+          </span>,
+          <span key='keywords' className={classes.text}>
             {(thesis.keywords ?? []).join(', ')}
-          </Text>,
+          </span>,
         ],
         timeline: (thesis.states ?? []).map((state) => ({
           id: state.state,
@@ -114,7 +107,7 @@ const ThesesGanttChart = () => {
         })),
         events: (thesis.presentations ?? []).map((presentation) => ({
           id: presentation.presentationId,
-          icon: <Presentation />,
+          icon: <PresentationIcon weight='fill' />,
           time: new Date(presentation.scheduledAt),
         })),
       })
@@ -123,114 +116,88 @@ const ThesesGanttChart = () => {
     return result
   }, [theses])
 
-  const visibleTypes: string[] = theses
-    ? arrayUnique((theses.content ?? []).map((thesis) => thesis.type))
-    : []
+  if (!theses) {
+    return <Loading>Loading theses</Loading>
+  }
 
-  const visibleStates: ThesisState[] = theses
-    ? arrayUnique<ThesisState>(
-        (theses.content ?? []).reduce<ThesisState[]>(
-          (prev, curr) => [
-            ...prev,
-            ...(curr.states ?? [])
-              .filter((row) => row.startedAt !== row.endedAt)
-              .map((row) => row.state),
-          ],
-          [],
-        ),
-      )
-    : []
+  const content = theses.content ?? []
 
-  const hasKeywordsColumn = Boolean(
-    (theses?.content ?? []).some((thesis) => Boolean((thesis.keywords ?? []).length)),
+  if (content.length === 0) {
+    return <EmptyState variant='plain' title='No theses to show' />
+  }
+
+  const visibleTypes = arrayUnique(content.map(({ type }) => type))
+  const visibleStates = arrayUnique(
+    content.flatMap(({ states = [] }) =>
+      states.filter(({ startedAt, endedAt }) => startedAt !== endedAt).map(({ state }) => state),
+    ),
   )
+  const hasKeywords = content.some(({ keywords = [] }) => keywords.length > 0)
 
   return (
-    <Stack>
+    <div>
       <GanttChart
         columns={[
-          { label: 'Student', width: '10rem' },
-          { label: 'Title', width: '13rem' },
-          ...(hasKeywordsColumn ? [{ label: 'Keywords', width: '10rem' }] : []),
+          { label: 'Student', width: '11rem' },
+          { label: 'Thesis', width: '14rem' },
+          ...(hasKeywords ? [{ label: 'Keywords', width: '10rem' }] : []),
         ]}
         data={data}
         minRange={[currentTime - 1000 * 3600 * 24 * 365 * 2, currentTime + 1000 * 3600 * 24 * 365]}
         rangeStorageKey='thesis-gantt-chart'
-        itemPopover={(item, timeline, event) => {
-          const thesis = (theses?.content ?? []).find((row) => row.thesisId === item.id)
-
-          if (!thesis) {
-            return null
-          }
-
-          const presentation = (thesis.presentations ?? []).find(
-            (row) => row.presentationId === event?.id,
+        renderPreview={(item, part, event) => {
+          const thesis = content.find(({ thesisId }) => thesisId === item.id)
+          const presentation = (thesis?.presentations ?? []).find(
+            ({ presentationId }) => presentationId === event?.id,
           )
 
           return (
-            <Stack gap='md'>
-              {timeline && (
-                <Group>
-                  <Text fw='bold' fz='sm'>
-                    Dates for state:
-                  </Text>
-                  <ThesisStateBadge state={timeline.id as ThesisState} />
-                  <Text fw='bold' fz='sm'>
-                    {formatDate(timeline.startDate)} - {formatDate(timeline.endDate)}
-                  </Text>
-                </Group>
+            <div className={classes.preview}>
+              <strong>{thesis?.title}</strong>
+              {part && (
+                <span>
+                  {formatThesisState(part.id as ThesisState)}: {formatDate(part.startDate)} to{' '}
+                  {formatDate(part.endDate)}
+                </span>
               )}
               {presentation && (
-                <Text fw='bold' fz='sm'>
-                  {formatPresentationType(presentation.type)} Presentation scheduled at{' '}
+                <span>
+                  {formatPresentationType(presentation.type)} presentation:{' '}
                   {formatDateTime(presentation.scheduledAt)}
-                </Text>
+                </span>
               )}
-              <LabeledItem label='Title' value={thesis.title} />
-            </Stack>
+            </div>
           )
         }}
         onItemClick={(item) => setOpenedThesisId(item.id)}
       />
-      {visibleStates.length > 0 && (
-        <Center>
-          <Group gap='xs'>
-            <Text>Legend:</Text>
-            {visibleTypes.map((type) => (
-              <Badge key={type} color='gray'>
-                <Indicator
-                  color={ThesisTypeColor[type]}
-                  position='middle-start'
-                  offset={5}
-                  pl={15}
-                  zIndex={5}
-                >
-                  {formatThesisType(type)}
-                </Indicator>
-              </Badge>
-            ))}
-            {visibleStates.map((state) => (
-              <ThesisStateBadge key={state} state={state} />
-            ))}
-          </Group>
-        </Center>
-      )}
-      {theses && theses.totalPages > 1 && (
-        <Center>
-          <Pagination
-            size='sm'
-            total={theses?.totalPages || 0}
-            value={page + 1}
-            onChange={(newPage) => setPage(newPage - 1)}
-          />
-        </Center>
-      )}
+      <ul className={classes.legend} aria-label='Legend'>
+        {visibleTypes.map((type) => (
+          <li key={type}>
+            <span className={classes.type} style={{ backgroundColor: ThesisTypeColor[type] }} />
+            {formatThesisType(type)}
+          </li>
+        ))}
+        {visibleStates.map((state) => (
+          <li key={state}>
+            <span className={classes.state} style={{ backgroundColor: ThesisStateColor[state] }} />
+            {formatThesisState(state)}
+          </li>
+        ))}
+      </ul>
+      <ListPaginator
+        label='Pages of the theses'
+        total={theses.totalElements}
+        page={page}
+        pageSize={limit}
+        onPageChange={setPage}
+      />
       <ThesisPreviewModal
         opened={Boolean(openedThesisId)}
         onClose={() => setOpenedThesisId(undefined)}
         thesisId={openedThesisId}
       />
-    </Stack>
+    </div>
   )
 }
 

@@ -28,7 +28,7 @@ import {
 } from '@/thesis/providers/ThesisProvider/hooks'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import { ApiError, getApiResponseErrorMessage } from '@/core/requests/handler'
-import ThesisStateBadge from '@/thesis/components/ThesisStateBadge/ThesisStateBadge'
+import { ThesisStateTag } from '@/thesis/components/ThesisStateTag/ThesisStateTag'
 import ThesisVisibilitySelect from '@/thesis/pages/ThesisPage/components/ThesisVisibilitySelect/ThesisVisibilitySelect'
 import { formatThesisState, formatThesisType } from '@/core/utils/format'
 import LanguageSelect from '@/core/components/LanguageSelect/LanguageSelect'
@@ -466,7 +466,7 @@ const ThesisConfigSection = () => {
                 <Text ta='center' fw='bold'>
                   State changed to
                 </Text>
-                <ThesisStateBadge state={item.state} />
+                <ThesisStateTag state={item.state} />
                 <Text ta='center' fw='bold'>
                   at
                 </Text>

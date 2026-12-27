@@ -96,6 +96,17 @@ export async function selectOption(page: Page, label: string, optionText: string
   await page.getByRole('option', { name: optionText }).click()
 }
 
+/** Chooses a person in a field that asks the server for people, and closes the list again. */
+export async function choosePerson(parent: Page | Locator, label: string, name: RegExp) {
+  const field = parent.getByRole('combobox', { name: label, exact: true })
+  await field.click()
+  // The options are at the end of the page, not inside of a dialog
+  const page = 'page' in parent ? parent.page() : parent
+  await page.getByRole('option', { name }).first().click({ timeout: 30_000 })
+  await field.press('Escape')
+  await expect(page.getByRole('option')).toHaveCount(0)
+}
+
 /**
  * Click a Mantine MultiSelect input. Uses force:true to bypass the wrapper
  * div that intercepts pointer events.

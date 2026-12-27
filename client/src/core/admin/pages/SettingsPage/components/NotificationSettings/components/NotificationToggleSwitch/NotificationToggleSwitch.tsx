@@ -3,6 +3,7 @@ import { Switch, type BoxProps } from '@mantine/core'
 import { useNotificationSetting } from '@/core/hooks/notification'
 
 interface INotificationToggleSwitchProps extends BoxProps {
+  'aria-label'?: string
   name: string
   settings: Array<{ name: string; email: string }>
   setSettings: Dispatch<SetStateAction<Array<{ name: string; email: string }> | undefined>>

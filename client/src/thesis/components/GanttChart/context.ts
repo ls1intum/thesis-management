@@ -3,22 +3,27 @@ import React, { use } from 'react'
 
 export type DateRange = [number, number]
 
+export interface IGanttChartPart {
+  id: string
+  startDate: Date
+  endDate: Date
+  color: string
+}
+
+export interface IGanttChartEvent {
+  id: string
+  icon: ReactNode
+  time: Date
+}
+
 export interface IGanttChartDataElement {
   id: string
   groupId: string
   groupNode: ReactNode
+  /** Only inline content, because the whole row is a button. */
   columns: ReactNode[]
-  timeline: Array<{
-    id: string
-    startDate: Date
-    endDate: Date
-    color: string
-  }>
-  events: Array<{
-    id: string
-    icon: ReactNode
-    time: Date
-  }>
+  timeline: IGanttChartPart[]
+  events: IGanttChartEvent[]
 }
 
 export interface IGanttChartContext {

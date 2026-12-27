@@ -27,18 +27,16 @@ videos are embedded next to the sections they cover.
 `/dashboard` is your home page after login. It aggregates everything that
 needs your attention:
 
-- **My Tasks** — a live to-do list generated from the platform state: open
-  applications waiting for you, proposals to review, unassessed theses,
-  interviewees to score, and so on. Each row links to the exact page that
-  will resolve the item.
-- **My Theses** — the theses in which you are assigned as Supervisor or
-  Examiner. A small Gantt bar next to each one gives you a feel for how
-  far along it is.
-- **My Applications** — open applications on your topics. States are
-  colour-coded: `NOT_ASSESSED`, `INTERVIEWING`, `ACCEPTED`, `REJECTED`.
-  Click a row to open the application review modal in-place.
+- **Waiting for you** — what you have to do next: applications to review,
+  proposals to approve, theses to assess, and so on. Every task names the
+  student and the thesis, and its button leads to the page where you can
+  do it. The first five tasks are shown, the rest on demand.
+- **My theses** — the running theses in which you are assigned as supervisor
+  or examiner, the next deadline first. The list shows how much of the time is
+  used and how many days are left. Switch to **Timeline** to see the phases of
+  all theses next to each other. The page remembers your choice.
 
-![Dashboard with My Tasks, applications table, and My Theses Gantt](/img/screenshots/staff-01-dashboard.png)
+![Dashboard with the tasks that wait for you and the list of your theses](/img/screenshots/staff-01-dashboard.png)
 
 ## 2. Managing Thesis Topics
 
@@ -418,13 +416,14 @@ the [Permissions](./permissions) page.
 
 ## 6. Browse Theses and Overview
 
-- **`/theses`** — a searchable, filterable table of all theses you have
-  access to. Filters by type, state, search text; row click opens the
-  thesis page. Admins can create a thesis directly here via **Create
-  Thesis** (skipping the application flow).
-- **`/overview`** — a Gantt-chart view of the same set. Ideal for chair
-  meetings ("what is everyone actually working on right now?"). Same filters
-  as `/theses`.
+- **`/theses`** — a searchable list of all theses you have access to. The
+  **Filter and sort** button limits it to states and types; a click on a
+  thesis opens its page. **Create thesis** starts a thesis that did not begin
+  with an application.
+- **`/overview`** — the running theses on a timeline, grouped by supervisor.
+  Ideal for chair meetings ("what is everyone actually working on right
+  now?"). It has the same filters as `/theses`. Point at a phase to see its
+  dates, and click a thesis for a preview with the internal comments.
 
 ![Overview Gantt with several theses stacked and state colour-coded](/img/screenshots/staff-13-overview-gantt.png)
 

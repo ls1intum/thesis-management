@@ -539,7 +539,7 @@ Tests are located in `client/e2e/` and authenticate via the Keycloak login form 
 | `auth.setup.ts` | Authenticates all test users (student, student2, student3, student4, student5, supervisor, supervisor2, examiner, examiner2, admin, delete_old_thesis, delete_recent_thesis, delete_rejected_app) via Keycloak and caches their session state |
 | `auth.spec.ts` | Keycloak redirect for unauthenticated users, role-based navigation item visibility for all 5 access levels |
 | `navigation.spec.ts` | Public page rendering (landing page, about, footer, privacy, imprint), sidebar navigation flow, route access per role |
-| `dashboard.spec.ts` | Dashboard sections per role (My Theses, My Applications), seed data verification |
+| `dashboard.spec.ts` | Dashboard sections per role (My theses, My applications), seed data verification, task links, timeline with preview |
 | `topics.spec.ts` | Public topic browsing with search filtering, list/grid toggle, tab switching with aria-selected validation; examiner management view with seed data; student apply button |
 | `applications.spec.ts` | Student application stepper form, pre-selected topic flow, supervisor and examiner review page access, NOT_ASSESSED application detail with state assertion |
 | `theses.spec.ts` | Browse view per role with seed data assertions, theses overview, thesis detail page sections, student viewing own thesis, examiner2 thesis views |
@@ -615,7 +615,7 @@ The E2E tests cover page accessibility, content rendering, role-based access con
 | **Data Retention** | Admin individual application deletion with confirmation, batch cleanup of expired rejected applications, recent rejected application survives, non-admin restrictions (supervisor cannot see delete button/admin page/direct URL) | — |
 | **Data Export** | Page rendering with request button, requesting export + processing status, privacy page link (authenticated sees it, unauthenticated does not), route protection (authenticated allowed, unauthenticated redirected) | Downloading completed export |
 | **Email Notifications** | THESIS_CREATED, APPLICATION_CREATED_STUDENT, APPLICATION_CREATED_CHAIR, APPLICATION_REJECTED_TOPIC_REQUIREMENTS, APPLICATION_ACCEPTED, THESIS_PROPOSAL_UPLOADED, THESIS_PROPOSAL_REJECTED, THESIS_PROPOSAL_ACCEPTED, THESIS_PRESENTATION_SCHEDULED, THESIS_FINAL_GRADE — all verified via Mailpit integration | — |
-| **Dashboard** | Section visibility per role (My Theses, My Applications), seed data verification (thesis states, accepted applications) | Task list content accuracy, navigation from tasks to detail pages |
+| **Dashboard** | Section visibility per role (My theses, My applications), seed data verification (thesis states, accepted applications), first task link, timeline preview | Task list content accuracy |
 | **Navigation** | Public pages (landing, about, privacy, imprint), sidebar flow between pages, header logo navigation, footer links, unknown routes → landing page | Mobile/responsive layout, deep linking |
 | **Landing Page** | Topic search and filtering UI, view toggle | Research group-specific landing pages (`/:abbreviation`), published theses section |
 
@@ -628,7 +628,6 @@ The following functional areas have no or incomplete E2E coverage:
 3. **Editing submitted applications** — The `/edit-application/:applicationId` route and `PUT /v2/applications/{id}` endpoint are never tested.
 4. **Interview slot creation (form submission)** — `interview-workflow.spec.ts` opens the "Add Slots" modal but does not fill in the form or submit it.
 5. **Accepting applicants from interview process** — The `AcceptApplicantModal` in the interview management page is not exercised.
-6. **Dashboard task list navigation** — Task sections are verified as present, but clicking tasks to navigate to detail pages is untested.
 
 ### CI Integration
 

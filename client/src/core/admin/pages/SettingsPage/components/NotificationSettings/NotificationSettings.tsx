@@ -104,37 +104,21 @@ const NotificationSettings = () => {
 
       <ThesesProvider limit={10}>
         <ThesesTable
-          columns={[
-            'title',
-            'type',
-            'students',
-            'supervisors',
-            'examiners',
-            'researchGroup',
-            'actions',
-          ]}
-          extraColumns={{
-            actions: {
-              accessor: 'actions',
+          columns={['title', 'students', 'supervisors', 'examiners', 'researchGroup']}
+          extraColumns={[
+            {
+              key: 'notifications',
               title: 'Notifications',
-              textAlign: 'center',
-              noWrap: true,
-              width: 120,
               render: (thesis) => (
-                <Group
-                  preventGrowOverflow={false}
-                  justify='center'
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <NotificationToggleSwitch
-                    name={`thesis-${thesis.thesisId}`}
-                    settings={settings}
-                    setSettings={setSettings}
-                  />
-                </Group>
+                <NotificationToggleSwitch
+                  name={`thesis-${thesis.thesisId}`}
+                  aria-label={`Notifications about ${thesis.title}`}
+                  settings={settings}
+                  setSettings={setSettings}
+                />
               ),
             },
-          }}
+          ]}
         />
       </ThesesProvider>
     </Stack>

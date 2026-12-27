@@ -1,230 +1,171 @@
-import { Button, Modal, Select, Stack, TextInput } from '@mantine/core'
-import { isNotEmpty, useForm } from '@mantine/form'
-import { GLOBAL_CONFIG } from '@/core/config/global'
 import { useEffect, useState } from 'react'
-import { UserMultiSelect } from '@/core/user/components/UserMultiSelect/UserMultiSelect'
-import { StudentMultiSelect } from '@/core/user/components/StudentMultiSelect/StudentMultiSelect'
+import { Button } from '@tumaet/ui-react'
 import { useNavigate } from 'react-router'
-import { doRequest } from '@/core/requests/request'
-import type { IThesis } from '@/thesis/requests/responses/thesis'
-import { isNotEmptyUserList } from '@/core/utils/validation'
-import { showSimpleError } from '@/core/utils/notification'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import { formatThesisType, getDefaultLanguage } from '@/core/utils/format'
-import LanguageSelect from '@/core/components/LanguageSelect/LanguageSelect'
-import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import { languageOptions, thesisTypeOptions } from '@/core/config/options'
 import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
-import type { IMinimalUser } from '@/core/user/requests/responses/user'
 import { useHasGroupAccess } from '@/core/hooks/authentication'
+import { useForm } from '@/core/hooks/form'
 import StudyProgramSelect from '@/core/organization/components/StudyProgramSelect'
 import { useOrganization } from '@/core/organization/hooks/useOrganization'
+import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import { doRequest } from '@/core/requests/request'
+import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import { Modal, ModalBody } from '@/core/ui/Modal'
+import { SearchSelectField } from '@/core/ui/SearchSelectField'
+import { SelectField } from '@/core/ui/SelectField'
+import { TextField } from '@/core/ui/TextField'
+import type { IChosenStudents } from '@/core/user/components/PeopleField/StudentsField'
+import { StudentsField } from '@/core/user/components/PeopleField/StudentsField'
+import { UsersField } from '@/core/user/components/PeopleField/UsersField'
+import { getDefaultLanguage } from '@/core/utils/format'
+import { showSimpleError } from '@/core/utils/notification'
+import type { IThesis } from '@/thesis/requests/responses/thesis'
 
 interface ICreateThesisModalProps {
   opened: boolean
-  onClose: () => unknown
+  onClose: () => void
 }
 
-const CreateThesisModal = (props: ICreateThesisModalProps) => {
-  const { opened, onClose } = props
+interface IThesisForm {
+  title: string
+  type: string | null
+  language: string | null
+  students: IChosenStudents
+  studyProgramId: string | null
+  supervisorIds: string[]
+  examinerIds: string[]
+  researchGroupId: string | null
+}
 
+const initialValues: IThesisForm = {
+  title: '',
+  type: null,
+  language: getDefaultLanguage(),
+  students: { userIds: [], usernames: [] },
+  studyProgramId: null,
+  supervisorIds: [],
+  examinerIds: [],
+  researchGroupId: null,
+}
+
+/** Form for a thesis that did not start with an application. */
+const CreateThesisModal = ({ opened, onClose }: ICreateThesisModalProps) => (
+  <Modal title='Create thesis' opened={opened} onClose={onClose} closeOnOutsideClick={false}>
+    <CreateThesisForm />
+  </Modal>
+)
+
+const CreateThesisForm = () => {
   const navigate = useNavigate()
-
-  const [loading, setLoading] = useState(false)
-  const [researchGroups, setResearchGroups] = useState<PaginationResponse<ILightResearchGroup>>()
-  const [autoSelectedExaminers, setAutoSelectedExaminers] = useState<IMinimalUser[]>([])
   const hasAdminAccess = useHasGroupAccess('admin')
   const { studyPrograms } = useOrganization()
+  /** `undefined` while they are loading. */
+  const [researchGroups, setResearchGroups] = useState<ILightResearchGroup[]>()
 
-  const form = useForm<{
-    title: string
-    type: string | null
-    language: string | null
-    studentDbUserIds: string[]
-    additionalStudentUsernames: string[]
-    supervisorIds: string[]
-    examinerIds: string[]
-    researchGroupId: string
-    studyProgramId: string | null
-  }>({
-    mode: 'controlled',
-    initialValues: {
-      title: '',
-      type: null,
-      language: getDefaultLanguage(),
-      studentDbUserIds: [],
-      additionalStudentUsernames: [],
-      supervisorIds: [],
-      examinerIds: [],
-      researchGroupId: '',
-      studyProgramId: null,
-    },
-    validateInputOnBlur: true,
-    validate: {
-      title: isNotEmpty('Thesis title must not be empty'),
-      type: isNotEmpty('Thesis type must not be empty'),
-      language: isNotEmpty('Thesis language must not be empty'),
-      studentDbUserIds: (value, values) => {
-        if (value.length === 0 && values.additionalStudentUsernames.length === 0) {
-          return 'You must select at least one student'
-        }
-      },
-      supervisorIds: isNotEmptyUserList('supervisor'),
-      examinerIds: isNotEmptyUserList('examiner'),
-      researchGroupId: isNotEmpty('Research group must not be empty'),
-    },
+  const { field, setValues, submitting, onSubmit } = useForm({
+    initialValues,
+    validate: (values) => ({
+      title: values.title.trim() ? undefined : 'Enter a title',
+      type: values.type ? undefined : 'Choose a thesis type',
+      language: values.language ? undefined : 'Choose a language',
+      students:
+        values.students.userIds.length + values.students.usernames.length > 0
+          ? undefined
+          : 'Choose at least one student',
+      supervisorIds: values.supervisorIds.length > 0 ? undefined : 'Choose at least one supervisor',
+      examinerIds: values.examinerIds.length > 0 ? undefined : 'Choose an examiner',
+      researchGroupId: values.researchGroupId ? undefined : 'Choose a research group',
+    }),
   })
 
-  useEffect(() => {
-    setLoading(true)
-    return doRequest<PaginationResponse<ILightResearchGroup>>(
-      '/v2/research-groups',
-      {
-        method: 'GET',
-        requiresAuth: true,
-        params: {
-          page: 0,
-          limit: -1,
-        },
-      },
-      (res) => {
-        if (res.ok) {
-          setResearchGroups({
-            ...res.data,
-            content: res.data.content,
-          })
-
-          if ((res.data.content ?? []).length === 1) {
-            const onlyGroup = (res.data.content ?? [])[0]
-            form.setValues({
-              researchGroupId: onlyGroup.id,
-              examinerIds: onlyGroup.head?.userId ? [onlyGroup.head.userId] : [],
-            })
-            setAutoSelectedExaminers(onlyGroup.head ? [onlyGroup.head] : [])
+  useEffect(
+    () =>
+      doRequest<PaginationResponse<ILightResearchGroup>>(
+        '/v2/research-groups',
+        { method: 'GET', requiresAuth: true, params: { page: 0, limit: -1 } },
+        (response) => {
+          if (!response.ok) {
+            showSimpleError(getApiResponseErrorMessage(response))
+            setResearchGroups([])
+            return
           }
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
 
-          setResearchGroups({
-            content: [],
-            totalPages: 0,
-            totalElements: 0,
-            last: true,
-            pageNumber: 0,
-            pageSize: -1,
-          })
-        }
-        setLoading(false)
+          const groups = response.data.content ?? []
+          setResearchGroups(groups)
+          if (groups.length === 1) {
+            const [{ id, head }] = groups
+            setValues({ researchGroupId: id, examinerIds: head?.userId ? [head.userId] : [] })
+          }
+        },
+      ),
+    [setValues],
+  )
+
+  const create = async (values: IThesisForm) => {
+    const response = await doRequest<IThesis>('/v2/theses', {
+      method: 'POST',
+      requiresAuth: true,
+      data: {
+        thesisTitle: values.title,
+        thesisType: values.type,
+        language: values.language,
+        studentIds: values.students.userIds,
+        additionalStudentUsernames: values.students.usernames,
+        supervisorIds: values.supervisorIds,
+        examinerIds: values.examinerIds,
+        researchGroupId: values.researchGroupId,
+        studyProgramId: values.studyProgramId,
       },
-    )
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; including it would loop on every form value change
-  }, [opened])
+    })
+
+    if (response.ok) {
+      void navigate(`/theses/${response.data.thesisId}`)
+    } else {
+      showSimpleError(getApiResponseErrorMessage(response))
+    }
+  }
 
   return (
-    <Modal opened={opened} onClose={onClose} title='Create Thesis'>
-      <form
-        onSubmit={form.onSubmit(async (values) => {
-          setLoading(true)
-
-          try {
-            const response = await doRequest<IThesis>('/v2/theses', {
-              method: 'POST',
-              requiresAuth: true,
-              data: {
-                thesisTitle: values.title,
-                thesisType: values.type,
-                language: values.language,
-                studentIds: values.studentDbUserIds,
-                additionalStudentUsernames: values.additionalStudentUsernames,
-                supervisorIds: values.supervisorIds,
-                examinerIds: values.examinerIds,
-                researchGroupId: values.researchGroupId,
-                studyProgramId: values.studyProgramId,
-              },
-            })
-
-            if (response.ok) {
-              void navigate(`/theses/${response.data.thesisId}`)
-            } else {
-              showSimpleError(getApiResponseErrorMessage(response))
-            }
-          } finally {
-            setLoading(false)
-          }
-        })}
-      >
-        <Stack gap='md'>
-          <TextInput
-            type='text'
-            required={true}
-            placeholder='Thesis Title'
-            label='Thesis Title'
-            {...form.getInputProps('title')}
-          />
-          <Select
-            label='Thesis Type'
-            required={true}
-            data={Object.keys(GLOBAL_CONFIG.thesis_types).map((key) => ({
-              value: key,
-              label: formatThesisType(key),
-            }))}
-            {...form.getInputProps('type')}
-          />
-          <LanguageSelect
-            label='Thesis Language'
-            required={true}
-            {...form.getInputProps('language')}
-          />
-          <StudentMultiSelect
-            label='Student(s)'
-            required={true}
-            value={{
-              dbUserIds: form.values.studentDbUserIds,
-              keycloakUsernames: form.values.additionalStudentUsernames,
-            }}
-            onChange={(next) => {
-              form.setFieldValue('studentDbUserIds', next.dbUserIds)
-              form.setFieldValue('additionalStudentUsernames', next.keycloakUsernames)
-            }}
-            error={form.errors.studentDbUserIds}
-          />
-          <StudyProgramSelect
-            label='Study program'
-            hint="Leave empty to use the student's study program"
-            studyPrograms={studyPrograms}
-            {...form.getInputProps('studyProgramId')}
-            value={form.values.studyProgramId}
-          />
-          <UserMultiSelect
-            label='Supervisor(s)'
-            required={true}
-            groups={['advisor', 'supervisor']}
-            {...form.getInputProps('supervisorIds')}
-          />
-          <UserMultiSelect
-            label='Examiner'
-            required={true}
-            groups={['supervisor']}
-            initialUsers={autoSelectedExaminers}
-            maxValues={1}
-            {...form.getInputProps('examinerIds')}
-          />
-          <Select
-            label='Research Group'
-            required
-            nothingFoundMessage={!loading ? 'Nothing found...' : 'Loading...'}
-            disabled={loading || !researchGroups || !hasAdminAccess}
-            data={(researchGroups?.content ?? []).map((researchGroup: ILightResearchGroup) => ({
-              label: researchGroup.name,
-              value: researchGroup.id,
-            }))}
-            {...form.getInputProps('researchGroupId')}
-          />
-          <Button type='submit' loading={loading} disabled={!form.isValid()}>
-            Create Thesis
-          </Button>
-        </Stack>
-      </form>
-    </Modal>
+    <ModalBody
+      onSubmit={onSubmit(create)}
+      actions={
+        <Button type='submit' loading={submitting}>
+          Create thesis
+        </Button>
+      }
+    >
+      <TextField label='Title' required {...field('title')} />
+      <SelectField label='Thesis type' required options={thesisTypeOptions()} {...field('type')} />
+      <SelectField label='Language' required options={languageOptions()} {...field('language')} />
+      <StudentsField label='Students' required {...field('students')} />
+      <StudyProgramSelect
+        label='Study program'
+        hint="Leave empty to use the student's study program"
+        studyPrograms={studyPrograms}
+        {...field('studyProgramId')}
+      />
+      <UsersField
+        label='Supervisors'
+        required
+        groups={['advisor', 'supervisor']}
+        {...field('supervisorIds')}
+      />
+      <UsersField
+        label='Examiner'
+        required
+        single
+        groups={['supervisor']}
+        knownUsers={researchGroups?.flatMap(({ head }) => head ?? [])}
+        {...field('examinerIds')}
+      />
+      <SearchSelectField
+        label='Research group'
+        required
+        disabled={!researchGroups || !hasAdminAccess}
+        options={(researchGroups ?? []).map(({ id, name }) => ({ value: id, label: name }))}
+        {...field('researchGroupId')}
+      />
+    </ModalBody>
   )
 }
 

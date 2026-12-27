@@ -76,7 +76,6 @@ const GanttChartZoomContainer = (props: PropsWithChildren) => {
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onWheel={handleWheel}
-      style={{ touchAction: 'pan-x pan-y' }}
     >
       {children}
     </div>

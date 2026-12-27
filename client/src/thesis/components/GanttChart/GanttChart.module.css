@@ -1,142 +1,171 @@
-$chart-timeline-height: rem(1.3rem);
-$chart-row-spacing: rem(0.5rem);
+@layer app {
+  .scroller {
+    width: 100%;
+    overflow-x: auto;
+  }
 
-.chartContainer {
-  width: 100%;
-  overflow-x: auto;
-}
+  .chart {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 50rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+  }
 
-.chartBox {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  min-width: 800px;
-}
+  .range {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.25rem;
+    margin-bottom: 1rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--tumaet-ui-muted-color);
+  }
 
-.headers {
-  display: flex;
-  flex-direction: row;
-  border-bottom: 1px solid var(--mantine-color-text);
-}
+  .rangeSlider {
+    flex: 1 1 14rem;
+    /* The handles reach over the ends */
+    margin-inline: 0.625rem;
+  }
 
-.dataHeader {
-  padding: rem(3);
+  .headers {
+    display: flex;
+    border-bottom: 1px solid var(--tumaet-ui-border-color);
+    color: var(--tumaet-ui-muted-color);
+  }
 
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  text-align: center;
+  .dataHeader {
+    flex: none;
+    padding: 0.25rem 0.375rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-  border-right: 1px solid var(--mantine-color-text);
-}
+  .timelineHeader {
+    position: relative;
+    flex-grow: 1;
+  }
 
-.timelineHeader {
-  flex-grow: 1;
-  position: relative;
-}
+  .timelineTick {
+    position: absolute;
+    bottom: 0;
+    margin-bottom: 0.3125rem;
+    transform: translateX(-50%);
+  }
 
-.timelineTick {
-  position: absolute;
-  bottom: 0;
-  transform: translateX(-50%);
-  margin-bottom: 5px;
-}
+  .timelineTick::after {
+    content: '';
+    position: absolute;
+    bottom: -0.3125rem;
+    left: 50%;
+    width: 1px;
+    height: 0.3125rem;
+    background: currentcolor;
+  }
 
-.timelineTick::after {
-  content: '';
-  position: absolute;
-  bottom: -5px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 1px;
-  height: 5px;
-  background-color: var(--mantine-color-text);
-}
+  .content {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    touch-action: pan-x pan-y;
+  }
 
-.content {
-  display: flex;
-  flex-direction: column;
-  position: relative;
-}
+  .contentBackground {
+    position: absolute;
+    inset: 0;
+    display: flex;
+  }
 
-.contentBackground {
-  display: flex;
-  flex-direction: row;
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-}
+  .columnBackground {
+    flex: none;
+  }
 
-.columnBackground {
-  position: relative;
-}
+  .timelineBackground {
+    position: relative;
+    flex-grow: 1;
+  }
 
-.timelineBackground {
-  flex-grow: 1;
-  position: relative;
-}
+  .nowDivider {
+    position: absolute;
+    inset-block: 0;
+    border-right: 1px solid var(--tumaet-ui-muted-color);
+    transform: translateX(-50%);
+  }
 
-.nowDivider {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-right: 1px solid var(--mantine-color-dimmed);
-  transform: translateX(-50%);
-}
+  /* Above the line that marks the current time */
+  .group {
+    position: relative;
+    z-index: 1;
+  }
 
-.groupRow {
-  z-index: 10;
-  display: flex;
-  flex-direction: column;
-}
+  .groupButton {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.625rem 0.375rem 0.375rem;
+    border: 0;
+    border-radius: var(--tumaet-ui-radius-sm);
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    color: inherit;
+    cursor: pointer;
+  }
 
-.groupContent {
-  display: flex;
-  flex-direction: column;
-}
+  .item {
+    display: flex;
+    width: 100%;
+    height: 2.3rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--tumaet-ui-radius-sm);
+    background: none;
+    font: inherit;
+    text-align: start;
+    color: inherit;
+    cursor: pointer;
+  }
 
-.groupContentRow {
-  display: flex;
-  flex-direction: row;
-  border-radius: 2px;
-}
+  .item:hover {
+    background: var(--tumaet-ui-hover-background);
+  }
 
-.groupContentRow:hover {
-  background-color: var(--mantine-color-default-hover);
-}
+  .groupButton:focus-visible,
+  .item:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: -2px;
+  }
 
-.dataColumn {
-  height: calc($chart-timeline-height + 2 * $chart-row-spacing);
-  padding: 0 rem(5);
+  .dataColumn {
+    flex: none;
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 0.375rem;
+    overflow: hidden;
+    white-space: nowrap;
+  }
 
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  overflow: hidden;
+  .timelineColumn {
+    position: relative;
+    flex-grow: 1;
+    height: 100%;
+    overflow: hidden;
+  }
 
-  display: flex;
-  align-items: center;
+  .timelinePart,
+  .timelineEvent {
+    position: absolute;
+    top: 0.5rem;
+    height: 1.3rem;
+  }
 
-  border-right: 1px solid var(--mantine-color-dimmed);
-}
-
-.timelineColumn {
-  position: relative;
-  height: calc($chart-timeline-height + 2 * $chart-row-spacing);
-  flex-grow: 1;
-}
-
-.timelinePart {
-  position: absolute;
-  top: $chart-row-spacing;
-  height: $chart-timeline-height;
-}
-
-.timelineEvent {
-  position: absolute;
-  top: $chart-row-spacing;
-  height: $chart-timeline-height;
-  transform: translateX(-50%);
-  color: var(--mantine-color-text);
+  .timelineEvent {
+    display: flex;
+    align-items: center;
+    transform: translateX(-50%);
+    color: var(--tumaet-ui-text-hover-color);
+  }
 }
