@@ -21,6 +21,32 @@ import classes from '../ThesisOverviewSection.module.css'
 /** Everyone who takes part in the thesis. Supervisors can open what they need to know about a person. */
 const PeopleSection = () => {
   const { thesis, access } = useLoadedThesisContext()
+  /** The student whose credits are being saved. */
+  const [savedStudentId, setSavedStudentId] = useState<string>()
+
+  const [saving, saveCredits] = useThesisUpdateAction(
+    async (studentId: string, credits: number | null) => {
+      setSavedStudentId(studentId)
+      // The request replaces the credits of all students. Without a number, there is no entry.
+      const others = Object.entries(thesis.metadata?.credits ?? {}).filter(
+        ([id]) => id !== studentId,
+      )
+
+      const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}/credits`, {
+        method: 'PUT',
+        requiresAuth: true,
+        data: {
+          credits: Object.fromEntries(credits ? [...others, [studentId, credits]] : others),
+        },
+      })
+
+      if (!response.ok) {
+        throw new ApiError(response)
+      }
+      return response.data
+    },
+    'Credits updated successfully',
+  )
 
   const people = [
     ...(thesis.students ?? []).map((user) => ({ role: 'Student', user })),
@@ -41,7 +67,14 @@ const PeopleSection = () => {
             {access.supervisor ? (
               <Disclosure plain title={<Person user={user} />} meta={role}>
                 <PersonDetails user={user} />
-                {role === 'Student' && <Credits studentId={user.userId} />}
+                {role === 'Student' && (
+                  <Credits
+                    initialValue={thesis.metadata?.credits?.[user.userId] ?? null}
+                    saving={saving && savedStudentId === user.userId}
+                    disabled={saving}
+                    onSave={(credits) => saveCredits(user.userId, credits)}
+                  />
+                )}
               </Disclosure>
             ) : (
               <div className={classes.person}>
@@ -85,40 +118,33 @@ const PersonDetails = ({ user }: { user: ILightUser }) => {
   )
 }
 
-const Credits = ({ studentId }: { studentId: string }) => {
-  const { thesis } = useLoadedThesisContext()
+interface ICreditsProps {
+  initialValue: number | null
+  saving: boolean
+  /** Those of another student are being saved: both requests at once would overwrite each other. */
+  disabled: boolean
+  onSave: (credits: number | null) => void
+}
 
-  const [credits, setCredits] = useState<number | null>(
-    thesis.metadata?.credits?.[studentId] ?? null,
-  )
-
-  const [saving, saveCredits] = useThesisUpdateAction(async () => {
-    // The request replaces the credits of all students. Without a number, there is no entry.
-    const others = Object.entries(thesis.metadata?.credits ?? {}).filter(([id]) => id !== studentId)
-
-    const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}/credits`, {
-      method: 'PUT',
-      requiresAuth: true,
-      data: {
-        credits: Object.fromEntries(credits ? [...others, [studentId, credits]] : others),
-      },
-    })
-
-    if (!response.ok) {
-      throw new ApiError(response)
-    }
-    return response.data
-  }, 'Credits updated successfully')
+const Credits = ({ initialValue, saving, disabled, onSave }: ICreditsProps) => {
+  const [credits, setCredits] = useState(initialValue)
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault()
-    void saveCredits()
+    onSave(credits)
   }
 
   return (
     <form className={classes.credits} onSubmit={onSubmit}>
       <NumberField label='Credits for the thesis' min={1} value={credits} onChange={setCredits} />
-      <Button type='submit' size='small' variant='outlined' severity='secondary' loading={saving}>
+      <Button
+        type='submit'
+        size='small'
+        variant='outlined'
+        severity='secondary'
+        loading={saving}
+        disabled={disabled}
+      >
         Save credits
       </Button>
     </form>
