@@ -1,4 +1,4 @@
-import { test, expect } from '../resource-lock'
+import { test, expect } from '@playwright/test'
 import { appears, authStatePath, navigateTo, navigateToDetail, selectOption } from '../helpers'
 import {
   snapshotMailbox,
@@ -9,16 +9,17 @@ import {
   assertEmailFooter,
 } from '../mailpit'
 
-// Thesis d000-0003 is in ASSESSED state, assigned to student3, has abstract text set
-// Roles: examiner2 (EXAMINER), supervisor2 (SUPERVISOR), student3 (STUDENT)
-const THESIS_ID = '00000000-0000-4000-d000-000000000003'
+// Thesis d000-0001 is in WRITING state and has an abstract. No other test finishes it, after which
+// nobody could create a draft any more.
+// Roles: examiner (EXAMINER), supervisor (SUPERVISOR), student (STUDENT)
+const THESIS_ID = '00000000-0000-4000-d000-000000000001'
 const THESIS_URL = `/theses/${THESIS_ID}?phase=presentation`
-const THESIS_TITLE = 'Online Anomaly Detection in IoT Sensor Streams'
+const THESIS_TITLE = 'Automated Code Review Using Large Language Models'
 const LOCATION = 'Room 01.07.014, Garching Campus'
 
 test.describe.serial('Presentation Workflow', () => {
   test('student can create a presentation draft for their thesis', async ({ browser }) => {
-    const context = await browser.newContext({ storageState: authStatePath('student3') })
+    const context = await browser.newContext({ storageState: authStatePath('student') })
     const page = await context.newPage()
 
     await navigateTo(page, THESIS_URL)
@@ -65,7 +66,7 @@ test.describe.serial('Presentation Workflow', () => {
   })
 
   test('examiner can schedule a presentation draft and email is sent', async ({ browser }) => {
-    const context = await browser.newContext({ storageState: authStatePath('examiner2') })
+    const context = await browser.newContext({ storageState: authStatePath('examiner') })
     const page = await context.newPage()
 
     const heading = page.getByRole('heading', { name: THESIS_TITLE })
@@ -83,7 +84,7 @@ test.describe.serial('Presentation Workflow', () => {
     }
 
     // Snapshot mailbox BEFORE scheduling the presentation
-    const beforeIds = await snapshotMailbox('student3@test.local')
+    const beforeIds = await snapshotMailbox('student@test.local')
 
     await openDialogButton.click()
     const scheduleDialog = page.getByRole('dialog', { name: 'Schedule presentation' })
@@ -107,21 +108,21 @@ test.describe.serial('Presentation Workflow', () => {
     await expect(section.getByText(LOCATION).first()).toBeVisible({ timeout: 10_000 })
 
     // --- Email verification ---
-    // Scheduling a PUBLIC presentation draft sends two emails to student3:
+    // Scheduling a PUBLIC presentation draft sends two emails to the student:
     // the private THESIS_PRESENTATION_SCHEDULED notification and the public
     // THESIS_PRESENTATION_INVITATION (student is primary recipient). Wait
     // specifically for the private one rather than the first arrival.
     const privateEmail = await waitForNewMessageBySubject(
-      'student3@test.local',
+      'student@test.local',
       beforeIds,
       'New Presentation scheduled',
     )
     assertSentFromApp(privateEmail)
     assertEmailFooter(privateEmail)
-    expect(getToAddresses(privateEmail)).toContain('student3@test.local')
+    expect(getToAddresses(privateEmail)).toContain('student@test.local')
 
     const body = getBody(privateEmail)
-    expect(body, 'Should greet the student by first name').toContain('Student3')
+    expect(body, 'Should greet the student by first name').toContain('Student')
     expect(body, 'Should contain the thesis title').toContain(THESIS_TITLE)
     expect(body, 'Should contain the presentation location').toContain('Room 01.07.014')
     expect(body, 'Should contain the presentation language').toContain('English')

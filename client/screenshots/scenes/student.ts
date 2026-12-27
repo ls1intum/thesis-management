@@ -59,7 +59,7 @@ export const studentScenes: Scene[] = [
       // With a topic in the address, the application starts at the second step
       await goto(page, `/submit-application/${SEED_OPEN_TOPIC}`)
       await dismissPasskeyPrompt(page)
-      await expectVisible(page.getByLabel('First name'))
+      await expectVisible(section(page, 'About you'))
       await settle(page)
     },
   },
@@ -71,7 +71,7 @@ export const studentScenes: Scene[] = [
       // The last step only opens once the information is complete
       await goto(page, `/submit-application/${SEED_OPEN_TOPIC}`)
       await dismissPasskeyPrompt(page)
-      await expectVisible(page.getByLabel('First name'))
+      await expectVisible(section(page, 'About you'))
 
       for (const label of ['Examination report', 'CV']) {
         await chooseFile(page, label, {

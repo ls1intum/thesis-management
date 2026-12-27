@@ -84,7 +84,7 @@ export const staffScenes: Scene[] = [
     run: async (page) => {
       await goto(page, '/dashboard')
       await dismissPasskeyPrompt(page)
-      await expectVisible(section(page, 'My tasks'))
+      await expectVisible(section(page, 'Waiting for you'))
       await settle(page)
     },
   },
