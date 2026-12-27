@@ -42,7 +42,7 @@ describe('AvatarCropModal', () => {
   test('hands the cropped picture over', async () => {
     const onSave = renderModal()
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Save Avatar' }))
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Use this picture' }))
 
     await waitFor(() => expect(onSave).toHaveBeenCalled())
     const saved = onSave.mock.calls[0][0] as File
@@ -50,12 +50,18 @@ describe('AvatarCropModal', () => {
     expect(saved.size).toBeGreaterThan(0)
   })
 
+  test('zooms with a slider that has a name', async () => {
+    renderModal()
+    expect(await screen.findByRole('dialog', { name: 'Crop the picture' })).toBeVisible()
+    expect(screen.getByRole('slider', { name: 'Zoom' })).toHaveAttribute('min', '1')
+  })
+
   test('does not save an empty picture, which would delete the current one', async () => {
     // what browsers return for pictures that are too large for a canvas
     state.dataUrl = 'data:,'
     const onSave = renderModal()
 
-    await userEvent.setup().click(await screen.findByRole('button', { name: 'Save Avatar' }))
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Use this picture' }))
 
     await waitFor(() =>
       expect(showSimpleError).toHaveBeenCalledWith(

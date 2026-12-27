@@ -1,17 +1,27 @@
 import { useRef, useState } from 'react'
+import { Button, Slider } from '@tumaet/ui-react'
 import AvatarEditor, { type AvatarEditorRef } from 'react-avatar-editor'
-import { Button, Center, Modal, Slider, Stack } from '@mantine/core'
+import { Modal, ModalBody } from '@/core/ui/Modal'
 import { showSimpleError } from '@/core/utils/notification'
+import classes from './AvatarCropModal.module.css'
+
+/** Pictures are made smaller before they are uploaded, so large ones are fine. */
+export const MAX_PICTURE_SIZE = 20 * 1024 * 1024
 
 interface IAvatarCropModalProps {
+  /** The dialog is open while there is a file. */
   file: File | undefined
-  onClose: () => unknown
+  onClose: () => void
   onSave: (file: File) => unknown
 }
 
-const AvatarCropModal = (props: IAvatarCropModalProps) => {
-  const { file, onClose, onSave } = props
+const AvatarCropModal = ({ file, onClose, onSave }: IAvatarCropModalProps) => (
+  <Modal title='Crop the picture' opened={Boolean(file)} onClose={onClose}>
+    {file && <Crop file={file} onSave={onSave} />}
+  </Modal>
+)
 
+const Crop = ({ file, onSave }: { file: File; onSave: (file: File) => unknown }) => {
   const editorRef = useRef<AvatarEditorRef | null>(null)
   const [scale, setScale] = useState(1)
 
@@ -32,43 +42,37 @@ const AvatarCropModal = (props: IAvatarCropModalProps) => {
     }
 
     onSave(new File([data], 'avatar.png'))
-    setScale(1)
   }
 
   return (
-    <Modal
-      opened={Boolean(file)}
-      onClose={() => {
-        setScale(1)
-        onClose()
-      }}
-    >
-      {file && (
-        <Stack>
-          <Center>
-            <AvatarEditor
-              ref={editorRef}
-              image={file}
-              width={300}
-              height={300}
-              border={20}
-              scale={scale}
-              color={[255, 255, 255, 0.6]}
-              rotate={0}
-            />
-          </Center>
-          <Slider value={scale} onChange={(x) => setScale(x)} min={1} max={3} step={0.1} />
-          <Button
-            onClick={() => {
-              void save()
-            }}
-            fullWidth
-          >
-            Save Avatar
-          </Button>
-        </Stack>
-      )}
-    </Modal>
+    <ModalBody actions={<Button onClick={() => void save()}>Use this picture</Button>}>
+      <p>Drag the picture, or move it with the arrow keys, until the circle shows what you want.</p>
+      <div className={classes.editor}>
+        <AvatarEditor
+          ref={editorRef}
+          image={file}
+          width={256}
+          height={256}
+          border={16}
+          borderRadius={128}
+          scale={scale}
+          color={[0, 0, 0, 0.55]}
+          rotate={0}
+        />
+      </div>
+      <div className={classes.zoom}>
+        <span aria-hidden>Zoom</span>
+        <Slider
+          thumbLabels={['Zoom']}
+          formatValue={(value) => `${Math.round(value * 100)} %`}
+          value={scale}
+          onValueChange={setScale}
+          min={1}
+          max={3}
+          step={0.1}
+        />
+      </div>
+    </ModalBody>
   )
 }
 

@@ -76,53 +76,56 @@ not accepting new applications.
 
 ## 4. Submitting an Application
 
-The application flow (`/submit-application/<topicId>`) is a three-step wizard.
+The application form (`/submit-application/<topicId>`) has three steps. The
+steps at the top show where you are, and lead back to an earlier one. What you
+entered stays there.
 
 ### Step 1 — Topic Selection
 
 If you started your application from a specific topic page, this step is
 skipped and the topic is pre-selected. Otherwise you pick a topic from the
-list, or you can apply _without a topic_ if the research group allows suggested
-topics.
+list: its title opens the topic page, **Apply** goes on with the application.
+**Suggest your own topic** lets you apply without a topic, if this is enabled.
 
 ### Step 2 — Your Information
 
-The form is pre-filled from your university profile. Read-only fields include
-your name, email, and matriculation number. You can edit:
+The form is pre-filled from your profile. Your name, email, and matriculation
+number come from your university account and cannot be changed. You can edit:
 
 - **Gender**
 - **Nationality**
-- **Current study degree** (Bachelor, Master, …)
+- **Current degree** (Bachelor, Master, …)
 - **Study program**
-- **Semester in the current program**
-- **Interests**, **Projects**, and **Special skills** (rich text, up to
+- **Semester in this program**
+- **Interests**, **Projects**, and **Special skills** (formatted text, up to
   1000 characters each)
 
 You must upload the following **PDF documents** (max 2 MB each):
 
 - **Examination report** (required)
 - **CV** (required)
-- **Bachelor report** (required only if applying for a Master's thesis)
+- **Bachelor report** (required unless you are a Bachelor student)
 
 Some research groups configure **custom fields** that appear here (e.g.
 "Which programming languages have you used in projects?"). Fill them in as
 requested.
 
 At the bottom you tick the **privacy consent** checkbox confirming that you
-have read the privacy statement.
+have read the privacy notice. **Save and continue** stores everything in your
+profile. If something is missing, the form says what and goes there.
 
 ![Application wizard — Your Information step with personal fields and file uploads](/img/screenshots/student-04-application-userinfo.png)
 
-### Step 3 — Motivation
+### Step 3 — Your Application
 
-- The selected topic is shown as an accordion for reference.
+- The selected topic is linked for reference and opens in a new tab.
 - Choose the **thesis type** you want to pursue (the options are restricted to
   what the topic allows).
 - Pick a **desired start date**.
-- Write a **motivation letter** (up to 1000 characters).
+- Describe your **motivation** (up to 1000 characters).
 
-Press **Submit application**. A confirmation modal asks you to confirm, and on
-success you see a green **"Your application was successfully submitted!"** card.
+Press **Submit application**. The page then says **Application submitted**, and
+you get an email with a copy.
 
 ### Limit on Open Applications
 
@@ -402,8 +405,8 @@ double-check the intended start and end dates.
 Your personal profile — the same data you entered during the application, but
 you can update it at any time. In particular:
 
-- Upload or replace your **avatar** by clicking on the current picture. You
-  can also **import from Gravatar** — the platform does the Gravatar lookup on
+- Choose or drop a **profile picture** and crop it. It is saved together with
+  the form. You can also **import from Gravatar** — the platform does the Gravatar lookup on
   the server so your IP address is not exposed to third parties.
 - Keep your **study program** and **semester** up to date so that supervisors
   see the current information.

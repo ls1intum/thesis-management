@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useOptimistic, useState } from 'react'
+import { startTransition, useEffect, useMemo, useOptimistic, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import { useDebounced } from '@/core/hooks/debounce'
@@ -56,16 +56,23 @@ export const useTopicSearch = () => {
 
   const view: TopicView = isPublished ? 'PUBLISHED' : 'OPEN'
 
+  const types = params.get('types')
+  const groups = params.get('groups')
+  const filters = useMemo(
+    () => ({ search, types: listOf(types), researchGroupIds: listOf(groups) }),
+    [search, types, groups],
+  )
+
   return {
     /** What is in the search field right now. */
     text,
     setText,
-    /** What to search for: the text once nobody is typing anymore. */
-    search,
-    types: listOf(params.get('types')),
-    setTypes: (types: string[]) => setParam('types', types.join(',')),
-    groups: listOf(params.get('groups')),
-    setGroups: (groups: string[]) => setParam('groups', groups.join(',')),
+    /** What to search for. The text follows once nobody is typing anymore. */
+    filters,
+    types: filters.types,
+    setTypes: (next: string[]) => setParam('types', next.join(',')),
+    groups: filters.researchGroupIds,
+    setGroups: (next: string[]) => setParam('groups', next.join(',')),
     view: view,
     setView: (next: TopicView) => setParam('view', next === 'PUBLISHED' ? PUBLISHED : ''),
   }

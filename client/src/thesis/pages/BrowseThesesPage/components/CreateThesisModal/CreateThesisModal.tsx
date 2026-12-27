@@ -188,10 +188,11 @@ const CreateThesisModal = (props: ICreateThesisModalProps) => {
             error={form.errors.studentDbUserIds}
           />
           <StudyProgramSelect
-            label='Study Program'
-            description="Leave empty to use the student's study program"
+            label='Study program'
+            hint="Leave empty to use the student's study program"
             studyPrograms={studyPrograms}
             {...form.getInputProps('studyProgramId')}
+            value={form.values.studyProgramId}
           />
           <UserMultiSelect
             label='Supervisor(s)'

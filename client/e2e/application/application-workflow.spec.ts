@@ -1,6 +1,5 @@
 import { test, expect } from '@playwright/test'
 import {
-  appears,
   authStatePath,
   createTestPdfBuffer,
   fillRichTextEditor,
@@ -26,41 +25,23 @@ test.describe('Application Workflow - Student submits application', () => {
     test.setTimeout(120_000) // Extended timeout — multi-step stepper with file uploads
     await navigateTo(page, '/submit-application')
     await expect(
-      page.getByRole('heading', { name: 'Submit Application', exact: true }),
+      page.getByRole('heading', { name: 'Submit application', level: 1 }),
     ).toBeVisible({ timeout: 30_000 })
 
-    // Detect which step we're on (state may vary from prior test runs)
-    const successText = page.getByText('Your application was successfully submitted!')
-    const firstNameLabel = page.getByLabel('First Name')
-    const topicButton = page.getByRole('button', {
-      name: /Continuous Integration Pipeline Optimization/i,
-    })
+    // The topic page is the place to read about a topic before applying
+    await page
+      .getByRole('link', { name: 'Apply for Continuous Integration Pipeline Optimization' })
+      .click()
 
-    // Check for already-submitted state first
-    await appears(successText.or(firstNameLabel).or(topicButton).first(), 5_000)
-    if (await successText.isVisible()) return
-
-    // Determine if we're on step 1 or step 2
-    const onStep2 = await firstNameLabel.isVisible()
-
-    if (!onStep2) {
-      // Step 1: Select Topic - topic might not be visible if student already applied to all
-      const topicVisible = await appears(topicButton, 5_000)
-      if (!topicVisible) {
-        // Student may have already applied for this topic; verify we're on the stepper
-        await expect(page.locator('.mantine-Stepper-root')).toBeVisible({ timeout: 5_000 })
-        return
-      }
-      await topicButton.click()
-      await page.getByRole('button', { name: 'Apply', exact: true }).click()
-    }
-
-    // Step 2: Student Information - should be pre-filled from seed data
-    await expect(firstNameLabel).toBeVisible({ timeout: 15_000 })
-    await expect(firstNameLabel).toHaveValue('Student')
+    // The profile is filled in from the seed data
+    const information = page.getByRole('heading', { name: 'Your information' })
+    await expect(information).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('group', { name: 'Name', exact: true })).toContainText(
+      'Student User',
+    )
 
     const pdfBuffer = createTestPdfBuffer()
-    for (const label of ['Examination Report', 'CV', 'Bachelor Report']) {
+    for (const label of ['Examination report', 'CV', 'Bachelor report']) {
       await chooseFile(page, label, {
         name: `${label.toLowerCase().replace(/ /g, '-')}.pdf`,
         mimeType: 'application/pdf',
@@ -75,18 +56,18 @@ test.describe('Application Workflow - Student submits application', () => {
     }
     await expect(privacyCheckbox).toBeChecked({ timeout: 5_000 })
 
-    const updateButton = page.getByRole('button', { name: 'Update Information', exact: true })
-    await expect(updateButton).toBeEnabled({ timeout: 30_000 })
-    await updateButton.click()
-
-    // Step 3: Motivation
-    const submittedAfterUpdate = await appears(successText, 2_000)
-    if (submittedAfterUpdate) return
-
-    await expect(page.getByRole('combobox', { name: 'Thesis Type' })).toBeVisible({
+    await page.getByRole('button', { name: 'Save and continue' }).click()
+    await expect(page.getByRole('heading', { name: 'Your application' })).toBeVisible({
       timeout: 15_000,
     })
-    await selectOption(page, 'Thesis Type', /master/i)
+
+    // What was entered is still there after going back
+    await page.getByRole('button', { name: 'Done: Your information' }).click()
+    await expect(privacyCheckbox).toBeChecked()
+    await page.getByRole('button', { name: 'Save and continue' }).click()
+
+    await expect(page.getByRole('link', { name: /^Continuous Integration/ })).toBeVisible()
+    await selectOption(page, 'Thesis type', /master/i)
     await fillRichTextEditor(
       page,
       'Motivation',
@@ -98,13 +79,10 @@ test.describe('Application Workflow - Student submits application', () => {
     const beforeExaminerIds = await snapshotMailbox('examiner@test.local')
     const beforeSupervisorIds = await snapshotMailbox('supervisor@test.local')
 
-    const submitButton = page.getByRole('button', { name: 'Submit Application' })
-    await expect(submitButton).toBeEnabled({ timeout: 10_000 })
-    await submitButton.click()
-
-    // Verify we're still on the application page (no crash)
-    await page.waitForTimeout(2_000)
-    await expect(page).toHaveURL(/\/submit-application/)
+    await page.getByRole('button', { name: 'Submit application' }).click()
+    await expect(page.getByRole('heading', { name: 'Application submitted' })).toBeVisible({
+      timeout: 15_000,
+    })
 
     // --- Email verification ---
     // Application submission sends:

@@ -1,35 +1,27 @@
-import { CustomAvatar } from '@/core/components/CustomAvatar/CustomAvatar'
-import { useAuthenticationContext, useLoggedInUser } from '@/core/hooks/authentication'
-import { Button, Group, Input, Stack, Text, Tooltip } from '@mantine/core'
-import { Dropzone, IMAGE_MIME_TYPE } from '@mantine/dropzone'
-import { Avatar } from '@tumaet/ui-react'
 import { useEffect, useState } from 'react'
-import { doRequest } from '@/core/requests/request'
-import { showSimpleError } from '@/core/utils/notification'
+import { Avatar } from '@tumaet/ui-react'
+import { CustomAvatar } from '@/core/components/CustomAvatar/CustomAvatar'
+import UploadArea from '@/core/components/UploadArea/UploadArea'
+import { useLoggedInUser } from '@/core/hooks/authentication'
+import AvatarCropModal, {
+  MAX_PICTURE_SIZE,
+} from '@/core/user/components/AvatarCropModal/AvatarCropModal'
+import GravatarImport from '@/core/user/components/GravatarImport/GravatarImport'
 import { formatUser } from '@/core/utils/format'
-import type { IUser } from '@/core/user/requests/responses/user'
-import AvatarCropModal from '@/core/user/components/AvatarCropModal/AvatarCropModal'
-
-const IMPORT_TOOLTIP =
-  'Imports your profile picture from Gravatar (gravatar.com), a US-based service.' +
-  ' Your email hash is sent from the server, so your IP address is not exposed to the external service.' +
-  ' The image is only fetched once and stored locally.'
+import classes from './AvatarInput.module.css'
 
 interface IAvatarInputProps {
+  /** Picture that was chosen but not saved yet. */
   value: File | undefined
   onChange: (file: File | undefined) => unknown
-  label?: string
-  required?: boolean
 }
 
-const AvatarInput = (props: IAvatarInputProps) => {
-  const { value, onChange, label, required } = props
-
-  const { updateUser } = useAuthenticationContext()
+/** The profile picture and the ways to change it. */
+const AvatarInput = ({ value, onChange }: IAvatarInputProps) => {
   const user = useLoggedInUser()
 
-  // Preview of a picture that was chosen but not saved yet. The object URL is created and revoked in the same
-  // effect, so a render that is thrown away (or a Strict Mode remount) can neither leak nor break it.
+  // The object URL is created and revoked in the same effect, so a render that is thrown away (or a
+  // Strict Mode remount) can neither leak nor break it.
   const [previewUrl, setPreviewUrl] = useState<string>()
 
   useEffect(() => {
@@ -47,70 +39,18 @@ const AvatarInput = (props: IAvatarInputProps) => {
   }, [value])
 
   const [file, setFile] = useState<File>()
-  const [importLoading, setImportLoading] = useState(false)
-
-  const importProfilePicture = async () => {
-    setImportLoading(true)
-
-    try {
-      const response = await doRequest<IUser>('/v2/user-info/import-profile-picture', {
-        method: 'POST',
-        requiresAuth: true,
-      })
-
-      if (!response.ok) {
-        throw new Error('No profile picture found for your email address.')
-      }
-
-      updateUser(response.data)
-    } catch (e: unknown) {
-      const message =
-        e instanceof Error ? e.message : 'No profile picture found for your email address.'
-      showSimpleError(message)
-    } finally {
-      setImportLoading(false)
-    }
-  }
 
   return (
-    <Input.Wrapper label={label} required={required}>
-      <Dropzone
-        onDrop={(files) => {
-          setFile(files[0])
-        }}
-        accept={IMAGE_MIME_TYPE}
-      >
-        <Group>
-          {previewUrl ? (
-            <Avatar src={previewUrl} name={formatUser(user)} size='xlarge' decorative />
-          ) : (
-            // The saved picture is only served to signed-in users (and publicly listed people), so it has to
-            // be loaded with the login token; a plain image URL shows initials for most users.
-            <CustomAvatar user={user} size='xlarge' />
-          )}
-          <Stack>
-            <Text size='xl' inline>
-              Drag the file here or click to select file
-            </Text>
-          </Stack>
-        </Group>
-      </Dropzone>
-      {user.email && (
-        <Group gap='xs' mt='xs'>
-          <Tooltip label={IMPORT_TOOLTIP} multiline w={300} withArrow>
-            <Button
-              variant='subtle'
-              size='xs'
-              onClick={() => {
-                void importProfilePicture()
-              }}
-              loading={importLoading}
-            >
-              Import from Gravatar
-            </Button>
-          </Tooltip>
-        </Group>
+    <div className={classes.picture}>
+      {previewUrl ? (
+        <Avatar src={previewUrl} name={formatUser(user)} size='xlarge' decorative />
+      ) : (
+        // The saved picture is only served to signed-in users (and publicly listed people), so it has to
+        // be loaded with the login token; a plain image URL shows initials for most users.
+        <CustomAvatar user={user} size='xlarge' />
       )}
+      <UploadArea value={undefined} onChange={setFile} accept='image' maxSize={MAX_PICTURE_SIZE} />
+      <GravatarImport />
       <AvatarCropModal
         file={file}
         onClose={() => setFile(undefined)}
@@ -119,7 +59,7 @@ const AvatarInput = (props: IAvatarInputProps) => {
           setFile(undefined)
         }}
       />
-    </Input.Wrapper>
+    </div>
   )
 }
 

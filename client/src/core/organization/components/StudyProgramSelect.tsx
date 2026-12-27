@@ -1,60 +1,26 @@
-import { useMemo } from 'react'
-import { Select, type SelectProps } from '@mantine/core'
 import type { IStudyProgram } from '@/core/organization/requests/responses/organization'
+import type { IFieldProps } from '@/core/ui/field-props'
+import { SearchSelectField } from '@/core/ui/SearchSelectField'
 
-interface IStudyProgramSelectProps extends Omit<SelectProps, 'data' | 'value' | 'onChange'> {
+interface IStudyProgramSelectProps extends IFieldProps {
   studyPrograms: IStudyProgram[]
-  value?: string | null
+  placeholder?: string
+  value: string | null
   onChange: (studyProgramId: string | null) => void
 }
 
-const NO_SCHOOL_GROUP = 'Other'
-
 /**
- * Select for a study program, grouped by school. Deactivated programs are hidden unless they are the
- * currently selected one, so users keep seeing what they already have.
+ * Choice of a study program. Deactivated programs are hidden unless they are the currently selected
+ * one, so users keep seeing what they already have.
  */
-const StudyProgramSelect = ({
-  studyPrograms,
-  value,
-  onChange,
-  ...others
-}: IStudyProgramSelectProps) => {
-  const data = useMemo(() => {
-    const groups = new Map<string, Array<{ value: string; label: string }>>()
-
-    for (const program of studyPrograms) {
-      if (program.active === false && program.id !== value) {
-        continue
-      }
-
-      const group = program.school?.name ?? NO_SCHOOL_GROUP
-      const items = groups.get(group) ?? []
-      items.push({ value: program.id, label: program.name })
-      groups.set(group, items)
-    }
-
-    return [...groups.entries()]
-      .sort(([a], [b]) =>
-        a === NO_SCHOOL_GROUP ? 1 : b === NO_SCHOOL_GROUP ? -1 : a.localeCompare(b),
-      )
-      .map(([group, items]) => ({
-        group,
-        items: items.sort((a, b) => a.label.localeCompare(b.label)),
-      }))
-  }, [studyPrograms, value])
-
-  return (
-    <Select
-      searchable
-      clearable
-      nothingFoundMessage='No study program found'
-      {...others}
-      data={data}
-      value={value ?? null}
-      onChange={(next) => onChange(next)}
-    />
-  )
-}
+const StudyProgramSelect = ({ studyPrograms, ...field }: IStudyProgramSelectProps) => (
+  <SearchSelectField
+    {...field}
+    options={studyPrograms
+      .filter(({ id, active }) => active !== false || id === field.value)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map(({ id, name, school }) => ({ value: id, label: name, description: school?.name }))}
+  />
+)
 
 export default StudyProgramSelect

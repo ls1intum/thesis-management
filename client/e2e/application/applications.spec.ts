@@ -2,17 +2,16 @@ import { test, expect } from '@playwright/test'
 import { authStatePath, navigateTo, navigateToDetail } from '../helpers'
 
 test.describe('Applications - Student', () => {
-  test('submit application page shows stepper form with topic selection', async ({ page }) => {
+  test('applying starts with the choice of a topic', async ({ page }) => {
     await navigateTo(page, '/submit-application')
 
     await expect(page).toHaveURL(/\/submit-application/)
-    // The multi-step stepper form should be visible
-    await expect(page.locator('.mantine-Stepper-root')).toBeVisible({ timeout: 15_000 })
-
-    // Should show the heading
+    await expect(page.getByRole('heading', { name: 'Submit application', level: 1 })).toBeVisible({
+      timeout: 15_000,
+    })
     await expect(
-      page.getByRole('heading', { name: 'Submit Application', exact: true }),
-    ).toBeVisible()
+      page.getByRole('navigation', { name: 'Steps' }).locator('[aria-current="step"]'),
+    ).toContainText('Topic')
 
     // Should show available open topics from seed data
     await expect(page.getByText(/Continuous Integration/i).first()).toBeVisible({ timeout: 10_000 })
@@ -33,8 +32,9 @@ test.describe('Applications - Student', () => {
 
     await expect(page).toHaveURL(/\/submit-application\/00000000/)
 
-    // Should show the stepper form (topic already selected, may be on step 2)
-    await expect(page.locator('.mantine-Stepper-root')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { name: 'Your information' })).toBeVisible({
+      timeout: 15_000,
+    })
   })
 
   test('dashboard shows student applications section with data', async ({ page }) => {

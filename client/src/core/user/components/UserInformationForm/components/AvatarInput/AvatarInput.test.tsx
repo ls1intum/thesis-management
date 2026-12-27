@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { renderWithProviders, waitFor } from '@/../test/render'
+import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
 import { clearAvatarCache } from '@/core/components/CustomAvatar/avatarCache'
 import AvatarInput from '@/core/user/components/UserInformationForm/components/AvatarInput/AvatarInput'
 import { AuthenticationContext } from '@/core/providers/AuthenticationContext/context'
@@ -8,6 +8,8 @@ import type { IUser } from '@/core/user/requests/responses/user'
 
 const doRequest = vi.hoisted(() => vi.fn())
 
+// jsdom has no canvas
+vi.mock('react-avatar-editor', () => ({ default: () => <div /> }))
 vi.mock('@/core/requests/request', () => ({ doRequest }))
 vi.mock('@/core/utils/notification', () => ({
   showSimpleError: vi.fn(),
@@ -31,7 +33,7 @@ const renderInput = (value?: File) => {
 
   return renderWithProviders(
     <AuthenticationContext value={context}>
-      <AvatarInput value={value} onChange={() => undefined} label='Avatar' />
+      <AvatarInput value={value} onChange={() => undefined} />
     </AuthenticationContext>,
   )
 }
@@ -74,6 +76,19 @@ describe('AvatarInput', () => {
     await waitFor(() =>
       expect(document.querySelector('img')?.getAttribute('src')).toBe('blob:mock-5'),
     )
+  })
+
+  test('lets people crop a picture they chose', async () => {
+    renderInput()
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
+    await userEvent.upload(input, new File(['1'], 'me.png', { type: 'image/png' }))
+    expect(await screen.findByRole('dialog', { name: 'Crop the picture' })).toBeVisible()
+  })
+
+  test('says what the import does before it is used', () => {
+    renderInput()
+    expect(screen.getByRole('button', { name: 'Import from Gravatar' })).toBeEnabled()
+    expect(screen.getByText(/a service in the US/)).toBeVisible()
   })
 
   test('releases the preview when the form goes away', async () => {

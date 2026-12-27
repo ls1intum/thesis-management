@@ -327,3 +327,25 @@ describe('Escape in a field with a list', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 })
+
+describe('CheckboxField', () => {
+  it('says that it has to be ticked', () => {
+    const { rerender } = render(
+      <CheckboxField label='I agree' checked={false} onChange={vi.fn()} />,
+    )
+    expect(screen.getByRole('checkbox', { name: 'I agree' })).toBeValid()
+
+    rerender(
+      <CheckboxField
+        label='I agree'
+        checked={false}
+        onChange={vi.fn()}
+        required
+        error='Agree first.'
+      />,
+    )
+    const checkbox = screen.getByRole('checkbox', { name: /^I agree/ })
+    expect(checkbox).toBeInvalid()
+    expect(checkbox).toHaveAccessibleDescription('Agree first.')
+  })
+})

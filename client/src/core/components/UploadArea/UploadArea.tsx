@@ -13,14 +13,17 @@ interface IUploadAreaProps {
   accept: UploadFileType
   label?: string
   required?: boolean
+  /** What the form has to say about it, such as that it is missing. */
+  error?: string
 }
 
 /** Field for one file: chosen with a click or the keyboard, or dropped. */
 const UploadArea = (props: IUploadAreaProps) => {
-  const { label, required, value, onChange, maxSize, accept } = props
+  const { label, required, value, onChange, maxSize, accept, error } = props
 
   const [dragging, setDragging] = useState(false)
-  const [problem, setProblem] = useState<string>()
+  const [refusal, setRefusal] = useState<string>()
+  const problem = refusal ?? error
   const inputRef = useRef<HTMLInputElement>(null)
   const removed = useRef(false)
 
@@ -41,9 +44,9 @@ const UploadArea = (props: IUploadAreaProps) => {
   const onSelect = (file: File | undefined) => {
     if (!file) return
 
-    const nextProblem = getFileProblem(file, accept, maxSize)
-    setProblem(nextProblem)
-    if (!nextProblem) {
+    const nextRefusal = getFileProblem(file, accept, maxSize)
+    setRefusal(nextRefusal)
+    if (!nextRefusal) {
       onChange(file)
     }
   }
@@ -116,7 +119,7 @@ const UploadArea = (props: IUploadAreaProps) => {
               size='small'
               onClick={() => {
                 removed.current = true
-                setProblem(undefined)
+                setRefusal(undefined)
                 onChange(undefined)
               }}
             >

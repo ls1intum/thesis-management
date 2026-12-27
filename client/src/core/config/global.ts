@@ -112,7 +112,7 @@ export const GLOBAL_CONFIG: IGlobalConfig = {
 
   custom_data: getEnvironmentVariable<IGlobalConfig['custom_data']>('CUSTOM_DATA', true) ?? {
     GITHUB: {
-      label: 'Github Username',
+      label: 'GitHub username',
       required: false,
     },
   },

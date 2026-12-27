@@ -11,17 +11,16 @@ test.describe('Settings - Student', () => {
     await expect(page.getByText('Notification Settings')).toBeVisible()
 
     // My Information tab should show user profile fields from seed data
-    await expect(page.getByLabel('First Name')).toBeVisible()
-    await expect(page.getByLabel('Last Name')).toBeVisible()
-    await expect(page.getByLabel('Email')).toBeVisible()
-
-    // Verify seed data is pre-filled for student user
-    await expect(page.getByLabel('First Name')).toHaveValue('Student')
-    await expect(page.getByLabel('Last Name')).toHaveValue('User')
-    await expect(page.getByLabel('Email')).toHaveValue('student@test.local')
+    const account = page.getByRole('region', { name: 'University account' })
+    await expect(account.getByRole('group', { name: 'Name', exact: true })).toContainText(
+      'Student User',
+    )
+    await expect(account.getByRole('group', { name: 'Email' })).toContainText(
+      'student@test.local',
+    )
 
     // Student should see matriculation number field
-    await expect(page.getByLabel(/Matriculation Number/i)).toBeVisible()
+    await expect(account.getByRole('group', { name: 'Matriculation number' })).toBeVisible()
   })
 
   test('notifications tab shows notification preferences', async ({ page }) => {
@@ -48,9 +47,13 @@ test.describe('Settings - Supervisor', () => {
     await expect(page.getByText('Notification Settings')).toBeVisible()
 
     // Verify supervisor-specific profile data from seed
-    await expect(page.getByLabel('First Name')).toHaveValue('Supervisor')
-    await expect(page.getByLabel('Last Name')).toHaveValue('User')
-    await expect(page.getByLabel('Email')).toHaveValue('supervisor@test.local')
+    const account = page.getByRole('region', { name: 'University account' })
+    await expect(account.getByRole('group', { name: 'Name', exact: true })).toContainText(
+      'Supervisor User',
+    )
+    await expect(account.getByRole('group', { name: 'Email' })).toContainText(
+      'supervisor@test.local',
+    )
   })
 })
 
@@ -64,9 +67,13 @@ test.describe('Settings - Examiner', () => {
     await expect(page.getByText('Notification Settings')).toBeVisible()
 
     // Verify examiner-specific profile data from seed
-    await expect(page.getByLabel('First Name')).toHaveValue('Examiner')
-    await expect(page.getByLabel('Last Name')).toHaveValue('User')
-    await expect(page.getByLabel('Email')).toHaveValue('examiner@test.local')
+    const account = page.getByRole('region', { name: 'University account' })
+    await expect(account.getByRole('group', { name: 'Name', exact: true })).toContainText(
+      'Examiner User',
+    )
+    await expect(account.getByRole('group', { name: 'Email' })).toContainText(
+      'examiner@test.local',
+    )
   })
 
   test('examiner notification settings show expected preferences', async ({ page }) => {

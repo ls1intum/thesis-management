@@ -9,7 +9,8 @@ const MyInformation = () => {
     <UserInformationForm
       requireCompletion={false}
       includeAvatar={true}
-      onComplete={() => showSimpleSuccess('You successfully updated your profile')}
+      submitLabel='Save'
+      onComplete={() => showSimpleSuccess('Profile saved')}
     />
   )
 }

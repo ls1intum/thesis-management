@@ -54,6 +54,26 @@ describe('UploadArea', () => {
     await waitFor(() => expect(input()).toHaveFocus())
   })
 
+  it('shows what the form says about it, unless a file was refused', async () => {
+    const user = userEvent.setup({ applyAccept: false })
+    render(
+      <UploadArea
+        label='CV'
+        accept='pdf'
+        maxSize={MB}
+        value={undefined}
+        onChange={vi.fn()}
+        error='Choose your CV.'
+      />,
+    )
+    expect(input()).toBeInvalid()
+    expect(input()).toHaveAccessibleDescription('PDF, up to 1 MB Choose your CV.')
+
+    await user.upload(input(), pdf('scan.pdf', MB + 1))
+    expect(screen.queryByText('Choose your CV.')).toBeNull()
+    expect(input()).toHaveAccessibleDescription(/"scan.pdf" is larger than 1 MB/)
+  })
+
   it('takes a dropped file', async () => {
     const onChange = vi.fn()
     render(<Area onChange={onChange} />)

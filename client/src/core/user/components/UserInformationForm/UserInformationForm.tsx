@@ -1,480 +1,359 @@
-import { isEmail, isNotEmpty, useForm } from '@mantine/form'
-import type { IUpdateUserInformationPayload } from '@/core/user/requests/payloads/user'
-import {
-  Anchor,
-  Button,
-  Checkbox,
-  Group,
-  NumberInput,
-  Select,
-  Stack,
-  TextInput,
-  Tooltip,
-  useComputedColorScheme,
-  useMantineTheme,
-} from '@mantine/core'
-import { useAuthenticationContext, useLoggedInUser } from '@/core/hooks/authentication'
-import { GLOBAL_CONFIG } from '@/core/config/global'
-import { AVAILABLE_COUNTRIES } from '@/core/config/countries'
-import UploadArea from '@/core/components/UploadArea/UploadArea'
-import { useEffect, useState } from 'react'
-import { RichTextField } from '@/core/ui/rich-text/RichTextField'
-import { useApiPdfFile } from '@/core/hooks/fetcher'
-import { showSimpleError } from '@/core/utils/notification'
-import { getHtmlTextLength } from '@/core/utils/validation'
-import { enrollmentDateToSemester, semesterToEnrollmentDate } from '@/core/utils/converter'
+import { useState } from 'react'
+import { Button } from '@tumaet/ui-react'
 import { Link } from 'react-router'
-import AvatarInput from '@/core/user/components/UserInformationForm/components/AvatarInput/AvatarInput'
+import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
+import UploadArea from '@/core/components/UploadArea/UploadArea'
+import { AVAILABLE_COUNTRIES } from '@/core/config/countries'
+import { GLOBAL_CONFIG } from '@/core/config/global'
+import { useAuthenticationContext, useLoggedInUser } from '@/core/hooks/authentication'
+import type { StoredFile } from '@/core/hooks/fetcher'
+import { useStoredPdf } from '@/core/hooks/fetcher'
+import { useForm } from '@/core/hooks/form'
 import StudyProgramSelect from '@/core/organization/components/StudyProgramSelect'
 import { useOrganization } from '@/core/organization/hooks/useOrganization'
+import { CheckboxField } from '@/core/ui/CheckboxField'
+import { NumberField } from '@/core/ui/NumberField'
+import { SearchSelectField } from '@/core/ui/SearchSelectField'
+import { Section } from '@/core/ui/Section'
+import { SelectField } from '@/core/ui/SelectField'
+import { Stack } from '@/core/ui/Stack'
+import { TextField } from '@/core/ui/TextField'
+import { RichTextField } from '@/core/ui/rich-text/RichTextField'
+import uiClasses from '@/core/ui/ui.module.css'
+import AvatarInput from '@/core/user/components/UserInformationForm/components/AvatarInput/AvatarInput'
+import type { IUser } from '@/core/user/requests/responses/user'
+import { enrollmentDateToSemester, semesterToEnrollmentDate } from '@/core/utils/converter'
+import { formatUser } from '@/core/utils/format'
+import { showSimpleError } from '@/core/utils/notification'
+import { getHtmlTextLength } from '@/core/utils/validation'
+import classes from './UserInformationForm.module.css'
 
 interface IUserInformationFormProps {
+  /** Everything has to be there, as for an application. */
   requireCompletion: boolean
   includeAvatar?: boolean
+  submitLabel: string
   onComplete?: () => unknown
 }
 
+const MAX_TEXT_LENGTH = 1000
+const MAX_FILE_SIZE = 2 * 1024 * 1024
+const CONSENT_STORAGE_KEY = 'declarationOfConsentAccepted'
+
+const optionsOf = (labels: Record<string, string>) =>
+  Object.entries(labels).map(([value, label]) => ({ value, label }))
+
+const semesterOf = (user: IUser) =>
+  user.enrolledAt ? Math.max(1, enrollmentDateToSemester(user.enrolledAt)) : null
+
+const valuesOf = (user: IUser) => ({
+  gender: user.gender ?? null,
+  nationality: user.nationality ?? null,
+  studyDegree: user.studyDegree ?? null,
+  studyProgramId: user.studyProgramId ?? null,
+  semester: semesterOf(user),
+  interests: user.interests ?? '',
+  projects: user.projects ?? '',
+  specialSkills: user.specialSkills ?? '',
+  customData: Object.fromEntries(
+    Object.keys(GLOBAL_CONFIG.custom_data).map((key) => [key, user.customData?.[key] ?? '']),
+  ),
+  avatar: undefined as File | undefined,
+  examinationReport: (user.hasExaminationReport ? 'loading' : undefined) as StoredFile,
+  cv: (user.hasCv ? 'loading' : undefined) as StoredFile,
+  degreeReport: (user.hasDegreeReport ? 'loading' : undefined) as StoredFile,
+  // UX convenience only: pre-fills the consent checkbox from localStorage so the user
+  // doesn't have to re-tick it every session. NOT used as proof of consent — that is
+  // tracked server-side via Application.consentTimestamp (GDPR Art. 7(1)).
+  consent: localStorage.getItem(CONSENT_STORAGE_KEY) === 'true',
+})
+
+const fileOf = (file: StoredFile) => (file instanceof File ? file : undefined)
+
+/** The server removes a document that is not part of the request, so a stored one has to be here before saving. */
+const findFileProblem = (file: StoredFile, missing: string | undefined) => {
+  if (file === 'loading') {
+    return 'Your stored file is still loading.'
+  }
+  if (file === 'failed') {
+    return 'Your stored file could not be loaded. Reload the page or choose the file again.'
+  }
+  return file ? undefined : missing
+}
+
+const findTextProblem = (text: string, missing: string | undefined) => {
+  if (getHtmlTextLength(text) > MAX_TEXT_LENGTH) {
+    return `Use at most ${MAX_TEXT_LENGTH} characters.`
+  }
+  return text ? undefined : missing
+}
+
+const customFields = Object.entries(GLOBAL_CONFIG.custom_data)
+
 /**
- * User profile form shown during the application process.
+ * Profile of the user, in the settings and as a step of an application.
  *
  * **Privacy consent checkbox and localStorage (not a GDPR issue):**
- * The `declarationOfConsentAccepted` checkbox stores its state in `localStorage` purely as a UX
- * convenience — it pre-fills the checkbox so returning users don't have to re-tick it every session.
- * This localStorage value is NOT used as proof of consent. The actual GDPR-compliant consent proof
- * is a server-side `consent_timestamp` recorded on the `Application` entity when the student
- * submits an application (see `ApplicationController.createApplication` and `ApplicationService`).
- * The application flow enforces: UserInformationForm (profile + consent checkbox) -> MotivationStep
- * (sends `consentToPrivacyPolicy: true` to server) -> server validates and records timestamp.
+ * The consent checkbox stores its state in `localStorage` purely as a UX convenience — it pre-fills
+ * the checkbox so returning users don't have to re-tick it every session. This localStorage value is
+ * NOT used as proof of consent. The actual GDPR-compliant consent proof is a server-side
+ * `consent_timestamp` recorded on the `Application` entity when the student submits an application
+ * (see `ApplicationController.createApplication` and `ApplicationService`). The application flow
+ * enforces: UserInformationForm (profile + consent checkbox) -> MotivationStep (sends
+ * `consentToPrivacyPolicy: true` to server) -> server validates and records timestamp.
  */
 const UserInformationForm = (props: IUserInformationFormProps) => {
-  const { requireCompletion, includeAvatar, onComplete } = props
+  const { requireCompletion, includeAvatar, submitLabel, onComplete } = props
 
   const { updateInformation } = useAuthenticationContext()
   const user = useLoggedInUser()
   const { studyPrograms } = useOrganization()
   // Only programs that can still be selected make the field mandatory; otherwise students could not complete their profile
-  const hasSelectableStudyProgram = studyPrograms.some((program) => program.active !== false)
+  const requireStudyProgram =
+    requireCompletion && studyPrograms.some((program) => program.active !== false)
 
-  const form = useForm<
-    Omit<IUpdateUserInformationPayload, 'enrolledAt' | 'studyProgramId'> & {
-      studyProgramId: string | null
-      matriculationNumber: string // read-only, synced from Keycloak, not sent to server
-      email: string // read-only, synced from Keycloak, not sent to server
-      semester: string
-      researchGroupName: string | null
-      customData: Record<string, string>
-      declarationOfConsentAccepted: boolean
-      avatar: File | undefined
-      examinationReport: File | undefined
-      cv: File | undefined
-      degreeReport: File | undefined
-    }
-  >({
-    mode: 'controlled',
-    initialValues: {
-      matriculationNumber: '',
-      email: '',
-      firstName: '',
-      lastName: '',
-      gender: '',
-      nationality: '',
-      studyDegree: '',
-      studyProgramId: null,
-      semester: '',
-      researchGroupName: '',
-      specialSkills: '',
-      projects: '',
-      interests: '',
-      // UX convenience only: pre-fills the consent checkbox from localStorage so the user
-      // doesn't have to re-tick it every session. NOT used as proof of consent — that is
-      // tracked server-side via Application.consentTimestamp (GDPR Art. 7(1)).
-      declarationOfConsentAccepted: localStorage.getItem('declarationOfConsentAccepted') === 'true',
-      avatar: undefined,
-      examinationReport: undefined,
-      cv: undefined,
-      degreeReport: undefined,
-      customData: Object.fromEntries(
-        Object.keys(GLOBAL_CONFIG.custom_data).map((key) => [key, '']),
-      ),
-    },
-    validateInputOnBlur: true,
-    validate: {
-      firstName: requireCompletion ? isNotEmpty('Please state your first name') : undefined,
-      lastName: requireCompletion ? isNotEmpty('Please state your last name') : undefined,
-      email: requireCompletion ? isEmail('Invalid email') : undefined,
-      gender: requireCompletion ? isNotEmpty('Please state your gender') : undefined,
-      nationality: requireCompletion ? isNotEmpty('Please state your nationality') : undefined,
-      studyDegree: requireCompletion ? isNotEmpty('Please state your study degree') : undefined,
-      // an instance without a selectable study program must not lock students out of applying
+  const required = (message: string) => (requireCompletion ? message : undefined)
+
+  const [initialValues] = useState(() => valuesOf(user))
+
+  const form = useForm({
+    initialValues,
+    validate: (values) => ({
+      gender: values.gender ? undefined : required('Choose your gender.'),
+      nationality: values.nationality ? undefined : required('Choose your nationality.'),
+      studyDegree: values.studyDegree ? undefined : required('Choose your current degree.'),
       studyProgramId:
-        requireCompletion && hasSelectableStudyProgram
-          ? (value) => (value ? null : 'Please state your study program')
-          : undefined,
-      semester: requireCompletion ? isNotEmpty('Please state your semester date') : undefined,
-      specialSkills: (value) => {
-        if (!value && requireCompletion) {
-          return 'Please state your special skills.'
-        } else if (getHtmlTextLength(value) > 1000) {
-          return 'The maximum allowed number of characters is 1000'
-        }
-      },
-      interests: (value) => {
-        if (!value && requireCompletion) {
-          return 'Please state your interests.'
-        } else if (getHtmlTextLength(value) > 1000) {
-          return 'The maximum allowed number of characters is 1000'
-        }
-      },
-      projects: (value) => {
-        if (!value && requireCompletion) {
-          return 'Please state your projects.'
-        } else if (getHtmlTextLength(value) > 1000) {
-          return 'The maximum allowed number of characters is 1000'
-        }
-      },
-      declarationOfConsentAccepted: (value) => !value,
-      examinationReport: (value) => {
-        if (!value && requireCompletion) {
-          return 'Please upload your examination report'
-        } else if (value && value.size > 2 * 1024 ** 3) {
-          return 'The examination report should not exceed 2mb'
-        }
-      },
-      cv: (value) => {
-        if (!value && requireCompletion) {
-          return 'Please upload your CV.'
-        } else if (value && value.size > 2 * 1024 ** 3) {
-          return 'The CV should not exceed 2mb'
-        }
-      },
-      degreeReport: (value) => {
-        if (value && value.size > 2 * 1024 ** 3) {
-          return 'The bachelor report should not exceed 2mb'
-        }
-      },
-      ...Object.fromEntries(
-        Object.entries(GLOBAL_CONFIG.custom_data)
-          .filter(([, value]) => value.required)
-          .map(([key, value]) => [
-            `customData.${key}`,
-            requireCompletion ? isNotEmpty(`Please state your ${value.label}`) : undefined,
-          ]),
+        requireStudyProgram && !values.studyProgramId ? 'Choose your study program.' : undefined,
+      semester: values.semester ? undefined : required('Enter your semester.'),
+      // Shown at each field that is missing
+      customData: customFields.some(([key, { required: x }]) => x && !values.customData[key])
+        ? required('Enter your ')
+        : undefined,
+      interests: findTextProblem(values.interests, required('Describe your interests.')),
+      projects: findTextProblem(values.projects, required('Describe your projects.')),
+      specialSkills: findTextProblem(values.specialSkills, required('Describe your skills.')),
+      examinationReport: findFileProblem(
+        values.examinationReport,
+        required('Choose your examination report.'),
       ),
-    },
+      cv: findFileProblem(values.cv, required('Choose your CV.')),
+      degreeReport: findFileProblem(
+        values.degreeReport,
+        values.studyDegree === 'BACHELOR' ? undefined : required('Choose your bachelor report.'),
+      ),
+      consent: values.consent ? undefined : 'Read the privacy notice and agree to it.',
+    }),
   })
 
-  const [loading, setLoading] = useState(false)
-
-  const theme = useMantineTheme()
-  const colorScheme = useComputedColorScheme('light')
-
-  useEffect(() => {
-    form.setValues({
-      email: user?.email ?? '',
-      matriculationNumber: user?.matriculationNumber ?? '',
-      firstName: user?.firstName ?? '',
-      lastName: user?.lastName ?? '',
-      gender: user?.gender ?? '',
-      nationality: user?.nationality ?? '',
-      studyDegree: user?.studyDegree ?? '',
-      studyProgramId: user?.studyProgramId ?? null,
-      semester: user?.enrolledAt ? enrollmentDateToSemester(user.enrolledAt).toString() : '',
-      researchGroupName: user?.researchGroupName ?? '',
-      specialSkills: user?.specialSkills ?? '',
-      interests: user?.interests ?? '',
-      projects: user?.projects ?? '',
-      customData: Object.fromEntries(
-        Object.keys(GLOBAL_CONFIG.custom_data).map((key) => [key, user.customData?.[key] ?? '']),
-      ),
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; including it would loop on every form value change
-  }, [user])
-
-  useApiPdfFile(
-    user.hasCv ? `/v2/users/${user.userId}/cv` : undefined,
-    `cv-${user.userId}.pdf`,
-    (file) => form.setFieldValue('cv', file),
-  )
-  useApiPdfFile(
-    user.hasExaminationReport ? `/v2/users/${user.userId}/examination-report` : undefined,
+  const base = `/v2/users/${user.userId}`
+  useStoredPdf(
+    user.hasExaminationReport ? `${base}/examination-report` : undefined,
     `examination-report-${user.userId}.pdf`,
-    (file) => form.setFieldValue('examinationReport', file),
+    (file) => form.setValue('examinationReport', file),
   )
-  useApiPdfFile(
-    user.hasDegreeReport ? `/v2/users/${user.userId}/degree-report` : undefined,
+  useStoredPdf(user.hasCv ? `${base}/cv` : undefined, `cv-${user.userId}.pdf`, (file) =>
+    form.setValue('cv', file),
+  )
+  useStoredPdf(
+    user.hasDegreeReport ? `${base}/degree-report` : undefined,
     `degree-report-${user.userId}.pdf`,
-    (file) => form.setFieldValue('degreeReport', file),
+    (file) => form.setValue('degreeReport', file),
   )
+
+  const save = async (values: typeof form.values) => {
+    // The actual consent proof is recorded server-side when the application is submitted
+    localStorage.setItem(CONSENT_STORAGE_KEY, 'true')
+
+    try {
+      await updateInformation(
+        {
+          firstName: user.firstName || null,
+          lastName: user.lastName || null,
+          gender: values.gender,
+          nationality: values.nationality,
+          studyDegree: values.studyDegree,
+          studyProgramId: values.studyProgramId,
+          enrolledAt:
+            user.enrolledAt && values.semester === semesterOf(user)
+              ? new Date(user.enrolledAt)
+              : semesterToEnrollmentDate(values.semester ?? ''),
+          interests: values.interests || null,
+          projects: values.projects || null,
+          specialSkills: values.specialSkills || null,
+          customData: values.customData,
+        },
+        values.avatar,
+        fileOf(values.examinationReport),
+        fileOf(values.cv),
+        fileOf(values.degreeReport),
+      )
+    } catch (error) {
+      showSimpleError(error instanceof Error ? error.message : 'Your data could not be saved.')
+      return
+    }
+
+    form.setValue('avatar', undefined)
+    onComplete?.()
+  }
+
+  const documentField = (key: 'examinationReport' | 'cv' | 'degreeReport') => {
+    const { value, onChange, error } = form.field(key)
+    return { value: fileOf(value), onChange, error, accept: 'pdf', maxSize: MAX_FILE_SIZE } as const
+  }
+
+  const { value: customData, error: customDataError, ...customDataField } = form.field('customData')
+  const { value: consent, ...consentField } = form.field('consent')
 
   return (
-    <form
-      onSubmit={form.onSubmit(async (values) => {
-        setLoading(true)
-
-        // Persist the consent checkbox state in localStorage as a UX convenience only.
-        // The actual consent proof is recorded server-side when the application is submitted.
-        localStorage.setItem('declarationOfConsentAccepted', 'true')
-
-        try {
-          await updateInformation(
-            {
-              firstName: values.firstName || null,
-              lastName: values.lastName || null,
-              gender: values.gender || null,
-              nationality: values.nationality || null,
-              studyDegree: values.studyDegree || null,
-              studyProgramId: values.studyProgramId ?? null,
-              enrolledAt: semesterToEnrollmentDate(values.semester),
-              specialSkills: values.specialSkills || null,
-              interests: values.interests || null,
-              projects: values.projects || null,
-              customData: values.customData,
-            },
-            values.avatar,
-            values.examinationReport,
-            values.cv,
-            values.degreeReport,
-          )
-            .then(onComplete)
-            .catch((e) => {
-              if (e instanceof Error) {
-                showSimpleError(e.message)
-              }
-            })
-        } finally {
-          setLoading(false)
-        }
-      })}
-    >
+    <form noValidate onSubmit={(event) => void form.onSubmit(save)(event)}>
       <Stack gap='md'>
         {includeAvatar && (
-          <AvatarInput
-            label='Avatar'
-            required={requireCompletion}
-            value={form.values.avatar}
-            onChange={(file) => form.setFieldValue('avatar', file)}
-          />
+          <Section title='Profile picture'>
+            <AvatarInput
+              value={form.values.avatar}
+              onChange={(file) => form.setValue('avatar', file)}
+            />
+          </Section>
         )}
-        <Group grow align='flex-start'>
-          <Tooltip label='This field is not editable because it is synchronized from your university account.'>
-            <TextInput
-              type='text'
+        <Section title='University account'>
+          <Stack gap='md'>
+            <div className={uiClasses.fields}>
+              <LabeledItem label='Name' value={formatUser(user)} />
+              <LabeledItem label='Email' value={user.email ?? 'Unknown'} />
+              <LabeledItem
+                label='Matriculation number'
+                value={user.matriculationNumber ?? 'Unknown'}
+              />
+              {user.researchGroupName && (
+                <LabeledItem label='Research group' value={user.researchGroupName} />
+              )}
+            </div>
+            <p className={classes.note}>
+              This comes from your university account and cannot be changed here.
+              {user.researchGroupName &&
+                ' Your research group is set by its head or an administrator.'}
+            </p>
+          </Stack>
+        </Section>
+        <Section title='About you'>
+          <div className={uiClasses.fields}>
+            <SelectField
+              label='Gender'
+              placeholder='Choose'
               required={requireCompletion}
-              placeholder='First Name'
-              label='First Name'
-              {...form.getInputProps('firstName')}
-              readOnly={true}
-              styles={() => ({
-                input: {
-                  backgroundColor:
-                    colorScheme === 'dark' ? theme.colors.dark[7] : theme.colors.gray[1],
-                  cursor: 'not-allowed',
-                },
-              })}
+              options={optionsOf(GLOBAL_CONFIG.genders)}
+              {...form.field('gender')}
             />
-          </Tooltip>
-          <Tooltip label='This field is not editable because it is synchronized from your university account.'>
-            <TextInput
-              type='text'
+            <SearchSelectField
+              label='Nationality'
+              placeholder='Choose'
               required={requireCompletion}
-              placeholder='Last Name'
-              label='Last Name'
-              {...form.getInputProps('lastName')}
-              readOnly={true}
-              styles={() => ({
-                input: {
-                  backgroundColor:
-                    colorScheme === 'dark' ? theme.colors.dark[7] : theme.colors.gray[1],
-                  cursor: 'not-allowed',
-                },
-              })}
+              options={optionsOf(AVAILABLE_COUNTRIES)}
+              {...form.field('nationality')}
             />
-          </Tooltip>
-        </Group>
-        <Group grow align='flex-start'>
-          <Tooltip label='This field is not editable because it is synchronized from your university account.'>
-            <TextInput
-              type='email'
+            {customFields.map(([key, field]) => (
+              <TextField
+                key={key}
+                label={field.label}
+                required={field.required && requireCompletion}
+                {...customDataField}
+                value={customData[key] ?? ''}
+                onChange={(value) => customDataField.onChange({ ...customData, [key]: value })}
+                error={
+                  customDataError && field.required && !customData[key]
+                    ? `${customDataError}${field.label}.`
+                    : undefined
+                }
+              />
+            ))}
+          </div>
+        </Section>
+        <Section title='Studies'>
+          <div className={uiClasses.fields}>
+            <SelectField
+              label='Current degree'
+              placeholder='Choose'
               required={requireCompletion}
-              placeholder='your@email.com'
-              label='Email'
-              {...form.getInputProps('email')}
-              readOnly={true}
-              styles={() => ({
-                input: {
-                  backgroundColor:
-                    colorScheme === 'dark' ? theme.colors.dark[7] : theme.colors.gray[1],
-                  cursor: 'not-allowed',
-                },
-              })}
+              options={optionsOf(GLOBAL_CONFIG.study_degrees)}
+              {...form.field('studyDegree')}
             />
-          </Tooltip>
-          <Tooltip label='This field is not editable because it is synchronized from your university account.'>
-            <TextInput
-              type='text'
-              placeholder='Matriculation Number'
-              label='Matriculation Number'
-              {...form.getInputProps('matriculationNumber')}
-              readOnly={true}
-              styles={() => ({
-                input: {
-                  backgroundColor:
-                    colorScheme === 'dark' ? theme.colors.dark[7] : theme.colors.gray[1],
-                  cursor: 'not-allowed',
-                },
-              })}
+            <StudyProgramSelect
+              label='Study program'
+              placeholder='Choose'
+              studyPrograms={studyPrograms}
+              required={requireStudyProgram}
+              {...form.field('studyProgramId')}
             />
-          </Tooltip>
-        </Group>
-        <Group grow align='flex-start'>
-          <Select
-            label='Gender'
-            placeholder='Gender'
-            data={Object.keys(GLOBAL_CONFIG.genders).map((key) => {
-              return {
-                label: GLOBAL_CONFIG.genders[key],
-                value: key,
-              }
-            })}
-            required={requireCompletion}
-            searchable={true}
-            {...form.getInputProps('gender')}
-          />
-          <Select
-            label='Nationality'
-            placeholder='Nationality'
-            data={Object.entries(AVAILABLE_COUNTRIES).map(([key, value]) => {
-              return {
-                label: value,
-                value: key,
-              }
-            })}
-            required={requireCompletion}
-            searchable={true}
-            {...form.getInputProps('nationality')}
-          />
-        </Group>
-        <Group grow align='flex-start'>
-          <Select
-            label='Current Study Degree'
-            placeholder='Study Degree'
-            data={Object.keys(GLOBAL_CONFIG.study_degrees).map((key) => {
-              return {
-                label: GLOBAL_CONFIG.study_degrees[key],
-                value: key,
-              }
-            })}
-            required={requireCompletion}
-            searchable={true}
-            {...form.getInputProps('studyDegree')}
-          />
-          <StudyProgramSelect
-            label='Study Program'
-            placeholder='Study Program'
-            studyPrograms={studyPrograms}
-            required={requireCompletion && hasSelectableStudyProgram}
-            {...form.getInputProps('studyProgramId')}
-          />
-          <NumberInput
-            required={requireCompletion}
-            label='Semester in Current Study Program'
-            {...form.getInputProps('semester')}
-            min={1}
-          />
-        </Group>
-        {user?.researchGroupName && (
-          <Tooltip label='Your reseach group affiliation can only be changed by a group admin or general administrator.'>
-            <Select
-              label='Research Group'
-              data={[user.researchGroupName]}
-              {...form.getInputProps('researchGroupName')}
-              readOnly={true}
-              styles={() => ({
-                input: {
-                  backgroundColor:
-                    colorScheme === 'dark' ? theme.colors.dark[7] : theme.colors.gray[1],
-                  cursor: 'not-allowed',
-                },
-              })}
+            <NumberField
+              label='Semester in this program'
+              required={requireCompletion}
+              min={1}
+              {...form.field('semester')}
             />
-          </Tooltip>
-        )}
-        {Object.entries(GLOBAL_CONFIG.custom_data).map(([key, value]) => (
-          <TextInput
-            key={key}
-            label={value.label}
-            required={value.required && requireCompletion}
-            {...form.getInputProps(`customData.${key}`)}
+          </div>
+        </Section>
+        <Section title='Interests and experience'>
+          <Stack gap='md'>
+            <RichTextField
+              label='Interests'
+              hint='What are you interested in?'
+              required={requireCompletion}
+              maxLength={MAX_TEXT_LENGTH}
+              {...form.field('interests')}
+            />
+            <RichTextField
+              label='Projects'
+              hint='What projects have you worked on?'
+              required={requireCompletion}
+              maxLength={MAX_TEXT_LENGTH}
+              {...form.field('projects')}
+            />
+            <RichTextField
+              label='Special skills'
+              hint='Programming languages, certificates, and so on'
+              required={requireCompletion}
+              maxLength={MAX_TEXT_LENGTH}
+              {...form.field('specialSkills')}
+            />
+          </Stack>
+        </Section>
+        <Section title='Documents'>
+          <div className={uiClasses.fields}>
+            <UploadArea
+              label='Examination report'
+              required={requireCompletion}
+              {...documentField('examinationReport')}
+            />
+            <UploadArea label='CV' required={requireCompletion} {...documentField('cv')} />
+            {/* A stored report has to stay visible, otherwise nobody could see why saving has to wait for it */}
+            {(form.values.studyDegree !== 'BACHELOR' || form.values.degreeReport) && (
+              <UploadArea
+                label='Bachelor report'
+                required={requireCompletion && form.values.studyDegree !== 'BACHELOR'}
+                {...documentField('degreeReport')}
+              />
+            )}
+          </div>
+        </Section>
+        <div className={classes.footer}>
+          <CheckboxField
+            label={
+              <>
+                I have read the{' '}
+                <Link to='/privacy' target='_blank'>
+                  privacy notice
+                </Link>{' '}
+                and agree to the processing of my data.
+              </>
+            }
+            required
+            checked={consent}
+            {...consentField}
           />
-        ))}
-        <RichTextField
-          label='Interests (What are you interested in?)'
-          maxLength={1000}
-          required={requireCompletion}
-
-          {...form.getInputProps('interests')}
-          value={form.values.interests}
-        />
-        <RichTextField
-          label='Projects (What projects have you worked on?)'
-          maxLength={1000}
-          required={requireCompletion}
-
-          {...form.getInputProps('projects')}
-          value={form.values.projects}
-        />
-        <RichTextField
-          label='Special Skills (Programming languages, certificates, etc.)'
-          maxLength={1000}
-          required={requireCompletion}
-
-          {...form.getInputProps('specialSkills')}
-          value={form.values.specialSkills}
-        />
-        <UploadArea
-          label='Examination Report'
-          required={requireCompletion}
-          value={form.values.examinationReport}
-          onChange={(file) => form.setFieldValue('examinationReport', file)}
-          maxSize={2 * 1024 * 1024}
-          accept='pdf'
-        />
-        <UploadArea
-          label='CV'
-          required={requireCompletion}
-          value={form.values.cv}
-          onChange={(file) => form.setFieldValue('cv', file)}
-          maxSize={2 * 1024 * 1024}
-          accept='pdf'
-        />
-        {form.values.studyDegree !== 'BACHELOR' && (
-          <UploadArea
-            label='Bachelor Report'
-            required={requireCompletion}
-            value={form.values.degreeReport}
-            onChange={(file) => form.setFieldValue('degreeReport', file)}
-            maxSize={2 * 1024 * 1024}
-            accept='pdf'
-          />
-        )}
-        <Checkbox
-          mt='md'
-          label={
-            <>
-              I have read the{' '}
-              <Anchor component={Link} to='/privacy'>
-                privacy notice
-              </Anchor>{' '}
-              and agree to the processing of my data.
-            </>
-          }
-          {...form.getInputProps('declarationOfConsentAccepted', { type: 'checkbox' })}
-        />
-        <Group>
-          <Button type='submit' ml='auto' disabled={!form.isValid()} loading={loading}>
-            Update Information
+          <Button type='submit' loading={form.submitting}>
+            {submitLabel}
           </Button>
-        </Group>
+        </div>
       </Stack>
     </form>
   )

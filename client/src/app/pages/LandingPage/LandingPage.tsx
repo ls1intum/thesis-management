@@ -8,6 +8,7 @@ import type { IResearchGroup } from '@/core/group/requests/responses/researchGro
 import { useResearchGroups } from '@/core/hooks/fetcher'
 import { usePageTitle } from '@/core/hooks/theme'
 import { doRequest } from '@/core/requests/request'
+import { CHECK_FIRST } from '@/core/topic/checkFirst'
 import { TopicCards } from '@/core/topic/components/TopicCards/TopicCards'
 import { TopicSearch } from '@/core/topic/components/TopicSearch/TopicSearch'
 import type { TopicView } from '@/core/topic/hooks/useTopicSearch'
@@ -50,21 +51,19 @@ const LandingPage = () => {
     }
   }, [isUnknownGroup, researchGroupAbbreviation])
 
-  const types = search.types.join(',')
-  const groups = group ? group.id : search.groups.join(',')
+  const groupId = group?.id
   const filters = useMemo(
     () => ({
-      search: search.search,
-      types: types ? types.split(',') : [],
-      researchGroupIds: groups ? groups.split(',') : [],
+      ...search.filters,
+      ...(groupId && { researchGroupIds: [groupId] }),
       supervisorName: supervisor,
     }),
-    [search.search, types, groups, supervisor],
+    [search.filters, groupId, supervisor],
   )
 
   return (
     <Stack gap='md'>
-      <Introduction groupId={group?.id} supervisor={supervisor} />
+      <Introduction groupId={groupId} supervisor={supervisor} />
       <TopicSearch search={search} researchGroups={researchGroups} withGroupFilter={!group}>
         {VIEWS.length > 1 && (
           <SelectButton
@@ -88,9 +87,6 @@ const LandingPage = () => {
     </Stack>
   )
 }
-
-const CHECK_FIRST =
-  'Check first that your study program lets you write your thesis at the research group.'
 
 interface IIntroductionProps {
   groupId: string | undefined

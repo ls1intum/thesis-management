@@ -182,6 +182,19 @@
     max-height: 60vh;
   }
 
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    align-items: start;
+    gap: 1rem;
+  }
+
+  .optionDescription {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--tumaet-ui-muted-color);
+  }
+
   .checkboxField {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
@@ -189,9 +202,12 @@
     gap: 0 0.5rem;
   }
 
-  .checkboxHint {
+  .checkboxMessage {
     grid-column: 2;
     margin: 0;
+  }
+
+  .checkboxHint {
     font-size: var(--tumaet-ui-font-size-sm);
     line-height: var(--tumaet-ui-line-height-sm);
     color: var(--tumaet-ui-muted-color);

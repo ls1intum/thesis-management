@@ -3,9 +3,15 @@ import { ignoresEscape } from './combobox'
 import { ComboboxFrame } from './ComboboxFrame'
 import type { IFieldProps } from './field-props'
 import type { IOption } from './SelectField'
+import classes from './ui.module.css'
+
+export interface ISearchOption<Value extends string = string> extends IOption<Value> {
+  /** Shown below the label in the list. */
+  description?: string
+}
 
 interface ISearchSelectFieldProps<Value extends string> extends IFieldProps {
-  options: ReadonlyArray<IOption<Value>>
+  options: ReadonlyArray<ISearchOption<Value>>
   placeholder?: string
   value: Value | null
   /** `null` when the choice was removed, which is only possible if it is not required. */
@@ -26,6 +32,15 @@ export const SearchSelectField = <Value extends string>(props: ISearchSelectFiel
         }
       }}
       disabled={disabled}
+      renderItem={({ value: key, label }) => {
+        const description = options.find((option) => option.value === key)?.description
+        return (
+          <>
+            {label}
+            {description && <span className={classes.optionDescription}>{description}</span>}
+          </>
+        )
+      }}
     >
       <ComboboxFrame {...frame} clearable={!props.required} />
     </Combobox>

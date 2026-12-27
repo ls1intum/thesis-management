@@ -62,33 +62,35 @@ export function useTopic(topicId: string | undefined) {
   return topic
 }
 
-export function useApiPdfFile(
+/** A document the server may have already: not loaded yet, not available at the moment, or none at all. */
+export type StoredFile = File | 'loading' | 'failed' | undefined
+
+/** Loads a stored PDF once, so a form can show it and send it again. Without address there is no file. */
+export function useStoredPdf(
   url: string | undefined,
   filename: string,
-  onLoad: (data: File | undefined) => unknown,
+  onLoad: (file: StoredFile) => unknown,
 ) {
-  useEffect(() => {
-    onLoad(undefined)
+  // Saving the form changes what the server has, but the form knows that file already
+  const [initialUrl] = useState(url)
 
-    if (url) {
+  useEffect(() => {
+    if (initialUrl) {
       return doRequest<Blob>(
-        url,
-        {
-          method: 'GET',
-          requiresAuth: true,
-          responseType: 'blob',
-        },
+        initialUrl,
+        { method: 'GET', requiresAuth: true, responseType: 'blob' },
         (response) => {
           if (response.ok) {
             onLoad(new File([response.data], filename, { type: 'application/pdf' }))
           } else {
             showSimpleError(getApiResponseErrorMessage(response))
+            onLoad(response.status === 404 ? undefined : 'failed')
           }
         },
       )
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- onLoad is recreated by callers each render; refetching on its identity would loop
-  }, [url, filename])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the file is loaded once
+  }, [initialUrl])
 }
 
 // Without states, the server returns the open topics.

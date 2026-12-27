@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useId } from 'react'
-import { Checkbox } from '@tumaet/ui-react'
+import { Checkbox, FieldError } from '@tumaet/ui-react'
 import classes from './ui.module.css'
 
 interface ICheckboxFieldProps {
@@ -9,14 +9,18 @@ interface ICheckboxFieldProps {
   checked: boolean
   onChange: (checked: boolean) => void
   disabled?: boolean
+  /** Marks a checkbox that has to be ticked. */
+  required?: boolean
+  onBlur?: () => void
+  error?: string
 }
 
 /** Checkbox with its label next to it. */
 export const CheckboxField = (props: ICheckboxFieldProps) => {
-  const { label, hint, checked, onChange, disabled } = props
+  const { label, hint, checked, onChange, disabled, required, onBlur, error } = props
 
   const id = useId()
-  const hintId = `${id}-hint`
+  const messageId = `${id}-message`
 
   return (
     <div className={classes.checkboxField}>
@@ -24,14 +28,30 @@ export const CheckboxField = (props: ICheckboxFieldProps) => {
         id={id}
         checked={checked}
         disabled={disabled}
-        aria-describedby={hint ? hintId : undefined}
+        required={required}
+        aria-describedby={(error ?? hint) ? messageId : undefined}
+        aria-invalid={error ? true : undefined}
+        onBlur={onBlur}
         onChange={(event) => onChange(event.currentTarget.checked)}
       />
-      <label htmlFor={id}>{label}</label>
-      {hint && (
-        <p id={hintId} className={classes.checkboxHint}>
-          {hint}
-        </p>
+      <label htmlFor={id}>
+        {label}
+        {required && (
+          <span className='tumaet-ui-form-field-required' aria-hidden>
+            *
+          </span>
+        )}
+      </label>
+      {error ? (
+        <FieldError id={messageId} className={classes.checkboxMessage}>
+          {error}
+        </FieldError>
+      ) : (
+        hint && (
+          <p id={messageId} className={`${classes.checkboxMessage} ${classes.checkboxHint}`}>
+            {hint}
+          </p>
+        )
       )}
     </div>
   )

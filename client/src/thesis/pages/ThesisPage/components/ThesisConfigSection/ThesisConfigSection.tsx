@@ -364,8 +364,8 @@ const ThesisConfigSection = () => {
             {...form.getInputProps('language')}
           />
           <StudyProgramSelect
-            label='Study Program'
-            description={
+            label='Study program'
+            hint={
               <>
                 Decides where the final thesis is submitted:{' '}
                 <Anchor
@@ -382,7 +382,6 @@ const ThesisConfigSection = () => {
             value={thesis.studyProgram?.id ?? null}
             onChange={(studyProgramId) => void onStudyProgramChange(studyProgramId)}
             disabled={!access.supervisor || updatingStudyProgram}
-            maw={360}
           />
           <ThesisVisibilitySelect
             label='Visibility'

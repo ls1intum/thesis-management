@@ -27,7 +27,7 @@ const Page = ({ researchGroups }: { researchGroups?: ILightResearchGroup[] }) =>
       <TopicSearch search={search} researchGroups={researchGroups} />
       <Link to='/'>Home</Link>
       <output aria-label='Address'>{address}</output>
-      <output aria-label='Searched for'>{search.search}</output>
+      <output aria-label='Searched for'>{search.filters.search}</output>
       <output aria-label='View'>{search.view}</output>
     </>
   )
