@@ -3,6 +3,7 @@ import { Button } from '@tumaet/ui-react'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { useForm } from '@/core/hooks/form'
 import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { Modal, ModalBody } from '@/core/ui/Modal'
 import { PersonList } from '@/core/ui/PersonList'
 import { RadioField } from '@/core/ui/RadioField'
@@ -41,6 +42,8 @@ const AssignIntervieweeToSlotModal = (props: IAssignIntervieweeToSlotModalProps)
 const AssignForm = ({ slot, onClose }: { slot: IInterviewSlot; onClose: () => void }) => {
   const { bookSlot, bookingLoading, fetchPossibleInterviewees } = useInterviewProcessContext()
   const [interviewees, setInterviewees] = useState<IIntervieweeLightWithNextSlot[]>()
+  const [failed, setFailed] = useState(false)
+  const [attempts, setAttempts] = useState(0)
 
   const { field, onSubmit } = useForm<{ userId: string | null }>({
     initialValues: { userId: null },
@@ -49,14 +52,18 @@ const AssignForm = ({ slot, onClose }: { slot: IInterviewSlot; onClose: () => vo
 
   useEffect(() => {
     let isOpen = true
+    setFailed(false)
     // Everybody, whatever the list on the page is limited to
     void fetchPossibleInterviewees(undefined, 'ALL', false).then((all) => {
-      if (isOpen) setInterviewees(all)
+      if (isOpen) {
+        setInterviewees(all)
+        setFailed(!all)
+      }
     })
     return () => {
       isOpen = false
     }
-  }, [fetchPossibleInterviewees])
+  }, [fetchPossibleInterviewees, attempts])
 
   const available = interviewees?.filter(({ nextSlot }) => !nextSlot) ?? []
   const booked = interviewees?.filter(({ nextSlot }) => nextSlot) ?? []
@@ -83,7 +90,13 @@ const AssignForm = ({ slot, onClose }: { slot: IInterviewSlot; onClose: () => vo
       }
     >
       <LabeledItem label='Slot' value={<SlotItem slot={slot} withDate withLocation />} />
-      {!interviewees ? (
+      {failed ? (
+        <LoadingFailed
+          title='The interviewees could not be loaded'
+          headingLevel={3}
+          onRetry={() => setAttempts((count) => count + 1)}
+        />
+      ) : !interviewees ? (
         <Loading>Loading interviewees</Loading>
       ) : available.length > 0 ? (
         <RadioField

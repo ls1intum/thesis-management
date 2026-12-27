@@ -5,6 +5,7 @@ import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
 import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { Modal, ModalBody } from '@/core/ui/Modal'
 import { SearchSelectField } from '@/core/ui/SearchSelectField'
 import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
@@ -40,7 +41,7 @@ export const CreateInterviewProcess = (props: ICreateInterviewProcessProps) => {
 }
 
 const CreateForm = ({ onClose, onCreated }: Omit<ICreateInterviewProcessProps, 'opened'>) => {
-  const topics = useInterviewTopics()
+  const { topics, failed, retry } = useInterviewTopics()
 
   const form = useForm({
     initialValues: { topicId: null as string | null, applicationIds: [] as string[] },
@@ -74,7 +75,7 @@ const CreateForm = ({ onClose, onCreated }: Omit<ICreateInterviewProcessProps, '
           <Button severity='secondary' variant='outlined' onClick={onClose}>
             Cancel
           </Button>
-          <Button type='submit' loading={form.submitting}>
+          <Button type='submit' disabled={failed} loading={form.submitting}>
             Create interview process
           </Button>
         </>
@@ -86,19 +87,23 @@ const CreateForm = ({ onClose, onCreated }: Omit<ICreateInterviewProcessProps, '
           existing process to add interviewees.
         </Message>
       )}
-      <SearchSelectField
-        label='Topic'
-        hint={
-          topics && available.length < topics.length
-            ? 'Topics that already have an interview process are not listed. Open the process to add interviewees.'
-            : undefined
-        }
-        required
-        placeholder={topics ? 'Search by title' : 'Loading topics'}
-        options={available.map((topic) => ({ value: topic.topicId, label: topic.topicTitle }))}
-        {...form.field('topicId')}
-        onChange={(next) => form.setValues({ topicId: next, applicationIds: [] })}
-      />
+      {failed ? (
+        <LoadingFailed title='The topics could not be loaded' headingLevel={3} onRetry={retry} />
+      ) : (
+        <SearchSelectField
+          label='Topic'
+          hint={
+            topics && available.length < topics.length
+              ? 'Topics that already have an interview process are not listed. Open the process to add interviewees.'
+              : undefined
+          }
+          required
+          placeholder={topics ? 'Search by title' : 'Loading topics'}
+          options={available.map((topic) => ({ value: topic.topicId, label: topic.topicTitle }))}
+          {...form.field('topicId')}
+          onChange={(next) => form.setValues({ topicId: next, applicationIds: [] })}
+        />
+      )}
       {topicId && (
         <ApplicantsChoice
           key={topicId}
@@ -113,24 +118,27 @@ const CreateForm = ({ onClose, onCreated }: Omit<ICreateInterviewProcessProps, '
 
 const useInterviewTopics = () => {
   const [topics, setTopics] = useState<ITopicInterviewProcess[]>()
+  const [failed, setFailed] = useState(false)
+  const [attempts, setAttempts] = useState(0)
 
-  useEffect(
-    () =>
-      doRequest<PaginationResponse<ITopicInterviewProcess>>(
-        '/v2/topics/interview-topics',
-        { method: 'GET', requiresAuth: true, params: { limit: -1 } },
-        (response) => {
-          if (response.ok) {
-            setTopics(response.data.content ?? [])
-          } else {
-            showSimpleError(getApiResponseErrorMessage(response))
-          }
-        },
-      ),
-    [],
-  )
+  useEffect(() => {
+    setFailed(false)
 
-  return topics
+    return doRequest<PaginationResponse<ITopicInterviewProcess>>(
+      '/v2/topics/interview-topics',
+      { method: 'GET', requiresAuth: true, params: { limit: -1 } },
+      (response) => {
+        if (response.ok) {
+          setTopics(response.data.content ?? [])
+        } else {
+          setFailed(true)
+          showSimpleError(getApiResponseErrorMessage(response))
+        }
+      },
+    )
+  }, [attempts])
+
+  return { topics, failed, retry: () => setAttempts((count) => count + 1) }
 }
 
 interface IApplicantsChoiceProps {
@@ -141,7 +149,8 @@ interface IApplicantsChoiceProps {
 }
 
 const ApplicantsChoice = ({ topicId, chosen, onChange }: IApplicantsChoiceProps) => {
-  const [applicants, setApplicants] = useState<IApplicationInterviewProcess[]>()
+  const [applicants, setApplicants] = useState<IApplicationInterviewProcess[] | 'failed'>()
+  const [attempts, setAttempts] = useState(0)
 
   useEffect(
     () =>
@@ -149,22 +158,33 @@ const ApplicantsChoice = ({ topicId, chosen, onChange }: IApplicantsChoiceProps)
         '/v2/applications/interview-applications',
         { method: 'GET', requiresAuth: true, params: { topicId, limit: -1 } },
         (response) => {
-          setApplicants(response.ok ? (response.data.content ?? []) : [])
+          setApplicants(response.ok ? (response.data.content ?? []) : 'failed')
           if (!response.ok) {
             showSimpleError(getApiResponseErrorMessage(response))
           }
         },
       ),
-    [topicId],
+    [topicId, attempts],
   )
 
   return (
     <fieldset className={classes.applicants}>
       <legend>Applicants</legend>
       <p>Optional. You can also add interviewees later or while you review applications.</p>
-      {!applicants && <Loading>Loading applicants</Loading>}
-      {applicants?.length === 0 && <p>There are no open applications for this topic.</p>}
-      {applicants && applicants.length > 0 && (
+      {!applicants ? (
+        <Loading>Loading applicants</Loading>
+      ) : applicants === 'failed' ? (
+        <LoadingFailed
+          title='The applicants could not be loaded'
+          headingLevel={3}
+          onRetry={() => {
+            setApplicants(undefined)
+            setAttempts((count) => count + 1)
+          }}
+        />
+      ) : applicants.length === 0 ? (
+        <p>There are no open applications for this topic.</p>
+      ) : (
         <SelectApplicantsList
           possibleInterviewApplicants={applicants}
           selectedApplicants={chosen}

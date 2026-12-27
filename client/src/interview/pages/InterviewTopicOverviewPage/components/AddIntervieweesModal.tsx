@@ -4,6 +4,7 @@ import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { Modal, ModalBody } from '@/core/ui/Modal'
 import { showSimpleError } from '@/core/utils/notification'
 import SelectApplicantsList from '@/interview/pages/InterviewOverviewPage/components/SelectApplicantsList'
@@ -25,7 +26,8 @@ const AddIntervieweesModal = ({ opened, closeModal }: IAddIntervieweesModalProps
 const AddIntervieweesForm = ({ onClose }: { onClose: () => void }) => {
   const { processId, addIntervieweesToProcess } = useInterviewProcessContext()
 
-  const [applicants, setApplicants] = useState<IApplicationInterviewProcess[]>()
+  const [applicants, setApplicants] = useState<IApplicationInterviewProcess[] | 'failed'>()
+  const [attempts, setAttempts] = useState(0)
   const [selected, setSelected] = useState<string[]>([])
   const [adding, setAdding] = useState(false)
 
@@ -38,10 +40,10 @@ const AddIntervieweesForm = ({ onClose }: { onClose: () => void }) => {
           if (!res.ok) {
             showSimpleError(getApiResponseErrorMessage(res))
           }
-          setApplicants(res.ok ? (res.data.content ?? []) : [])
+          setApplicants(res.ok ? (res.data.content ?? []) : 'failed')
         },
       ),
-    [processId],
+    [processId, attempts],
   )
 
   const add = async () => {
@@ -68,6 +70,15 @@ const AddIntervieweesForm = ({ onClose }: { onClose: () => void }) => {
     >
       {!applicants ? (
         <Loading>Loading applicants</Loading>
+      ) : applicants === 'failed' ? (
+        <LoadingFailed
+          title='The applicants could not be loaded'
+          headingLevel={3}
+          onRetry={() => {
+            setApplicants(undefined)
+            setAttempts((count) => count + 1)
+          }}
+        />
       ) : applicants.length === 0 ? (
         <p>
           There are no more applicants to add. Only applicants of this topic whose application is

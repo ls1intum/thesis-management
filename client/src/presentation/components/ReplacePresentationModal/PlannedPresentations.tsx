@@ -8,6 +8,7 @@ import { ListPaginator } from '@/core/ui/ListPaginator'
 import type { IListColumn } from '@/core/ui/ListTable'
 import { ListTable, rowTitle } from '@/core/ui/ListTable'
 import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { PersonList } from '@/core/ui/PersonList'
 import { formatDateTime, formatPresentationState } from '@/core/utils/format'
 import { showSimpleError } from '@/core/utils/notification'
@@ -47,8 +48,11 @@ const COLUMNS: Array<IListColumn<IPublishedPresentation>> = [
 
 /** Public presentations from today on, to find a date that does not collide with them. */
 export const PlannedPresentations = () => {
-  const [presentations, setPresentations] = useState<PaginationResponse<IPublishedPresentation>>()
+  const [presentations, setPresentations] = useState<
+    PaginationResponse<IPublishedPresentation> | 'failed'
+  >()
   const [page, setPage] = useState(0)
+  const [attempts, setAttempts] = useState(0)
 
   useEffect(
     () =>
@@ -63,15 +67,29 @@ export const PlannedPresentations = () => {
           if (res.ok) {
             setPresentations(res.data)
           } else {
+            setPresentations('failed')
             showSimpleError(getApiResponseErrorMessage(res))
           }
         },
       ),
-    [page],
+    [page, attempts],
   )
 
   if (!presentations) {
     return <Loading>Loading presentations</Loading>
+  }
+
+  if (presentations === 'failed') {
+    return (
+      <LoadingFailed
+        title='The presentations could not be loaded'
+        headingLevel={3}
+        onRetry={() => {
+          setPresentations(undefined)
+          setAttempts((count) => count + 1)
+        }}
+      />
+    )
   }
 
   const rows = presentations.content ?? []

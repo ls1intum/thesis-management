@@ -47,6 +47,7 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
 
   const [interviewees, setInterviewees] = useState<IIntervieweeLightWithNextSlot[]>([])
   const [intervieweesLoading, setIntervieweesLoading] = useState(false)
+  const [intervieweesFailed, setIntervieweesFailed] = useState(false)
 
   const listRequest = useRef(0)
 
@@ -83,12 +84,12 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
       searchQuery: string = '',
       topicState: string = '',
       updateState: boolean = true,
-    ): Promise<IIntervieweeLightWithNextSlot[]> => {
+    ): Promise<IIntervieweeLightWithNextSlot[] | undefined> => {
       setIntervieweesLoading(true)
       if (updateState) listRequest.current += 1
       const request = listRequest.current
 
-      return new Promise<IIntervieweeLightWithNextSlot[]>((resolve) => {
+      return new Promise((resolve) => {
         doRequest<PaginationResponse<IIntervieweeLightWithNextSlot>>(
           `/v2/interview-process/${processId}/interviewees`,
           {
@@ -101,16 +102,15 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
             },
           },
           (res) => {
-            if (res.ok) {
-              const content = res.data.content ?? []
-              // A slow answer must not replace the one to a later search
-              if (updateState && request === listRequest.current) setInterviewees(content)
-              resolve(content)
-            } else {
-              showSimpleError(getApiResponseErrorMessage(res))
-              resolve([])
+            const content = res.ok ? (res.data.content ?? []) : undefined
+            // A slow answer must not replace the one to a later search
+            if (updateState && request === listRequest.current) {
+              setInterviewees(content ?? [])
+              setIntervieweesFailed(!content)
             }
+            if (!res.ok) showSimpleError(getApiResponseErrorMessage(res))
             setIntervieweesLoading(false)
+            resolve(content)
           },
         )
       })
@@ -237,6 +237,7 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
 
       interviewees,
       intervieweesLoading,
+      intervieweesFailed,
       fetchPossibleInterviewees,
 
       addIntervieweesToProcess,
@@ -258,6 +259,7 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
     bookSlot,
     interviewees,
     intervieweesLoading,
+    intervieweesFailed,
     fetchPossibleInterviewees,
     cancelSlot,
     addIntervieweesToProcess,

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button, EmptyState } from '@tumaet/ui-react'
 import type { ITopic } from '@/core/topic/requests/responses/topic'
 import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { Section } from '@/core/ui/Section'
 import { Stack } from '@/core/ui/Stack'
@@ -60,11 +61,10 @@ export const SlotChoice = ({ topic, onBook }: ISlotChoiceProps) => {
 
     if (interviewSlotsFailed) {
       return (
-        <EmptyState
-          variant='plain'
-          headingLevel={3}
+        <LoadingFailed
           title='The free slots could not be loaded'
-          actions={<Button onClick={fetchInterviewSlots}>Try again</Button>}
+          headingLevel={3}
+          onRetry={fetchInterviewSlots}
         />
       )
     }

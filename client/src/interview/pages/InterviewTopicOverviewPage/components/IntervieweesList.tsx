@@ -6,6 +6,7 @@ import { useDebounced } from '@/core/hooks/debounce'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { Section } from '@/core/ui/Section'
 import { Segments } from '@/core/ui/Segments'
 import { pluralize } from '@/core/utils/format'
@@ -35,6 +36,7 @@ const IntervieweesList = ({ disabled = false }: IIntervieweesListProps) => {
     processId,
     interviewees,
     intervieweesLoading,
+    intervieweesFailed,
     fetchPossibleInterviewees,
     searchIntervieweeKey,
     setSearchIntervieweeKey,
@@ -163,7 +165,14 @@ const IntervieweesList = ({ disabled = false }: IIntervieweesListProps) => {
             </Button>
           </div>
         )}
-        {interviewees.length > 0 ? (
+        {intervieweesFailed ? (
+          <LoadingFailed
+            title='The interviewees could not be loaded'
+            headingLevel={3}
+            onRetry={() => void fetchPossibleInterviewees(search, state)}
+            retrying={intervieweesLoading}
+          />
+        ) : interviewees.length > 0 ? (
           <ul aria-label='Interviewees' aria-busy={intervieweesLoading} className={classes.list}>
             {interviewees.map((interviewee) => (
               <IntervieweeCard

@@ -10,6 +10,7 @@ import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
 import { Disclosure } from '@/core/ui/Disclosure'
 import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { MonthCalendar } from '@/core/ui/MonthCalendar'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { SearchSelectField } from '@/core/ui/SearchSelectField'
@@ -55,7 +56,8 @@ const PresentationOverviewPage = () => {
   const [version, setVersion] = useState(0)
   const [result, setResult] = useState<{
     groupId: string | undefined
-    presentations: IPublishedPresentation[]
+    /** Missing if they could not be loaded. */
+    presentations?: IPublishedPresentation[]
   }>()
 
   useEffect(
@@ -71,6 +73,8 @@ const PresentationOverviewPage = () => {
           if (res.ok) {
             setResult({ groupId, presentations: res.data.content ?? [] })
           } else {
+            // What is already shown for the group stays
+            setResult((prev) => (prev && prev.groupId === groupId ? prev : { groupId }))
             showSimpleError(getApiResponseErrorMessage(res))
           }
         },
@@ -79,7 +83,8 @@ const PresentationOverviewPage = () => {
   )
 
   // Until the answer is there, the result still belongs to the previous group
-  const days = result && result.groupId === groupId ? groupByDay(result.presentations) : undefined
+  const current = result?.groupId === groupId ? result : undefined
+  const days = current?.presentations && groupByDay(current.presentations)
 
   const calendarUrl =
     group && `${GLOBAL_CONFIG.server_host}/api/v2/calendar/presentations/${group.abbreviation}`
@@ -116,8 +121,16 @@ const PresentationOverviewPage = () => {
           {calendar}
         </aside>
       )}
-      {!days ? (
+      {!current ? (
         <Loading>Loading presentations</Loading>
+      ) : !days ? (
+        <LoadingFailed
+          title='The presentations could not be loaded'
+          onRetry={() => {
+            setResult(undefined)
+            setVersion((prev) => prev + 1)
+          }}
+        />
       ) : days.size === 0 ? (
         <EmptyState
           variant='plain'
