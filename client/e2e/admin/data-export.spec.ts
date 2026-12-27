@@ -96,7 +96,7 @@ test.describe('Data Export - Privacy Page Link (authenticated)', () => {
     })
 
     // The link is at the bottom of the privacy page — scroll to it
-    const exportLink = page.getByRole('link', { name: 'Go to Data Export' })
+    const exportLink = page.getByRole('link', { name: 'Go to data export' })
     await exportLink.scrollIntoViewIfNeeded()
     await expect(exportLink).toBeVisible({ timeout: 5_000 })
     await exportLink.click()
@@ -119,7 +119,7 @@ test.describe('Data Export - Privacy Page Link (unauthenticated)', () => {
     })
 
     // Data export link should not be visible for unauthenticated users
-    const exportLink = page.getByRole('link', { name: 'Go to Data Export' })
+    const exportLink = page.getByRole('link', { name: 'Go to data export' })
     await expect(exportLink).not.toBeVisible({ timeout: 3_000 })
   })
 })

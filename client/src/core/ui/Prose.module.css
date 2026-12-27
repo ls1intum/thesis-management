@@ -1,0 +1,23 @@
+@layer app {
+  .prose {
+    max-width: 46rem;
+  }
+
+  .prose h2 {
+    margin-top: 2rem;
+    font-size: 1.25rem;
+  }
+
+  .prose h3 {
+    margin-top: 1.5rem;
+  }
+
+  /* Links to a heading stop below the bar at the top */
+  .prose :is(h2, h3) {
+    scroll-margin-top: calc(var(--header-height) + 1rem);
+  }
+
+  .prose li {
+    margin-bottom: 0.375em;
+  }
+}

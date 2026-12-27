@@ -251,9 +251,9 @@ test.describe('Settings - Account Tab', () => {
   test('account tab is visible on settings page', async ({ page }) => {
     await navigateTo(page, '/settings')
 
-    await expect(page.getByText('Account')).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByText('My Information')).toBeVisible()
-    await expect(page.getByText('Notification Settings')).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Account' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('tab', { name: 'My Information' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Notification Settings' })).toBeVisible()
   })
 
   test('navigating to account tab shows deletion content', async ({ page }) => {

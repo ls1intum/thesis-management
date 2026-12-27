@@ -27,10 +27,10 @@ test.describe('Navigation - Public pages', () => {
       page.getByRole('heading', { name: 'Thesis Management', exact: true }),
     ).toBeVisible()
     // Section headings
-    await expect(page.getByRole('heading', { name: 'Project Managers' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Project managers' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Contributors' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Features' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Git Information' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Git information' })).toBeVisible()
     // Key people
     await expect(page.getByText('Stephan Krusche')).toBeVisible()
     await expect(page.getByText('Fabian Emilius')).toBeVisible()
@@ -93,7 +93,7 @@ test.describe('Navigation - Student routes', () => {
     await expect(page).toHaveURL(/\/submit-application/, { timeout: 15_000 })
     // Wait for the page to settle (API calls for topics) before navigating away
     await expect(
-      page.getByRole('heading', { name: 'Submit Application', exact: true }),
+      page.getByRole('heading', { name: 'Submit application', exact: true }),
     ).toBeVisible({ timeout: 15_000 })
 
     // Navigate back to Dashboard
