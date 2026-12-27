@@ -15,10 +15,14 @@ interface IMultiSelectFieldProps<Value extends string> extends IFieldProps {
 export const MultiSelectField = <Value extends string>(props: IMultiSelectFieldProps<Value>) => {
   const { options, value, onChange, disabled, placeholder, ...frame } = props
 
+  // The library cannot show a choice without its option, such as a thesis type that is not configured any more
+  const missing = value.filter((chosen) => !options.some((option) => option.value === chosen))
+  const items = [...options, ...missing.map((chosen) => ({ value: chosen, label: chosen }))]
+
   return (
     <Combobox
       multiple
-      items={options.map((option) => ({ key: option.value, ...option }))}
+      items={items.map((option) => ({ key: option.value, ...option }))}
       value={value}
       onValueChange={(next, details) => !ignoresEscape(details) && onChange(next)}
       disabled={disabled}

@@ -139,4 +139,23 @@ describe('ProfilePicturePrompt', () => {
       expect.objectContaining({ method: 'POST' }),
     )
   })
+
+  test('stays open while the picture is imported, so the answers cannot overtake each other', async () => {
+    const user = userEvent.setup()
+    let answer: (response: unknown) => void = () => undefined
+    doRequest.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    renderPrompt(createUser())
+
+    await user.click(await screen.findByRole('button', { name: /import from gravatar/i }))
+    expect(screen.getByRole('button', { name: /maybe not/i })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Close' })).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.getByText('Put a face to your name')).toBeInTheDocument()
+    expect(doRequest).toHaveBeenCalledTimes(1)
+
+    // Nothing was found, so all other ways are open again
+    answer({ ok: false, status: 404 })
+    await waitFor(() => expect(screen.getByRole('button', { name: /maybe not/i })).toBeEnabled())
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument()
+  })
 })

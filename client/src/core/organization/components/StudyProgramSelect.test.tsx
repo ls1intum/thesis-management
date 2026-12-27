@@ -43,6 +43,27 @@ describe('StudyProgramSelect', () => {
     expect(field).toHaveValue('Discontinued Program')
   })
 
+  test('names the current program before the others are loaded, and lists it only once', async () => {
+    const current = { id: 'p1', name: 'Informatics' }
+    const select = (studyPrograms: IStudyProgram[]) => (
+      <StudyProgramSelect
+        label='Study program'
+        studyPrograms={studyPrograms}
+        current={current}
+        value='p1'
+        onChange={vi.fn()}
+      />
+    )
+    const { rerender } = render(select([]))
+    const field = screen.getByRole('combobox', { name: 'Study program' })
+    expect(field).toHaveValue('Informatics')
+
+    rerender(select(programs))
+    await userEvent.click(field)
+    await screen.findByRole('listbox')
+    expect(screen.getAllByRole('option', { name: /^Informatics/ })).toHaveLength(1)
+  })
+
   test('reports the selected id', async () => {
     const { onChange, field } = renderSelect()
     await userEvent.type(field, 'mana')

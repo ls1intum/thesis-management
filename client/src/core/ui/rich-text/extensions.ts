@@ -28,7 +28,8 @@ const SmartLink = Link.extend({
 /** What texts can contain. Everything else is dropped when a text is read or pasted. */
 export const richTextExtensions = [
   StarterKit.configure({ link: false }),
-  SmartLink.configure({ defaultProtocol: 'https' }),
+  // While somebody edits, a click on a link only places the cursor. `RichText` opens links.
+  SmartLink.configure({ defaultProtocol: 'https', openOnClick: false }),
   Superscript,
   Subscript,
   Highlight,

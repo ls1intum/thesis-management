@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { EmptyState, Tag, buttonAttributes } from '@tumaet/ui-react'
+import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
 import { useTopicsContext } from '@/core/topic/providers/TopicsProvider/hooks'
 import type { ITopicOverview } from '@/core/topic/requests/responses/topic'
 import { TopicState } from '@/core/topic/requests/responses/topic'
@@ -79,5 +80,15 @@ export const TopicCards = () => {
 
 const describeTopic = ({ thesisTypes, researchGroup }: ITopicOverview) => {
   const types = thesisTypes?.map((type) => formatThesisType(type)).join(' or ')
-  return `${types || 'Any thesis type'}${researchGroup ? ` at ${researchGroup.name}` : ''}`
+  return (
+    <>
+      {types || 'Any thesis type'}
+      {researchGroup && (
+        <>
+          {' at '}
+          <ResearchGroupLink group={researchGroup} />
+        </>
+      )}
+    </>
+  )
 }

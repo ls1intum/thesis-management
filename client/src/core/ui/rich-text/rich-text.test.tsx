@@ -165,6 +165,58 @@ describe('RichTextField', () => {
     expect(onChange).toHaveBeenLastCalledWith('<p>Paper</p>')
   })
 
+  test('refuses an address that cannot be a link and says so', async () => {
+    render(<Field initial='<p>Paper</p>' />)
+    act(() => void editor().commands.selectAll())
+    onChange.mockClear()
+    await userEvent.click(screen.getByRole('button', { name: 'Link' }))
+    const address = await screen.findByLabelText('Address')
+    await userEvent.type(address, 'example.org:8080/page{Enter}')
+    expect(address).toHaveAccessibleDescription(
+      'Enter an address that starts with https:// or mailto:.',
+    )
+    expect(onChange).not.toHaveBeenCalled()
+
+    await userEvent.clear(address)
+    await userEvent.type(address, 'https://example.org:8080/page{Enter}')
+    await waitFor(() =>
+      expect(onChange).toHaveBeenLastCalledWith(
+        expect.stringContaining('href="https://example.org:8080/page"'),
+      ),
+    )
+  })
+
+  test('does not open a link that is clicked while the text is edited', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    render(<Field initial='<p><a href="https://example.org">Paper</a></p>' />)
+    const click = new MouseEvent('click')
+    Object.defineProperty(click, 'target', { value: text().querySelector('a') })
+    // jsdom has no layout, so the click goes to the handlers of the editor directly
+    const { view } = editor()
+    view.someProp('handleClick', (handle) => handle(view, 1, click))
+    expect(open).not.toHaveBeenCalled()
+    open.mockRestore()
+  })
+
+  test('can be disabled and enabled again, which changes nothing', () => {
+    onChange.mockClear()
+    const field = (disabled: boolean) => (
+      <RichTextField
+        label='Motivation'
+        disabled={disabled}
+        value='<p>Text</p>'
+        onChange={onChange}
+      />
+    )
+    const { rerender } = render(field(false))
+    expect(text()).toHaveAttribute('contenteditable', 'true')
+    rerender(field(true))
+    expect(text()).toHaveAttribute('contenteditable', 'false')
+    rerender(field(false))
+    expect(text()).toHaveAttribute('contenteditable', 'true')
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
   test('completes addresses that are typed or pasted into the text', () => {
     const link = richTextExtensions.find((extension) => extension.name === 'link')
     expect(link?.options).toMatchObject({ defaultProtocol: 'https' })

@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { render, screen, userEvent, waitFor } from '@/../test/render'
 import { Modal, ModalBody } from './Modal'
+import { RichTextField } from './rich-text/RichTextField'
 
 const onSubmit = vi.fn()
 
@@ -55,6 +56,17 @@ describe('Modal', () => {
     render(<Page />)
     await openDialog()
     await waitFor(() => expect(screen.getByLabelText('Reason')).toHaveFocus())
+  })
+
+  it('starts in a formatted text instead of on its first format', async () => {
+    render(
+      <Modal title='Presentation note' opened onClose={vi.fn()}>
+        <ModalBody>
+          <RichTextField label='Note' value='' onChange={vi.fn()} />
+        </ModalBody>
+      </Modal>,
+    )
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Note' })).toHaveFocus())
   })
 
   it('keeps its text while it fades out, although its owner has already forgotten it', async () => {

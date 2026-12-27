@@ -313,6 +313,7 @@ const StudyProgramSection = ({ onSaved }: { onSaved: () => void }) => {
           </>
         }
         studyPrograms={studyPrograms}
+        current={thesis.studyProgram}
         value={thesis.studyProgram?.id ?? null}
         onChange={(studyProgramId) => void save(studyProgramId)}
         disabled={saving}

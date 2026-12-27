@@ -540,7 +540,7 @@ Tests are located in `client/e2e/` and authenticate via the Keycloak login form 
 | `auth.spec.ts` | Keycloak redirect for unauthenticated users, role-based navigation item visibility for all 5 access levels |
 | `navigation.spec.ts` | Public page rendering (landing page, about, footer, privacy, imprint), sidebar navigation flow, route access per role |
 | `dashboard.spec.ts` | Dashboard sections per role (My theses, My applications), seed data verification, task links, timeline with preview |
-| `topics.spec.ts` | Public topic browsing with search filtering, list/grid toggle, tab switching with aria-selected validation; examiner management view with seed data; student apply button |
+| `topics.spec.ts` | Public topic browsing with search and filters that survive a reload, published theses with preview and download, cards that open the topic on a phone; examiner management view with seed data; student apply button |
 | `applications.spec.ts` | Student application stepper form, pre-selected topic flow, supervisor and examiner review page access, NOT_ASSESSED application detail with state assertion |
 | `theses.spec.ts` | Browse view per role with seed data assertions, theses overview, phases, side column and menu of the thesis page, phase in the address, student viewing own thesis, examiner2 thesis views |
 | `interviews.spec.ts` | Examiner interview overview and process detail with seed data, supervisor access, examiner2 views, student access denied |

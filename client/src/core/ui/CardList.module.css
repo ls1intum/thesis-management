@@ -75,6 +75,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* Above the link of the title, which reaches over the whole card */
+  .details a {
+    position: relative;
+  }
+
   .footer {
     display: flex;
     flex-wrap: wrap;

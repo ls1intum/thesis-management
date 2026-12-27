@@ -56,6 +56,13 @@ export const RichTextField = (props: IRichTextFieldProps) => {
   // While the page is hidden, such as by something that is still loading, there is no usable editor. A new one follows.
   const editor = usable(latestEditor)
 
+  // `useEditor` only looks at `editable` when it creates the editor
+  useEffect(() => {
+    if (editor && usable(editor) && editor.isEditable === disabled) {
+      editor.setEditable(!disabled, false)
+    }
+  }, [editor, disabled])
+
   // The value comes back after every change. Only another one, such as a restored draft, replaces the text.
   useEffect(() => {
     if (!editor || !usable(editor)) {

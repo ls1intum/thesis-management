@@ -9,11 +9,13 @@ import {
   PopoverPositioner,
   PopoverTrigger,
 } from '@tumaet/ui-react'
+import { isAllowedUri } from '@tiptap/extension-link'
 import type { Editor } from '@tiptap/react'
 import { useEditorState } from '@tiptap/react'
 import { useForm } from '@/core/hooks/form'
 import { Row } from '@/core/ui/Row'
 import { TextField } from '@/core/ui/TextField'
+import { ensureAbsoluteLinkHref } from '@/core/utils/format'
 import classes from './rich-text.module.css'
 
 interface ILinkButtonProps extends Pick<
@@ -62,7 +64,15 @@ const LinkForm = ({ editor, onDone }: { editor: Editor; onDone: () => void }) =>
 
   const form = useForm({
     initialValues: { href: currentHref ?? '' },
-    validate: ({ href }) => ({ href: href.trim() ? undefined : 'Enter an address.' }),
+    validate: ({ href }) => {
+      if (!href.trim()) {
+        return { href: 'Enter an address.' }
+      }
+      // The editor ignores all others without saying so
+      return isAllowedUri(ensureAbsoluteLinkHref(href))
+        ? {}
+        : { href: 'Enter an address that starts with https:// or mailto:.' }
+    },
   })
 
   const save = ({ href }: { href: string }) => {

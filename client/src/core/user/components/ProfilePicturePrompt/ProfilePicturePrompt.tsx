@@ -53,6 +53,9 @@ const ProfilePicturePrompt = () => {
   const [dismissedForUserId, setDismissedForUserId] = useState<string>()
   const [file, setFile] = useState<File>()
   const [isUploading, setIsUploading] = useState(false)
+  const [isImporting, setIsImporting] = useState(false)
+  // Every way to answer the question changes the user, so only one of them can run at a time
+  const isBusy = isUploading || isImporting
 
   const userId = user?.userId
 
@@ -130,7 +133,7 @@ const ProfilePicturePrompt = () => {
         onClose={() => void dismiss()}
         title='Add a profile picture'
         size='medium'
-        busy={isUploading}
+        busy={isBusy}
       >
         <ModalBody
           actions={
@@ -138,7 +141,7 @@ const ProfilePicturePrompt = () => {
               variant='outlined'
               severity='secondary'
               onClick={() => void dismiss()}
-              disabled={isUploading}
+              disabled={isBusy}
             >
               Maybe not
             </Button>
@@ -161,8 +164,8 @@ const ProfilePicturePrompt = () => {
               </li>
             ))}
           </ul>
-          {isUploading ? (
-            <Loading>Saving your picture</Loading>
+          {isBusy ? (
+            <Loading>{isUploading ? 'Saving your picture' : 'Looking for your picture'}</Loading>
           ) : (
             <UploadArea
               value={undefined}
@@ -171,7 +174,7 @@ const ProfilePicturePrompt = () => {
               maxSize={MAX_PICTURE_SIZE}
             />
           )}
-          <GravatarImport disabled={isUploading} />
+          <GravatarImport disabled={isUploading} onLoadingChange={setIsImporting} />
           <p className={classes.note}>
             We will not ask again. You can add a picture at any time in the settings.
           </p>

@@ -12,9 +12,10 @@ import {
 import classes from './ui.module.css'
 
 // The first field or button of the content. The close button comes earlier in the page, but whoever opens a dialog
-// wants to use it: Enter must not close it right away.
+// wants to use it: Enter must not close it right away. The buttons that format a text come before the text, but nobody
+// starts there.
 const FIRST_CONTROL =
-  ':is(.tumaet-ui-dialog-content, .tumaet-ui-dialog-footer) :is(input, select, textarea, button, a[href], [tabindex]):not(:disabled, [tabindex="-1"])'
+  ':is(.tumaet-ui-dialog-content, .tumaet-ui-dialog-footer) :is(input, select, textarea, button, a[href], [tabindex]):not(:disabled, [tabindex="-1"], [role="toolbar"] *)'
 
 // The owner of a dialog usually forgets what it was about when it closes. The dialog keeps showing it while it fades out.
 const Content = memo(
