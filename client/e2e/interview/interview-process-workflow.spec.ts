@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo } from '../helpers'
+import { appears, authStatePath, navigateTo } from '../helpers'
 
 const INTERVIEW_PROCESS_ID = '00000000-0000-4000-e600-000000000001' // Topic 3, DSA group, active
 
@@ -18,10 +18,7 @@ test.describe('Interview Process Workflow - Examiner Creates Process', () => {
     await expect(page.getByText(/interview topics/i)).toBeVisible()
 
     // Guard: if the process was already created on a previous attempt, verify and return
-    const alreadyCreated = await page
-      .getByText('E2E Gap5: Interview Topic')
-      .isVisible({ timeout: 3_000 })
-      .catch(() => false)
+    const alreadyCreated = await appears(page.getByText('E2E Gap5: Interview Topic'), 3_000)
     if (alreadyCreated) {
       await expect(page.getByText('E2E Gap5: Interview Topic')).toBeVisible()
       return

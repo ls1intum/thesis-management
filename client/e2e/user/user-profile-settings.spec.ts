@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo, createTestPdfBuffer } from '../helpers'
+import { appears, authStatePath, navigateTo, createTestPdfBuffer } from '../helpers'
 
 test.describe('User Profile Settings - Read Only Fields', () => {
   test.use({ storageState: authStatePath('student') })
@@ -115,11 +115,7 @@ test.describe('User Profile Settings - Document Upload', () => {
       const examReportWrapper = page.locator(
         '.mantine-InputWrapper-root:has(.mantine-InputWrapper-label:text("Examination Report"))',
       )
-      const examAlreadyUploaded = await examReportWrapper
-        .locator('iframe, .mantine-Card-root')
-        .first()
-        .isVisible({ timeout: 2_000 })
-        .catch(() => false)
+      const examAlreadyUploaded = await appears(examReportWrapper.locator('iframe, .mantine-Card-root').first(), 2_000)
       if (!examAlreadyUploaded) {
         const examFileInput = examReportWrapper.locator('input[type="file"]')
         await examFileInput.waitFor({ state: 'attached', timeout: 15_000 })
@@ -134,11 +130,7 @@ test.describe('User Profile Settings - Document Upload', () => {
       const cvWrapper = page.locator(
         '.mantine-InputWrapper-root:has(.mantine-InputWrapper-label:text("CV"))',
       )
-      const cvAlreadyUploaded = await cvWrapper
-        .locator('iframe, .mantine-Card-root')
-        .first()
-        .isVisible({ timeout: 2_000 })
-        .catch(() => false)
+      const cvAlreadyUploaded = await appears(cvWrapper.locator('iframe, .mantine-Card-root').first(), 2_000)
       if (!cvAlreadyUploaded) {
         const cvFileInput = cvWrapper.locator('input[type="file"]')
         await cvFileInput.waitFor({ state: 'attached', timeout: 15_000 })

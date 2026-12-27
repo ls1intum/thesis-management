@@ -1,5 +1,5 @@
 import { test, expect, Page } from '@playwright/test'
-import { authStatePath, navigateTo } from '../helpers'
+import { appears, authStatePath, navigateTo } from '../helpers'
 
 // Active interview process for topic 3 (Anomaly Detection), DSA group
 const ACTIVE_PROCESS_ID = '00000000-0000-4000-e600-000000000001'
@@ -10,7 +10,7 @@ const BOOKING_URL = `/interview_booking/${ACTIVE_PROCESS_ID}`
  */
 async function ensureNoBooking(page: Page) {
   const scheduledHeading = page.getByRole('heading', { name: 'Interview Scheduled' })
-  const isScheduled = await scheduledHeading.isVisible({ timeout: 15_000 }).catch(() => false)
+  const isScheduled = await appears(scheduledHeading, 15_000)
   if (isScheduled) {
     await page.getByRole('button', { name: 'Cancel Interview' }).click()
     const dialog = page.getByRole('dialog')
@@ -26,7 +26,7 @@ async function ensureNoBooking(page: Page) {
  */
 async function ensureBooked(page: Page) {
   const selectHeading = page.getByRole('heading', { name: 'Select your Interview Slot' })
-  const isUnbooked = await selectHeading.isVisible({ timeout: 15_000 }).catch(() => false)
+  const isUnbooked = await appears(selectHeading, 15_000)
   if (isUnbooked) {
     const slotTimeHeading = page.getByRole('heading', { level: 6 }).first()
     await slotTimeHeading.click()

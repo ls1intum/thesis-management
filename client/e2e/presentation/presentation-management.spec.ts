@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, getAccordionItem, navigateTo } from '../helpers'
+import { appears, authStatePath, getAccordionItem, navigateTo } from '../helpers'
 
 const THESIS_ID = '00000000-0000-4000-d000-000000000018'
 const THESIS_URL = `/theses/${THESIS_ID}`
@@ -148,11 +148,7 @@ test.describe('Presentation Management - Delete', () => {
     const presentationSection = await expandPresentationAccordion(page)
 
     // Guard: if the presentation was already deleted on a previous attempt, verify and return
-    const presentationVisible = await page
-      .getByText('00.08.038')
-      .first()
-      .isVisible({ timeout: 5_000 })
-      .catch(() => false)
+    const presentationVisible = await appears(page.getByText('00.08.038').first(), 5_000)
     if (!presentationVisible) {
       await expect(page.getByText('00.08.038')).toBeHidden()
       return
@@ -224,20 +220,20 @@ test.describe('Presentation Management - Notes', () => {
 
       // Retries may re-enter after the note was already saved. Re-open it if needed.
       if (
-        !(await addNoteButton.isVisible({ timeout: 3_000 }).catch(() => false)) &&
-        (await showNoteButton.isVisible({ timeout: 3_000 }).catch(() => false))
+        !(await appears(addNoteButton, 3_000)) &&
+        (await appears(showNoteButton, 3_000))
       ) {
         await showNoteButton.click()
 
-        if (await noteText.isVisible({ timeout: 3_000 }).catch(() => false)) {
+        if (await appears(noteText, 3_000)) {
           await expect(noteText).toBeVisible()
           return
         }
       }
 
-      if (await addNoteButton.isVisible({ timeout: 3_000 }).catch(() => false)) {
+      if (await appears(addNoteButton, 3_000)) {
         await addNoteButton.click()
-      } else if (await editNoteButton.isVisible({ timeout: 3_000 }).catch(() => false)) {
+      } else if (await appears(editNoteButton, 3_000)) {
         await editNoteButton.click()
       }
 
@@ -263,9 +259,9 @@ test.describe('Presentation Management - Notes', () => {
         timeout: 10_000,
       })
 
-      if (!(await noteText.isVisible({ timeout: 2_000 }).catch(() => false))) {
+      if (!(await appears(noteText, 2_000))) {
         const showButtonAfterSave = card.getByRole('button', { name: 'Show' })
-        if (await showButtonAfterSave.isVisible({ timeout: 2_000 }).catch(() => false)) {
+        if (await appears(showButtonAfterSave, 2_000)) {
           await showButtonAfterSave.click()
         }
       }

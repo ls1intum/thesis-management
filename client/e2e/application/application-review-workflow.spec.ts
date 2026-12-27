@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateToDetail, selectOption } from '../helpers'
+import { appears, authStatePath, navigateToDetail, selectOption } from '../helpers'
 import {
   snapshotMailbox,
   waitForNewMessages,
@@ -23,7 +23,7 @@ test.describe('Application Review Workflow', () => {
 
     // Check if application still has the review form (NOT_ASSESSED state)
     const thesisTitle = page.getByLabel('Thesis Title')
-    const hasReviewForm = await thesisTitle.isVisible({ timeout: 5_000 }).catch(() => false)
+    const hasReviewForm = await appears(thesisTitle, 5_000)
     if (!hasReviewForm) {
       return
     }
@@ -81,7 +81,7 @@ test.describe('Application Review Workflow', () => {
 
     // Check if application still has the review form (NOT_ASSESSED state)
     const thesisTitle = page.getByLabel('Thesis Title')
-    const hasReviewForm = await thesisTitle.isVisible({ timeout: 5_000 }).catch(() => false)
+    const hasReviewForm = await appears(thesisTitle, 5_000)
     if (!hasReviewForm) {
       return
     }

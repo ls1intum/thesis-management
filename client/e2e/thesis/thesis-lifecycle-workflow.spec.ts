@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, createTestPdfBuffer, expandAccordion, navigateTo } from '../helpers'
+import {
+  appears,
+  authStatePath,
+  createTestPdfBuffer,
+  expandAccordion,
+  navigateTo,
+} from '../helpers'
 import {
   snapshotMailbox,
   waitForNewMessages,
@@ -35,15 +41,8 @@ test.describe('Thesis Lifecycle - Accept Proposal', () => {
       })
 
       // Guard: if already transitioned on a previous attempt, verify and return
-      const alreadyWriting = await page
-        .getByText('Writing', { exact: true })
-        .first()
-        .isVisible({ timeout: 3_000 })
-        .catch(() => false)
-      const acceptButtonExists = await page
-        .getByRole('button', { name: 'Accept Proposal' })
-        .isVisible({ timeout: 3_000 })
-        .catch(() => false)
+      const alreadyWriting = await appears(page.getByText('Writing', { exact: true }).first(), 3_000)
+      const acceptButtonExists = await appears(page.getByRole('button', { name: 'Accept Proposal' }), 3_000)
       if (alreadyWriting && !acceptButtonExists) {
         return
       }
@@ -115,15 +114,8 @@ test.describe('Thesis Lifecycle - Final Submission', () => {
       })
 
       // Guard: if already submitted on a previous attempt, verify and return
-      const alreadySubmitted = await page
-        .getByText('Submitted', { exact: true })
-        .first()
-        .isVisible({ timeout: 3_000 })
-        .catch(() => false)
-      const submitButtonExists = await page
-        .getByRole('button', { name: 'Mark Submission as Final' })
-        .isVisible({ timeout: 3_000 })
-        .catch(() => false)
+      const alreadySubmitted = await appears(page.getByText('Submitted', { exact: true }).first(), 3_000)
+      const submitButtonExists = await appears(page.getByRole('button', { name: 'Mark Submission as Final' }), 3_000)
       if (alreadySubmitted && !submitButtonExists) {
         return
       }
@@ -213,10 +205,7 @@ test.describe('Thesis Lifecycle - Close Thesis', () => {
     })
 
     // Guard: if already closed on a previous attempt, verify and return
-    const alreadyClosed = await page
-      .getByText('This thesis is closed')
-      .isVisible({ timeout: 3_000 })
-      .catch(() => false)
+    const alreadyClosed = await appears(page.getByText('This thesis is closed'), 3_000)
     if (alreadyClosed) {
       await expect(page.getByText('This thesis is closed')).toBeVisible()
       return

@@ -1,5 +1,11 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, hideDevServerOverlay, navigateTo, navigateToThesisConfig } from '../helpers'
+import {
+  appears,
+  authStatePath,
+  hideDevServerOverlay,
+  navigateTo,
+  navigateToThesisConfig,
+} from '../helpers'
 
 test.describe('Thesis Configuration - User search filters by role', () => {
   test.use({ storageState: authStatePath('supervisor') })
@@ -27,11 +33,7 @@ test.describe('Thesis Configuration - User search filters by role', () => {
         await page.waitForTimeout(500)
       }
       await studentTextbox.click({ force: true })
-      found = await studentListbox
-        .getByRole('option')
-        .first()
-        .isVisible({ timeout: 20_000 })
-        .catch(() => false)
+      found = await appears(studentListbox.getByRole('option').first(), 20_000)
     }
     await expect(studentListbox.getByRole('option').first()).toBeVisible({ timeout: 10_000 })
 
@@ -110,11 +112,7 @@ test.describe('Thesis Configuration - Lazy user fetching', () => {
       const studentListbox = page.getByRole('listbox', { name: 'Student(s)' })
 
       await studentTextbox.click({ force: true })
-      await studentListbox
-        .getByRole('option')
-        .first()
-        .isVisible({ timeout: 20_000 })
-        .catch(() => false)
+      await appears(studentListbox.getByRole('option').first(), 20_000)
 
       // Exactly one /v2/users request should have been made for the Student(s) dropdown
       const studentUserRequests = userRequests.filter((url) => url.includes('groups=student'))

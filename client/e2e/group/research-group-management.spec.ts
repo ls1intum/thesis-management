@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, hideDevServerOverlay, navigateTo } from '../helpers'
+import { appears, authStatePath, hideDevServerOverlay, navigateTo } from '../helpers'
 
 test.describe('Research Group Management - Admin', () => {
   test.use({ storageState: authStatePath('admin') })
@@ -18,11 +18,7 @@ test.describe('Research Group Management - Admin', () => {
     await expect(page.getByText('Data Science and Analytics').first()).toBeVisible()
 
     // Guard: if the group was already created on a previous attempt, verify and return
-    const alreadyCreated = await page
-      .getByText('E2E Test Group')
-      .first()
-      .isVisible({ timeout: 3_000 })
-      .catch(() => false)
+    const alreadyCreated = await appears(page.getByText('E2E Test Group').first(), 3_000)
     if (alreadyCreated) {
       await expect(page.getByText('E2E Test Group').first()).toBeVisible()
       return
@@ -59,7 +55,7 @@ test.describe('Research Group Management - Admin', () => {
         await page.keyboard.press(`${modifier}+a`)
       }
       await groupHeadInput.pressSequentially('e2e_grouphead', { delay: 50 })
-      optionFound = await option.isVisible({ timeout: 15_000 }).catch(() => false)
+      optionFound = await appears(option, 15_000)
     }
     await expect(option).toBeVisible({ timeout: 5_000 })
     await option.click()

@@ -136,7 +136,7 @@ export async function searchAndSelectMultiSelect(page: Page, label: string, opti
     }
     await textbox.click({ force: true })
     // Give the server ample time to respond before retrying
-    found = await option.isVisible({ timeout: 20_000 }).catch(() => false)
+    found = await appears(option, 20_000)
   }
 
   await expect(option).toBeVisible({ timeout: 5_000 })
@@ -195,7 +195,7 @@ export async function expandAccordion(
     }
     // Scroll to the content locator so it enters the viewport
     await contentLocator.scrollIntoViewIfNeeded().catch(() => {})
-    const visible = await contentLocator.isVisible({ timeout: 8_000 }).catch(() => false)
+    const visible = await appears(contentLocator, 8_000)
     if (visible) return
     // Small pause before retrying — the click may need the accordion animation to settle
     await page.waitForTimeout(500)

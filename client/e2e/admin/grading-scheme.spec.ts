@@ -1,6 +1,7 @@
 import { Page, Locator } from '@playwright/test'
 import { test, expect } from '../resource-lock'
 import {
+  appears,
   authStatePath,
   fillRichTextEditor,
   hideDevServerOverlay,
@@ -196,7 +197,7 @@ test.describe('Grading Scheme Settings - Access Control', () => {
 
     // Supervisor should be able to see the settings page (or be redirected)
     const heading = page.getByRole('heading', { name: /research group settings/i })
-    const visible = await heading.isVisible({ timeout: 10_000 }).catch(() => false)
+    const visible = await appears(heading, 10_000)
     if (!visible) {
       // Supervisor may not have access — this is acceptable
       return
@@ -227,8 +228,8 @@ test.describe.serial('Assessment with Grade Components', () => {
     // rather than skipping the test.
     const editButton = page.getByRole('button', { name: 'Edit Assessment' })
     const addButton = page.getByRole('button', { name: 'Add Assessment' })
-    const hasEdit = await editButton.isVisible({ timeout: 5_000 }).catch(() => false)
-    const hasAdd = await addButton.isVisible({ timeout: 2_000 }).catch(() => false)
+    const hasEdit = await appears(editButton, 5_000)
+    const hasAdd = await appears(addButton, 2_000)
 
     if (hasEdit || hasAdd) {
       await (hasEdit ? editButton : addButton).click({ force: true })
@@ -275,11 +276,7 @@ test.describe.serial('Assessment with Grade Components', () => {
     // the thesis section is read-only. Verify the resulting components and exit —
     // the invariant ("submitted assessment shows components + calculated grade")
     // is the same we'd otherwise prove by submitting one ourselves.
-    const alreadyHasGradeComponents = await page
-      .getByText('Grade Components')
-      .first()
-      .isVisible({ timeout: 3_000 })
-      .catch(() => false)
+    const alreadyHasGradeComponents = await appears(page.getByText('Grade Components').first(), 3_000)
 
     if (alreadyHasGradeComponents) {
       await expect(page.getByText('Thesis Content').first()).toBeVisible({ timeout: 5_000 })
@@ -292,8 +289,8 @@ test.describe.serial('Assessment with Grade Components', () => {
 
     const editButton = page.getByRole('button', { name: 'Edit Assessment' })
     const addButton = page.getByRole('button', { name: 'Add Assessment' })
-    const hasEdit = await editButton.isVisible({ timeout: 5_000 }).catch(() => false)
-    const hasAdd = await addButton.isVisible({ timeout: 2_000 }).catch(() => false)
+    const hasEdit = await appears(editButton, 5_000)
+    const hasAdd = await appears(addButton, 2_000)
 
     // No buttons + no read-only components shouldn't happen — assert and let the
     // test fail loudly so a real regression is investigated rather than silently skipped.
@@ -387,8 +384,8 @@ test.describe.serial('Assessment with Grade Components', () => {
     // silently skipping.
     const addGradeButton = page.getByRole('button', { name: 'Add Final Grade' })
     const editGradeButton = page.getByRole('button', { name: 'Edit Final Grade' })
-    const hasAdd = await addGradeButton.isVisible({ timeout: 5_000 }).catch(() => false)
-    const hasEdit = await editGradeButton.isVisible({ timeout: 2_000 }).catch(() => false)
+    const hasAdd = await appears(addGradeButton, 5_000)
+    const hasEdit = await appears(editGradeButton, 2_000)
 
     if (!hasAdd && !hasEdit) {
       const finalGrade = page.getByText(/Final Grade/i).first()

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo } from '../helpers'
+import { appears, authStatePath, navigateTo } from '../helpers'
 
 // ============================================================================
 // Self-service account deletion (Settings > Account tab)
@@ -17,7 +17,7 @@ import { authStatePath, navigateTo } from '../helpers'
 async function navigateToAccountTab(page: import('@playwright/test').Page): Promise<boolean> {
   await navigateTo(page, '/settings/account')
   const heading = page.getByRole('heading', { name: 'Delete Account' })
-  return heading.isVisible({ timeout: 15_000 }).catch(() => false)
+  return appears(heading, 15_000)
 }
 
 // ============================================================================

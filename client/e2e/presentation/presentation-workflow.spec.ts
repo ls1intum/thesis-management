@@ -1,5 +1,5 @@
 import { test, expect } from '../resource-lock'
-import { authStatePath, navigateTo, navigateToDetail, selectOption } from '../helpers'
+import { appears, authStatePath, navigateTo, navigateToDetail, selectOption } from '../helpers'
 import {
   snapshotMailbox,
   waitForNewMessageBySubject,
@@ -38,7 +38,7 @@ test.describe.serial('Presentation Workflow', () => {
 
     // Check if "Create Presentation Draft" button is available
     const createDraftButton = page.getByRole('button', { name: 'Create Presentation Draft' })
-    const canCreateDraft = await createDraftButton.isVisible({ timeout: 5_000 }).catch(() => false)
+    const canCreateDraft = await appears(createDraftButton, 5_000)
 
     if (!canCreateDraft) {
       await expect(page.getByRole('heading', { name: /Presentation$/i }).first()).toBeVisible()
@@ -120,7 +120,7 @@ test.describe.serial('Presentation Workflow', () => {
 
     // Look for an "Accept" button on a Draft presentation
     const acceptButton = page.getByRole('button', { name: 'Accept', exact: true }).first()
-    const hasAccept = await acceptButton.isVisible({ timeout: 5_000 }).catch(() => false)
+    const hasAccept = await appears(acceptButton, 5_000)
 
     if (!hasAccept) {
       // No draft to accept — presentation may already be scheduled from a prior run

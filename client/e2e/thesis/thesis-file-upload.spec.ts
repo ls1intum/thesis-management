@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import {
+  appears,
   authStatePath,
   navigateTo,
   expandAccordion,
@@ -89,7 +90,7 @@ test.describe('Thesis File Upload - Student uploads thesis PDF', () => {
     const dialog = page.getByRole('dialog')
     for (let attempt = 0; attempt < 3; attempt++) {
       await presentationRow.locator('button').last().click({ force: attempt > 0 })
-      const opened = await dialog.isVisible({ timeout: 5_000 }).catch(() => false)
+      const opened = await appears(dialog, 5_000)
       if (opened) break
     }
     await expect(dialog).toBeVisible({ timeout: 10_000 })

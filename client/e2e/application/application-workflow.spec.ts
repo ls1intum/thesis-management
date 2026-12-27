@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import {
+  appears,
   authStatePath,
   createTestPdfBuffer,
   fillRichTextEditor,
@@ -36,15 +37,15 @@ test.describe('Application Workflow - Student submits application', () => {
     })
 
     // Check for already-submitted state first
-    const alreadyDone = await successText.isVisible({ timeout: 2_000 }).catch(() => false)
+    const alreadyDone = await appears(successText, 2_000)
     if (alreadyDone) return
 
     // Determine if we're on step 1 or step 2
-    const onStep2 = await firstNameLabel.isVisible({ timeout: 3_000 }).catch(() => false)
+    const onStep2 = await appears(firstNameLabel, 3_000)
 
     if (!onStep2) {
       // Step 1: Select Topic - topic might not be visible if student already applied to all
-      const topicVisible = await topicButton.isVisible({ timeout: 5_000 }).catch(() => false)
+      const topicVisible = await appears(topicButton, 5_000)
       if (!topicVisible) {
         // Student may have already applied for this topic; verify we're on the stepper
         await expect(page.locator('.mantine-Stepper-root')).toBeVisible({ timeout: 5_000 })
@@ -66,11 +67,7 @@ test.describe('Application Workflow - Student submits application', () => {
         `.mantine-InputWrapper-root:has(.mantine-InputWrapper-label:text("${label}"))`,
       )
       // Skip if file is already uploaded (preview iframe or card visible)
-      const alreadyUploaded = await wrapper
-        .locator('iframe, .mantine-Card-root')
-        .first()
-        .isVisible({ timeout: 2_000 })
-        .catch(() => false)
+      const alreadyUploaded = await appears(wrapper.locator('iframe, .mantine-Card-root').first(), 2_000)
       if (alreadyUploaded) continue
 
       // Wait for the Dropzone file input to be attached in the DOM (may take time under load)
@@ -95,7 +92,7 @@ test.describe('Application Workflow - Student submits application', () => {
     await updateButton.click()
 
     // Step 3: Motivation
-    const submittedAfterUpdate = await successText.isVisible({ timeout: 2_000 }).catch(() => false)
+    const submittedAfterUpdate = await appears(successText, 2_000)
     if (submittedAfterUpdate) return
 
     await expect(page.getByRole('combobox', { name: 'Thesis Type' })).toBeVisible({
