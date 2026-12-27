@@ -1,10 +1,11 @@
 import { useEffect } from 'react'
-import { EmptyState, Table, Tag } from '@tumaet/ui-react'
+import { EmptyState, Tag } from '@tumaet/ui-react'
 import { Link } from 'react-router'
 import { useTopicsContext } from '@/core/topic/providers/TopicsProvider/hooks'
 import type { ITopicOverview } from '@/core/topic/requests/responses/topic'
 import { TopicState } from '@/core/topic/requests/responses/topic'
 import { ListPaginator } from '@/core/ui/ListPaginator'
+import { ListTable, rowTitle } from '@/core/ui/ListTable'
 import { Loading } from '@/core/ui/Loading'
 import { PersonList } from '@/core/ui/PersonList'
 import { Section } from '@/core/ui/Section'
@@ -54,49 +55,36 @@ export const TopicList = ({ onEdit }: ITopicListProps) => {
 
   return (
     <Section flush>
-      <Table aria-label='Topics' aria-busy={isLoading} className={classes.table}>
-        <thead>
-          <tr>
-            <th scope='col'>Topic</th>
-            <th scope='col'>Examiner</th>
-            <th scope='col'>Supervisors</th>
-            <th scope='col'>Created</th>
-            <th scope='col'>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {content.map((topic) => (
-            <tr key={topic.topicId}>
-              <td>
-                <div className={classes.title}>
-                  <Link to={`/topics/${topic.topicId}`}>{topic.title}</Link>
-                  {topic.state === TopicState.PAUSED && (
-                    <Tag size='sm' severity='warn'>
-                      {pausedLabel(topic)}
-                    </Tag>
-                  )}
-                </div>
-                <div className={classes.types}>
-                  {topic.thesisTypes?.map((type) => formatThesisType(type)).join(', ') ??
-                    'Any thesis type'}
-                </div>
-              </td>
-              <td data-label='Examiner'>
-                <PersonList users={topic.examiners ?? []} />
-              </td>
-              <td data-label='Supervisors'>
-                <PersonList users={topic.supervisors ?? []} />
-              </td>
-              <td data-label='Created' className={classes.date}>
-                {formatDate(topic.createdAt)}
-              </td>
-              <td>
-                <TopicActions topic={topic} onEdit={onEdit} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
+      <ListTable
+        label='Topics'
+        busy={isLoading}
+        rows={content}
+        rowKey={({ topicId }) => topicId}
+        columns={[
+          { key: 'title', title: 'Topic', render: (topic) => <Title topic={topic} /> },
+          {
+            key: 'examiner',
+            title: 'Examiner',
+            render: (topic) => <PersonList users={topic.examiners ?? []} />,
+          },
+          {
+            key: 'supervisors',
+            title: 'Supervisors',
+            render: (topic) => <PersonList users={topic.supervisors ?? []} />,
+          },
+          {
+            key: 'created',
+            title: 'Created',
+            nowrap: true,
+            render: (topic) => formatDate(topic.createdAt),
+          },
+          {
+            key: 'actions',
+            title: 'Actions',
+            render: (topic) => <TopicActions topic={topic} onEdit={onEdit} />,
+          },
+        ]}
+      />
       <ListPaginator
         label='Pages of the topic list'
         total={topics.totalElements}
@@ -107,6 +95,24 @@ export const TopicList = ({ onEdit }: ITopicListProps) => {
     </Section>
   )
 }
+
+const Title = ({ topic }: { topic: ITopicOverview }) => (
+  <>
+    <div className={classes.title}>
+      <Link to={`/topics/${topic.topicId}`} className={rowTitle}>
+        {topic.title}
+      </Link>
+      {topic.state === TopicState.PAUSED && (
+        <Tag size='sm' severity='warn'>
+          {pausedLabel(topic)}
+        </Tag>
+      )}
+    </div>
+    <div className={classes.types}>
+      {topic.thesisTypes?.map((type) => formatThesisType(type)).join(', ') ?? 'Any thesis type'}
+    </div>
+  </>
+)
 
 const pausedLabel = (topic: ITopicOverview) =>
   topic.applicationsResumeAt

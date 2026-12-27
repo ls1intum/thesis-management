@@ -91,7 +91,7 @@ const ThesesTable = (props: IThesesTableProps) => {
       ellipsis: true,
       render: (thesis) => (
         <Tooltip openDelay={500} label={thesis.researchGroup?.name ?? ''} withArrow>
-          <ResearchGroupLink group={thesis.researchGroup} truncate />
+          <ResearchGroupLink group={thesis.researchGroup} />
         </Tooltip>
       ),
     },

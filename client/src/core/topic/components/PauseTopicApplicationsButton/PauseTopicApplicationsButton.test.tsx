@@ -134,11 +134,14 @@ describe('PauseTopicApplicationsButton', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  test('explains the effect of pausing next to the action', () => {
+  test('explains the effect before anything is paused', async () => {
     renderWithProviders(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} />)
 
-    expect(screen.getByRole('button', { name: 'About pausing applications' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Pause applications' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Pause applications' }))
+    expect(await screen.findByRole('dialog', { name: 'Pause applications' })).toHaveTextContent(
+      'Paused topics are hidden from the topic list and do not accept new applications.',
+    )
+    expect(requestMock.doRequest).not.toHaveBeenCalled()
   })
 
   test.each([TopicState.DRAFT, TopicState.CLOSED, TopicState.EXPIRED])(

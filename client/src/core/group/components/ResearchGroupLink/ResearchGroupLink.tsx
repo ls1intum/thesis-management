@@ -1,11 +1,7 @@
-import type { TextProps } from '@mantine/core'
-import { Anchor, Text } from '@mantine/core'
-import type { CSSProperties } from 'react'
 import type { IMinimalResearchGroup } from '@/core/group/requests/responses/researchGroup'
 
-interface IResearchGroupLinkProps extends Pick<TextProps, 'size' | 'truncate'> {
+interface IResearchGroupLinkProps {
   group: IMinimalResearchGroup | undefined
-  style?: CSSProperties
 }
 
 function websiteOf(group: IMinimalResearchGroup | undefined): string | undefined {
@@ -26,35 +22,22 @@ function websiteOf(group: IMinimalResearchGroup | undefined): string | undefined
  * Clicks on the link don't reach the surrounding element, so a table row that opens the thesis,
  * topic or application on click stays where it is.
  */
-const ResearchGroupLink = ({ group, size = 'sm', truncate, style }: IResearchGroupLinkProps) => {
-  const name = group?.name ?? ''
+const ResearchGroupLink = ({ group }: IResearchGroupLinkProps) => {
   const website = websiteOf(group)
 
   if (!website) {
-    return (
-      <Text size={size} truncate={truncate} style={style}>
-        {name}
-      </Text>
-    )
+    return <span>{group?.name}</span>
   }
 
   return (
-    <Anchor
+    <a
       href={website}
       target='_blank'
       rel='noopener noreferrer'
-      size={size}
-      truncate={truncate}
-      // An inline link ignores truncation and overflows narrow table cells; keep it within them.
-      style={
-        truncate
-          ? { display: 'inline-block', maxWidth: '100%', verticalAlign: 'bottom', ...style }
-          : style
-      }
       onClick={(event) => event.stopPropagation()}
     >
-      {name}
-    </Anchor>
+      {group?.name}
+    </a>
   )
 }
 

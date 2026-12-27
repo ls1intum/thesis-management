@@ -89,10 +89,10 @@ test.describe.serial('Topic - Pause applications', () => {
       await expect(studentPage.getByRole('heading', { name: topicTitle })).toBeVisible({
         timeout: 15_000,
       })
-      await expect(studentPage.getByRole('button', { name: /apply now/i })).toBeDisabled()
       await expect(
-        studentPage.getByText('This topic is currently not accepting new applications.'),
+        studentPage.getByText('This topic is not accepting new applications at the moment.'),
       ).toBeVisible()
+      await expect(studentPage.getByRole('link', { name: 'Apply', exact: true })).toHaveCount(0)
     })
   })
 
@@ -117,7 +117,7 @@ test.describe.serial('Topic - Pause applications', () => {
       await expect(studentPage.getByText(topicTitle).first()).toBeVisible({ timeout: 10_000 })
 
       await navigateTo(studentPage, `/topics/${topicId}`)
-      await expect(studentPage.getByRole('link', { name: /apply now/i })).toBeVisible({
+      await expect(studentPage.getByRole('link', { name: 'Apply', exact: true })).toBeVisible({
         timeout: 15_000,
       })
     })

@@ -1,0 +1,14 @@
+@layer app {
+  .info {
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .info p {
+    margin: 0;
+  }
+
+  .info .reached {
+    color: var(--tumaet-ui-state-danger-foreground);
+  }
+}

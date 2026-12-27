@@ -1,6 +1,8 @@
-import { expect, test, vi } from 'vitest'
-import { render, screen, userEvent } from '@/../test/render'
+import { describe, expect, test, vi } from 'vitest'
+import { render, screen, userEvent, within } from '@/../test/render'
 import { ListPaginator } from './ListPaginator'
+import type { IListColumn } from './ListTable'
+import { ListTable } from './ListTable'
 import { Loading } from './Loading'
 
 test('Loading tells screen readers what is loading', () => {
@@ -18,4 +20,89 @@ test('ListPaginator is only there for more than one page', async () => {
   expect(screen.getByLabelText('Pages of the topics')).toBeVisible()
   await userEvent.click(screen.getByRole('button', { name: /next/i }))
   expect(onPageChange).toHaveBeenCalledWith(1)
+})
+
+describe('ListTable', () => {
+  interface IRow {
+    id: string
+    name: string
+    year: number
+  }
+
+  const rows: IRow[] = [
+    { id: '1', name: 'Ada', year: 1815 },
+    { id: '2', name: 'Grace', year: 1906 },
+  ]
+  const onEdit = vi.fn()
+  const columns: Array<IListColumn<IRow>> = [
+    { key: 'name', title: 'Name', render: ({ id, name }) => <a href={`#${id}`}>{name}</a> },
+    { key: 'year', title: 'Born', sortable: true, render: ({ year }) => year },
+    {
+      key: 'actions',
+      title: 'Actions',
+      render: () => (
+        <button type='button' onClick={onEdit}>
+          Edit
+        </button>
+      ),
+    },
+  ]
+  const props = { label: 'People', rows, columns, rowKey: ({ id }: IRow) => id }
+
+  test('names its columns, also next to the values on a phone', () => {
+    render(<ListTable {...props} />)
+    const table = screen.getByRole('table', { name: 'People' })
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((x) => x.textContent),
+    ).toEqual(['Name', 'Born', 'Actions'])
+    const [name, year, actions] = within(screen.getByRole('row', { name: /Ada/ })).getAllByRole(
+      'cell',
+    )
+    // The first column says what the row is about, and buttons explain themselves
+    expect(name).not.toHaveAttribute('data-label')
+    expect(year).toHaveAttribute('data-label', 'Born')
+    expect(actions).not.toHaveAttribute('data-label')
+  })
+
+  test('opens a row, but not when something inside of it is clicked', async () => {
+    const onRowClick = vi.fn()
+    render(<ListTable {...props} onRowClick={onRowClick} />)
+
+    await userEvent.click(screen.getByText('1906'))
+    expect(onRowClick).toHaveBeenCalledExactlyOnceWith(rows[1])
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0])
+    await userEvent.click(screen.getByRole('link', { name: 'Ada' }))
+    expect(onEdit).toHaveBeenCalledTimes(1)
+    expect(onRowClick).toHaveBeenCalledTimes(1)
+  })
+
+  test('sorts by a column and then the other way around', async () => {
+    const onSortChange = vi.fn()
+    const { rerender } = render(
+      <ListTable
+        {...props}
+        sort={{ column: 'name', direction: 'asc' }}
+        onSortChange={onSortChange}
+      />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Born' }))
+    expect(onSortChange).toHaveBeenLastCalledWith({ column: 'year', direction: 'asc' })
+
+    rerender(
+      <ListTable
+        {...props}
+        sort={{ column: 'year', direction: 'asc' }}
+        onSortChange={onSortChange}
+      />,
+    )
+    expect(screen.getByRole('columnheader', { name: 'Born' })).toHaveAttribute(
+      'aria-sort',
+      'ascending',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Born' }))
+    expect(onSortChange).toHaveBeenLastCalledWith({ column: 'year', direction: 'desc' })
+  })
 })

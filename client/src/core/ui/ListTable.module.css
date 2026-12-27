@@ -1,0 +1,103 @@
+@layer app {
+  .table td {
+    vertical-align: top;
+  }
+
+  /* In line with the title of the section */
+  @media (min-width: 701px) {
+    .table tr > :first-child {
+      padding-inline-start: 1.125rem;
+    }
+
+    .table tr > :last-child {
+      padding-inline-end: 1.125rem;
+    }
+  }
+
+  .table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .table[aria-busy='true'] tbody {
+    opacity: 0.6;
+  }
+
+  .table tr[data-clickable] {
+    cursor: pointer;
+  }
+
+  .table td[data-nowrap] {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .title {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    text-align: start;
+    text-decoration: none;
+    color: var(--tumaet-ui-accent-color);
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+
+  .title:hover {
+    text-decoration: underline;
+  }
+
+  .title:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: 2px;
+  }
+
+  /* Every row becomes a block. The labels replace the column headings, which stay available to screen readers. */
+  @media (max-width: 700px) {
+    .table,
+    .table tbody {
+      display: block;
+    }
+
+    .table thead {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+
+    .table tbody tr {
+      display: grid;
+      gap: 0.5rem;
+      padding: 0.875rem 1rem;
+    }
+
+    .table tbody tr + tr {
+      border-top: 1px solid var(--tumaet-ui-border-color);
+    }
+
+    .table tbody td {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+
+    .table tbody td[data-label] {
+      display: grid;
+      grid-template-columns: 6.5rem minmax(0, 1fr);
+      gap: 0.5rem;
+      justify-items: start;
+    }
+
+    .table tbody td[data-label]::before {
+      content: attr(data-label);
+      color: var(--tumaet-ui-muted-color);
+    }
+
+    .table tbody td:empty {
+      display: none;
+    }
+  }
+}

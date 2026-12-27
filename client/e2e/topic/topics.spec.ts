@@ -7,7 +7,9 @@ test.describe('Topics - Public landing page', () => {
   test('topic search and filters work', async ({ page }) => {
     await navigateTo(page, '/')
 
-    await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible({
+      timeout: 15_000,
+    })
     // Search input is present
     const searchInput = page.getByRole('searchbox', { name: 'Search topics' })
     await expect(searchInput).toBeVisible()
@@ -49,7 +51,9 @@ test.describe('Topics - Public landing page', () => {
   test('search filters topics by keyword', async ({ page }) => {
     await navigateTo(page, '/')
 
-    await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible({
+      timeout: 15_000,
+    })
 
     // Search for "Anomaly" — should filter to only the matching topic
     await page.getByRole('searchbox', { name: 'Search topics' }).fill('Anomaly')
@@ -115,20 +119,21 @@ test.describe('Topics - Management (Examiner)', () => {
     await expect(page.getByRole('heading', { name: /automated code review/i })).toBeVisible({
       timeout: 15_000,
     })
-    // Should show problem statement section
-    await expect(page.getByText(/problem statement/i).first()).toBeVisible()
-    // Should show actual problem statement text from seed data
-    await expect(page.getByText(/Manual code reviews are time-consuming/i).first()).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Problem statement' })).toContainText(
+      'Manual code reviews are time-consuming',
+    )
 
-    // Should show topic metadata (type)
-    await expect(page.getByText(/master/i).first()).toBeVisible()
+    const details = page.getByRole('region', { name: 'Details' })
+    await expect(details.getByRole('group', { name: /^Thesis type/ })).toContainText('Master')
+    await expect(details.getByRole('group', { name: /^Examiner/ })).toContainText('Examiner User')
+    await expect(details.getByRole('group', { name: /^Supervisor/ })).toContainText(
+      'Supervisor User',
+    )
 
-    // Should show assigned examiner and supervisor from seed data
-    await expect(page.getByText(/Examiner User/i).first()).toBeVisible()
-    await expect(page.getByText(/Supervisor User/i).first()).toBeVisible()
-
-    // Examiner should see applications section for this topic
-    await expect(page.getByText(/application/i).first()).toBeVisible()
+    // Staff of the research group see who applied and open the application from there
+    const applications = page.getByRole('region', { name: 'Applications' })
+    await applications.getByRole('table').getByRole('link').first().click()
+    await expect(page).toHaveURL(/\/applications\/[0-9a-f-]+$/)
   })
 
   test('topic detail for CI Pipeline topic shows multiple thesis types', async ({ page }) => {
@@ -156,17 +161,10 @@ test.describe('Topics - Student view', () => {
       timeout: 15_000,
     })
 
-    // Should show topic details
-    await expect(page.getByText(/problem statement/i).first()).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Problem statement' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Applications' })).toHaveCount(0)
 
-    // Student should see Apply Now button
-    await expect(
-      page
-        .getByRole('link', { name: /apply now/i })
-        .or(page.getByRole('button', { name: /apply/i })),
-    ).toBeVisible()
-
-    // Should show topic types
-    await expect(page.getByText(/master/i).first()).toBeVisible()
+    await page.getByRole('link', { name: 'Apply', exact: true }).click()
+    await expect(page).toHaveURL(/\/submit-application\/00000000-0000-4000-b000-000000000002$/)
   })
 })

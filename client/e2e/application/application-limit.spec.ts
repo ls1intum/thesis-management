@@ -84,7 +84,7 @@ test.describe('Application limit', () => {
     await navigateTo(studentPage, DSA_TOPIC_URL)
     await expect(studentPage.getByText(LIMIT_TEXT)).toBeVisible({ timeout: 30_000 })
     await expect(studentPage.getByText(COUNT_TEXT)).toBeVisible()
-    await expect(studentPage.getByRole('link', { name: 'Apply Now' })).toBeVisible()
+    await expect(studentPage.getByRole('link', { name: 'Apply', exact: true })).toBeVisible()
 
     // === A visitor who is not logged in sees only the limit ===
     const anonymousContext = await browser.newContext({
@@ -101,7 +101,7 @@ test.describe('Application limit', () => {
     await setLimitEnabled(page, card, false)
 
     await navigateTo(studentPage, DSA_TOPIC_URL)
-    await expect(studentPage.getByRole('link', { name: 'Apply Now' })).toBeVisible({
+    await expect(studentPage.getByRole('link', { name: 'Apply', exact: true })).toBeVisible({
       timeout: 30_000,
     })
     await expect(studentPage.getByText(LIMIT_TEXT)).toHaveCount(0)

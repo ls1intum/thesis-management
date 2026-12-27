@@ -1,0 +1,13 @@
+@layer app {
+  .details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+    gap: 0.875rem 1rem;
+  }
+
+  @media (min-width: 62em) {
+    .details {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

@@ -9,7 +9,8 @@ import { useNavigate, useParams } from 'react-router'
 import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import UserCard from '@/core/user/components/UserCard/UserCard'
-import TopicInformationCard from '@/core/topic/pages/TopicPage/components/TopicInformationCard'
+import { Section } from '@/core/ui/Section'
+import { RichText } from '@/core/ui/rich-text/RichText'
 import { ArrowLeftIcon } from '@phosphor-icons/react'
 
 const IntervieweeAssesmentPage = () => {
@@ -151,25 +152,20 @@ const IntervieweeAssesmentPage = () => {
             <Stack h={'100%'} gap={'1rem'}>
               {interviewee && <UserCard user={interviewee.user} />}
               {interviewee?.application && (
-                <TopicInformationCard
-                  title='Motivation'
-                  content={interviewee.application.motivation}
-                />
-              )}
-              {interviewee?.application && (
-                <TopicInformationCard
-                  title='Interests'
-                  content={interviewee.application.interests}
-                />
-              )}
-              {interviewee?.application && (
-                <TopicInformationCard title='Projects' content={interviewee.application.projects} />
-              )}
-              {interviewee?.application && (
-                <TopicInformationCard
-                  title='Special Skills'
-                  content={interviewee.application.specialSkills}
-                />
+                <>
+                  <Section title='Motivation'>
+                    <RichText value={interviewee.application.motivation} />
+                  </Section>
+                  <Section title='Interests'>
+                    <RichText value={interviewee.application.interests} />
+                  </Section>
+                  <Section title='Projects'>
+                    <RichText value={interviewee.application.projects} />
+                  </Section>
+                  <Section title='Special skills'>
+                    <RichText value={interviewee.application.specialSkills} />
+                  </Section>
+                </>
               )}
             </Stack>
           </ScrollArea>

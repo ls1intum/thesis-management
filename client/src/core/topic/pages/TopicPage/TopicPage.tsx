@@ -1,27 +1,30 @@
 import { useState } from 'react'
-import { usePageTitle } from '@/core/hooks/theme'
-import { Link, useNavigate, useParams } from 'react-router'
-import { useApplicationLimit, useTopic } from '@/core/hooks/fetcher'
+import { Tag, buttonAttributes } from '@tumaet/ui-react'
+import { Link, useParams } from 'react-router'
+import ApplicationLimitInfo from '@/core/application/components/ApplicationLimitInfo/ApplicationLimitInfo'
+import ApplicationsTable from '@/core/application/components/ApplicationsTable/ApplicationsTable'
+import ApplicationsProvider from '@/core/application/providers/ApplicationsProvider/ApplicationsProvider'
+import { isApplicationLimitReached } from '@/core/application/requests/responses/applicationLimit'
 import NotFound from '@/core/components/NotFound/NotFound'
 import PageLoader from '@/core/components/PageLoader/PageLoader'
-import { Button, Divider, Grid, Stack, Text, Title } from '@mantine/core'
 import { useHasGroupAccess, useManagementAccess, useUser } from '@/core/hooks/authentication'
-import ApplicationsProvider from '@/core/application/providers/ApplicationsProvider/ApplicationsProvider'
-import ApplicationsTable from '@/core/application/components/ApplicationsTable/ApplicationsTable'
-import { NotePencil } from '@phosphor-icons/react'
-import TopicAdittionalInformationCard from '@/core/topic/pages/TopicPage/components/TopicAdittionalInformationCard'
-import TopicInformationCard from '@/core/topic/pages/TopicPage/components/TopicInformationCard'
+import { useApplicationLimit, useTopic } from '@/core/hooks/fetcher'
+import { usePageTitle } from '@/core/hooks/theme'
+import PauseTopicApplicationsButton from '@/core/topic/components/PauseTopicApplicationsButton/PauseTopicApplicationsButton'
 import type { ITopic } from '@/core/topic/requests/responses/topic'
 import { TopicState } from '@/core/topic/requests/responses/topic'
-import ApplicationLimitInfo from '@/core/application/components/ApplicationLimitInfo/ApplicationLimitInfo'
-import { isApplicationLimitReached } from '@/core/application/requests/responses/applicationLimit'
-import PauseTopicApplicationsButton from '@/core/topic/components/PauseTopicApplicationsButton/PauseTopicApplicationsButton'
-import { formatDate } from '@/core/utils/format'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
+import { RichText } from '@/core/ui/rich-text/RichText'
+import { formatDate, formatTopicState } from '@/core/utils/format'
+import { TopicDetails } from './components/TopicDetails'
+import classes from './TopicPage.module.css'
 
 const TopicPage = () => {
   const { topicId } = useParams<{ topicId: string }>()
 
-  const navigate = useNavigate()
+  const user = useUser()
   const managementAccess = useManagementAccess()
   const adminAccess = useHasGroupAccess('admin')
 
@@ -29,15 +32,13 @@ const TopicPage = () => {
   // Holds the topic returned after pausing or resuming applications, so the page shows the new state
   const [updatedTopic, setUpdatedTopic] = useState<ITopic>()
   const topic = updatedTopic && updatedTopic.topicId === topicId ? updatedTopic : fetchedTopic
+
+  const isOpen = topic && topic.state === TopicState.OPEN
   const applicationLimit = useApplicationLimit(
-    topic && topic.state === TopicState.OPEN && !managementAccess
-      ? topic.researchGroup.id
-      : undefined,
+    isOpen && !managementAccess ? topic.researchGroup.id : undefined,
   )
 
   usePageTitle(topic ? topic.title : 'Topic')
-
-  const user = useUser()
 
   if (topic === false) {
     return <NotFound />
@@ -47,91 +48,63 @@ const TopicPage = () => {
     return <PageLoader />
   }
 
-  const checkIfUserIsExaminerOrSupervisor = () => {
-    if (!user) return false
-    const userId = user.userId
-    const isExaminer = (topic.examiners ?? []).some((examiner) => examiner.userId === userId)
-    const isSupervisor = (topic.supervisors ?? []).some(
-      (supervisor) => supervisor.userId === userId,
-    )
-    return isExaminer || isSupervisor
-  }
-
-  const canApply = topic.state === TopicState.OPEN
-  const limitReached = isApplicationLimitReached(applicationLimit)
+  const isResponsible = [...(topic.examiners ?? []), ...(topic.supervisors ?? [])].some(
+    ({ userId }) => userId === user?.userId,
+  )
+  const isApplicant = !managementAccess && !isResponsible
+  const canApply = isApplicant && isOpen && !isApplicationLimitReached(applicationLimit)
 
   // Same access as closing the topic: staff of the topic's research group, or admins
-  const canManageTopic =
-    managementAccess && (adminAccess || topic.researchGroup.id === user?.researchGroupId)
-  const applicationsPausable = topic.state === TopicState.OPEN || topic.state === TopicState.PAUSED
+  const isOwnGroup = managementAccess && topic.researchGroup.id === user?.researchGroupId
+  const canManage = managementAccess && (adminAccess || isOwnGroup)
+  const isPaused = topic.state === TopicState.PAUSED
 
   return (
-    <Stack gap={'2rem'}>
-      <Stack gap={'1rem'}>
-        <Title>{topic.title}</Title>
-        {!managementAccess && !checkIfUserIsExaminerOrSupervisor() && (
-          <Stack gap='xs' mr='auto'>
-            {canApply && !limitReached ? (
-              <Button
-                component={Link}
-                to={`/submit-application/${topic.topicId}`}
-                leftSection={<NotePencil size={24} />}
-                size='md'
-              >
-                Apply Now
-              </Button>
-            ) : (
-              <Button leftSection={<NotePencil size={24} />} size='md' disabled>
-                Apply Now
-              </Button>
+    <Stack gap='md'>
+      <PageHeader
+        title={topic.title}
+        meta={!isOpen && <Tag size='sm'>{formatTopicState(topic.state)}</Tag>}
+        actions={
+          <>
+            {canApply && (
+              <Link to={`/submit-application/${topic.topicId}`} {...buttonAttributes()}>
+                Apply
+              </Link>
             )}
-            {!canApply && (
-              <Text size='sm' c='dimmed'>
-                {topic.state === TopicState.PAUSED
-                  ? 'This topic is currently not accepting new applications.'
-                  : 'Applications are not open for this topic.'}
-              </Text>
+            {canManage && (isOpen || isPaused) && (
+              <PauseTopicApplicationsButton topic={topic} onChange={setUpdatedTopic} />
             )}
-            {canApply && <ApplicationLimitInfo limit={applicationLimit} />}
-          </Stack>
-        )}
-        {canManageTopic && applicationsPausable && (
-          <Stack gap='xs' mr='auto'>
-            <PauseTopicApplicationsButton topic={topic} onChange={setUpdatedTopic} />
-            {topic.state === TopicState.PAUSED && (
-              <Text size='sm' c='dimmed'>
-                {topic.applicationsResumeAt
-                  ? `Applications are paused and resume on ${formatDate(topic.applicationsResumeAt)}.`
-                  : 'Applications are paused until they are resumed.'}
-              </Text>
-            )}
-          </Stack>
-        )}
-      </Stack>
-
-      <Grid>
-        <Grid.Col span={{ base: 12, md: 9 }} order={{ base: 2, md: 1 }}>
-          <Stack gap={'1.5rem'}>
-            <TopicInformationCard
-              title='Problem Statement'
-              content={topic.problemStatement ?? ''}
-            />
-            {topic.requirements && (
-              <TopicInformationCard title='Requirements' content={topic.requirements} />
-            )}
-            {topic.goals && <TopicInformationCard title='Goals' content={topic.goals} />}
-            {topic.references && (
-              <TopicInformationCard title='References' content={topic.references} />
-            )}
-          </Stack>
-        </Grid.Col>
-        <Grid.Col span={{ base: 12, md: 3 }} order={{ base: 1, md: 2 }}>
-          <TopicAdittionalInformationCard topic={topic} />
-        </Grid.Col>
-      </Grid>
-      {managementAccess && (user ? topic.researchGroup.name === user.researchGroupName : false) && (
-        <Stack>
-          <Divider />
+          </>
+        }
+      />
+      {isApplicant && isOpen && <ApplicationLimitInfo limit={applicationLimit} />}
+      {isApplicant && !isOpen && (
+        <p className={classes.note}>
+          {isPaused
+            ? 'This topic is not accepting new applications at the moment.'
+            : 'Applications are not open for this topic.'}
+        </p>
+      )}
+      {canManage && isPaused && (
+        <p className={classes.note}>
+          {topic.applicationsResumeAt
+            ? `Applications are paused and resume on ${formatDate(topic.applicationsResumeAt)}.`
+            : 'Applications are paused until they are resumed.'}
+        </p>
+      )}
+      <div className={classes.columns}>
+        <div className={classes.details}>
+          <TopicDetails topic={topic} />
+        </div>
+        <Stack gap='md'>
+          <TextSection title='Problem statement' text={topic.problemStatement} />
+          <TextSection title='Requirements' text={topic.requirements} />
+          <TextSection title='Goals' text={topic.goals} />
+          <TextSection title='References' text={topic.references} />
+        </Stack>
+      </div>
+      {isOwnGroup && (
+        <Section title='Applications' flush>
           <ApplicationsProvider
             fetchAll={true}
             limit={10}
@@ -139,16 +112,21 @@ const TopicPage = () => {
             defaultIncludeSuggestedTopics={false}
           >
             <ApplicationsTable
-              columns={['state', 'thesis_type', 'user', 'created_at']}
-              onApplicationClick={(application) =>
-                navigate(`/applications/${application.applicationId}`)
-              }
+              columns={['student', 'state', 'type', 'created']}
+              linkTo={({ applicationId }) => `/applications/${applicationId}`}
             />
           </ApplicationsProvider>
-        </Stack>
+        </Section>
       )}
     </Stack>
   )
 }
+
+const TextSection = ({ title, text }: { title: string; text: string | undefined }) =>
+  text && (
+    <Section title={title}>
+      <RichText value={text} />
+    </Section>
+  )
 
 export default TopicPage
