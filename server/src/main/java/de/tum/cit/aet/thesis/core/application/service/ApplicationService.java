@@ -337,7 +337,7 @@ public class ApplicationService {
 	 * @param supervisorIds the IDs of the supervisors of the new thesis
 	 * @param examinerIds the IDs of the examiners of the new thesis
 	 * @param notifyUser whether the applicant is notified
-	 * @param closeTopic whether the topic is closed and its other applications are rejected
+	 * @param closeTopic whether the topic is closed, its other applications are rejected and its interviews are completed
 	 * @return the applications rejected with the topic followed by the accepted application
 	 */
 	public List<Application> accept(
@@ -380,6 +380,7 @@ public class ApplicationService {
 
 		if (topic != null && closeTopic) {
 			result.addAll(rejectApplicationsForTopic(reviewingUser, topic, ApplicationRejectReason.TOPIC_FILLED, true));
+			completeInterviewProcess(topic);
 
 			// Set last: the topic is a managed entity, so any save before this would already write the closing.
 			topic.setClosedAt(Instant.now());
@@ -566,17 +567,21 @@ public class ApplicationService {
 		currentUserProvider().assertCanAccessResearchGroup(topic.getResearchGroup());
 		rejectApplicationsForTopic(currentUserProvider().getUser(), topic, reason, notifyUser);
 
-		InterviewProcess interviewProcess = interviewProcessRepository.findByTopicId(topic.getId());
-		if (interviewProcess != null) {
-			interviewProcess.setCompleted(true);
-			interviewProcessRepository.save(interviewProcess);
-		}
+		completeInterviewProcess(topic);
 
 		// Set last: the topic is a managed entity, so any save before this would already write the closing, and a
 		// closed topic is no longer processed by the automatic rejection.
 		topic.setClosedAt(Instant.now());
 
 		return topicRepository.save(topic);
+	}
+
+	private void completeInterviewProcess(Topic topic) {
+		InterviewProcess interviewProcess = interviewProcessRepository.findByTopicId(topic.getId());
+		if (interviewProcess != null) {
+			interviewProcess.setCompleted(true);
+			interviewProcessRepository.save(interviewProcess);
+		}
 	}
 
 	/**
