@@ -2,6 +2,9 @@
 const OTHER_USES =
   'input, textarea, select, [role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]'
 
+/** The focus may be outside of an open dialog, such as while its button is loading. */
+export const isDialogOpen = () => document.querySelector('.tumaet-ui-dialog') !== null
+
 /**
  * Whether an arrow key means something else than "go to the next or previous application":
  *   - together with another key, it belongs to the browser or selects text
@@ -16,9 +19,6 @@ export const shouldIgnoreArrowKey = (event: KeyboardEvent): boolean => {
   const target = event.target instanceof HTMLElement ? event.target : undefined
 
   return (
-    Boolean(target?.isContentEditable) ||
-    Boolean(target?.closest(OTHER_USES)) ||
-    // The focus may be outside of a dialog, such as while its button is loading
-    document.querySelector('.tumaet-ui-dialog') !== null
+    Boolean(target?.isContentEditable) || Boolean(target?.closest(OTHER_USES)) || isDialogOpen()
   )
 }

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@tumaet/ui-react'
 import { AcceptApplicationDialog } from '@/core/application/components/AcceptApplicationDialog/AcceptApplicationDialog'
 import { RejectApplicationDialog } from '@/core/application/components/RejectApplicationDialog/RejectApplicationDialog'
@@ -35,9 +35,17 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
   const isSmallScreen = useIsSmallerBreakpoint('md')
   const updateApplicationContext = useApplicationsContextUpdater()
 
-  const [dialog, setDialog] = useState<'accept' | 'reject'>()
-  const [saving, setSaving] = useState<'review' | 'interview'>()
+  // These belong to one application: the next one takes its place without a new component
+  const [dialog, setDialog] = useState<{ action: 'accept' | 'reject'; applicationId: string }>()
+  const [saving, setSaving] = useState<{ action: 'review' | 'interview'; applicationId: string }>()
+  const openedDialog = dialog?.applicationId === applicationId ? dialog.action : undefined
+  const savingAction = saving?.applicationId === applicationId ? saving.action : undefined
   const finalFocus = useRef<HTMLElement>(null)
+
+  const latestApplication = useRef(application)
+  useEffect(() => {
+    latestApplication.current = application
+  }, [application])
 
   const isNew = state === ApplicationState.NOT_ASSESSED
   const isUndecided = isNew || state === ApplicationState.INTERVIEWING
@@ -48,10 +56,13 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
     onChange(next)
   }
 
-  const openDialog = (next: 'accept' | 'reject', button: HTMLElement) => {
+  const openDialog = (action: 'accept' | 'reject', button: HTMLElement) => {
     finalFocus.current = button
-    setDialog(next)
+    setDialog({ action, applicationId })
   }
+
+  const onSaved = () =>
+    setSaving((current) => (current?.applicationId === applicationId ? undefined : current))
 
   const onDecision = (next: IApplication) => {
     finalFocus.current = afterDecision.current
@@ -59,7 +70,7 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
   }
 
   const review = async (reason: string) => {
-    setSaving('review')
+    setSaving({ action: 'review', applicationId })
 
     try {
       const response = await doRequest<IApplication>(`/v2/applications/${applicationId}/review`, {
@@ -75,12 +86,12 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
         showSimpleError(getApiResponseErrorMessage(response))
       }
     } finally {
-      setSaving(undefined)
+      onSaved()
     }
   }
 
   const addToInterviews = async (topicId: string) => {
-    setSaving('interview')
+    setSaving({ action: 'interview', applicationId })
 
     try {
       const response = await doRequest<IInterviewProcess>('/v2/interview-process', {
@@ -91,8 +102,10 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
 
       if (response.ok) {
         showSimpleSuccess('The student is added to the interviews of the topic')
+        // The comment may have been saved in the meantime
+        const { current } = latestApplication
         update({
-          ...application,
+          ...(current.applicationId === applicationId ? current : application),
           state: ApplicationState.INTERVIEWING,
           studentApplicationCounts: moveApplicationCount(
             application.studentApplicationCounts,
@@ -104,7 +117,7 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
         showSimpleError(getApiResponseErrorMessage(response))
       }
     } finally {
-      setSaving(undefined)
+      onSaved()
     }
   }
 
@@ -122,7 +135,7 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
               size={size}
               variant='outlined'
               disabled={!topic}
-              loading={saving === 'interview'}
+              loading={savingAction === 'interview'}
               onClick={() => topic && void addToInterviews(topic.topicId)}
             >
               Add to interviews
@@ -142,7 +155,7 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
                 label='Your review'
                 options={REVIEW_REASONS}
                 value={ownReview?.reason ?? NOT_REVIEWED}
-                disabled={saving === 'review'}
+                disabled={savingAction === 'review'}
                 onChange={(reason) => void review(reason)}
               />
             </div>
@@ -156,14 +169,14 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
       )}
       <AcceptApplicationDialog
         application={application}
-        opened={dialog === 'accept'}
+        opened={openedDialog === 'accept'}
         onClose={() => setDialog(undefined)}
         onAccepted={onDecision}
         finalFocus={finalFocus}
       />
       <RejectApplicationDialog
         application={application}
-        opened={dialog === 'reject'}
+        opened={openedDialog === 'reject'}
         onClose={() => setDialog(undefined)}
         onRejected={onDecision}
         finalFocus={finalFocus}

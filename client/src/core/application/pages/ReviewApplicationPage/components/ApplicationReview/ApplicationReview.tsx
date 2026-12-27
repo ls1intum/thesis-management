@@ -1,3 +1,4 @@
+import type { RefObject } from 'react'
 import { useEffect, useRef } from 'react'
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react'
 import { Tag } from '@tumaet/ui-react'
@@ -22,13 +23,15 @@ interface IApplicationReviewProps {
   navigation: ReturnType<typeof useApplicationNavigation>
   onChange: (application: IApplication) => unknown
   onDelete: () => void
+  /** Gets the focus after the deletion. */
+  afterDeletion: RefObject<HTMLElement | null>
   /** Moves the focus to the name when the application opens, because it takes the place of the list. */
   focusName: boolean
 }
 
 /** One application with everything that is needed to decide about it. */
 const ApplicationReview = (props: IApplicationReviewProps) => {
-  const { application, navigation, onChange, onDelete, focusName } = props
+  const { application, navigation, onChange, onDelete, afterDeletion, focusName } = props
   const { applicationId } = application
   const { position, total, hasPrevious, hasNext, goToPrevious, goToNext } = navigation
 
@@ -54,7 +57,11 @@ const ApplicationReview = (props: IApplicationReviewProps) => {
           nameRef={name}
           actions={
             <>
-              <ApplicationDeleteButton application={application} onDelete={onDelete} />
+              <ApplicationDeleteButton
+                application={application}
+                onDelete={onDelete}
+                afterDeletion={afterDeletion}
+              />
               {position && (
                 <span className={classes.position}>
                   {position} of {total}

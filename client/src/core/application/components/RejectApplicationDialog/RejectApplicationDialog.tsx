@@ -83,7 +83,9 @@ const RejectForm = ({ application, onClose, onRejected }: RejectFormProps) => {
         </Button>
       }
     >
-      <p>Why do you reject the application of {formatUser(application.user)}?</p>
+      <p>
+        Why do you reject the application of {formatUser(application.user) || 'Unknown person'}?
+      </p>
       <RadioField label='Reason' required options={reasons} {...field('reason')} />
       <CheckboxField
         label='Notify student'

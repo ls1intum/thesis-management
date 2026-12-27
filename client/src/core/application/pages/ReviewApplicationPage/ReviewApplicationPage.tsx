@@ -63,9 +63,10 @@ const ReviewApplications = () => {
   const { applications, setPage } = useApplicationsContext()
 
   const [application, setApplication] = useState<IApplication>()
-  /** Id of an application that could not be loaded. */
+  /** Id of an application that could not be loaded or is deleted. */
   const [missingId, setMissingId] = useState<string>()
   const lastOpenedId = useRef<string>(undefined)
+  const columns = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!applicationId) {
@@ -117,6 +118,13 @@ const ReviewApplications = () => {
       ? navigate(-1)
       : navigate(`/applications${search}`, { replace: true }))
 
+  const onDelete = () => {
+    // The list is back at once, so that it can get the focus
+    setMissingId(applicationId)
+    setApplication(undefined)
+    void navigate(`/applications${search}`, { replace: true })
+  }
+
   // The answer to a request may arrive when another application is open already
   const update = (next: IApplication) =>
     setApplication((current) => (current?.applicationId === next.applicationId ? next : current))
@@ -154,7 +162,7 @@ const ReviewApplications = () => {
         </div>
       )}
       <Section flush>
-        <div className={classes.columns}>
+        <div ref={columns} tabIndex={-1} className={classes.columns}>
           {listVisible && (
             <div className={classes.list}>
               <div className={classes.listContent}>
@@ -173,7 +181,8 @@ const ReviewApplications = () => {
               application={application}
               navigation={navigation}
               onChange={update}
-              onDelete={() => void navigate(`/applications${search}`, { replace: true })}
+              onDelete={onDelete}
+              afterDeletion={columns}
               focusName={isSmallScreen}
             />
           ) : isLoading ? (
