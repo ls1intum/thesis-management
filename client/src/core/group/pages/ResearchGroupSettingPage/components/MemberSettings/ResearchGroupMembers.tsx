@@ -232,7 +232,7 @@ const Member = ({ member, isHead }: { member: ILightUser; isHead: boolean }) => 
       <p>{[member.universityId, member.email].filter(Boolean).join(' · ')}</p>
       {isHead && (
         <p>
-          Cannot be removed and always stays a group admin. To change that, choose another head in
+          The head cannot be removed, and their admin role cannot be changed. Choose another head in
           the group information first.
         </p>
       )}
