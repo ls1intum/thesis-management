@@ -97,6 +97,24 @@ describe('The phases of a thesis for supervisors', () => {
   })
 })
 
+describe('After a step back, or a changed assessment of a graded thesis,', () => {
+  const assessment = { summary: 'Good' } as IThesis['assessment']
+  const grade = { finalGrade: '1.3', feedback: '' } as IThesis['grade']
+
+  test('the bar does not say that the assessment or the grade is missing', () => {
+    const assessed = phasesOf(
+      thesis([PROPOSAL, WRITING, SUBMITTED], { assessment }),
+      supervisor,
+      now,
+    )
+    expect(show(assessed).at(-1)).toBe('assessment current: Assessment added')
+
+    const withGrade = thesis([PROPOSAL, WRITING, SUBMITTED, ASSESSED], { assessment, grade })
+    expect(show(phasesOf(withGrade, supervisor, now)).at(-1)).toBe('grade current: Grade added')
+    expect(show(phasesOf(withGrade, student, now)).at(-1)).toBe('grade current: Grade added')
+  })
+})
+
 describe('Who sees which phase', () => {
   const keys = (states: ThesisState[], access: typeof viewer) =>
     phasesOf(thesis(states), access, now).map(({ key }) => key)
