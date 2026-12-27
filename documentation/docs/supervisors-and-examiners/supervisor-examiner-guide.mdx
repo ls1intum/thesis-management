@@ -297,30 +297,48 @@ accept or reject the interviewees based on the collected scores.
 
 ## 5. Working on a Thesis
 
-Open `/theses/<id>`. The page is a stack of accordion sections that appear as
-the thesis progresses through **Proposal → Writing → Submitted → Assessed →
-Graded → Completed**. Sections you rarely touch stay collapsed by default.
+Open `/theses/<id>`. A thesis goes through **Proposal → Writing → Submitted →
+Assessed → Graded → Completed**. The bar below the title shows its phases
+_Proposal_, _Thesis_, _Presentation_, _Assessment_ and _Grade_: what is done,
+what is current, and what comes next. The page starts with the current phase.
+Select another phase to open it. The address contains the phase, so you can
+share a link to it.
+
+Next to the phase (on phones below it) you find what matters all the time: the
+submission deadline, the people, the details of the thesis, and the internal
+comments. Select a person to see their contact and study data. For students,
+you also enter the **credits** there.
+
+The menu with the three dots in the header contains **Configuration**,
+**Student application**, **Download all files** and **Close thesis**.
 
 ### 5.1 Thesis Configuration
 
-The Config section holds the "master data" of the thesis:
+Open **Configuration** in the menu of the thesis page. It holds the "master
+data" of the thesis:
 
 - Title, type, language, keywords, start / end date.
 - **Visibility** — see [§5.8](#58-visibility).
-- **Students**, **Supervisors**, **Examiners** — user pickers with search.
-- **State tracking** — a read-only table showing when the thesis entered each
-  state.
+- **Students**, **Supervisors**, **Examiner** — user pickers with search.
+- **State history** — when the thesis entered each state. You can correct the
+  dates, but they have to stay in the order of the states.
+
+Press **Update thesis** to save. The **study program** decides which submission
+portal the student is sent to. It is saved as soon as you choose it.
+
+Below the form, you can go back to the **previous state**, for example after a
+mistake, or **close the thesis** if it will not be completed. Closing sets the
+state to _Dropped out_ and informs the students by email.
 
 Editing is limited to Supervisors, Examiners, and admins.
 
 ![Thesis Config accordion — type, language, visibility, dates, role selectors](/img/screenshots/staff-08-thesis-config.png)
 
-### 5.2 Supervisor Comments (Private)
+### 5.2 Internal Comments
 
 A private thread only visible to Supervisors and Examiners. Use this for
 internal notes ("Ana's proposal needs another pass — the eval section is
-still missing"). Students **never** see this thread, even though the
-accordion is technically on the same page.
+still missing"). Students **never** see this thread.
 
 ### 5.3 Proposal Review
 
@@ -444,12 +462,12 @@ Every thesis has a **visibility** setting that decides who can view it:
 | Setting     | Who can view                                                                  |
 |-------------|-------------------------------------------------------------------------------|
 | `PRIVATE`   | Only the assigned Examiner, Supervisor, and Student.                          |
-| `STUDENT`   | Assigned people + any authenticated student, advisor, or supervisor.          |
-| `INTERNAL`  | Assigned people + any authenticated advisor or supervisor.                    |
+| `STUDENT`   | Assigned people + all students, and Supervisors and Examiners of the research group. |
+| `INTERNAL`  | Assigned people + Supervisors and Examiners of the research group.            |
 | `PUBLIC`    | Assigned people + any authenticated user. If the thesis is `FINISHED`, the page is even reachable by unauthenticated visitors. |
 
-Change it in the Thesis Config section. The full permission matrix is on
-the [Permissions](./permissions) page.
+Change it in the [configuration](#51-thesis-configuration) of the thesis. The
+full permission matrix is on the [Permissions](./permissions) page.
 
 ## 6. Browse Theses and Overview
 

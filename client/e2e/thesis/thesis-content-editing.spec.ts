@@ -15,13 +15,10 @@ test.describe('Thesis Content Editing - Supervisor', () => {
     await navigateToThesisConfig(page, THESIS_ID)
 
     // Verify form fields are visible and have expected initial values
-    const titleInput = page.getByRole('textbox', { name: 'Thesis Title' })
+    const titleInput = page.getByRole('textbox', { name: 'Title' })
     await expect(titleInput).toBeVisible()
     await expect(titleInput).toHaveValue(THESIS_TITLE)
     await expect(titleInput).toBeEnabled()
-
-    // Verify Update button is visible for supervisor
-    await expect(page.getByRole('button', { name: 'Update' })).toBeVisible()
 
     // Verify Close thesis button is visible for supervisor
     await expect(page.getByRole('button', { name: 'Close thesis' })).toBeVisible()
@@ -37,11 +34,8 @@ test.describe('Thesis Content Editing - Supervisor', () => {
     // Wait for the select value to update before submitting
     await expect(visibilityInput).toHaveValue(targetVisibility, { timeout: 5_000 })
 
-    const updateButton = page.getByRole('button', { name: 'Update' })
-    await expect(updateButton).toBeEnabled({ timeout: 10_000 })
-
     // Submit the update
-    await updateButton.click()
+    await page.getByRole('button', { name: 'Update thesis' }).click()
 
     // Verify success notification with exact text from source code
     await expect(page.getByText('Thesis updated successfully')).toBeVisible({ timeout: 10_000 })
@@ -51,8 +45,7 @@ test.describe('Thesis Content Editing - Supervisor', () => {
 
     // Revisit the configuration page and verify the updated fields persisted
     await navigateToThesisConfig(page, THESIS_ID)
-    await expect(page.getByRole('button', { name: 'Update' })).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('textbox', { name: 'Thesis Title' })).toHaveValue(THESIS_TITLE)
+    await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue(THESIS_TITLE)
     await expect(page.getByRole('combobox', { name: 'Visibility' })).toHaveValue(targetVisibility)
   })
 })
@@ -70,38 +63,29 @@ test.describe('Thesis Content Editing - Student', () => {
         timeout: 15_000,
       })
 
-      // Verify Info section is visible (first accordion, typically open by default)
-      // Click Edit button to enter edit mode
-      const editButton = page.getByRole('button', { name: 'Edit' })
-      await expect(editButton).toBeVisible({ timeout: 10_000 })
-      await editButton.click()
+      const details = page.getByRole('region', { name: 'Details' })
+      await details.getByRole('button', { name: 'Edit details' }).click()
 
-      // Verify edit mode buttons appear
-      await expect(page.getByRole('button', { name: 'Save' })).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible()
-
-      // Verify Edit button is no longer visible in edit mode
-      await expect(editButton).toBeHidden()
+      const dialog = page.getByRole('dialog', { name: 'Edit details' })
+      await expect(dialog.getByRole('textbox', { name: 'English title' })).toHaveValue(THESIS_TITLE)
+      await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
 
       await fillRichTextEditor(
         page,
         'Abstract',
         'E2E test abstract: exploring content editing workflows',
+        dialog,
       )
 
-      // Save the changes
-      await page.getByRole('button', { name: 'Save' }).click()
+      await dialog.getByRole('button', { name: 'Save details' }).click()
 
-      // Verify success notification with exact text from source code
-      await expect(page.getByText('Thesis info updated successfully')).toBeVisible({
+      await expect(page.getByText('Details updated successfully')).toBeVisible({
         timeout: 10_000,
       })
+      await expect(dialog).toBeHidden()
 
-      // Verify we're back in read mode (Edit button visible again)
-      await expect(page.getByRole('button', { name: 'Edit' })).toBeVisible({ timeout: 10_000 })
-
-      // Verify the abstract text is displayed in read mode
-      await expect(page.getByText('exploring content editing workflows')).toBeVisible()
+      // The new abstract is shown on the page
+      await expect(details.getByText('exploring content editing workflows')).toBeVisible()
     } finally {
       await context.close()
     }
@@ -121,8 +105,10 @@ test.describe('Thesis Content Editing - Student', () => {
         timeout: 15_000,
       })
 
-      // The Configuration link in the header is hidden for students
-      await expect(page.getByRole('link', { name: 'Configuration' })).toBeHidden()
+      // Students do not find the configuration in the menu either
+      await page.getByRole('button', { name: 'More actions for this thesis' }).click()
+      await expect(page.getByRole('menuitem', { name: 'Download all files' })).toBeVisible()
+      await expect(page.getByRole('menuitem', { name: 'Configuration' })).toHaveCount(0)
     } finally {
       await context.close()
     }

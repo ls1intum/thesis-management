@@ -1,566 +1,394 @@
-import type { IThesis, ThesisState } from '@/thesis/requests/responses/thesis'
-import {
-  Alert,
-  Anchor,
-  Button,
-  Group,
-  List,
-  Modal,
-  Select,
-  Stack,
-  TagsInput,
-  Text,
-  TextInput,
-} from '@mantine/core'
 import { useEffect, useRef, useState } from 'react'
+import { Button } from '@tumaet/ui-react'
 import { useNavigate } from 'react-router'
-import { isNotEmpty, useForm } from '@mantine/form'
-import { DateInput, DateTimePicker } from '@mantine/dates'
-import { UserMultiSelect } from '@/core/user/components/UserMultiSelect/UserMultiSelect'
-import { isNotEmptyUserList } from '@/core/utils/validation'
-import { getThesisSubmissionPortalUrl } from '@/thesis/utils/thesis'
-import { doRequest } from '@/core/requests/request'
 import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
+import { languageOptions, thesisTypeOptions } from '@/core/config/options'
+import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
+import { useHasGroupAccess } from '@/core/hooks/authentication'
+import { useForm } from '@/core/hooks/form'
+import StudyProgramSelect from '@/core/organization/components/StudyProgramSelect'
+import { useOrganization } from '@/core/organization/hooks/useOrganization'
+import { ApiError, getApiResponseErrorMessage } from '@/core/requests/handler'
+import { doRequest } from '@/core/requests/request'
+import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import { DateField } from '@/core/ui/DateField'
+import { SearchSelectField } from '@/core/ui/SearchSelectField'
+import { Section } from '@/core/ui/Section'
+import { SelectField } from '@/core/ui/SelectField'
+import { Stack } from '@/core/ui/Stack'
+import { TagsField } from '@/core/ui/TagsField'
+import { TextField } from '@/core/ui/TextField'
+import uiClasses from '@/core/ui/ui.module.css'
+import { UsersField } from '@/core/user/components/PeopleField/UsersField'
+import { formatThesisState } from '@/core/utils/format'
+import { showSimpleError } from '@/core/utils/notification'
 import CloseThesisButton from '@/thesis/pages/ThesisPage/components/CloseThesisButton/CloseThesisButton'
+import ThesisVisibilitySelect from '@/thesis/pages/ThesisPage/components/ThesisVisibilitySelect/ThesisVisibilitySelect'
 import {
   useLoadedThesisContext,
   useThesisUpdateAction,
 } from '@/thesis/providers/ThesisProvider/hooks'
-import { GLOBAL_CONFIG } from '@/core/config/global'
-import { ApiError, getApiResponseErrorMessage } from '@/core/requests/handler'
-import { ThesisStateTag } from '@/thesis/components/ThesisStateTag/ThesisStateTag'
-import ThesisVisibilitySelect from '@/thesis/pages/ThesisPage/components/ThesisVisibilitySelect/ThesisVisibilitySelect'
-import { formatThesisState, formatThesisType } from '@/core/utils/format'
-import LanguageSelect from '@/core/components/LanguageSelect/LanguageSelect'
-import type { PaginationResponse } from '@/core/requests/responses/pagination'
-import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
-import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
-import { useHasGroupAccess } from '@/core/hooks/authentication'
-import { Warning } from '@phosphor-icons/react'
-import StudyProgramSelect from '@/core/organization/components/StudyProgramSelect'
-import { useOrganization } from '@/core/organization/hooks/useOrganization'
+import type { IThesis } from '@/thesis/requests/responses/thesis'
+import { getThesisSubmissionPortalUrl, isThesisClosed } from '@/thesis/utils/thesis'
+import AnonymizeThesisButton from './AnonymizeThesisButton'
+import type { IStateChange } from './stateHistory'
+import { findStateProblems } from './stateHistory'
+import classes from './ThesisConfigSection.module.css'
 
-interface IThesisConfigSectionFormValues {
-  title: string
-  type: string
-  language: string
-  visibility: string
-  keywords: string[]
-  startDate: Date | undefined
-  endDate: Date | undefined
-  students: string[]
-  supervisorIds: string[]
-  examinerIds: string[]
-  researchGroupId: string
-  states: Array<{ state: ThesisState; changedAt: Date | null }>
+const MAX_KEYWORDS = 2
+
+const valuesOf = (thesis: IThesis) => ({
+  title: thesis.title,
+  type: thesis.type,
+  language: thesis.language,
+  visibility: thesis.visibility,
+  keywords: thesis.keywords ?? [],
+  startDate: thesis.startDate ? new Date(thesis.startDate) : null,
+  endDate: thesis.endDate ? new Date(thesis.endDate) : null,
+  studentIds: (thesis.students ?? []).map(({ userId }) => userId),
+  supervisorIds: (thesis.supervisors ?? []).map(({ userId }) => userId),
+  examinerIds: (thesis.examiners ?? []).map(({ userId }) => userId),
+  researchGroupId: (thesis.researchGroup?.id ?? null) as string | null,
+  states: (thesis.states ?? []).map(({ state, startedAt }): IStateChange => ({
+    state,
+    changedAt: new Date(startedAt),
+  })),
+})
+
+type ConfigValues = ReturnType<typeof valuesOf>
+
+const findEndDateProblem = ({ startDate, endDate }: ConfigValues) => {
+  if (startDate && !endDate) {
+    return 'Enter an end date as well'
+  }
+  return startDate && endDate && startDate > endDate
+    ? 'The end cannot be before the start'
+    : undefined
 }
 
-const thesisDatesValidator = (
-  _value: Date | undefined,
-  values: IThesisConfigSectionFormValues,
-): string | undefined => {
-  const startDate = values.startDate
-  const endDate = values.endDate
+const validate = (values: ConfigValues) => ({
+  title: values.title.trim() ? undefined : 'Enter a title',
+  type: values.type ? undefined : 'Choose a thesis type',
+  language: values.language ? undefined : 'Choose a language',
+  visibility: values.visibility ? undefined : 'Choose who can see the thesis',
+  keywords:
+    values.keywords.length > MAX_KEYWORDS ? `Use at most ${MAX_KEYWORDS} keywords` : undefined,
+  startDate: values.endDate && !values.startDate ? 'Enter a start date as well' : undefined,
+  endDate: findEndDateProblem(values),
+  studentIds: values.studentIds.length > 0 ? undefined : 'Choose at least one student',
+  supervisorIds: values.supervisorIds.length > 0 ? undefined : 'Choose at least one supervisor',
+  examinerIds: values.examinerIds.length > 0 ? undefined : 'Choose an examiner',
+  researchGroupId: values.researchGroupId ? undefined : 'Choose a research group',
+  states: findStateProblems(values.states).find(Boolean),
+})
 
-  if (!startDate && !endDate) {
-    return undefined
-  }
-
-  if (!startDate || !endDate) {
-    return 'Both start and end date must be set'
-  }
-
-  if (startDate.getTime() > endDate.getTime()) {
-    return 'Start date must be before end date'
-  }
-}
-
+/** Everything about a thesis that only supervisors and examiners change. */
 const ThesisConfigSection = () => {
-  const { thesis, access } = useLoadedThesisContext()
-  const hasAdminAccess = useHasGroupAccess('admin')
+  const { thesis } = useLoadedThesisContext()
   const navigate = useNavigate()
-  const [researchGroups, setResearchGroups] = useState<PaginationResponse<ILightResearchGroup>>()
-  const [anonymizeModalOpen, setAnonymizeModalOpen] = useState(false)
-  const [anonymizeWarnings, setAnonymizeWarnings] = useState<string[]>([])
-  const [anonymizeLoading, setAnonymizeLoading] = useState(false)
 
-  const form = useForm<IThesisConfigSectionFormValues>({
-    mode: 'controlled',
-    initialValues: {
-      title: thesis.title,
-      type: thesis.type,
-      language: thesis.language,
-      visibility: thesis.visibility,
-      keywords: thesis.keywords ?? [],
-      startDate: thesis.startDate ? new Date(thesis.startDate) : undefined,
-      endDate: thesis.endDate ? new Date(thesis.endDate) : undefined,
-      students: (thesis.students ?? []).map((student) => student.userId),
-      supervisorIds: (thesis.supervisors ?? []).map((supervisor) => supervisor.userId),
-      examinerIds: (thesis.examiners ?? []).map((examiner) => examiner.userId),
-      researchGroupId: thesis.researchGroup?.id ?? '',
-      states: (thesis.states ?? []).map((state) => ({
-        state: state.state,
-        changedAt: new Date(state.startedAt),
-      })),
-    },
-    validateInputOnBlur: true,
-    validate: {
-      title: isNotEmpty('Title must not be empty'),
-      type: isNotEmpty('Type must not be empty'),
-      language: isNotEmpty('Language must not be empty'),
-      visibility: isNotEmpty('Visibility must not be empty'),
-      keywords: (value) => {
-        if (value && value.length > 2) {
-          return 'You cannot add more than 2 keywords'
-        }
-      },
-      students: isNotEmptyUserList('student'),
-      supervisorIds: isNotEmptyUserList('supervisor'),
-      examinerIds: isNotEmptyUserList('examiner'),
-      researchGroupId: isNotEmpty('Research group must not be empty'),
-      startDate: thesisDatesValidator,
-      endDate: thesisDatesValidator,
-      states: (value) => {
-        let lastTimestamp = 0
-
-        for (const state of value) {
-          if (!state.changedAt) {
-            return 'State must have a changed date'
-          }
-
-          if (state.changedAt.getTime() <= lastTimestamp) {
-            return 'States must be in chronological order'
-          }
-
-          lastTimestamp = state.changedAt.getTime()
-        }
-      },
-    },
+  const [initialValues] = useState(() => valuesOf(thesis))
+  const { values, field, setValue, reset, submitting, onSubmit } = useForm({
+    initialValues,
+    validate,
   })
 
-  useEffect(() => {
-    form.validate()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-validate when the relevant fields change
-  }, [form.values.startDate, form.values.endDate, form.values.states])
-
-  // The study program is saved on its own; applying its response must not throw away unsaved edits of the form
-  const keepUnsavedEditsRef = useRef(false)
+  // The study program is saved on its own; its response must not throw away unsaved edits of the form
+  const keepUnsavedEdits = useRef(false)
 
   useEffect(() => {
-    form.setInitialValues({
-      title: thesis.title,
-      type: thesis.type,
-      language: thesis.language,
-      visibility: thesis.visibility,
-      keywords: thesis.keywords ?? [],
-      startDate: thesis.startDate ? new Date(thesis.startDate) : undefined,
-      endDate: thesis.endDate ? new Date(thesis.endDate) : undefined,
-      students: (thesis.students ?? []).map((student) => student.userId),
-      supervisorIds: (thesis.supervisors ?? []).map((supervisor) => supervisor.userId),
-      examinerIds: (thesis.examiners ?? []).map((examiner) => examiner.userId),
-      researchGroupId: thesis.researchGroup?.id ?? '',
-      states: (thesis.states ?? []).map((state) => ({
-        state: state.state,
-        changedAt: new Date(state.startedAt),
-      })),
+    if (keepUnsavedEdits.current) {
+      keepUnsavedEdits.current = false
+    } else {
+      reset(valuesOf(thesis))
+    }
+  }, [thesis, reset])
+
+  const [, save] = useThesisUpdateAction(async (saved: ConfigValues) => {
+    const { title, type, ...others } = saved
+
+    const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}`, {
+      method: 'PUT',
+      requiresAuth: true,
+      data: { thesisTitle: title, thesisType: type, ...others },
     })
 
-    if (keepUnsavedEditsRef.current) {
-      keepUnsavedEditsRef.current = false
-    } else {
-      form.reset()
+    if (!response.ok) {
+      throw new ApiError(response)
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-seed when the thesis prop changes
-  }, [thesis])
+    void navigate(`/theses/${thesis.thesisId}`)
+    return response.data
+  }, 'Thesis updated successfully')
+
+  // Every entry of the history shows its own message, as soon as the form shows messages for it
+  const statesField = field('states')
+  const stateProblems = statesField.error ? findStateProblems(values.states) : []
+
+  return (
+    <Stack>
+      <form className={classes.form} onSubmit={(event) => void onSubmit(save)(event)}>
+        <Section title='Thesis'>
+          <Stack>
+            <TextField label='Title' required maxLength={500} {...field('title')} />
+            <div className={uiClasses.fields}>
+              <SelectField
+                label='Thesis type'
+                required
+                options={thesisTypeOptions()}
+                {...field('type')}
+              />
+              <SelectField
+                label='Language'
+                required
+                options={languageOptions()}
+                {...field('language')}
+              />
+              <DateField label='Start date' {...field('startDate')} />
+              <DateField label='End date' {...field('endDate')} />
+            </div>
+            <ThesisVisibilitySelect label='Visibility' {...field('visibility')} />
+            <TagsField
+              label='Keywords'
+              hint={`At most ${MAX_KEYWORDS}. Press Enter to add one.`}
+              {...field('keywords')}
+            />
+          </Stack>
+        </Section>
+        <Section title='People'>
+          <Stack>
+            <UsersField
+              label='Students'
+              required
+              groups={['student']}
+              knownUsers={thesis.students}
+              {...field('studentIds')}
+            />
+            <UsersField
+              label='Supervisors'
+              required
+              groups={['advisor', 'supervisor']}
+              knownUsers={thesis.supervisors}
+              {...field('supervisorIds')}
+            />
+            <UsersField
+              label='Examiner'
+              required
+              single
+              groups={['supervisor']}
+              knownUsers={thesis.examiners}
+              {...field('examinerIds')}
+            />
+            <ResearchGroupField group={thesis.researchGroup} {...field('researchGroupId')} />
+          </Stack>
+        </Section>
+        <Section title='State history'>
+          <p className={classes.note}>
+            Changing a date corrects the history. It does not change the state of the thesis.
+          </p>
+          <div className={uiClasses.fields}>
+            {values.states.map(({ state, changedAt }, index) => (
+              <DateField
+                key={state}
+                kind='dateTime'
+                label={formatThesisState(state)}
+                required
+                value={changedAt}
+                onChange={(date) =>
+                  setValue(
+                    'states',
+                    values.states.map((change) =>
+                      change.state === state ? { state, changedAt: date } : change,
+                    ),
+                  )
+                }
+                onBlur={statesField.onBlur}
+                error={stateProblems[index]}
+              />
+            ))}
+          </div>
+        </Section>
+        <Button type='submit' className={classes.submit} loading={submitting}>
+          Update thesis
+        </Button>
+      </form>
+      <StudyProgramSection
+        onSaved={() => {
+          keepUnsavedEdits.current = true
+        }}
+      />
+      <OtherActions />
+    </Stack>
+  )
+}
+
+interface IResearchGroupFieldProps {
+  group: ILightResearchGroup | undefined
+  value: string | null
+  onChange: (researchGroupId: string | null) => void
+  onBlur: () => void
+  error: string | undefined
+}
+
+/** Only administrators can move a thesis to another research group. */
+const ResearchGroupField = ({ group, ...field }: IResearchGroupFieldProps) => {
+  const hasAdminAccess = useHasGroupAccess('admin')
+  const [groups, setGroups] = useState<ILightResearchGroup[]>([])
 
   useEffect(() => {
     if (!hasAdminAccess) {
-      setResearchGroups({
-        content: [thesis.researchGroup],
-        totalPages: 1,
-        totalElements: 1,
-        last: true,
-        pageNumber: 0,
-        pageSize: -1,
-      })
-      form.setValues({ researchGroupId: thesis.researchGroup.id })
-      return
+      return undefined
     }
 
     return doRequest<PaginationResponse<ILightResearchGroup>>(
       '/v2/research-groups',
-      {
-        method: 'GET',
-        requiresAuth: true,
-        params: {
-          page: 0,
-          limit: -1,
-        },
-      },
-      (res) => {
-        if (res.ok) {
-          setResearchGroups({
-            ...res.data,
-            content: res.data.content,
-          })
-
-          if ((res.data.content ?? []).length === 1) {
-            form.setValues({ researchGroupId: (res.data.content ?? [])[0].id })
-          }
+      { method: 'GET', requiresAuth: true, params: { page: 0, limit: -1 } },
+      (response) => {
+        if (response.ok) {
+          setGroups(response.data.content ?? [])
         } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-
-          setResearchGroups({
-            content: [],
-            totalPages: 0,
-            totalElements: 0,
-            last: true,
-            pageNumber: 0,
-            pageSize: -1,
-          })
+          showSimpleError(getApiResponseErrorMessage(response))
         }
       },
     )
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only fetch of research groups; form/admin flag/thesis researchGroup are read but should not retrigger the request
-  }, [])
+  }, [hasAdminAccess])
 
-  const orderedStates = [...(thesis.states ?? [])].sort(
+  if (!hasAdminAccess) {
+    return (
+      <TextField
+        label='Research group'
+        hint='Only administrators can change the research group of a thesis.'
+        disabled
+        value={group?.name ?? ''}
+        onChange={() => undefined}
+      />
+    )
+  }
+
+  // The current group is there from the start, and also if it is archived
+  const others = groups.filter(({ id }) => id !== group?.id)
+
+  return (
+    <SearchSelectField
+      label='Research group'
+      required
+      options={[...(group ? [group] : []), ...others].map(({ id, name }) => ({
+        value: id,
+        label: name,
+      }))}
+      {...field}
+    />
+  )
+}
+
+const StudyProgramSection = ({ onSaved }: { onSaved: () => void }) => {
+  const { thesis } = useLoadedThesisContext()
+  const { studyPrograms } = useOrganization()
+  const portalUrl = getThesisSubmissionPortalUrl(thesis)
+
+  const [saving, save] = useThesisUpdateAction(async (studyProgramId: string | null) => {
+    const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}/study-program`, {
+      method: 'PUT',
+      requiresAuth: true,
+      data: { studyProgramId },
+    })
+
+    if (!response.ok) {
+      throw new ApiError(response)
+    }
+    onSaved()
+    return response.data
+  }, 'Study program updated successfully')
+
+  return (
+    <Section title='Submission portal'>
+      <p className={classes.note}>A new choice is saved at once.</p>
+      <StudyProgramSelect
+        label='Study program'
+        hint={
+          <>
+            Decides where the final thesis is submitted:{' '}
+            <a href={portalUrl} target='_blank' rel='noopener noreferrer'>
+              {portalUrl}
+            </a>
+          </>
+        }
+        studyPrograms={studyPrograms}
+        value={thesis.studyProgram?.id ?? null}
+        onChange={(studyProgramId) => void save(studyProgramId)}
+        disabled={saving}
+      />
+    </Section>
+  )
+}
+
+/** Actions that take effect without the form. */
+const OtherActions = () => {
+  const { thesis } = useLoadedThesisContext()
+  const hasAdminAccess = useHasGroupAccess('admin')
+
+  const [, previous] = [...(thesis.states ?? [])].sort(
     (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime(),
   )
-  const previousState = orderedStates[1]?.state
-  const canRevert = access.supervisor && orderedStates.length >= 2 && !thesis.anonymizedAt
 
-  const [reverting, onRevert] = useThesisUpdateAction(async () => {
+  const [reverting, revert] = useThesisUpdateAction(async () => {
     const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}/revert-state`, {
       method: 'POST',
       requiresAuth: true,
     })
 
-    if (response.ok) {
-      return response.data
-    } else {
+    if (!response.ok) {
       throw new ApiError(response)
     }
+    return response.data
   }, 'Thesis state reverted successfully')
 
-  const onDeleteThesisClick = async () => {
-    setAnonymizeLoading(true)
-    try {
-      const response = await doRequest<{ warnings: string[] }>(
-        `/v2/theses/${thesis.thesisId}/anonymize/warnings`,
-        {
-          method: 'GET',
-          requiresAuth: true,
-        },
-      )
-      if (response.ok) {
-        setAnonymizeWarnings(response.data.warnings ?? [])
-        setAnonymizeModalOpen(true)
-      } else {
-        showSimpleError(getApiResponseErrorMessage(response))
-      }
-    } finally {
-      setAnonymizeLoading(false)
-    }
+  const canRevert = Boolean(previous) && !thesis.anonymizedAt
+  const canClose = !isThesisClosed(thesis)
+  const canAnonymize = hasAdminAccess && !thesis.anonymizedAt
+
+  if (!canRevert && !canClose && !canAnonymize) {
+    return null
   }
-
-  const onConfirmAnonymize = async () => {
-    setAnonymizeLoading(true)
-    try {
-      const response = await doRequest(`/v2/theses/${thesis.thesisId}/anonymize`, {
-        method: 'DELETE',
-        requiresAuth: true,
-      })
-      if (response.ok) {
-        showSimpleSuccess('Thesis anonymized successfully')
-        setAnonymizeModalOpen(false)
-        void navigate('/theses')
-      } else {
-        showSimpleError(getApiResponseErrorMessage(response))
-      }
-    } finally {
-      setAnonymizeLoading(false)
-    }
-  }
-
-  const { studyPrograms } = useOrganization()
-
-  const [updatingStudyProgram, onStudyProgramChange] = useThesisUpdateAction(
-    async (studyProgramId: string | null) => {
-      const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}/study-program`, {
-        method: 'PUT',
-        requiresAuth: true,
-        data: { studyProgramId },
-      })
-
-      if (response.ok) {
-        keepUnsavedEditsRef.current = true
-        return response.data
-      } else {
-        throw new ApiError(response)
-      }
-    },
-    'Study program updated successfully',
-  )
-
-  const [updating, onSave] = useThesisUpdateAction(async () => {
-    const values = form.values
-
-    const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}`, {
-      method: 'PUT',
-      requiresAuth: true,
-      data: {
-        thesisTitle: values.title,
-        thesisType: values.type,
-        language: values.language,
-        visibility: values.visibility,
-        keywords: values.keywords,
-        startDate: values.startDate,
-        endDate: values.endDate,
-        studentIds: values.students,
-        supervisorIds: values.supervisorIds,
-        examinerIds: values.examinerIds,
-        researchGroupId: values.researchGroupId,
-        states: values.states.map((state) => ({
-          state: state.state,
-          changedAt: state.changedAt,
-        })),
-      },
-    })
-
-    if (response.ok) {
-      void navigate(`/theses/${thesis.thesisId}`)
-      return response.data
-    } else {
-      throw new ApiError(response)
-    }
-  }, 'Thesis updated successfully')
 
   return (
-    <>
-      <form onSubmit={form.onSubmit(() => void onSave())}>
-        <Stack gap='md'>
-          <TextInput
-            label='Thesis Title'
-            required={true}
-            disabled={!access.supervisor}
-            {...form.getInputProps('title')}
-          />
-          <Select
-            label='Thesis Type'
-            required={true}
-            disabled={!access.supervisor}
-            maw={360}
-            data={Object.keys(GLOBAL_CONFIG.thesis_types).map((key) => ({
-              value: key,
-              label: formatThesisType(key),
-            }))}
-            {...form.getInputProps('type')}
-          />
-          <LanguageSelect
-            label='Thesis Language'
-            required={true}
-            maw={360}
-            {...form.getInputProps('language')}
-          />
-          <StudyProgramSelect
-            label='Study program'
-            hint={
-              <>
-                Decides where the final thesis is submitted:{' '}
-                <Anchor
-                  href={getThesisSubmissionPortalUrl(thesis)}
-                  target='_blank'
-                  rel='noopener noreferrer'
-                  inherit
-                >
-                  {getThesisSubmissionPortalUrl(thesis)}
-                </Anchor>
-              </>
-            }
-            studyPrograms={studyPrograms}
-            value={thesis.studyProgram?.id ?? null}
-            onChange={(studyProgramId) => void onStudyProgramChange(studyProgramId)}
-            disabled={!access.supervisor || updatingStudyProgram}
-          />
-          <ThesisVisibilitySelect
-            label='Visibility'
-            required={true}
-            disabled={!access.supervisor}
-            maw={360}
-            {...form.getInputProps('visibility')}
-          />
-          <TagsInput
-            label='Keywords'
-            disabled={!access.supervisor}
-            data={form.values.keywords}
-            {...form.getInputProps('keywords')}
-          />
-          <Group grow>
-            <DateInput
-              label='Start Date'
-              valueFormat='YYYY-MM-DD'
-              disabled={!access.supervisor}
-              {...form.getInputProps('startDate')}
-              onChange={(date) =>
-                form.setFieldValue('startDate', date ? new Date(date) : undefined)
+    <Section title='Other actions' flush>
+      <ul className={classes.actions}>
+        {canRevert && (
+          <li>
+            <p>
+              Go back from “{formatThesisState(thesis.state)}” to “
+              {formatThesisState(previous.state)}”, for example after a mistake.
+            </p>
+            <ConfirmationButton
+              confirmationTitle='Go back to the previous state?'
+              confirmationText={
+                `The thesis changes from "${formatThesisState(thesis.state)}" to "${formatThesisState(previous.state)}". ` +
+                'The assessment, the final grade and the approval of the proposal are kept.'
               }
-            />
-            <DateInput
-              label='End Date'
-              valueFormat='YYYY-MM-DD'
-              disabled={!access.supervisor}
-              {...form.getInputProps('endDate')}
-              onChange={(date) => form.setFieldValue('endDate', date ? new Date(date) : undefined)}
-            />
-          </Group>
-          <UserMultiSelect
-            required={true}
-            disabled={!access.supervisor}
-            label='Student(s)'
-            groups={['student']}
-            initialUsers={thesis.students ?? []}
-            {...form.getInputProps('students')}
-          />
-          <UserMultiSelect
-            required={true}
-            disabled={!access.supervisor}
-            label='Supervisor(s)'
-            groups={['advisor', 'supervisor']}
-            initialUsers={thesis.supervisors ?? []}
-            {...form.getInputProps('supervisorIds')}
-          />
-          <UserMultiSelect
-            required={true}
-            disabled={!access.supervisor}
-            label='Examiner'
-            groups={['supervisor']}
-            initialUsers={thesis.examiners ?? []}
-            maxValues={1}
-            {...form.getInputProps('examinerIds')}
-          />
-          {hasAdminAccess ? (
-            <Select
-              label='Research Group'
-              required
-              maw={360}
-              nothingFoundMessage={'Nothing found...'}
-              data={(researchGroups?.content ?? []).map((researchGroup: ILightResearchGroup) => ({
-                label: researchGroup.name,
-                value: researchGroup.id,
-              }))}
-              {...form.getInputProps('researchGroupId')}
-            />
-          ) : (
-            <TextInput
-              label='Research Group'
-              description="Only administrators can change a thesis's research group."
-              disabled
-              maw={360}
-              value={thesis.researchGroup?.name ?? ''}
-            />
-          )}
-          {form.values.states.map((item, index) => (
-            <Group key={item.state} grow>
-              <Group justify='center'>
-                <Text ta='center' fw='bold'>
-                  State changed to
-                </Text>
-                <ThesisStateTag state={item.state} />
-                <Text ta='center' fw='bold'>
-                  at
-                </Text>
-              </Group>
-              <DateTimePicker
-                required={true}
-                valueFormat='YYYY-MM-DD HH:mm'
-                disabled={!access.supervisor}
-                value={item.changedAt}
-                error={form.errors.states}
-                onChange={(value) => {
-                  form.values.states[index] = {
-                    state: item.state,
-                    changedAt: value ? new Date(value) : null,
-                  }
-                  form.setFieldValue('states', [...form.values.states])
-                }}
-              />
-            </Group>
-          ))}
-          {access.supervisor && (
-            <Group>
-              <CloseThesisButton />
-              {canRevert && previousState && (
-                <ConfirmationButton
-                  confirmationTitle='Go back to the previous state?'
-                  confirmationText={
-                    `The thesis changes from "${formatThesisState(thesis.state)}" to "${formatThesisState(previousState)}". ` +
-                    'The assessment, the final grade and the approval of the proposal are kept.'
-                  }
-                  confirmLabel={`Change to "${formatThesisState(previousState)}"`}
-                  variant='outlined'
-                  severity='warn'
-                  loading={reverting}
-                  onClick={onRevert}
-                >
-                  Revert to previous state
-                </ConfirmationButton>
-              )}
-              {hasAdminAccess && !thesis.anonymizedAt && (
-                <Button
-                  variant='outline'
-                  color='red'
-                  loading={anonymizeLoading}
-                  onClick={() => void onDeleteThesisClick()}
-                >
-                  Anonymize Thesis
-                </Button>
-              )}
-              <Button type='submit' ml='auto' loading={updating} disabled={!form.isValid()}>
-                Update
-              </Button>
-            </Group>
-          )}
-        </Stack>
-      </form>
-
-      {hasAdminAccess && (
-        <Modal
-          opened={anonymizeModalOpen}
-          onClose={() => setAnonymizeModalOpen(false)}
-          title='Anonymize Thesis'
-        >
-          <Stack gap='md'>
-            {anonymizeWarnings.length > 0 && (
-              <Alert color='orange' icon={<Warning />} title='Warnings'>
-                <List size='sm'>
-                  {anonymizeWarnings.map((warning) => (
-                    <List.Item key={warning}>{warning}</List.Item>
-                  ))}
-                </List>
-              </Alert>
-            )}
-            <Text size='sm'>
-              Are you sure you want to anonymize this thesis? Personal data (files, proposals,
-              comments, assessments, feedback, role assignments) will be removed. Structural thesis
-              metadata is retained for reporting purposes. This action cannot be undone.
-            </Text>
-            <Group justify='flex-end'>
-              <Button variant='default' onClick={() => setAnonymizeModalOpen(false)}>
-                Cancel
-              </Button>
-              <Button
-                color='red'
-                loading={anonymizeLoading}
-                onClick={() => void onConfirmAnonymize()}
-              >
-                Anonymize Thesis
-              </Button>
-            </Group>
-          </Stack>
-        </Modal>
-      )}
-    </>
+              confirmLabel={`Change to "${formatThesisState(previous.state)}"`}
+              variant='outlined'
+              severity='secondary'
+              loading={reverting}
+              onClick={revert}
+            >
+              Revert to previous state
+            </ConfirmationButton>
+          </li>
+        )}
+        {canClose && (
+          <li>
+            <p>Close the thesis if it will not be completed.</p>
+            <CloseThesisButton />
+          </li>
+        )}
+        {canAnonymize && (
+          <li>
+            <p>Remove all personal data. Only the data for reports is kept.</p>
+            <AnonymizeThesisButton thesis={thesis} />
+          </li>
+        )}
+      </ul>
+    </Section>
   )
 }
 

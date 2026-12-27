@@ -28,8 +28,8 @@ The columns represent the four ways a user can reach a thesis page:
   |-----------------------|---------------------------------------------------------------------------|
   | `PUBLIC` + `FINISHED` | Everyone, including unauthenticated visitors                              |
   | `PUBLIC` (any state)  | Any authenticated user                                                    |
-  | `INTERNAL`            | Any authenticated user in the `advisor` or `supervisor` Keycloak group    |
-  | `STUDENT`             | Any authenticated user in the `student`, `advisor`, or `supervisor` group |
+  | `INTERNAL`            | Supervisors and Examiners of the thesis's research group                  |
+  | `STUDENT`             | All students, and Supervisors and Examiners of the research group         |
   | `PRIVATE`             | Nobody — only directly assigned Examiner / Supervisor / Student           |
 
   An authenticated user who does not match any of the rows above for a

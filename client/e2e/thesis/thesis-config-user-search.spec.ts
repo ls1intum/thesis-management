@@ -17,10 +17,10 @@ test.describe('Thesis Configuration - User search filters by role', () => {
     await navigateToThesisConfig(page, '00000000-0000-4000-d000-000000000001')
     await hideDevServerOverlay(page)
 
-    const studentTextbox = page.getByRole('combobox', { name: 'Student(s)' })
+    const studentTextbox = page.getByRole('combobox', { name: 'Students' })
     await expect(studentTextbox).toBeVisible({ timeout: 15_000 })
 
-    const studentListbox = page.getByRole('listbox', { name: 'Student(s)' })
+    const studentListbox = page.getByRole('listbox', { name: 'Students' })
 
     // Open the student dropdown with retry loop (server may be slow under parallel load).
     // Each dropdown open triggers a new fetch via onDropdownOpen; close and reopen
@@ -37,7 +37,7 @@ test.describe('Thesis Configuration - User search filters by role', () => {
     }
     await expect(studentListbox.getByRole('option').first()).toBeVisible({ timeout: 10_000 })
 
-    // Verify students appear in the dropdown (student2-5 are available; student is already selected as a pill)
+    // Verify students appear in the dropdown (student2-5 are available; student is already chosen)
     await expect(studentListbox.getByRole('option', { name: /student2/i })).toBeVisible()
     await expect(studentListbox.getByRole('option', { name: /student3/i })).toBeVisible()
 
@@ -49,7 +49,7 @@ test.describe('Thesis Configuration - User search filters by role', () => {
     await expect(studentListbox.getByRole('option', { name: /^Examiner/i })).toHaveCount(0)
     await expect(studentListbox.getByRole('option', { name: /^Supervisor/i })).toHaveCount(0)
 
-    // Close dropdown via Tab (do NOT use Escape — it closes Mantine accordions/modals)
+    // Close the list
     await page.keyboard.press('Tab')
   })
 })
@@ -81,7 +81,7 @@ test.describe('Thesis Configuration - Lazy user fetching', () => {
         timeout: 15_000,
       })
 
-      // Students never see the UserMultiSelect components, so no /v2/users requests should occur
+      // Students never see the people fields, so no /v2/users requests should occur
       expect(userRequests).toHaveLength(0)
     })
   })
@@ -100,21 +100,21 @@ test.describe('Thesis Configuration - Lazy user fetching', () => {
         }
       })
 
-      // Navigate to the standalone configuration page which renders the UserMultiSelect components
+      // Navigate to the standalone configuration page which renders the people fields
       await navigateToThesisConfig(page, '00000000-0000-4000-d000-000000000001')
       await hideDevServerOverlay(page)
 
       // No /v2/users requests should have been made yet (lazy fetching)
       expect(userRequests).toHaveLength(0)
 
-      // Now open the Student(s) dropdown — this should trigger exactly one fetch
-      const studentTextbox = page.getByRole('combobox', { name: 'Student(s)' })
-      const studentListbox = page.getByRole('listbox', { name: 'Student(s)' })
+      // Now open the Students dropdown — this should trigger exactly one fetch
+      const studentTextbox = page.getByRole('combobox', { name: 'Students' })
+      const studentListbox = page.getByRole('listbox', { name: 'Students' })
 
       await studentTextbox.click({ force: true })
       await appears(studentListbox.getByRole('option').first(), 20_000)
 
-      // Exactly one /v2/users request should have been made for the Student(s) dropdown
+      // Exactly one /v2/users request should have been made for the Students dropdown
       const studentUserRequests = userRequests.filter((url) => url.includes('groups=student'))
       expect(studentUserRequests).toHaveLength(1)
 

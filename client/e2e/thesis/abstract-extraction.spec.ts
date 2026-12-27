@@ -51,14 +51,20 @@ test.describe('Abstract auto-extraction - Student', () => {
     await expect(page.getByText(EXTRACTED)).toBeVisible({ timeout: 15_000 })
 
     // 2) Replace the abstract with a manual edit; a later upload must NOT overwrite it silently.
-    await page.getByRole('button', { name: 'Edit' }).first().click()
-    const abstractEditor = page.getByRole('textbox', { name: 'Abstract', exact: true })
+    await page.getByRole('button', { name: 'Edit details' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit details' })
+    const abstractEditor = dialog.getByRole('textbox', { name: 'Abstract', exact: true })
     await abstractEditor.click()
     await page.keyboard.press('ControlOrMeta+A')
     await page.keyboard.press('Backspace')
-    await abstractEditor.pressSequentially('A manually written abstract that must not be overwritten.')
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText(/manually written abstract that must not be overwritten/i)).toBeVisible({
+    await abstractEditor.pressSequentially(
+      'A manually written abstract that must not be overwritten.',
+    )
+    await dialog.getByRole('button', { name: 'Save details' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(
+      page.getByText(/manually written abstract that must not be overwritten/i),
+    ).toBeVisible({
       timeout: 10_000,
     })
 

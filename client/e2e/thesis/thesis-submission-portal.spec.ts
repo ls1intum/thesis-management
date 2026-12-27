@@ -21,16 +21,7 @@ test.describe('Thesis submission portal - student', () => {
     test('links to the portal of the school of the study program', async ({ page }) => {
       await navigateTo(page, `/theses/${THESIS_MGT}`)
 
-      const reminder = page
-        .getByRole('alert')
-        .filter({ hasText: 'not the official submission website' })
-      await expect(reminder.getByRole('link', { name: 'here' })).toHaveAttribute(
-        'href',
-        MGT_PORTAL,
-        {
-          timeout: 30_000,
-        },
-      )
+      await expect(page.locator(`a[href="${MGT_PORTAL}"]`).first()).toBeVisible({ timeout: 30_000 })
     })
   })
 
@@ -40,16 +31,7 @@ test.describe('Thesis submission portal - student', () => {
     test('links to the CIT portal', async ({ page }) => {
       await navigateTo(page, `/theses/${THESIS_CIT}`)
 
-      const reminder = page
-        .getByRole('alert')
-        .filter({ hasText: 'not the official submission website' })
-      await expect(reminder.getByRole('link', { name: 'here' })).toHaveAttribute(
-        'href',
-        CIT_PORTAL,
-        {
-          timeout: 30_000,
-        },
-      )
+      await expect(page.locator(`a[href="${CIT_PORTAL}"]`).first()).toBeVisible({ timeout: 30_000 })
     })
   })
 })
@@ -62,13 +44,13 @@ test.describe('Thesis submission portal - supervisor', () => {
 
     await navigateToThesisConfig(page, THESIS_CIT)
 
-    const studyProgram = page.getByRole('combobox', { name: 'Study Program' })
+    const studyProgram = page.getByRole('combobox', { name: 'Study program' })
     await expect(studyProgram).toHaveValue('Games Engineering', { timeout: 15_000 })
     await expect(page.getByRole('link', { name: CIT_PORTAL })).toBeVisible()
 
     try {
       // an unsaved edit of another field must survive the separate save of the study program
-      const title = page.getByLabel('Thesis Title')
+      const title = page.getByRole('textbox', { name: 'Title' })
       const unsavedTitle = `${await title.inputValue()} (unsaved edit)`
       await title.fill(unsavedTitle)
 

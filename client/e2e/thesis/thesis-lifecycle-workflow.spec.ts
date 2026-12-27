@@ -42,8 +42,14 @@ test.describe('Thesis Lifecycle - Accept Proposal', () => {
       })
 
       // Guard: if already transitioned on a previous attempt, verify and return
-      const alreadyWriting = await appears(page.getByText('Writing', { exact: true }).first(), 3_000)
-      const acceptButtonExists = await appears(page.getByRole('button', { name: 'Accept proposal' }), 3_000)
+      const alreadyWriting = await appears(
+        page.getByText('Writing', { exact: true }).first(),
+        3_000,
+      )
+      const acceptButtonExists = await appears(
+        page.getByRole('button', { name: 'Accept proposal' }),
+        3_000,
+      )
       if (alreadyWriting && !acceptButtonExists) {
         return
       }
@@ -115,8 +121,14 @@ test.describe('Thesis Lifecycle - Final Submission', () => {
       })
 
       // Guard: if already submitted on a previous attempt, verify and return
-      const alreadySubmitted = await appears(page.getByText('Submitted', { exact: true }).first(), 3_000)
-      const submitButtonExists = await appears(page.getByRole('button', { name: 'Mark submission as final' }), 3_000)
+      const alreadySubmitted = await appears(
+        page.getByText('Submitted', { exact: true }).first(),
+        3_000,
+      )
+      const submitButtonExists = await appears(
+        page.getByRole('button', { name: 'Mark submission as final' }),
+        3_000,
+      )
       if (alreadySubmitted && !submitButtonExists) {
         return
       }
@@ -197,19 +209,17 @@ test.describe('Thesis Lifecycle - Close Thesis', () => {
       return
     }
 
-    // "Close thesis" sits in the thesis page header, next to Configuration (#744)
-    const closeButton = page.getByRole('button', { name: 'Close thesis' })
-    await expect(closeButton).toBeVisible()
-
-    // Click "Close thesis"
-    await closeButton.click()
+    // "Close thesis" is in the menu of the thesis page, so nobody has to open the configuration (#744)
+    const menuButton = page.getByRole('button', { name: 'More actions for this thesis' })
+    await menuButton.click()
+    await page.getByRole('menuitem', { name: 'Close thesis' }).click()
 
     // Verify confirmation dialog opens with correct title and text
     const dialog = page.getByRole('alertdialog')
     await expect(dialog).toBeVisible({ timeout: 10_000 })
     await expect(dialog.getByRole('heading', { name: 'Close thesis?', exact: true })).toBeVisible()
     await expect(dialog.getByText(/Dropped out/)).toBeVisible()
-    await expect(dialog.getByText(/cannot be undone/i)).toBeVisible()
+    await expect(dialog.getByText(/informed by email/)).toBeVisible()
 
     // Verify the buttons, the confirming one repeats the action
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
@@ -221,8 +231,10 @@ test.describe('Thesis Lifecycle - Close Thesis', () => {
     // Verify success notification
     await expect(page.getByText('Thesis closed successfully')).toBeVisible({ timeout: 15_000 })
 
-    // Verify "This thesis is closed" alert appears and the button is gone
+    // The page says so, and the action is gone
     await expect(page.getByText('This thesis is closed')).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('button', { name: 'Close thesis' })).toHaveCount(0)
+    await menuButton.click()
+    await expect(page.getByRole('menuitem', { name: 'Configuration' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Close thesis' })).toHaveCount(0)
   })
 })
