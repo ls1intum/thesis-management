@@ -16,7 +16,9 @@ export const createEmailEditorExtensions = (
   templateVariables: IMailVariableDto[],
   onEditLink: () => void = () => undefined,
 ) => [
-  StarterKit.configure({ link: false }),
+  // No empty paragraph at the end: it would change every template that ends with something else, such
+  // as a list, as soon as somebody clicks into the text
+  StarterKit.configure({ link: false, trailingNode: false }),
   ThymeleafLink,
   ...thymeleafExtensions,
   TextAlign.configure({ types: ['heading', 'paragraph', 'div'] }),
