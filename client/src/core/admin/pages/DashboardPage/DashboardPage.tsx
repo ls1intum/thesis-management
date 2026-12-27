@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { buttonAttributes, EmptyState, SelectButton } from '@tumaet/ui-react'
+import { buttonAttributes, EmptyState } from '@tumaet/ui-react'
 import { Link } from 'react-router'
 import TaskList from '@/core/admin/pages/DashboardPage/components/TaskList/TaskList'
 import ApplicationModal from '@/core/application/components/ApplicationModal/ApplicationModal'
@@ -12,6 +12,7 @@ import { useLocalStorage } from '@/core/hooks/local-storage'
 import { usePageTitle } from '@/core/hooks/theme'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { Section } from '@/core/ui/Section'
+import { Segments } from '@/core/ui/Segments'
 import { Stack } from '@/core/ui/Stack'
 import ThesesGanttChart from '@/thesis/components/ThesesGanttChart/ThesesGanttChart'
 import ThesesTable from '@/thesis/components/ThesesTable/ThesesTable'
@@ -91,16 +92,14 @@ const SupervisedTheses = () => {
       title='My theses'
       flush={view === 'list'}
       actions={
-        <SelectButton
-          aria-label='View'
-          size='small'
-          items={[
+        <Segments
+          label='View'
+          options={[
             { value: 'list', label: 'List' },
             { value: 'timeline', label: 'Timeline' },
           ]}
-          value={[view]}
-          // Clicking the active view would clear the selection
-          onValueChange={([next]) => next && setView(next)}
+          value={view}
+          onChange={setView}
         />
       }
     >

@@ -1,0 +1,82 @@
+@layer app {
+  .disclosure {
+    min-width: 0;
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-md);
+    background: var(--tumaet-ui-content-background);
+  }
+
+  .disclosure[data-plain] {
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .trigger {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.625rem 0.875rem;
+    border: 0;
+    border-radius: var(--tumaet-ui-radius-md);
+    background: none;
+    font: inherit;
+    text-align: start;
+    color: var(--tumaet-ui-text-hover-color);
+    cursor: pointer;
+  }
+
+  .trigger:hover {
+    background: var(--tumaet-ui-hover-background);
+  }
+
+  .trigger:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: -2px;
+  }
+
+  .icon {
+    flex: none;
+    transform: rotate(-90deg);
+    transition: transform 0.15s;
+  }
+
+  .trigger[aria-expanded='true'] .icon {
+    transform: none;
+  }
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .content {
+    padding: 0;
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 0.5rem 0.875rem 0.875rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .icon {
+      transition: none;
+    }
+  }
+}
