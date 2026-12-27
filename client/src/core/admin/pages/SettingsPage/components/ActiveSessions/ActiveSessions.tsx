@@ -90,7 +90,7 @@ const ActiveSessions = () => {
       <Text>
         These are your active Thesis Management sessions. Ending a session invalidates its current
         access, but a browser still signed in with your university login can sign in again
-        automatically. On a shared computer, use Logout before leaving.
+        automatically. On a shared computer, log out before leaving.
       </Text>
       {isLoading && <Loader size='sm' />}
       {!isLoading && loadFailed && sessions.length === 0 && (

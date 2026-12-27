@@ -144,6 +144,6 @@ test.describe('Organization - Access', () => {
   test('students cannot open the administration of the organization', async ({ page }) => {
     await navigateTo(page, '/admin/organization')
 
-    await expect(page.getByText('403 - Unauthorized')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('You do not have access to this page')).toBeVisible({ timeout: 30_000 })
   })
 })

@@ -1,18 +1,11 @@
-import { useMediaQuery } from '@mantine/hooks'
-import { useComputedColorScheme, useMantineTheme } from '@mantine/core'
-import { GLOBAL_CONFIG } from '@/core/config/global'
 import { useEffect } from 'react'
+import { GLOBAL_CONFIG } from '@/core/config/global'
+import { useMediaQuery } from '@/core/hooks/media-query'
 
-export function useIsSmallerBreakpoint(breakpoint: string) {
-  const theme = useMantineTheme()
+const BREAKPOINTS = { sm: '48em', md: '62em', lg: '75em', xl: '88em', '3xl': '120em' }
 
-  return useMediaQuery(`(max-width: ${theme.breakpoints[breakpoint]})`) || false
-}
-
-export function useIsBiggerThanBreakpoint(breakpoint: string) {
-  const theme = useMantineTheme()
-
-  return useMediaQuery(`(min-width: ${theme.breakpoints[breakpoint]})`)
+export function useIsSmallerBreakpoint(breakpoint: keyof typeof BREAKPOINTS) {
+  return useMediaQuery(`(max-width: ${BREAKPOINTS[breakpoint]})`)
 }
 
 export function usePageTitle(title: string) {
@@ -25,17 +18,4 @@ export function usePageTitle(title: string) {
       document.title = previousTitle
     }
   }, [title])
-}
-
-export function useHighlightedBackgroundColor(selected: boolean) {
-  const theme = useMantineTheme()
-  const colorScheme = useComputedColorScheme('light')
-
-  return selected
-    ? colorScheme === 'dark'
-      ? theme.colors[theme.primaryColor][6]
-      : theme.colors[theme.primaryColor][4]
-    : colorScheme === 'dark'
-      ? theme.colors.dark[6]
-      : theme.colors.gray[1]
 }

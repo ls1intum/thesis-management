@@ -6,10 +6,11 @@ interface ICheckboxFieldProps {
   label: string
   checked: boolean
   onChange: (checked: boolean) => void
+  disabled?: boolean
 }
 
 /** Checkbox with its label next to it. */
-export const CheckboxField = ({ label, checked, onChange }: ICheckboxFieldProps) => {
+export const CheckboxField = ({ label, checked, onChange, disabled }: ICheckboxFieldProps) => {
   const id = useId()
 
   return (
@@ -17,6 +18,7 @@ export const CheckboxField = ({ label, checked, onChange }: ICheckboxFieldProps)
       <Checkbox
         id={id}
         checked={checked}
+        disabled={disabled}
         onChange={(event) => onChange(event.currentTarget.checked)}
       />
       <label htmlFor={id}>{label}</label>

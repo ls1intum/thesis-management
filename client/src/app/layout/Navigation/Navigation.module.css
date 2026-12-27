@@ -1,0 +1,61 @@
+@layer app {
+  .items {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .items + .items {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .link {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.75rem;
+    border-radius: var(--tumaet-ui-radius-md);
+    font-size: var(--tumaet-ui-font-size-sm);
+    font-weight: 500;
+    line-height: var(--tumaet-ui-line-height-sm);
+    color: var(--tumaet-ui-text-color);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .link[data-collapsed] {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .link:hover {
+    background: var(--tumaet-ui-hover-background);
+  }
+
+  .link:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: -2px;
+  }
+
+  .link[aria-current] {
+    font-weight: 650;
+    color: var(--tumaet-ui-highlight-color);
+    background: var(--tumaet-ui-highlight-background);
+  }
+
+  .link > svg {
+    flex: none;
+  }
+
+  /* Fingers need more room than a mouse */
+  @media (pointer: coarse) {
+    .link {
+      min-height: 2.75rem;
+    }
+  }
+}

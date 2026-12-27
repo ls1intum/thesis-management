@@ -1,65 +1,47 @@
-.fullLink {
-  display: flex;
-  align-items: center;
-  text-decoration: none;
-  font-size: var(--mantine-font-size-sm);
-  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-2));
-  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
-  border-radius: var(--mantine-radius-sm);
-  font-weight: 500;
-  margin-bottom: 5px;
-
-  .linkIcon {
-    margin-right: var(--mantine-spacing-sm);
+@layer app {
+  .sidebar {
+    position: sticky;
+    top: var(--header-height);
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+    box-sizing: border-box;
+    overflow: hidden auto;
+    width: 15.5rem;
+    height: calc(100dvh - var(--header-height));
+    padding: 0.75rem;
+    border-inline-end: 1px solid var(--tumaet-ui-border-color);
+    background: var(--tumaet-ui-content-background);
+    transition: width 0.2s ease;
   }
 
-  .linkAvatar {
-    margin-right: var(--mantine-spacing-sm);
+  .sidebar[data-collapsed] {
+    width: 4.25rem;
   }
 
-  &[data-active],
-  &:hover {
-    background-color: var(--mantine-primary-color-filled);
-    color: var(--mantine-primary-color-0);
+  .collapse {
+    align-self: flex-end;
+  }
 
-    .linkIcon {
-      color: var(--mantine-primary-color-0);
+  .sidebar[data-collapsed] .collapse {
+    align-self: center;
+  }
+
+  .drawer {
+    padding-inline: 0.75rem;
+  }
+
+  @media (max-width: 62em) {
+    .sidebar {
+      display: none;
     }
   }
-}
 
-.minimizedLink {
-  display: flex;
-  align-items: center;
-  height: 37px;
-  width: 37px;
-  padding: 10px;
-  border-radius: var(--mantine-radius-sm);
-  margin-bottom: 5px;
-
-  &[data-active],
-  &:hover {
-    background-color: var(--mantine-primary-color-5);
-    color: var(--mantine-primary-color-0);
-
-    .linkIcon {
-      color: var(--mantine-primary-color-0);
+  @media (prefers-reduced-motion: reduce) {
+    .sidebar {
+      transition: none;
     }
   }
-}
-
-.linkIcon {
-  color: light-dark(var(--mantine-color-gray-7), var(--mantine-color-dark-2));
-}
-
-.fullHeight {
-  height: 100vh;
-}
-
-.mainHeight {
-  min-height: calc(100vh - 100px);
-}
-
-.siteName {
-  color: light-dark(var(--mantine-color-gray-8), var(--mantine-color-dark-2));
 }

@@ -2,7 +2,6 @@ import { Button, Grid, Group, NumberInput, Paper, Stack } from '@mantine/core'
 import type { IThesis } from '@/thesis/requests/responses/thesis'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { GLOBAL_CONFIG } from '@/core/config/global'
-import { useHighlightedBackgroundColor } from '@/core/hooks/theme'
 import {
   useLoadedThesisContext,
   useThesisUpdateAction,
@@ -24,8 +23,6 @@ const InvolvedPersonsContent = () => {
     if (dirtyRef.current) return
     setCredits(thesis.metadata.credits)
   }, [thesis.metadata.credits])
-
-  const studentBackgroundColor = useHighlightedBackgroundColor(false)
 
   const [updating, onUpdate] = useThesisUpdateAction(async () => {
     const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}/credits`, {
@@ -64,7 +61,7 @@ const InvolvedPersonsContent = () => {
           key={`${user.type}-${user.data.userId}`}
           p='md'
           radius='sm'
-          style={{ backgroundColor: studentBackgroundColor }}
+          style={{ backgroundColor: 'var(--tumaet-ui-hover-background)' }}
         >
           <Grid>
             <Grid.Col span={{ md: 2 }}>

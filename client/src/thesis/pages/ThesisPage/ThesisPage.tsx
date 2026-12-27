@@ -5,9 +5,8 @@ import ThesisWritingSection from '@/thesis/pages/ThesisPage/components/ThesisWri
 import ThesisAssessmentSection from '@/thesis/pages/ThesisPage/components/ThesisAssessmentSection/ThesisAssessmentSection'
 import ThesisFinalGradeSection from '@/thesis/pages/ThesisPage/components/ThesisFinalGradeSection/ThesisFinalGradeSection'
 import ThesisPresentationSection from '@/thesis/pages/ThesisPage/components/ThesisPresentationSection/ThesisPresentationSection'
-import ThesisProcessNav, {
-  getAppShellHeaderOffset,
-} from '@/thesis/pages/ThesisPage/components/ThesisProcessNav/ThesisProcessNav'
+import { getHeaderHeight } from '@/app/layout/header-height'
+import ThesisProcessNav from '@/thesis/pages/ThesisPage/components/ThesisProcessNav/ThesisProcessNav'
 import type { IThesisProcessNavStep } from '@/thesis/pages/ThesisPage/components/ThesisProcessNav/ThesisProcessNav'
 import { useParams } from 'react-router'
 import { Alert, Stack } from '@mantine/core'
@@ -87,7 +86,7 @@ const ThesisPageContent = () => {
     })
   }
 
-  const anchorStyle = { scrollMarginTop: getAppShellHeaderOffset() + SECTION_SCROLL_MARGIN }
+  const anchorStyle = { scrollMarginTop: getHeaderHeight() + SECTION_SCROLL_MARGIN }
 
   return (
     <Stack>

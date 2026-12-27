@@ -2,14 +2,7 @@ import { Fragment, type CSSProperties } from 'react'
 import { Box, Group, ScrollArea, UnstyledButton, useMantineTheme } from '@mantine/core'
 import { CaretRight } from '@phosphor-icons/react'
 import { useActiveSection } from '@/thesis/pages/ThesisPage/hooks/useActiveSection'
-import {
-  ENVIRONMENT_BANNER_HEIGHT,
-  isEnvironmentBannerVisible,
-} from '@/core/components/EnvironmentBanner/EnvironmentBanner'
-
-export const APP_SHELL_HEADER_HEIGHT = 50
-export const getAppShellHeaderOffset = () =>
-  APP_SHELL_HEADER_HEIGHT + (isEnvironmentBannerVisible() ? ENVIRONMENT_BANNER_HEIGHT : 0)
+import { getHeaderHeight } from '@/app/layout/header-height'
 
 export interface IThesisProcessNavStep {
   id: string
@@ -52,7 +45,7 @@ const scrollToSection = (id: string) => {
 
 const ThesisProcessNav = ({ steps }: IThesisProcessNavProps) => {
   const theme = useMantineTheme()
-  const headerOffset = getAppShellHeaderOffset()
+  const headerOffset = getHeaderHeight()
   const [activeId, setActiveSection] = useActiveSection(
     steps.map((s) => s.id),
     headerOffset + 60,

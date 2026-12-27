@@ -126,7 +126,7 @@ const prepareUserWithoutPasskeys = async (page: Page) => {
 
 const loginWithPassword = async (page: Page, username: string, password: string) => {
   await page.goto('/')
-  await page.locator('header').getByRole('button', { name: 'Login' }).click()
+  await page.locator('header').getByRole('button', { name: 'Log in' }).click()
   await expect(page.locator('#kc-login')).toBeVisible({ timeout: 30_000 })
   await page.locator('#username').fill(username)
   await page.locator('#password').fill(password)
@@ -267,15 +267,15 @@ test.describe('Passkey - Login', () => {
       await waitForVirtualPasskey(cdpSession, authenticatorId)
 
       await page.goto('/logout')
-      await expect(page.locator('header').getByText('Login')).toBeVisible({ timeout: 60_000 })
+      await expect(page.locator('header').getByText('Log in')).toBeVisible({ timeout: 60_000 })
 
       await page.goto('/dashboard')
-      const loginModal = page.getByRole('dialog', { name: 'Login' })
+      const loginModal = page.getByRole('dialog', { name: 'Log in' })
       await expect(loginModal).toBeVisible({ timeout: 30_000 })
       await loginModal.getByRole('button', { name: 'Passkey' }).click()
 
       await expect(loginModal).toBeHidden({ timeout: 60_000 })
-      await expect(page.locator('header').getByText('Login')).toBeHidden()
+      await expect(page.locator('header').getByText('Log in')).toBeHidden()
     } finally {
       await teardownVirtualAuthenticator(cdpSession, authenticatorId)
     }

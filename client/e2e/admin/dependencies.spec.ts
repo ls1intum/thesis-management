@@ -101,8 +101,8 @@ test.describe('Admin Dependencies Page - non-admin', () => {
   test('supervisor sees the 403 page on /admin/dependencies', async ({ page }) => {
     await navigateTo(page, '/admin/dependencies')
 
-    // AuthenticatedArea renders a "403 - Unauthorized" heading for non-admin users.
-    await expect(page.getByRole('heading', { name: /403 - Unauthorized/i })).toBeVisible({
+    // AuthenticatedArea says so instead of showing the page for non-admin users.
+    await expect(page.getByRole('heading', { name: 'You do not have access to this page' })).toBeVisible({
       timeout: 15_000,
     })
     // And the dependency page itself must not render.

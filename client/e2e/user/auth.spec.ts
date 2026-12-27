@@ -8,10 +8,10 @@ test.describe('Authentication - Unauthenticated', () => {
     await page.goto('/dashboard')
 
     await expect(page).toHaveURL(/\/dashboard/)
-    const loginModal = page.getByRole('dialog', { name: 'Login' })
+    const loginModal = page.getByRole('dialog', { name: 'Log in' })
     await expect(loginModal).toBeVisible({ timeout: 30_000 })
     await expect(loginModal.getByRole('button', { name: 'Passkey' })).toBeVisible()
-    await expect(loginModal.getByRole('button', { name: 'Login' })).toBeVisible()
+    await expect(loginModal.getByRole('button', { name: 'Log in' })).toBeVisible()
     await expect(page.locator('#kc-login')).toBeHidden()
 
     await page.keyboard.press('Escape')
@@ -23,8 +23,8 @@ test.describe('Authentication - Unauthenticated', () => {
     await navigateTo(page, '/')
 
     await expect(page.getByText('Find a Thesis Topic')).toBeVisible()
-    // Should show Login button in header, not user menu
-    await expect(page.locator('header').getByText('Login')).toBeVisible()
+    // Should show the log in button in header, not user menu
+    await expect(page.locator('header').getByText('Log in')).toBeVisible()
   })
 
   test('about page is accessible without login', async ({ page }) => {
@@ -69,9 +69,9 @@ test.describe('Authentication - Student', () => {
   test('header shows user menu when authenticated', async ({ page }) => {
     await navigateTo(page, '/dashboard')
 
-    // Header should show app title and user avatar (not Login button)
+    // Header should show app title and user avatar (not the log in button)
     await expect(page.getByText('Thesis Management').first()).toBeVisible()
-    await expect(page.locator('header').getByText('Login')).toBeHidden()
+    await expect(page.locator('header').getByText('Log in')).toBeHidden()
 
     // Footer links should be visible on authenticated pages too
     await expect(page.getByText('About')).toBeVisible()

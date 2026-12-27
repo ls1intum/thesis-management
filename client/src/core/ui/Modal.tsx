@@ -1,4 +1,5 @@
 import type { ReactNode, RefObject } from 'react'
+import { useRef } from 'react'
 import type { DialogSize } from '@tumaet/ui-react'
 import {
   Dialog,
@@ -9,6 +10,11 @@ import {
   DialogTitle,
 } from '@tumaet/ui-react'
 import classes from './ui.module.css'
+
+// The first field or button of the content. The close button comes earlier in the page, but whoever opens a dialog
+// wants to use it: Enter must not close it right away.
+const FIRST_CONTROL =
+  ':is(.tumaet-ui-dialog-content, .tumaet-ui-dialog-footer) :is(input, select, textarea, button, a[href], [tabindex]):not(:disabled, [tabindex="-1"])'
 
 interface IModalProps {
   title: string
@@ -24,6 +30,10 @@ interface IModalProps {
   role?: 'alertdialog'
   /** Id of the text that is read out after the title. */
   describedBy?: string
+  /** An action is running: the dialog cannot be closed until it is done. */
+  busy?: boolean
+  /** `false` when a click next to the dialog must not close it. */
+  closeOnOutsideClick?: boolean
   /** A `ModalBody`. It is removed when the dialog closes, so its state starts anew with every opening. */
   children: ReactNode
 }
@@ -31,13 +41,25 @@ interface IModalProps {
 /** Dialog with a title and a close button. */
 export const Modal = (props: IModalProps) => {
   const { title, opened, onClose, size = 'small', finalFocus, role, describedBy, children } = props
+  const { busy = false, closeOnOutsideClick = true } = props
+
+  const popup = useRef<HTMLDivElement>(null)
 
   return (
-    <Dialog open={opened} onOpenChange={(open) => !open && onClose()}>
+    <Dialog
+      open={opened}
+      onOpenChange={(open) => !open && !busy && onClose()}
+      disablePointerDismissal={busy || !closeOnOutsideClick}
+    >
       <DialogPortal>
         <DialogBackdrop />
         <DialogPopup
           size={size}
+          ref={popup}
+          // Touching a field would open the keyboard and cover half of the dialog
+          initialFocus={(openType) =>
+            openType === 'touch' || popup.current?.querySelector<HTMLElement>(FIRST_CONTROL)
+          }
           finalFocus={finalFocus}
           {...(role && { role })}
           {...(describedBy && { 'aria-describedby': describedBy })}
@@ -46,7 +68,7 @@ export const Modal = (props: IModalProps) => {
         >
           <div className='tumaet-ui-dialog-header'>
             <DialogTitle>{title}</DialogTitle>
-            <DialogClose />
+            {!busy && <DialogClose />}
           </div>
           {children}
         </DialogPopup>

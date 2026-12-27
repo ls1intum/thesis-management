@@ -1,0 +1,11 @@
+@layer app {
+  .logo {
+    color: #1864ab;
+    fill: currentColor;
+    stroke: currentColor;
+  }
+
+  :global([data-theme='dark']) .logo {
+    color: #b8b8b8;
+  }
+}

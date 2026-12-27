@@ -34,7 +34,7 @@ const getLoginEntryPoint = async (page: Page) => {
   if (
     await page
       .locator('header')
-      .getByRole('button', { name: 'Login' })
+      .getByRole('button', { name: 'Log in' })
       .isVisible({ timeout: 100 })
       .catch(() => false)
   ) {
@@ -45,7 +45,7 @@ const getLoginEntryPoint = async (page: Page) => {
 }
 
 const openPasswordLogin = async (page: Page) => {
-  const headerLoginButton = page.locator('header').getByRole('button', { name: 'Login' })
+  const headerLoginButton = page.locator('header').getByRole('button', { name: 'Log in' })
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
     const entryPoint = await expect

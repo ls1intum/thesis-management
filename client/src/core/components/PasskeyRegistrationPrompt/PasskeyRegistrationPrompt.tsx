@@ -1,18 +1,5 @@
-import {
-  Anchor,
-  Badge,
-  Button,
-  Checkbox,
-  Group,
-  Modal,
-  Paper,
-  Stack,
-  Text,
-  ThemeIcon,
-  Title,
-  Tooltip,
-} from '@mantine/core'
 import { FingerprintIcon, LightningIcon, ShieldCheckIcon } from '@phosphor-icons/react'
+import { Button, Tag } from '@tumaet/ui-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { useAuthenticationContext } from '@/core/hooks/authentication'
@@ -24,18 +11,13 @@ import {
 import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import { usePromptSlot } from '@/core/hooks/prompt-slot'
+import { CheckboxField } from '@/core/ui/CheckboxField'
+import { Modal, ModalBody } from '@/core/ui/Modal'
+import classes from './PasskeyRegistrationPrompt.module.css'
 
 const NEVER_ASK_AGAIN_STORAGE_KEY = 'passkey_prompt_never_ask_again'
 const MAYBE_LATER_STORAGE_KEY = 'passkey_prompt_maybe_later'
 const DISABLE_PROMPT_STORAGE_KEY = 'passkey_prompt_disabled'
-
-const ChairLink = () => (
-  <Tooltip label={GLOBAL_CONFIG.chair_name} withArrow>
-    <Anchor href={GLOBAL_CONFIG.chair_url} target='_blank' rel='noreferrer' inherit>
-      {GLOBAL_CONFIG.chair_name}
-    </Anchor>
-  </Tooltip>
-)
 
 const getTodayStorageValue = () => {
   const now = new Date()
@@ -202,92 +184,70 @@ const PasskeyRegistrationPrompt = () => {
       opened={isOpen && hasPromptSlot}
       onClose={closeModal}
       title='Register a passkey'
-      size='lg'
-      centered
-      closeOnClickOutside={!isRegistering}
-      closeOnEscape={!isRegistering}
-      withCloseButton={!isRegistering}
+      busy={isRegistering}
     >
-      <Stack gap='lg'>
-        <Group align='flex-start' wrap='nowrap' gap='md'>
-          <ThemeIcon size={64} radius='md' variant='light' color='blue' style={{ flexShrink: 0 }}>
-            <FingerprintIcon size={36} weight='duotone' />
-          </ThemeIcon>
-          <Stack gap={6} style={{ minWidth: 0 }}>
-            <Title order={3} size='h3' lh={1.2}>
-              Your fast track to <ChairLink /> {promptApps.length > 0 ? 'apps' : null}
-            </Title>
-            <Text size='sm'>
-              {promptApps.length > 0
-                ? 'One passkey for fast, secure sign-in across multiple apps.'
-                : 'Use a passkey for fast, secure sign-in.'}
-            </Text>
-            {promptApps.length > 0 && (
-              <Group gap='xs'>
-                {promptApps.map((appName) => (
-                  <Badge key={appName} variant='filled' color='blue' radius='sm'>
-                    {appName}
-                  </Badge>
-                ))}
-              </Group>
-            )}
-          </Stack>
-        </Group>
-
-        <Paper withBorder radius='md' p='md' bg='var(--mantine-color-blue-light)'>
-          <Stack gap='sm'>
-            <Group gap='sm' wrap='nowrap' align='flex-start'>
-              <ThemeIcon
-                variant='light'
-                color='teal'
-                size='sm'
-                radius='xl'
-                style={{ flexShrink: 0 }}
-              >
-                <LightningIcon size={14} weight='bold' />
-              </ThemeIcon>
-              <Text size='sm' style={{ minWidth: 0 }}>
-                <Text span fw={600}>
-                  Faster sign-in:
-                </Text>{' '}
-                skip repeated login screens after your device recognizes you.
-              </Text>
-            </Group>
-            <Group gap='sm' wrap='nowrap' align='flex-start'>
-              <ThemeIcon
-                variant='light'
-                color='green'
-                size='sm'
-                radius='xl'
-                style={{ flexShrink: 0 }}
-              >
-                <ShieldCheckIcon size={14} weight='bold' />
-              </ThemeIcon>
-              <Text size='sm' style={{ minWidth: 0 }}>
-                <Text span fw={600}>
-                  More secure than passwords:
-                </Text>{' '}
-                phishing-resistant and bound to your device.
-              </Text>
-            </Group>
-          </Stack>
-        </Paper>
-
-        <Checkbox
+      <ModalBody
+        actions={
+          <>
+            <Button
+              variant='outlined'
+              severity='secondary'
+              onClick={closeModal}
+              disabled={isRegistering}
+            >
+              Maybe later
+            </Button>
+            <Button onClick={() => void onRegisterPasskey()} loading={isRegistering}>
+              Register passkey
+            </Button>
+          </>
+        }
+      >
+        <div className={classes.intro}>
+          <FingerprintIcon size={48} weight='duotone' className={classes.icon} />
+          <p>
+            {promptApps.length > 0
+              ? 'One passkey for fast, secure sign-in across multiple apps.'
+              : 'Use a passkey for fast, secure sign-in.'}{' '}
+            It is offered by{' '}
+            <a href={GLOBAL_CONFIG.chair_url} target='_blank' rel='noreferrer'>
+              {GLOBAL_CONFIG.chair_name}
+            </a>
+            .
+          </p>
+        </div>
+        {promptApps.length > 0 && (
+          <ul className={classes.apps} aria-label='Apps that accept the passkey'>
+            {promptApps.map((appName) => (
+              <li key={appName}>
+                <Tag severity='info'>{appName}</Tag>
+              </li>
+            ))}
+          </ul>
+        )}
+        <ul className={classes.benefits}>
+          <li>
+            <LightningIcon size={20} />
+            <span>
+              <strong>Faster:</strong> your device recognizes you, so there is no login page to fill
+              in.
+            </span>
+          </li>
+          <li>
+            <ShieldCheckIcon size={20} />
+            <span>
+              <strong>More secure than a password:</strong> it is bound to your device and cannot be
+              phished.
+            </span>
+          </li>
+        </ul>
+        <CheckboxField
           label='Never ask again'
           checked={neverAskAgain}
-          onChange={(event) => setNeverAskAgain(event.currentTarget.checked)}
+          onChange={setNeverAskAgain}
           disabled={isRegistering}
         />
-        <Group justify='flex-end'>
-          <Button variant='default' onClick={closeModal} disabled={isRegistering}>
-            Maybe later
-          </Button>
-          <Button onClick={() => void onRegisterPasskey()} loading={isRegistering}>
-            Register Passkey
-          </Button>
-        </Group>
-      </Stack>
+      </ModalBody>
     </Modal>
   )
 }

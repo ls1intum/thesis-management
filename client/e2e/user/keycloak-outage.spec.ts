@@ -27,14 +27,14 @@ test.describe('Keycloak outage', () => {
     await navigateTo(page, '/dashboard')
 
     await expect(page.getByRole('heading', { name: /dashboard/i })).toBeVisible({ timeout: 15_000 })
-    await expect(page.locator('header').getByText('Login')).toBeHidden()
+    await expect(page.locator('header').getByText('Log in')).toBeHidden()
 
     // moving around and reloading needs neither a login nor a token refresh
     await navigateTo(page, '/settings/my-information')
     await expect(page.getByRole('tab', { name: 'My Information' })).toBeVisible()
     await page.reload()
     await expect(page.getByRole('tab', { name: 'My Information' })).toBeVisible({ timeout: 15_000 })
-    await expect(page.locator('header').getByText('Login')).toBeHidden()
+    await expect(page.locator('header').getByText('Log in')).toBeHidden()
 
     // The page never asked Keycloak to authenticate or refresh anything. (It may still probe Keycloak's
     // passkey health endpoint on load; that only decides whether passkey buttons are shown.)
@@ -71,7 +71,7 @@ test.describe('Keycloak outage', () => {
     await page.goto('/logout')
 
     await expect(page).toHaveURL(/localhost:\d+\/$/, { timeout: 15_000 })
-    await expect(page.locator('header').getByText('Login')).toBeVisible({ timeout: 15_000 })
+    await expect(page.locator('header').getByText('Log in')).toBeVisible({ timeout: 15_000 })
     const session = await context.request.get(`${SERVER_ORIGIN}/api/v2/auth/session`)
     expect(session.status()).toBe(401)
 
@@ -97,9 +97,9 @@ test.describe('Keycloak outage', () => {
       await context.route(`${KEYCLOAK_ORIGIN}/**`, (route) => route.abort('connectionrefused'))
       await page.goto('/logout')
 
-      await expect(page.locator('header').getByText('Login')).toBeVisible()
+      await expect(page.locator('header').getByText('Log in')).toBeVisible()
       await expect(
-        otherTab.locator('header').getByRole('button', { name: 'Login', exact: true }),
+        otherTab.locator('header').getByRole('button', { name: 'Log in', exact: true }),
       ).toBeVisible()
       await expect(otherTab.getByRole('heading', { name: /dashboard/i })).toBeHidden()
       expect((await context.request.get(`${SERVER_ORIGIN}/api/v2/auth/session`)).status()).toBe(401)
@@ -119,10 +119,10 @@ test.describe('Keycloak outage', () => {
     await navigateTo(page, '/')
 
     await expect(page.getByText('Find a Thesis Topic')).toBeVisible()
-    await expect(page.locator('header').getByText('Login')).toBeVisible()
+    await expect(page.locator('header').getByText('Log in')).toBeVisible()
 
     // logging in needs Keycloak: the user is told so instead of being sent to a dead page or left waiting
-    await page.locator('header').getByRole('button', { name: 'Login' }).click()
+    await page.locator('header').getByRole('button', { name: 'Log in' }).click()
     await expect(toast(page, /login service is currently unavailable/i)).toBeVisible({
       timeout: 15_000,
     })
@@ -150,7 +150,7 @@ test.describe('Keycloak outage', () => {
       await context.clearCookies({ name: sessionCookie!.name })
       await page.reload()
 
-      await expect(page.locator('header').getByText('Login')).toBeVisible({ timeout: 30_000 })
+      await expect(page.locator('header').getByText('Log in')).toBeVisible({ timeout: 30_000 })
     } finally {
       // the session itself still exists on the server: put the cookie back so that it can be ended
       await context.addCookies([sessionCookie!])
@@ -172,7 +172,7 @@ test.describe('Keycloak outage', () => {
     await navigateTo(page, '/dashboard')
 
     await expect(page.getByRole('heading', { name: /dashboard/i })).toBeVisible({ timeout: 30_000 })
-    await expect(page.locator('header').getByText('Login')).toBeHidden()
+    await expect(page.locator('header').getByText('Log in')).toBeHidden()
     expect(await getSessionCookie(context)).toBeDefined()
 
     await logoutWithApi(context)

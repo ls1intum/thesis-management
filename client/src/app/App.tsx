@@ -2,7 +2,7 @@ import { Button, createTheme, MantineProvider } from '@mantine/core'
 import { Toaster } from '@tumaet/ui-react'
 import AppRoutes from '@/app/Routes'
 import { toasts } from '@/core/utils/notification'
-import { ThemeSync } from '@/app/components/ThemeSync'
+import { useColorScheme } from '@/core/hooks/color-scheme'
 import AuthenticationProvider from '@/core/providers/AuthenticationContext/AuthenticationProvider'
 
 import '@mantine/core/styles.layer.css'
@@ -47,9 +47,10 @@ const theme = createTheme({
 })
 
 const App = () => {
+  const { colorScheme } = useColorScheme()
+
   return (
-    <MantineProvider defaultColorScheme='auto' theme={theme}>
-      <ThemeSync />
+    <MantineProvider forceColorScheme={colorScheme} theme={theme}>
       <AuthenticationProvider>
         <AppRoutes />
         <Toaster manager={toasts} />

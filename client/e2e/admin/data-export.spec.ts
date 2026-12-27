@@ -147,9 +147,9 @@ test.describe('Data Export - Route Protection (unauthenticated)', () => {
     await page.goto('/data-export', { waitUntil: 'domcontentloaded', timeout: 30_000 })
 
     await expect(page).toHaveURL(/\/data-export/)
-    const loginModal = page.getByRole('dialog', { name: 'Login' })
+    const loginModal = page.getByRole('dialog', { name: 'Log in' })
     await expect(loginModal).toBeVisible({ timeout: 30_000 })
-    await expect(loginModal.getByRole('button', { name: 'Login' })).toBeVisible()
+    await expect(loginModal.getByRole('button', { name: 'Log in' })).toBeVisible()
 
     // Protected page content should not be visible while unauthenticated.
     await expect(page.getByRole('heading', { name: 'Data Export' })).not.toBeVisible({

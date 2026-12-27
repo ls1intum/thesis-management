@@ -74,8 +74,6 @@ const AppRoutes = () => {
   const auth = useAuthenticationContext()
   const isSmaller = useIsSmallerBreakpoint('md')
 
-  const publicBreakpointSize = '100rem'
-
   return (
     <Suspense fallback={<PageLoader />}>
       <BrowserRouter>
@@ -134,7 +132,7 @@ const AppRoutes = () => {
                   <PresentationPage />
                 </AuthenticatedArea>
               ) : (
-                <PublicArea size={publicBreakpointSize} hideUnauthenticatedActions={true}>
+                <PublicArea hideUnauthenticatedActions={true}>
                   <PresentationPage />
                 </PublicArea>
               )
@@ -156,7 +154,7 @@ const AppRoutes = () => {
                   <TopicPage />
                 </AuthenticatedArea>
               ) : (
-                <PublicArea size={publicBreakpointSize}>
+                <PublicArea>
                   <TopicPage />
                 </PublicArea>
               )
@@ -286,7 +284,7 @@ const AppRoutes = () => {
           <Route
             path='/interview_booking/:processId'
             element={
-              <PublicArea size={publicBreakpointSize} handleScrollInView={true}>
+              <PublicArea handleScrollInView={true}>
                 <InterviewBookingPage />
               </PublicArea>
             }
@@ -302,7 +300,7 @@ const AppRoutes = () => {
           <Route
             path='/about'
             element={
-              <PublicArea size={publicBreakpointSize}>
+              <PublicArea>
                 <AboutPage />
               </PublicArea>
             }
@@ -310,7 +308,7 @@ const AppRoutes = () => {
           <Route
             path='/imprint'
             element={
-              <PublicArea size={publicBreakpointSize}>
+              <PublicArea>
                 <ImprintPage />
               </PublicArea>
             }
@@ -318,7 +316,7 @@ const AppRoutes = () => {
           <Route
             path='/privacy'
             element={
-              <PublicArea size={publicBreakpointSize}>
+              <PublicArea>
                 <PrivacyPage />
               </PublicArea>
             }
@@ -327,7 +325,7 @@ const AppRoutes = () => {
           <Route
             path='/'
             element={
-              <PublicArea size={publicBreakpointSize}>
+              <PublicArea>
                 <LandingPage />
               </PublicArea>
             }
@@ -335,7 +333,7 @@ const AppRoutes = () => {
           <Route
             path='/supervisor/:supervisorName'
             element={
-              <PublicArea size={publicBreakpointSize}>
+              <PublicArea>
                 <LandingPage />
               </PublicArea>
             }
@@ -343,7 +341,7 @@ const AppRoutes = () => {
           <Route
             path='/:researchGroupAbbreviation'
             element={
-              <PublicArea size={publicBreakpointSize}>
+              <PublicArea>
                 <LandingPage />
               </PublicArea>
             }

@@ -51,6 +51,12 @@ describe('Modal', () => {
     }
   })
 
+  it('starts in the first field instead of on the close button', async () => {
+    render(<Page />)
+    await openDialog()
+    await waitFor(() => expect(screen.getByLabelText('Reason')).toHaveFocus())
+  })
+
   it('submits its form with the Enter key without reloading the page', async () => {
     render(<Page />)
     await openDialog()
