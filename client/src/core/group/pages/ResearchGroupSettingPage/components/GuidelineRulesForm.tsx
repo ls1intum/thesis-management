@@ -85,7 +85,7 @@ export const GuidelineRulesForm = ({ guidelines, onSaved }: IGuidelineRulesFormP
     if (response.ok) {
       onSaved(response.data)
       // Also removes blank rules, which leave the stored ones as they were
-      form.reset(valuesOf(response.data))
+      form.showStored(valuesOf(response.data))
       showSimpleSuccess('Rules saved.')
     } else {
       showSimpleError(getApiResponseErrorMessage(response))
