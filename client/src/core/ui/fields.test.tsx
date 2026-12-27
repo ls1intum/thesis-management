@@ -254,6 +254,28 @@ describe('SearchSelectField', () => {
     expect(onChange).toHaveBeenLastCalledWith(null)
   })
 
+  it('never shows the value itself, such as an ID whose options are still loading', async () => {
+    const onChange = vi.fn()
+    const field = (options: typeof types) => (
+      <>
+        <SearchSelectField label='Type' options={options} value='MASTER' onChange={onChange} />
+        <button type='button'>Next</button>
+      </>
+    )
+    const { rerender } = render(field([]))
+    const input = screen.getByRole('combobox', { name: 'Type' })
+    expect(input).toHaveValue('')
+
+    // Typing something and leaving does not take the value away
+    await userEvent.type(input, 'x')
+    await userEvent.tab()
+    await waitFor(() => expect(input).toHaveValue(''))
+    expect(onChange).not.toHaveBeenCalled()
+
+    rerender(field(types))
+    expect(screen.getByRole('combobox', { name: 'Type' })).toHaveValue('Master Thesis')
+  })
+
   it('cannot be emptied when a choice is required', () => {
     render(
       <SearchSelectField label='Type' required options={types} value='MASTER' onChange={vi.fn()} />,
@@ -287,6 +309,20 @@ describe('MultiSelectField', () => {
     expect(onSubmit).toHaveBeenLastCalledWith(['BACHELOR', 'MASTER'])
     await userEvent.click(screen.getByRole('button', { name: 'Remove Bachelor Thesis' }))
     expect(onSubmit).toHaveBeenLastCalledWith(['MASTER'])
+  })
+
+  it('keeps a choice that is not offered any more until it is removed', async () => {
+    const onChange = vi.fn()
+    render(
+      <MultiSelectField
+        label='Types'
+        options={types}
+        value={['SEMINAR', 'MASTER']}
+        onChange={onChange}
+      />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Remove SEMINAR' }))
+    expect(onChange).toHaveBeenCalledWith(['MASTER'])
   })
 })
 

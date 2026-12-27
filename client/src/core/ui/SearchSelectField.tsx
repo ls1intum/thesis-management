@@ -21,6 +21,7 @@ interface ISearchSelectFieldProps<Value extends string> extends IFieldProps {
 /** Choice of one of many options, which are found by typing. */
 export const SearchSelectField = <Value extends string>(props: ISearchSelectFieldProps<Value>) => {
   const { options, value, onChange, disabled, ...frame } = props
+  const find = (key: Value) => options.find((option) => option.value === key)
 
   return (
     <Combobox
@@ -32,8 +33,10 @@ export const SearchSelectField = <Value extends string>(props: ISearchSelectFiel
         }
       }}
       disabled={disabled}
+      // Without its option, such as while the options are loading, the library would show the value, often an ID
+      itemToStringLabel={(key) => find(key)?.label ?? ''}
       renderItem={({ value: key, label }) => {
-        const description = options.find((option) => option.value === key)?.description
+        const description = find(key)?.description
         return (
           <>
             {label}
