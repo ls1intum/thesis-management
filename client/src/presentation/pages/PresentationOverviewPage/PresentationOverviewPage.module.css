@@ -1,0 +1,58 @@
+@layer app {
+  .page > * {
+    flex-shrink: 0;
+  }
+
+  .groupField {
+    max-width: 26rem;
+  }
+
+  .panel {
+    padding-top: 1rem;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .hint {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  /* Not behind the header, which stays at the top of the window */
+  .day {
+    scroll-margin-top: calc(var(--header-height, 0px) + 1rem);
+  }
+
+  /* The page is as high as the window here and scrolls by itself, so the calendar can stay in sight */
+  @media (min-width: 62.01em) {
+    .page {
+      overflow-y: auto;
+      height: 100%;
+
+      /* Moves the scrollbar to the edge of the window */
+      margin-inline: -0.25rem calc(-1 * var(--page-padding, 0px));
+      padding-inline: 0.25rem var(--page-padding, 0px);
+    }
+
+    .columns {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      align-items: start;
+      gap: 1.5rem;
+    }
+
+    .calendar {
+      position: sticky;
+      top: 0;
+      order: 1;
+    }
+
+    .day {
+      scroll-margin-top: 0;
+    }
+  }
+}

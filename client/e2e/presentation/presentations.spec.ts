@@ -9,8 +9,11 @@ test.describe('Presentations - Student', () => {
       timeout: 15_000,
     })
 
-    // Calendar subscription section should be visible
-    await expect(page.getByText('Subscribe to Calendar')).toBeVisible()
+    // The address of the calendar can be copied
+    await expect(page.getByRole('group', { name: 'Calendar address' })).toContainText(
+      '/api/v2/calendar/presentations/',
+      { timeout: 15_000 },
+    )
 
     // No request of the page may have reported an error
     await page.waitForLoadState('networkidle')
@@ -28,8 +31,11 @@ test.describe('Presentations - Examiner', () => {
       timeout: 15_000,
     })
 
-    // Calendar subscription section should be visible
-    await expect(page.getByText('Subscribe to Calendar')).toBeVisible()
+    // The address of the calendar can be copied
+    await expect(page.getByRole('group', { name: 'Calendar address' })).toContainText(
+      '/api/v2/calendar/presentations/',
+      { timeout: 15_000 },
+    )
 
     // No request of the page may have reported an error
     await page.waitForLoadState('networkidle')
@@ -49,11 +55,11 @@ test.describe('Presentations - Public', () => {
       timeout: 15_000,
     })
     // Should show presentation type (Final)
-    await expect(page.getByText(/final/i)).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Type', exact: true })).toContainText('Final')
     // Should show location from seed data
-    await expect(page.getByText(/Boltzmannstr/i).first()).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Location' })).toContainText('Boltzmannstr')
     // Should show language
-    await expect(page.getByText(/english/i).first()).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Language' })).toContainText('English')
     // Should not require login — no login button or redirect
     await expect(page.getByRole('button', { name: /login|sign in/i })).not.toBeVisible({
       timeout: 2_000,

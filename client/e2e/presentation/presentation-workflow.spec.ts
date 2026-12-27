@@ -12,8 +12,9 @@ import {
 // Thesis d000-0003 is in ASSESSED state, assigned to student3, has abstract text set
 // Roles: examiner2 (EXAMINER), supervisor2 (SUPERVISOR), student3 (STUDENT)
 const THESIS_ID = '00000000-0000-4000-d000-000000000003'
-const THESIS_URL = `/theses/${THESIS_ID}`
+const THESIS_URL = `/theses/${THESIS_ID}?phase=presentation`
 const THESIS_TITLE = 'Online Anomaly Detection in IoT Sensor Streams'
+const LOCATION = 'Room 01.07.014, Garching Campus'
 
 test.describe.serial('Presentation Workflow', () => {
   test('student can create a presentation draft for their thesis', async ({ browser }) => {
@@ -27,121 +28,69 @@ test.describe.serial('Presentation Workflow', () => {
       timeout: 30_000,
     })
 
-    // Find the Presentation accordion section and ensure it is visible
-    const presentationControl = page.getByRole('button', { name: 'Presentation', exact: true })
-    await expect(presentationControl).toBeVisible({ timeout: 10_000 })
+    const section = page.getByRole('region', { name: 'Presentations', exact: true })
+    await expect(section).toBeVisible({ timeout: 10_000 })
+    await section.getByRole('button', { name: 'Create presentation draft' }).click()
 
-    // Click to expand if collapsed
-    if ((await presentationControl.getAttribute('aria-expanded')) !== 'true') {
-      await presentationControl.click()
-    }
+    const dialog = page.getByRole('dialog', { name: 'Create presentation draft' })
+    await expect(dialog).toBeVisible({ timeout: 5_000 })
 
-    // Check if "Create Presentation Draft" button is available
-    const createDraftButton = page.getByRole('button', { name: 'Create Presentation Draft' })
-    const canCreateDraft = await appears(createDraftButton, 5_000)
-
-    if (!canCreateDraft) {
-      await expect(page.getByRole('heading', { name: /Presentation$/i }).first()).toBeVisible()
-      await context.close()
-      return
-    }
-
-    await createDraftButton.click()
-
-    // Modal should open - use first() since the date picker also opens a dialog
-    const modal = page.getByRole('dialog').first()
-    await expect(modal).toBeVisible({ timeout: 5_000 })
-
-    await expect(modal.getByText('Please make sure that the thesis title')).toBeVisible()
-
-    // Presentation Type - default is INTERMEDIATE, select FINAL
-    await selectOption(page, 'Presentation Type', /final/i)
-
-    // Location
-    await page.getByLabel('Location').fill('Room 01.07.014, Garching Campus')
-
-    // Language
+    // The default is an intermediate presentation
+    await selectOption(page, 'Type', /final/i)
     await selectOption(page, 'Language', /english/i)
+    await dialog.getByLabel('Location').fill(LOCATION)
 
-    // Scheduled At - click button to open the DateTimePicker calendar dialog
-    await page.getByRole('button', { name: 'Scheduled At' }).click()
+    // The email is only sent for a presentation in the future
+    const date = new Date()
+    date.setDate(date.getDate() + 30)
+    const day = [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+      .map((part) => String(part).padStart(2, '0'))
+      .join('-')
+    await dialog.getByRole('combobox', { name: 'Date and time' }).fill(`${day} 14:00`)
 
-    const datePickerDialog = page.getByRole('dialog').nth(1)
-    await expect(datePickerDialog).toBeVisible({ timeout: 5_000 })
-
-    // Navigate to the next month to ensure the selected date is in the future.
-    // The email is only sent when scheduledAt is after now.
-    const nextMonthButton = datePickerDialog.locator('button[data-direction="next"]')
-    await nextMonthButton.click()
-
-    const dayButtons = datePickerDialog.locator('table button:not([data-outside])')
-    await dayButtons.last().click()
-
-    const hourSpinbutton = datePickerDialog.getByRole('spinbutton').first()
-    const minuteSpinbutton = datePickerDialog.getByRole('spinbutton').nth(1)
-    await hourSpinbutton.click()
-    await hourSpinbutton.fill('14')
-    await minuteSpinbutton.click()
-    await minuteSpinbutton.fill('00')
-
-    await datePickerDialog.locator('button').last().click()
-
-    // Click "Create Presentation Draft" button in the modal
-    const createButton = modal.getByRole('button', { name: 'Create Presentation Draft' })
-    await expect(createButton).toBeEnabled({ timeout: 10_000 })
-    await createButton.click()
-
-    // Modal should close after successful creation
-    await expect(modal).not.toBeVisible({ timeout: 15_000 })
+    await dialog.getByRole('button', { name: 'Create draft' }).click()
+    await expect(dialog).toBeHidden({ timeout: 15_000 })
 
     // Draft creation does NOT send emails — the email is sent when
-    // the examiner accepts/schedules the draft (next test).
-    // Verify the draft appears on the page with "Draft" state.
-    await expect(page.getByText('Room 01.07.014, Garching Campus').first()).toBeVisible({
-      timeout: 10_000,
-    })
+    // the examiner schedules the draft (next test).
+    await expect(
+      section
+        .getByRole('listitem')
+        .filter({ hasText: LOCATION })
+        .filter({ hasText: 'Draft' })
+        .first(),
+    ).toBeVisible({ timeout: 10_000 })
 
     await context.close()
   })
 
-  test('examiner can accept a presentation draft and email is sent', async ({ browser }) => {
+  test('examiner can schedule a presentation draft and email is sent', async ({ browser }) => {
     const context = await browser.newContext({ storageState: authStatePath('examiner2') })
     const page = await context.newPage()
 
     const heading = page.getByRole('heading', { name: THESIS_TITLE })
     await navigateToDetail(page, THESIS_URL, heading)
 
-    // Find the Presentation accordion section and expand it
-    const presentationControl = page.getByRole('button', { name: 'Presentation', exact: true })
-    await expect(presentationControl).toBeVisible({ timeout: 10_000 })
-    if ((await presentationControl.getAttribute('aria-expanded')) !== 'true') {
-      await presentationControl.click()
-    }
+    const section = page.getByRole('region', { name: 'Presentations', exact: true })
+    await expect(section).toBeVisible({ timeout: 10_000 })
 
-    // Look for an "Accept" button on a Draft presentation
-    const acceptButton = page.getByRole('button', { name: 'Accept', exact: true }).first()
-    const hasAccept = await appears(acceptButton, 5_000)
+    const openDialogButton = section.getByRole('button', { name: 'Schedule presentation' }).first()
 
-    if (!hasAccept) {
-      // No draft to accept — presentation may already be scheduled from a prior run
+    if (!(await appears(openDialogButton, 5_000))) {
+      // No draft left: a previous attempt has scheduled it already
       await context.close()
       return
     }
 
-    // Snapshot mailbox BEFORE accepting (scheduling) the presentation
+    // Snapshot mailbox BEFORE scheduling the presentation
     const beforeIds = await snapshotMailbox('student3@test.local')
 
-    // Clicking "Accept" always opens the "Schedule Presentation" modal
-    // (PresentationCard.tsx). Wait for it deterministically.
-    await acceptButton.click()
-    const scheduleDialog = page.getByRole('dialog', { name: 'Schedule Presentation' })
+    await openDialogButton.click()
+    const scheduleDialog = page.getByRole('dialog', { name: 'Schedule presentation' })
     await expect(scheduleDialog).toBeVisible({ timeout: 15_000 })
+    const scheduleButton = scheduleDialog.getByRole('button', { name: 'Schedule presentation' })
 
-    // Confirm scheduling and wait for the backend POST so we know the
-    // server-side state change (and email send) was triggered.
-    const scheduleButton = scheduleDialog.getByRole('button', { name: 'Schedule Presentation' })
-    await expect(scheduleButton).toBeEnabled({ timeout: 10_000 })
-
+    // Wait for the answer of the server, so we know that the email was triggered.
     // Note: doRequest always appends "?<params>" so we don't anchor with $.
     const schedulePromise = page.waitForResponse(
       (resp) =>
@@ -154,14 +103,11 @@ test.describe.serial('Presentation Workflow', () => {
     expect(scheduleResponse.ok(), 'Schedule POST should return 2xx').toBe(true)
     await expect(scheduleDialog).not.toBeVisible({ timeout: 15_000 })
 
-    // Verify the newly scheduled presentation card (identified by its location,
-    // which is unique compared to the seeded scheduled presentation).
-    await expect(
-      page.getByText('Room 01.07.014, Garching Campus').first(),
-    ).toBeVisible({ timeout: 10_000 })
+    // The location tells it from the seeded scheduled presentation
+    await expect(section.getByText(LOCATION).first()).toBeVisible({ timeout: 10_000 })
 
     // --- Email verification ---
-    // Accepting a PUBLIC presentation draft sends two emails to student3:
+    // Scheduling a PUBLIC presentation draft sends two emails to student3:
     // the private THESIS_PRESENTATION_SCHEDULED notification and the public
     // THESIS_PRESENTATION_INVITATION (student is primary recipient). Wait
     // specifically for the private one rather than the first arrival.
