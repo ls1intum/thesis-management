@@ -1,9 +1,10 @@
 import { useId } from 'react'
-import { Button, FormField, InputNumber, Message } from '@tumaet/ui-react'
+import { Button, FormField, Message } from '@tumaet/ui-react'
 import { PlusIcon, TrashIcon } from '@phosphor-icons/react'
 import { CheckboxField } from '@/core/ui/CheckboxField'
 import { IconButton } from '@/core/ui/IconButton'
 import { NumberField } from '@/core/ui/NumberField'
+import { NumberInput } from '@/core/ui/NumberInput'
 import { TextField } from '@/core/ui/TextField'
 import type { IGradeComponent } from '@/thesis/pages/ThesisPage/components/ThesisAssessmentSection/components/ReplaceAssessmentModal/gradeComponents'
 import {
@@ -128,7 +129,7 @@ const ComponentFields = (props: IComponentFieldsProps) => {
         )}
         <FormField label='Grade' invalid={Boolean(errors?.grade)} error={errors?.grade}>
           {(control) => (
-            <InputNumber
+            <NumberInput
               {...control}
               min={isBonus ? 0 : 1}
               max={5}

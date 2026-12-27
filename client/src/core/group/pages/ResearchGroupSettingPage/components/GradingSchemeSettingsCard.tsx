@@ -1,5 +1,5 @@
 import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react'
-import { Button, Checkbox, Input, InputNumber, Message } from '@tumaet/ui-react'
+import { Button, Checkbox, Input, Message } from '@tumaet/ui-react'
 import groupClasses from '@/core/group/group.module.css'
 import type { ISettingsCardProps } from '@/core/group/hooks/useSaveSettings'
 import { useSaveSettings } from '@/core/group/hooks/useSaveSettings'
@@ -15,6 +15,7 @@ import {
 } from '@/core/group/utils/gradingScheme'
 import { IconButton } from '@/core/ui/IconButton'
 import { ListTable } from '@/core/ui/ListTable'
+import { NumberInput } from '@/core/ui/NumberInput'
 import { Row } from '@/core/ui/Row'
 import { Section } from '@/core/ui/Section'
 import { Stack } from '@/core/ui/Stack'
@@ -125,7 +126,7 @@ const GradingSchemeSettingsCard = ({ settings, onSaved }: ISettingsCardProps) =>
                     'None'
                   ) : (
                     <div className={classes.weight}>
-                      <InputNumber
+                      <NumberInput
                         aria-label={`Weight of ${nameOf(component)} in percent`}
                         suffix='%'
                         fluid

@@ -1,5 +1,6 @@
-import { FormField, InputNumber } from '@tumaet/ui-react'
+import { FormField } from '@tumaet/ui-react'
 import type { IFieldProps } from './field-props'
+import { NumberInput } from './NumberInput'
 
 interface INumberFieldProps extends IFieldProps {
   min?: number
@@ -17,7 +18,7 @@ export const NumberField = (props: INumberFieldProps) => {
   return (
     <FormField label={label} hint={hint} required={required} invalid={Boolean(error)} error={error}>
       {(control) => (
-        <InputNumber
+        <NumberInput
           {...rest}
           {...control}
           aria-required={required}
