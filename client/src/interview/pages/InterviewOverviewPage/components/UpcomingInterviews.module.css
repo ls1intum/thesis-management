@@ -1,0 +1,66 @@
+@layer app {
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .interview {
+    position: relative;
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.875rem 1.125rem;
+  }
+
+  .interview + .interview {
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .interview:hover {
+    background: var(--tumaet-ui-hover-background);
+  }
+
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .name {
+    font-weight: 600;
+    text-decoration: none;
+    color: var(--tumaet-ui-accent-color);
+  }
+
+  /* Reaches over the whole entry */
+  .name::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .name:hover {
+    text-decoration: underline;
+  }
+
+  .name:focus-visible {
+    outline: none;
+  }
+
+  .name:focus-visible::after {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: -2px;
+  }
+
+  .topic {
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  /* The link to the video call lies above the link of the entry */
+  .slot a {
+    position: relative;
+  }
+}

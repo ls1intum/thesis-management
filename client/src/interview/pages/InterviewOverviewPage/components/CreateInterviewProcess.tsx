@@ -1,302 +1,176 @@
-import {
-  Button,
-  Center,
-  Collapse,
-  Group,
-  Loader,
-  Modal,
-  Paper,
-  ScrollArea,
-  Stack,
-  TextInput,
-  Title,
-  Text,
-  Input,
-  useComputedColorScheme,
-} from '@mantine/core'
 import { useEffect, useState } from 'react'
+import { Button, Message } from '@tumaet/ui-react'
+import { useForm } from '@/core/hooks/form'
+import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import { Loading } from '@/core/ui/Loading'
+import { Modal, ModalBody } from '@/core/ui/Modal'
+import { SearchSelectField } from '@/core/ui/SearchSelectField'
+import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import type {
   IApplicationInterviewProcess,
   IInterviewProcess,
   ITopicInterviewProcess,
 } from '@/interview/requests/responses/interview'
-import { doRequest } from '@/core/requests/request'
-import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import { CheckCircleIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
-import SelectApplicantsList from '@/interview/pages/InterviewOverviewPage/components/SelectApplicantsList'
-import SelectTopicInterviewProcessItem from '@/interview/pages/InterviewOverviewPage/components/SelectTopicInterviewProcessItem'
+import classes from './CreateInterviewProcess.module.css'
+import SelectApplicantsList from './SelectApplicantsList'
 
-interface CreateInterviewProcessProps {
+interface ICreateInterviewProcessProps {
   opened: boolean
   onClose: () => void
+  onCreated: () => void
 }
 
-const CreateInterviewProcess = ({ opened, onClose }: CreateInterviewProcessProps) => {
-  const [possibleInterviewTopics, setPossibleInterviewTopics] =
-    useState<PaginationResponse<ITopicInterviewProcess>>()
-  const [filteredTopics, setFilteredTopics] = useState<ITopicInterviewProcess[]>([])
-  const [topicsLoading, setTopicsLoading] = useState(false)
-
-  const [selectedTopic, setSelectedTopic] = useState<ITopicInterviewProcess | null>(null)
-  const [searchKey, setSearchKey] = useState('')
-
-  const [possibleInterviewApplicants, setPossibleInterviewApplicants] = useState<
-    IApplicationInterviewProcess[]
-  >([])
-  const [applicantsLoading, setApplicantsLoading] = useState(false)
-
-  const [selectedApplicants, setSelectedApplicants] = useState<string[]>([])
-
-  const fetchPossibleInterviewTopics = () => {
-    setTopicsLoading(true)
-    doRequest<PaginationResponse<ITopicInterviewProcess>>(
-      '/v2/topics/interview-topics',
-      {
-        method: 'GET',
-        requiresAuth: true,
-        params: {
-          limit: -1,
-        },
-      },
-      (res) => {
-        if (res.ok) {
-          setPossibleInterviewTopics(res.data)
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-        setTopicsLoading(false)
-      },
-    )
-  }
-
-  const fetchPossibleInterviewApplicantsByTopic = () => {
-    if (!selectedTopic) {
-      setPossibleInterviewApplicants([])
-      return
-    }
-
-    setApplicantsLoading(true)
-    doRequest<PaginationResponse<IApplicationInterviewProcess>>(
-      `/v2/applications/interview-applications`,
-      {
-        method: 'GET',
-        requiresAuth: true,
-        params: {
-          topicId: selectedTopic.topicId,
-          limit: -1,
-        },
-      },
-      (res) => {
-        if (res.ok) {
-          setPossibleInterviewApplicants(res.data.content ?? [])
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-        setApplicantsLoading(false)
-      },
-    )
-  }
-
-  const createInterviewProcess = () => {
-    if (!selectedTopic) return
-
-    doRequest<IInterviewProcess>(
-      '/v2/interview-process',
-      {
-        method: 'POST',
-        requiresAuth: true,
-        data: {
-          topicId: selectedTopic.topicId,
-          intervieweeApplicationIds: selectedApplicants,
-        },
-      },
-      (res) => {
-        if (res.ok) {
-          showSimpleSuccess('Interview process created successfully.')
-          setPossibleInterviewTopics((prev) => {
-            if (!prev) return prev
-            return {
-              ...prev,
-              content: (prev.content ?? []).map((topic) => {
-                if (topic.topicId === selectedTopic.topicId) {
-                  return { ...topic, interviewProcessExists: true }
-                }
-                return topic
-              }),
-            }
-          })
-          closeModal()
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-      },
-    )
-  }
-
-  const closeModal = () => {
-    onClose()
-    setSelectedTopic(null)
-    setSearchKey('')
-    setSelectedApplicants([])
-  }
-
-  useEffect(() => {
-    fetchPossibleInterviewTopics()
-  }, [])
-
-  useEffect(() => {
-    fetchPossibleInterviewApplicantsByTopic()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchPossibleInterviewApplicantsByTopic is recreated each render by the provider; effect should only re-run when selectedTopic changes
-  }, [selectedTopic])
-
-  useEffect(() => {
-    if (searchKey.trim() !== '') {
-      const filtered = (possibleInterviewTopics?.content ?? []).filter((topic) =>
-        topic.topicTitle.toLowerCase().includes(searchKey.toLowerCase()),
-      )
-      setFilteredTopics(filtered)
-    } else {
-      setFilteredTopics(possibleInterviewTopics?.content ?? [])
-    }
-  }, [searchKey, possibleInterviewTopics])
-
-  const colorScheme = useComputedColorScheme('light')
+/** Starts the interviews for a topic, with some of its applicants if they are known already. */
+export const CreateInterviewProcess = (props: ICreateInterviewProcessProps) => {
+  const { opened, onClose, onCreated } = props
 
   return (
     <Modal
+      title='Create interview process'
+      size='medium'
       opened={opened}
-      onClose={closeModal}
-      centered
-      size='xl'
-      title={<Title order={3}>Create Interview Process</Title>}
+      onClose={onClose}
+      closeOnOutsideClick={false}
     >
-      <Stack>
-        <Input.Wrapper label='Select Topic' withAsterisk>
-          {selectedTopic ? (
-            <Paper
-              withBorder
-              bg={colorScheme === 'dark' ? 'primary.3' : 'primary.0'}
-              c={colorScheme === 'dark' ? 'primary.10' : 'primary'}
-              m={'xs'}
-            >
-              <Group p={'xs'} justify='space-between' align='center' wrap='nowrap'>
-                <Group wrap='nowrap' justify='center' align='center' gap={'0.5rem'}>
-                  <CheckCircleIcon size={24} weight={'bold'} style={{ flexShrink: 0 }} />
-                  <Text fw={600} pt={'2px'} lineClamp={2} unselectable='on'>
-                    {selectedTopic.topicTitle}
-                  </Text>
-                </Group>
-                <Button
-                  variant={'subtle'}
-                  onClick={() => {
-                    setSelectedTopic(null)
-                    setSearchKey('')
-                    setSelectedApplicants([])
-                  }}
-                  style={{ flexShrink: 0 }}
-                  c={colorScheme === 'dark' ? 'primary.10' : 'primary'}
-                >
-                  Change
-                </Button>
-              </Group>
-            </Paper>
-          ) : (
-            <TextInput
-              placeholder='Select topic...'
-              leftSection={<MagnifyingGlassIcon size={16} />}
-              value={searchKey}
-              onChange={(x) => setSearchKey(x.target.value || '')}
-              m={'xs'}
-            />
-          )}
-          <Collapse expanded={!selectedTopic} m={'xs'}>
-            {topicsLoading ? (
-              <Center h={'30vh'} w={'100%'}>
-                <Loader />
-              </Center>
-            ) : (
-              <ScrollArea.Autosize
-                mih={'50px'}
-                mah={'30vh'}
-                w={'100%'}
-                type='hover'
-                bdrs={'md'}
-                bg={colorScheme === 'dark' ? 'dark.8' : 'gray.0'}
-              >
-                {filteredTopics.length === 0 ? (
-                  <Paper bg={colorScheme === 'dark' ? 'dark.8' : 'gray.0'} h={'50px'}>
-                    <Center>
-                      <Text c='dimmed' m={'xs'}>
-                        No topics found.
-                      </Text>
-                    </Center>
-                  </Paper>
-                ) : (
-                  filteredTopics.map((topic, index) => (
-                    <SelectTopicInterviewProcessItem
-                      key={topic.topicTitle}
-                      topic={topic}
-                      setSelectedTopic={setSelectedTopic}
-                      isLastItem={index === filteredTopics.length - 1}
-                    />
-                  ))
-                )}
-              </ScrollArea.Autosize>
-            )}
-          </Collapse>
-        </Input.Wrapper>
-
-        <Input.Wrapper
-          label='Select Applicants (optional)'
-          description='Select applicants for this interview process. You can also add them later or while reviewing applications.'
-        >
-          {applicantsLoading ? (
-            <Center h={'10vh'} w={'100%'}>
-              <Loader />
-            </Center>
-          ) : (
-            <Collapse
-              expanded={selectedTopic !== null}
-              m={'xs'}
-              h={
-                selectedTopic !== null
-                  ? possibleInterviewApplicants.length === 0
-                    ? '50px'
-                    : 'fit-content'
-                  : '0'
-              }
-            >
-              {possibleInterviewApplicants.length === 0 ? (
-                <Paper bg={colorScheme === 'dark' ? 'dark.8' : 'gray.0'} h={'50px'}>
-                  <Center>
-                    <Text c='dimmed' m={'xs'}>
-                      No applicants found for the selected topic.
-                    </Text>
-                  </Center>
-                </Paper>
-              ) : (
-                <SelectApplicantsList
-                  possibleInterviewApplicants={possibleInterviewApplicants}
-                  selectedApplicants={selectedApplicants}
-                  setSelectedApplicants={setSelectedApplicants}
-                />
-              )}
-            </Collapse>
-          )}
-        </Input.Wrapper>
-        <Button
-          onClick={() => {
-            createInterviewProcess()
-          }}
-          disabled={!selectedTopic}
-        >
-          Create Interview Process
-        </Button>
-      </Stack>
+      <CreateForm onClose={onClose} onCreated={onCreated} />
     </Modal>
   )
 }
 
-export default CreateInterviewProcess
+const CreateForm = ({ onClose, onCreated }: Omit<ICreateInterviewProcessProps, 'opened'>) => {
+  const topics = useInterviewTopics()
+
+  const form = useForm({
+    initialValues: { topicId: null as string | null, applicationIds: [] as string[] },
+    validate: ({ topicId }) => ({ topicId: topicId ? undefined : 'Choose a topic.' }),
+  })
+  const { topicId, applicationIds } = form.values
+
+  const create = async () => {
+    const response = await doRequest<IInterviewProcess>('/v2/interview-process', {
+      method: 'POST',
+      requiresAuth: true,
+      data: { topicId, intervieweeApplicationIds: applicationIds },
+    })
+
+    if (response.ok) {
+      showSimpleSuccess('Interview process created successfully.')
+      onCreated()
+      onClose()
+    } else {
+      showSimpleError(getApiResponseErrorMessage(response))
+    }
+  }
+
+  const available = topics?.filter((topic) => !topic.interviewProcessExists) ?? []
+
+  return (
+    <ModalBody
+      onSubmit={form.onSubmit(create)}
+      actions={
+        <>
+          <Button severity='secondary' variant='outlined' onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type='submit' loading={form.submitting}>
+            Create interview process
+          </Button>
+        </>
+      }
+    >
+      {topics && available.length === 0 && (
+        <Message severity='info'>
+          There is no open topic without an interview process. Create a topic first, or open an
+          existing process to add interviewees.
+        </Message>
+      )}
+      <SearchSelectField
+        label='Topic'
+        hint={
+          topics && available.length < topics.length
+            ? 'Topics that already have an interview process are not listed. Open the process to add interviewees.'
+            : undefined
+        }
+        required
+        placeholder={topics ? 'Search by title' : 'Loading topics'}
+        options={available.map((topic) => ({ value: topic.topicId, label: topic.topicTitle }))}
+        {...form.field('topicId')}
+        onChange={(next) => form.setValues({ topicId: next, applicationIds: [] })}
+      />
+      {topicId && (
+        <ApplicantsChoice
+          key={topicId}
+          topicId={topicId}
+          chosen={applicationIds}
+          onChange={(next) => form.setValue('applicationIds', next)}
+        />
+      )}
+    </ModalBody>
+  )
+}
+
+const useInterviewTopics = () => {
+  const [topics, setTopics] = useState<ITopicInterviewProcess[]>()
+
+  useEffect(
+    () =>
+      doRequest<PaginationResponse<ITopicInterviewProcess>>(
+        '/v2/topics/interview-topics',
+        { method: 'GET', requiresAuth: true, params: { limit: -1 } },
+        (response) => {
+          if (response.ok) {
+            setTopics(response.data.content ?? [])
+          } else {
+            showSimpleError(getApiResponseErrorMessage(response))
+          }
+        },
+      ),
+    [],
+  )
+
+  return topics
+}
+
+interface IApplicantsChoiceProps {
+  topicId: string
+  /** Ids of the applications. */
+  chosen: string[]
+  onChange: (chosen: string[]) => void
+}
+
+const ApplicantsChoice = ({ topicId, chosen, onChange }: IApplicantsChoiceProps) => {
+  const [applicants, setApplicants] = useState<IApplicationInterviewProcess[]>()
+
+  useEffect(
+    () =>
+      doRequest<PaginationResponse<IApplicationInterviewProcess>>(
+        '/v2/applications/interview-applications',
+        { method: 'GET', requiresAuth: true, params: { topicId, limit: -1 } },
+        (response) => {
+          setApplicants(response.ok ? (response.data.content ?? []) : [])
+          if (!response.ok) {
+            showSimpleError(getApiResponseErrorMessage(response))
+          }
+        },
+      ),
+    [topicId],
+  )
+
+  return (
+    <fieldset className={classes.applicants}>
+      <legend>Applicants</legend>
+      <p>Optional. You can also add interviewees later or while you review applications.</p>
+      {!applicants && <Loading>Loading applicants</Loading>}
+      {applicants?.length === 0 && <p>There are no open applications for this topic.</p>}
+      {applicants && applicants.length > 0 && (
+        <SelectApplicantsList
+          possibleInterviewApplicants={applicants}
+          selectedApplicants={chosen}
+          setSelectedApplicants={onChange}
+        />
+      )}
+    </fieldset>
+  )
+}

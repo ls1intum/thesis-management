@@ -1,0 +1,23 @@
+@layer app {
+  /* The route gives this page the height of the window, so it scrolls by itself. The padding leaves room for focus outlines. */
+  .page {
+    box-sizing: border-box;
+    height: calc(100% + 0.5rem);
+    margin: -0.25rem;
+    padding: 0.25rem;
+    overflow-y: auto;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+  }
+
+  @media (min-width: 62em) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+  }
+}

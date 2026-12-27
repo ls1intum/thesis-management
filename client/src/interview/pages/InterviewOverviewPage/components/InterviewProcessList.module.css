@@ -1,0 +1,85 @@
+@layer app {
+  .details {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+  }
+
+  .progress {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  /* From nothing done yet to done */
+  .progress [data-state='Uncontacted'] {
+    --state-color: color-mix(
+      in srgb,
+      var(--tumaet-ui-accent-color) 20%,
+      var(--tumaet-ui-content-background)
+    );
+  }
+
+  .progress [data-state='Invited'] {
+    --state-color: color-mix(
+      in srgb,
+      var(--tumaet-ui-accent-color) 45%,
+      var(--tumaet-ui-content-background)
+    );
+  }
+
+  .progress [data-state='Scheduled'] {
+    --state-color: color-mix(
+      in srgb,
+      var(--tumaet-ui-accent-color) 70%,
+      var(--tumaet-ui-content-background)
+    );
+  }
+
+  .progress [data-state='Completed'] {
+    --state-color: var(--tumaet-ui-accent-color);
+  }
+
+  .bar {
+    display: flex;
+    overflow: hidden;
+    height: 0.5rem;
+    margin-top: 0.375rem;
+    border-radius: 0.25rem;
+  }
+
+  .bar > span {
+    flex-basis: 0;
+    background: var(--state-color);
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+  }
+
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .legend li::before {
+    content: '';
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 0.1875rem;
+    background: var(--state-color);
+  }
+
+  .legend strong {
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+}
