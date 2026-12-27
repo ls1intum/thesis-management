@@ -7,7 +7,7 @@ const ABSTRACT =
   '<p>Code reviews find defects early, but they take time. This thesis examines how well large language models support reviewers and where their comments mislead them.</p>'
 
 /** The thesis has the abstract that a presentation needs. */
-export const withAbstract = (thesis: Json): Json => ({ ...thesis, abstract: ABSTRACT })
+export const withAbstract = (thesis: Json): Json => ({ ...thesis, abstractText: ABSTRACT })
 
 /** The change that was requested to the seeded proposal has no text in the database. */
 export const withRequestedChange = (thesis: Json): Json => ({

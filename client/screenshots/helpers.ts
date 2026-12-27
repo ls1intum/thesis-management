@@ -52,6 +52,12 @@ export async function settle(page: Page, timeoutMs = 3_000): Promise<void> {
  * cover a part of a high picture, and the navigation would end in the middle of it.
  */
 export async function showWholePage(page: Page): Promise<void> {
+  // The preview of a document is as high as the window allows and would grow along
+  await page.evaluate(() => {
+    for (const { parentElement: preview } of document.querySelectorAll('iframe')) {
+      preview?.style.setProperty('width', `${preview.offsetWidth}px`)
+    }
+  })
   const size = page.viewportSize()
   const height = await page.evaluate(() => document.documentElement.scrollHeight)
   if (size && height > size.height) {
