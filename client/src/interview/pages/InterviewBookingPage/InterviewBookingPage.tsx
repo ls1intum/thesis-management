@@ -30,7 +30,7 @@ import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { useAuthenticationContext, useUser } from '@/core/hooks/authentication'
 import type { ITopic } from '@/core/topic/requests/responses/topic'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import { PersonList } from '@/core/ui/PersonList'
 import InterviewProcessProvider from '@/interview/providers/InterviewProcessProvider/InterviewProcessProvider'
 import SelectSlotCarousel from '@/interview/pages/InterviewBookingPage/components/SelectSlotCarousel'
 import CancelSlotConfirmationModal from '@/interview/pages/InterviewTopicOverviewPage/components/CancelSlotConfirmationModal'
@@ -235,12 +235,12 @@ const InterviewBookingPage = () => {
         },
         {
           title: 'Supervisor(s)',
-          content: <AvatarUserList users={topicInformation.supervisors ?? []} size='xs' />,
+          content: <PersonList users={topicInformation.supervisors ?? []} />,
           icon: <UsersIcon />,
         },
         {
           title: 'Examiner(s)',
-          content: <AvatarUserList users={topicInformation.examiners ?? []} size='xs' />,
+          content: <PersonList users={topicInformation.examiners ?? []} />,
           icon: <UsersIcon />,
         },
       ]}

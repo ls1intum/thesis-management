@@ -11,7 +11,7 @@ import { isPublishedPresentation } from '@/thesis/requests/responses/thesis'
 import { formatDateTime, formatPresentationType } from '@/core/utils/format'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import { Anchor, Badge, Button, Center, Group, Stack, Text, Tooltip } from '@mantine/core'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import { PersonList } from '@/core/ui/PersonList'
 import ReplacePresentationModal from '@/presentation/components/PresentationsTable/components/ReplacePresentationModal/ReplacePresentationModal'
 import SchedulePresentationModal from '@/presentation/components/PresentationsTable/components/SchedulePresentationModal/SchedulePresentationModal'
 import { Check, Pencil, Trash } from '@phosphor-icons/react'
@@ -123,7 +123,7 @@ const PresentationsTable = <T extends IThesisPresentation | IPublishedPresentati
       ellipsis: true,
       render: (presentation) =>
         isPublishedPresentation(presentation) && (
-          <AvatarUserList users={presentation.thesis.students ?? []} />
+          <PersonList users={presentation.thesis.students ?? []} />
         ),
     },
     type: {

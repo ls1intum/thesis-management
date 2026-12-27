@@ -22,7 +22,7 @@ const UserInformationRow = ({
 }: IUserInformationRowProps) => {
   return (
     <Group gap='xs' wrap='nowrap' align='center' justify='flex-start'>
-      {user && <CustomAvatar user={user} size={30} />}
+      {user && <CustomAvatar user={user} />}
 
       <Stack gap={0}>
         <Flex

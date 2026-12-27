@@ -12,7 +12,7 @@ import {
 import type { IInterviewSlot } from '@/interview/requests/responses/interview'
 import { ClockIcon } from '@phosphor-icons/react'
 import { useHover } from '@mantine/hooks'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import { Person } from '@/core/ui/Person'
 import AssignIntervieweeToSlotModal from '@/interview/pages/InterviewTopicOverviewPage/components/AssignIntervieweeToSlotModal'
 import { useState } from 'react'
 import { formatDate, formatTime, normalizeUrl } from '@/core/utils/format'
@@ -131,12 +131,7 @@ const SlotItem = ({
           <Group align='center' justify='space-between' mih={30} w={'100%'}>
             <Group align='center' justify='space-between' w={'100%'} gap={'0.25rem'}>
               {slot.bookedBy ? (
-                <AvatarUser
-                  user={slot.bookedBy.user}
-                  textColor='dimmed'
-                  textSize='sm'
-                  fontWeight={500}
-                />
+                <Person user={slot.bookedBy.user} muted />
               ) : (
                 <Text c={'dimmed'} size='sm' fw={500}>
                   {isPast || !assignable ? 'No interview' : 'Bookable'}

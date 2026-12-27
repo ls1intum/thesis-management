@@ -122,12 +122,20 @@
     list-style: none;
   }
 
-  .personList li {
-    display: flex;
+  .person {
+    display: inline-flex;
     align-items: center;
     gap: 0.5rem;
     min-width: 0;
+    max-width: 100%;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+    white-space: normal;
     overflow-wrap: anywhere;
+  }
+
+  .person[data-muted] {
+    color: var(--tumaet-ui-muted-color);
   }
 
   .modalForm {

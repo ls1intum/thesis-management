@@ -5,7 +5,7 @@ import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { formatDate, formatThesisType, pluralize } from '@/core/utils/format'
 import ThesisStateBadge from '@/thesis/components/ThesisStateBadge/ThesisStateBadge'
 import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import { PersonList } from '@/core/ui/PersonList'
 import ThesisCommentsList from '@/thesis/components/ThesisCommentsList/ThesisCommentsList'
 import ThesisCommentsForm from '@/thesis/components/ThesisCommentsForm/ThesisCommentsForm'
 import ThesisCommentsProvider from '@/thesis/providers/ThesisCommentsProvider/ThesisCommentsProvider'
@@ -34,19 +34,19 @@ const ThesisData = (props: IThesisDataProps) => {
         <Grid.Col span={{ md: 4 }}>
           <LabeledItem
             label={pluralize('Examiner', (thesis.examiners ?? []).length)}
-            value={<AvatarUserList users={thesis.examiners ?? []} withUniversityId={true} />}
+            value={<PersonList users={thesis.examiners ?? []} withUniversityId />}
           />
         </Grid.Col>
         <Grid.Col span={{ md: 4 }}>
           <LabeledItem
             label={pluralize('Supervisor', (thesis.supervisors ?? []).length)}
-            value={<AvatarUserList users={thesis.supervisors ?? []} withUniversityId={true} />}
+            value={<PersonList users={thesis.supervisors ?? []} withUniversityId />}
           />
         </Grid.Col>
         <Grid.Col span={{ md: 4 }}>
           <LabeledItem
             label={pluralize('Student', (thesis.students ?? []).length)}
-            value={<AvatarUserList users={thesis.students ?? []} withUniversityId={true} />}
+            value={<PersonList users={thesis.students ?? []} withUniversityId />}
           />
         </Grid.Col>
         <Grid.Col span={{ md: 4 }}>

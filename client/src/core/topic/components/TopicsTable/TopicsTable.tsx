@@ -6,7 +6,7 @@ import type { ITopicOverview } from '@/core/topic/requests/responses/topic'
 import { TopicState } from '@/core/topic/requests/responses/topic'
 import { Link, useNavigate } from 'react-router'
 import { Badge, Box, Stack, Text } from '@mantine/core'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import { PersonList } from '@/core/ui/PersonList'
 import ThesisTypeBadge from '@/app/pages/LandingPage/components/ThesisTypBadge/ThesisTypBadge'
 import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
 
@@ -100,14 +100,14 @@ const TopicsTable = (props: ITopicOverviewsTableProps) => {
       title: 'Examiner',
       width: 180,
       ellipsis: true,
-      render: (topic) => <AvatarUserList users={topic.examiners ?? []} />,
+      render: (topic) => <PersonList users={topic.examiners ?? []} />,
     },
     supervisor: {
       accessor: 'supervisor',
       title: 'Supervisor(s)',
       width: 180,
       ellipsis: true,
-      render: (topic) => <AvatarUserList users={topic.supervisors ?? []} />,
+      render: (topic) => <PersonList users={topic.supervisors ?? []} />,
     },
     researchGroup: {
       accessor: 'researchGroup.name',

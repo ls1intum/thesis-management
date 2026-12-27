@@ -3,7 +3,7 @@ import { Grid, Stack, Text } from '@mantine/core'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { formatDate, formatThesisType, pluralize } from '@/core/utils/format'
 import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import { PersonList } from '@/core/ui/PersonList'
 import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
 
 interface ITopicDataProps {
@@ -19,13 +19,13 @@ const TopicData = (props: ITopicDataProps) => {
         <Grid.Col span={{ md: 3 }}>
           <LabeledItem
             label={pluralize('Examiner', (topic.examiners ?? []).length)}
-            value={<AvatarUserList users={topic.examiners ?? []} />}
+            value={<PersonList users={topic.examiners ?? []} />}
           />
         </Grid.Col>
         <Grid.Col span={{ md: 3 }}>
           <LabeledItem
             label={pluralize('Supervisor', (topic.supervisors ?? []).length)}
-            value={<AvatarUserList users={topic.supervisors ?? []} />}
+            value={<PersonList users={topic.supervisors ?? []} />}
           />
         </Grid.Col>
         <Grid.Col span={{ md: 3 }}>

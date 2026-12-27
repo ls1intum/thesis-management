@@ -5,7 +5,7 @@ import { formatDateTime } from '@/core/utils/format'
 import { AuthenticatedFilePreviewButton } from '@/core/components/AuthenticatedFilePreviewButton/AuthenticatedFilePreviewButton'
 import { DownloadSimple, Eye, Trash } from '@phosphor-icons/react'
 import { AuthenticatedFileDownloadButton } from '@/core/components/AuthenticatedFileDownloadButton/AuthenticatedFileDownloadButton'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import { Person } from '@/core/ui/Person'
 import { useState } from 'react'
 
 interface IFileHistoryTableProps {
@@ -58,7 +58,7 @@ const FileHistoryTable = (props: IFileHistoryTableProps) => {
                   <Text>{row.name}</Text>
                 </Table.Td>
                 <Table.Td width={200}>
-                  <AvatarUser user={row.uploadedBy} />
+                  <Person user={row.uploadedBy} />
                 </Table.Td>
                 <Table.Td width={170}>
                   <Text>{formatDateTime(row.uploadedAt)}</Text>

@@ -1,5 +1,5 @@
 import { Alert, Button, Group, Modal, Paper, ScrollArea, Stack, Text, Title } from '@mantine/core'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import { Person } from '@/core/ui/Person'
 import type { IMinimalUser } from '@/core/user/requests/responses/user'
 import { useInterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/hooks'
 import { WarningCircleIcon } from '@phosphor-icons/react'
@@ -48,7 +48,7 @@ const InviteConfirmationModal = ({
           <Stack>
             {interviewees.map((user) => (
               <Paper withBorder key={`inviteUser - ${user.userId}`} p='xs'>
-                <AvatarUser user={user} />
+                <Person user={user} />
               </Paper>
             ))}
           </Stack>

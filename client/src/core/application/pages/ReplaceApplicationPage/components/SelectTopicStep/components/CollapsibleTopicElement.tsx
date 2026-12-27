@@ -16,7 +16,7 @@ import { TopicState } from '@/core/topic/requests/responses/topic'
 import ThesisTypeBadge from '@/app/pages/LandingPage/components/ThesisTypBadge/ThesisTypBadge'
 import type { IPublishedThesis } from '@/thesis/requests/responses/thesis'
 import { useHover } from '@mantine/hooks'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import { PersonList } from '@/core/ui/PersonList'
 import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { formatDate, pluralize } from '@/core/utils/format'
@@ -97,7 +97,7 @@ const CollapsibleTopicElement = ({ topic, onApply }: ICollapsibleTopicElementPro
                       {(fullTopic.examiners ?? []).length > 0 && (
                         <LabeledItem
                           label={pluralize('Examiner', fullTopic.examiners.length)}
-                          value={<AvatarUserList users={fullTopic.examiners} size='xs' />}
+                          value={<PersonList users={fullTopic.examiners} />}
                         />
                       )}
                     </Grid.Col>
@@ -105,7 +105,7 @@ const CollapsibleTopicElement = ({ topic, onApply }: ICollapsibleTopicElementPro
                       {(fullTopic.supervisors ?? []).length > 0 && (
                         <LabeledItem
                           label={pluralize('Supervisor', fullTopic.supervisors.length)}
-                          value={<AvatarUserList users={fullTopic.supervisors} size='xs' />}
+                          value={<PersonList users={fullTopic.supervisors} />}
                         />
                       )}
                     </Grid.Col>

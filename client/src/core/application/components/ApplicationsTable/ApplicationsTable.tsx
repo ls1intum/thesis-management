@@ -6,7 +6,7 @@ import { formatApplicationState, formatDateTime, formatThesisType } from '@/core
 import { useApplicationsContext } from '@/core/application/providers/ApplicationsProvider/hooks'
 import type { IApplicationsSort } from '@/core/application/providers/ApplicationsProvider/context'
 import { ApplicationStateColor } from '@/core/config/colors'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import { Person } from '@/core/ui/Person'
 import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
 
 type ApplicationColumn =
@@ -54,7 +54,7 @@ const ApplicationsTable = (props: IApplicationsTableProps) => {
       accessor: 'user.firstName',
       title: 'Student',
       width: 180,
-      render: (application) => <AvatarUser user={application.user} />,
+      render: (application) => <Person user={application.user} />,
     },
     thesis_title: {
       accessor: 'thesisTitle',

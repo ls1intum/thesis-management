@@ -25,7 +25,7 @@ import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import ApplicationRejectButton from '@/core/application/components/ApplicationRejectButton/ApplicationRejectButton'
 import { useLoggedInUser } from '@/core/hooks/authentication'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import { Person } from '@/core/ui/Person'
 import { formatDateTime, formatThesisType, getDefaultLanguage } from '@/core/utils/format'
 import LanguageSelect from '@/core/components/LanguageSelect/LanguageSelect'
 import type { IInterviewProcess } from '@/interview/requests/responses/interview'
@@ -305,7 +305,7 @@ const ApplicationReviewForm = (props: IApplicationReviewFormProps) => {
         <Stack gap='sm'>
           {reviewers.map((reviewer) => (
             <Group key={reviewer.user.userId} grow wrap='nowrap'>
-              <AvatarUser user={reviewer.user} />
+              <Person user={reviewer.user} />
               <Select
                 value={reviewer.reason}
                 data={[

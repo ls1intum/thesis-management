@@ -1,14 +1,15 @@
-import { CustomAvatar } from '@/core/components/CustomAvatar/CustomAvatar'
 import type { IMinimalUser } from '@/core/user/requests/responses/user'
-import { formatUser } from '@/core/utils/format'
+import { Person } from './Person'
 import classes from './ui.module.css'
 
 interface IPersonListProps {
   users: IMinimalUser[]
+  withUniversityId?: boolean
+  muted?: boolean
 }
 
 /** Picture and name of every person. */
-export const PersonList = ({ users }: IPersonListProps) => {
+export const PersonList = ({ users, ...personProps }: IPersonListProps) => {
   if (users.length === 0) {
     return null
   }
@@ -17,10 +18,7 @@ export const PersonList = ({ users }: IPersonListProps) => {
     <ul className={classes.personList}>
       {users.map((user) => (
         <li key={user.userId}>
-          <span aria-hidden='true'>
-            <CustomAvatar user={user} size={24} />
-          </span>
-          <span>{formatUser(user) || 'Unknown person'}</span>
+          <Person user={user} {...personProps} />
         </li>
       ))}
     </ul>

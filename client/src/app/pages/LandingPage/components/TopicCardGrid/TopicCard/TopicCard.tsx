@@ -3,7 +3,7 @@ import type { ITopicOverview } from '@/core/topic/requests/responses/topic'
 import { TopicState } from '@/core/topic/requests/responses/topic'
 import { useHover, useMediaQuery } from '@mantine/hooks'
 import { DownloadSimple, Users } from '@phosphor-icons/react'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import { PersonList } from '@/core/ui/PersonList'
 import type { IPublishedThesis } from '@/thesis/requests/responses/thesis'
 import type { Dispatch } from 'react'
 import { useEffect, useState } from 'react'
@@ -105,7 +105,7 @@ const TopicCard = ({ topic, setOpenTopic }: ITopicCardProps) => {
             <Users></Users>
             <Text size='sm'>Supervisor(s)</Text>
           </Group>
-          <AvatarUserList users={topic.supervisors ?? []} />
+          <PersonList users={topic.supervisors ?? []} />
         </Stack>
 
         {students.length > 0 && (
@@ -114,7 +114,7 @@ const TopicCard = ({ topic, setOpenTopic }: ITopicCardProps) => {
               <Users></Users>
               <Text size='sm'>Student(s)</Text>
             </Group>
-            <AvatarUserList users={students} />
+            <PersonList users={students} />
           </Stack>
         )}
       </Box>

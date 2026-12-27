@@ -14,8 +14,7 @@ import { Badge, Center, Group, Indicator, Pagination, Stack, Text } from '@manti
 import ThesisStateBadge from '@/thesis/components/ThesisStateBadge/ThesisStateBadge'
 import { Presentation } from '@phosphor-icons/react'
 import { arrayUnique } from '@/core/utils/array'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import { Person } from '@/core/ui/Person'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import type { IGanttChartDataElement } from '@/thesis/components/GanttChart/context'
 
@@ -77,18 +76,15 @@ const ThesesGanttChart = () => {
       const supervisor = (thesis.supervisors ?? [])[0]
       if (!supervisor) continue
 
+      // Every row has the height of one line, so only the first student fits
+      const student = (thesis.students ?? [])[0]
+
       result.push({
         id: thesis.thesisId,
         groupId: supervisor.userId,
-        groupNode: <AvatarUser user={supervisor} />,
+        groupNode: <Person user={supervisor} />,
         columns: [
-          <AvatarUserList
-            key='student'
-            users={thesis.students ?? []}
-            withUniversityId={false}
-            size='xs'
-            oneLine
-          />,
+          student && <Person key='student' user={student} />,
           <Indicator
             key='title'
             color={ThesisTypeColor[thesis.type]}

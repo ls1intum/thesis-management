@@ -3,7 +3,7 @@ import type { ITopic } from '@/core/topic/requests/responses/topic'
 import { Buildings, Clock, GraduationCapIcon, Users } from '@phosphor-icons/react'
 import TopicAdittionalInformationSection from '@/core/topic/pages/TopicPage/components/TopicAdditionalInformationSection'
 import ThesisTypeBadge from '@/app/pages/LandingPage/components/ThesisTypBadge/ThesisTypBadge'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import { PersonList } from '@/core/ui/PersonList'
 import DateItemAdditionalInformation from '@/core/topic/pages/TopicPage/components/DateItemAdditonalInformation'
 
 interface ITopicAdittionalInformationCardProps {
@@ -67,13 +67,13 @@ const TopicAdittionalInformationCard = ({ topic }: ITopicAdittionalInformationCa
         <TopicAdittionalInformationSection
           icon={<Users size={iconSize} />}
           title='Examiners'
-          content={<AvatarUserList users={topic.examiners ?? []} />}
+          content={<PersonList users={topic.examiners ?? []} />}
         />
         <Divider />
         <TopicAdittionalInformationSection
           icon={<Users size={iconSize} />}
           title='Supervisors'
-          content={<AvatarUserList users={topic.supervisors ?? []} />}
+          content={<PersonList users={topic.supervisors ?? []} />}
         />
       </Stack>
     </Card>

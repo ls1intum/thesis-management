@@ -8,7 +8,7 @@ import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { DownloadSimple, Eye } from '@phosphor-icons/react'
 import ThesisData from '@/thesis/components/ThesisData/ThesisData'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import { PersonList } from '@/core/ui/PersonList'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import { AuthenticatedFilePreview } from '@/core/components/AuthenticatedFilePreview/AuthenticatedFilePreview'
 import TopicCardGrid from '@/app/pages/LandingPage/components/TopicCardGrid/TopicCardGrid'
@@ -108,14 +108,14 @@ const PublishedTheses = ({ search, representationType, filters, limit }: Publish
             title: 'Student(s)',
             ellipsis: true,
             width: 180,
-            render: (thesis) => <AvatarUserList users={thesis.students ?? []} />,
+            render: (thesis) => <PersonList users={thesis.students ?? []} />,
           },
           {
             accessor: 'supervisors',
             title: 'Supervisor(s)',
             ellipsis: true,
             width: 180,
-            render: (thesis) => <AvatarUserList users={thesis.supervisors ?? []} />,
+            render: (thesis) => <PersonList users={thesis.supervisors ?? []} />,
           },
           {
             accessor: 'researchGroup.name',

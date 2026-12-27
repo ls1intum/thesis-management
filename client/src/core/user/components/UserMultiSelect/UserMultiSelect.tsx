@@ -9,7 +9,7 @@ import { formatUser } from '@/core/utils/format'
 import { arrayUnique } from '@/core/utils/array'
 import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import { Person } from '@/core/ui/Person'
 
 interface IUserMultiSelectProps extends GetInputPropsReturnType {
   /** Maximum number of users that can be selected. Defaults to Infinity. */
@@ -132,7 +132,7 @@ export const UserMultiSelect = (props: IUserMultiSelectProps) => {
           return null
         }
 
-        return <AvatarUser user={item.user} withUniversityId={true} />
+        return <Person user={item.user} withUniversityId />
       }}
       disabled={disabled}
       searchable={selected.length < maxValues}

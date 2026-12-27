@@ -17,7 +17,7 @@ import type {
 } from '@/interview/requests/responses/interview'
 import SlotItem from '@/interview/pages/InterviewTopicOverviewPage/components/SlotItem'
 import { useEffect, useState } from 'react'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import { Person } from '@/core/ui/Person'
 import { useInterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/hooks'
 
 interface IAssignIntervieweeToSlotModalProps {
@@ -94,10 +94,7 @@ const AssignIntervieweeToSlotModal = ({
                       style={{ cursor: intervieweeDisabled ? 'not-allowed' : 'pointer' }}
                     >
                       <Group justify='space-between' align='center'>
-                        <AvatarUser
-                          user={interviewee.user}
-                          textColor={intervieweeDisabled ? 'dimmed' : undefined}
-                        ></AvatarUser>
+                        <Person user={interviewee.user} muted={intervieweeDisabled} />
                         {intervieweeDisabled && (
                           <Text c='dimmed' size='xs'>
                             Already booked a slot

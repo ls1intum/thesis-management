@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router'
 import type { IThesisOverview } from '@/thesis/requests/responses/thesis'
 import ThesisStateBadge from '@/thesis/components/ThesisStateBadge/ThesisStateBadge'
 import { Center, Tooltip } from '@mantine/core'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import { PersonList } from '@/core/ui/PersonList'
 import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
 
 type ThesisColumn =
@@ -68,21 +68,21 @@ const ThesesTable = (props: IThesesTableProps) => {
       accessor: 'examiners',
       title: 'Examiner',
       width: 180,
-      render: (thesis) => <AvatarUserList users={thesis.examiners ?? []} />,
+      render: (thesis) => <PersonList users={thesis.examiners ?? []} />,
     },
     supervisors: {
       accessor: 'supervisors',
       title: 'Supervisor(s)',
       ellipsis: true,
       width: 180,
-      render: (thesis) => <AvatarUserList users={thesis.supervisors ?? []} />,
+      render: (thesis) => <PersonList users={thesis.supervisors ?? []} />,
     },
     students: {
       accessor: 'students',
       title: 'Student(s)',
       ellipsis: true,
       width: 180,
-      render: (thesis) => <AvatarUserList users={thesis.students ?? []} />,
+      render: (thesis) => <PersonList users={thesis.students ?? []} />,
     },
     researchGroup: {
       accessor: 'researchGroup.name',

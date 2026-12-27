@@ -26,7 +26,7 @@ const UpcomingInterviewCard = ({ upcomingInterview, onClick }: IUpcomingIntervie
       <Stack gap={'1rem'}>
         <Group wrap='nowrap' gap={'1rem'} align='center'>
           {upcomingInterview.slot.bookedBy?.user && (
-            <CustomAvatar user={upcomingInterview.slot.bookedBy?.user} size={50} />
+            <CustomAvatar user={upcomingInterview.slot.bookedBy?.user} size='large' />
           )}
           <Stack gap={'0.5rem'}>
             <Title order={6}>

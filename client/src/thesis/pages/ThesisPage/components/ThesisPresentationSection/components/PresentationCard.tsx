@@ -52,7 +52,7 @@ import { useState } from 'react'
 import ReplacePresentationModal from '@/presentation/components/PresentationsTable/components/ReplacePresentationModal/ReplacePresentationModal'
 import SchedulePresentationModal from '@/presentation/components/PresentationsTable/components/SchedulePresentationModal/SchedulePresentationModal'
 import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
+import { PersonList } from '@/core/ui/PersonList'
 import ThesisTypeBadge from '@/app/pages/LandingPage/components/ThesisTypBadge/ThesisTypBadge'
 
 interface IPresentationCardProps {
@@ -305,15 +305,7 @@ const PresentationCard = ({
             {includeThesisStatus && (
               <ThesisTypeBadge type={thesis.type} textColor='gray' fontWeight={500} />
             )}
-            {includeStudents && (
-              <AvatarUserList
-                users={thesis.students ?? []}
-                size='xs'
-                textSize='sm'
-                textColor='gray'
-                fontWeight={500}
-              />
-            )}
+            {includeStudents && <PersonList users={thesis.students ?? []} muted />}
             {getThesisInfoItem(
               <CalendarBlankIcon color={'gray'} weight='bold' />,
               formatDateTime(presentation.scheduledAt),

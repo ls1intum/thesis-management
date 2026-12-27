@@ -21,7 +21,7 @@ import {
 import type { IThesis } from '@/thesis/requests/responses/thesis'
 import { ThesisFeedbackSource } from '@/thesis/requests/responses/thesis'
 import React from 'react'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import { Person } from '@/core/ui/Person'
 import { formatDate, formatDateTime } from '@/core/utils/format'
 import { doRequest } from '@/core/requests/request'
 import { ApiError } from '@/core/requests/handler'
@@ -407,7 +407,7 @@ const ThesisFeedbackOverview = (props: IThesisFeedbackOverviewProps) => {
                     </Stack>
                   </Table.Td>
                   <Table.Td width={200}>
-                    <AvatarUser user={item.requestedBy} />
+                    <Person user={item.requestedBy} />
                   </Table.Td>
                   <Table.Td width={170}>{formatDateTime(item.requestedAt)}</Table.Td>
                   <Table.Td width={80}>

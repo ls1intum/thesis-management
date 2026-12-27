@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 // The user interface moves from Mantine to @tumaet/ui-react. Lower this number with every file
 // that no longer imports Mantine. The migration is finished when it is 0.
-const MAX_FILES = 205
+const MAX_FILES = 202
 
 const src = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../src')
 const files = readdirSync(src, { recursive: true, withFileTypes: true })

@@ -79,7 +79,7 @@ const IntervieweeCard = ({
           >
             <Group px={'1.5rem'} py={'0.75rem'} align='center'>
               <Group gap={'0.75rem'} wrap={'nowrap'}>
-                <CustomAvatar user={interviewee.user} size={32} />
+                <CustomAvatar user={interviewee.user} />
                 <Title order={5} lineClamp={1} miw={250}>
                   {interviewee.user.firstName} {interviewee.user.lastName}
                 </Title>

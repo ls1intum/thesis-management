@@ -126,9 +126,9 @@ const Header = ({
             transitionProps={{ transition: 'scale-y', duration: 200 }}
           >
             <Menu.Target>
-              <UnstyledButton>
+              <UnstyledButton aria-label='Your account'>
                 <Group gap='xs' align='center'>
-                  {user ? <CustomAvatar user={user} size={35} /> : <Skeleton height={35} circle />}
+                  {user ? <CustomAvatar user={user} /> : <Skeleton height={35} circle />}
                 </Group>
               </UnstyledButton>
             </Menu.Target>

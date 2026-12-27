@@ -315,7 +315,7 @@ const AuthenticatedArea = (props: PropsWithChildren<IAuthenticatedAreaProps>) =>
                 <Group gap={5} align='center'>
                   <CustomAvatar
                     user={user}
-                    size={minimized ? 18 : 32}
+                    size={minimized ? 'small' : 'default'}
                     className={classes.linkAvatar}
                   />
                   {!minimized && (

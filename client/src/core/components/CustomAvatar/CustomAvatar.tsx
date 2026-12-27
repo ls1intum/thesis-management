@@ -1,18 +1,22 @@
 import { use, useEffect, useState } from 'react'
 import type { IMinimalUser } from '@/core/user/requests/responses/user'
-import type { MantineSize } from '@mantine/core'
-import { Avatar, type BoxProps } from '@mantine/core'
+import type { AvatarSize } from '@tumaet/ui-react'
+import { Avatar } from '@tumaet/ui-react'
+import { formatUser } from '@/core/utils/format'
 import { getAvatar, getAvatarPath } from '@/core/utils/user'
 import { AuthenticationContext } from '@/core/providers/AuthenticationContext/context'
 import { loadAvatar } from '@/core/components/CustomAvatar/avatarCache'
 
-interface ICustomAvatarProps extends BoxProps {
+interface ICustomAvatarProps {
   user: IMinimalUser
-  size?: MantineSize | number
+  size?: AvatarSize
+  /** Reads out the name of the person. Needed where the name is not written next to the picture. */
+  standalone?: boolean
+  className?: string
 }
 
 export const CustomAvatar = (props: ICustomAvatarProps) => {
-  const { user, size, ...other } = props
+  const { user, size, standalone = false, className } = props
   const auth = use(AuthenticationContext)
   const isAuthenticated = auth?.isAuthenticated ?? false
   const [blobUrl, setBlobUrl] = useState<string | undefined>(undefined)
@@ -43,10 +47,10 @@ export const CustomAvatar = (props: ICustomAvatarProps) => {
   return (
     <Avatar
       src={src}
-      name={`${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || undefined}
-      color='initials'
+      name={formatUser(user)}
       size={size}
-      {...other}
+      decorative={!standalone}
+      className={className}
     />
   )
 }

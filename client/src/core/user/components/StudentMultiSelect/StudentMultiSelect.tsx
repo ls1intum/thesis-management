@@ -13,7 +13,7 @@ import type {
   ILightUser,
   IMinimalUser,
 } from '@/core/user/requests/responses/user'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import { Person } from '@/core/ui/Person'
 
 const DB_PREFIX = 'db:'
 const KC_PREFIX = 'kc:'
@@ -289,11 +289,11 @@ export const StudentMultiSelect = ({
           return null
         }
         if (found.source === 'db') {
-          return <AvatarUser user={found.user} withUniversityId={true} />
+          return <Person user={found.user} withUniversityId />
         }
         return (
           <Group gap='xs' wrap='nowrap'>
-            <AvatarUser user={keycloakToMinimalUser(found.user)} />
+            <Person user={keycloakToMinimalUser(found.user)} />
             <Text size='xs' c='dimmed'>
               {found.user.email ?? found.user.username}
             </Text>

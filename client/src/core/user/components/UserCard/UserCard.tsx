@@ -12,7 +12,7 @@ const UserCard = ({ user, semester }: IUserCardProps) => {
   return (
     <Paper withBorder radius='md' p='md'>
       <Group align='center'>
-        <CustomAvatar user={user} size={48} />
+        <CustomAvatar user={user} size='large' />
         <Stack flex={1} gap={'0.25rem'}>
           <Title order={5}>
             {user.firstName} {user.lastName}

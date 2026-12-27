@@ -3,7 +3,7 @@ import { useIsSmallerBreakpoint } from '@/core/hooks/theme'
 import type { IInterviewSlot } from '@/interview/requests/responses/interview'
 import { useInterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/hooks'
 import SlotItem from '@/interview/pages/InterviewTopicOverviewPage/components/SlotItem'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import { Person } from '@/core/ui/Person'
 
 interface ICancelSlotConfirmationModalProps {
   cancelModalOpen: boolean
@@ -37,7 +37,7 @@ const CancelSlotConfirmationModal = ({
         {slot?.bookedBy && (
           <Input.Wrapper label='Interviewee'>
             <Paper withBorder p='xs'>
-              <AvatarUser user={slot?.bookedBy?.user} />
+              <Person user={slot?.bookedBy?.user} />
             </Paper>
           </Input.Wrapper>
         )}

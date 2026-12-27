@@ -1,10 +1,12 @@
 import { CustomAvatar } from '@/core/components/CustomAvatar/CustomAvatar'
 import { useAuthenticationContext, useLoggedInUser } from '@/core/hooks/authentication'
-import { Avatar, Button, Group, Input, Stack, Text, Tooltip } from '@mantine/core'
+import { Button, Group, Input, Stack, Text, Tooltip } from '@mantine/core'
 import { Dropzone, IMAGE_MIME_TYPE } from '@mantine/dropzone'
+import { Avatar } from '@tumaet/ui-react'
 import { useEffect, useState } from 'react'
 import { doRequest } from '@/core/requests/request'
 import { showSimpleError } from '@/core/utils/notification'
+import { formatUser } from '@/core/utils/format'
 import type { IUser } from '@/core/user/requests/responses/user'
 import AvatarCropModal from '@/core/user/components/AvatarCropModal/AvatarCropModal'
 
@@ -80,16 +82,11 @@ const AvatarInput = (props: IAvatarInputProps) => {
       >
         <Group>
           {previewUrl ? (
-            <Avatar
-              src={previewUrl}
-              name={`${user.firstName} ${user.lastName}`}
-              color='initials'
-              size='xl'
-            />
+            <Avatar src={previewUrl} name={formatUser(user)} size='xlarge' decorative />
           ) : (
             // The saved picture is only served to signed-in users (and publicly listed people), so it has to
             // be loaded with the login token; a plain image URL shows initials for most users.
-            <CustomAvatar user={user} size='xl' />
+            <CustomAvatar user={user} size='xlarge' />
           )}
           <Stack>
             <Text size='xl' inline>

@@ -38,6 +38,9 @@ const renderInput = (value?: File) => {
 
 describe('AvatarInput', () => {
   beforeEach(() => {
+    // A picture is shown once it is loaded, and jsdom loads none
+    vi.spyOn(HTMLImageElement.prototype, 'complete', 'get').mockReturnValue(true)
+    vi.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(1)
     URL.createObjectURL = vi.fn((blob: Blob | MediaSource) => `blob:mock-${(blob as Blob).size}`)
     URL.revokeObjectURL = vi.fn()
     // hand out the picture of the user
@@ -47,6 +50,7 @@ describe('AvatarInput', () => {
   afterEach(() => {
     clearAvatarCache()
     vi.clearAllMocks()
+    vi.restoreAllMocks()
   })
 
   test('shows the current picture, loaded with the login token', async () => {

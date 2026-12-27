@@ -56,7 +56,7 @@ const ResearchGroupCard = (props: IResearchGroup) => {
       </Stack>
 
       <Group pt={5}>
-        <CustomAvatar user={props.head} size={35} />
+        <CustomAvatar user={props.head} />
         <Stack gap={0}>
           <Text size='sm'>{formatUser(props.head)}</Text>
           <Text size='xs' c='dimmed'>
