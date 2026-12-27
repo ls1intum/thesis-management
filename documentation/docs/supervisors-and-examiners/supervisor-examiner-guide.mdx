@@ -47,19 +47,23 @@ The buttons above it choose the state (**Open**, **Paused**, **Draft**,
 
 ### Creating a Topic
 
-Press **Create topic** to open the topic modal. Fill in:
+Press **Create topic** to open the topic dialog. Fill in:
 
 - **Title** (required)
-- **Problem Statement** (rich text, required)
+- **Thesis types** the topic is offered for (all types if you choose none)
+- **Examiner** (required, one person)
+- **Supervisors** (required, one or more people)
+- **Research group** — only administrators can choose it, for everybody else it
+  is their own group
+- **Intended start** and **Application deadline** (optional dates, today or
+  later). Students can apply until the start of the day of the deadline.
+- **Problem statement** (rich text, required)
 - **Requirements**, **Goals**, **References** (rich text)
-- **Thesis Types** allowed (Bachelor / Master / Project / Seminar — multi-select)
-- **Intended Start Date** and **Application Deadline** (optional dates)
-- **Research Group** — locked if you belong to only one group
-- **Supervisors** (multi-select)
-- **Examiners** (multi-select — pre-filled with your group head)
 
-Save to publish. The topic then appears on the public landing page and is
-open for applications.
+**Create topic** publishes the topic: it appears on the public landing page and
+is open for applications. **Save as draft** keeps it in the **Draft** view of
+`/topics`, where only the people who manage topics see it. A draft needs the
+same required fields.
 
 !["Create topic" modal with title, problem statement, and role selectors](/img/screenshots/staff-02-topic-create.png)
 
@@ -71,7 +75,9 @@ open for applications.
 
 ### Editing or Closing a Topic
 
-- **Edit** re-opens the same modal, pre-populated.
+- **Edit** re-opens the same dialog with the current content. In a draft,
+  **Publish topic** makes the topic public and **Save as draft** keeps it a
+  draft.
 - **Close topic** in the menu next to **Edit** opens a small modal that asks _why_ (Topic was filled / Topic is
   outdated) and whether to **notify students** who have open applications.
   Closing a topic automatically rejects all its still-open applications and

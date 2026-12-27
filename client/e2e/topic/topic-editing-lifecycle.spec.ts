@@ -24,25 +24,22 @@ test.describe.serial('Topic 7 - Edit then Close', () => {
     // Verify modal opens with correct title
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible({ timeout: 10_000 })
-    await expect(dialog.getByRole('heading', { name: 'Edit Topic', exact: true })).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Edit topic', exact: true })).toBeVisible()
 
     // Verify the title field is pre-filled with the current topic title
-    const titleInput = dialog.getByLabel('Title')
-    await expect(titleInput).toBeVisible()
+    const titleInput = dialog.getByRole('textbox', { name: 'Title' })
+    await expect(titleInput).toBeVisible({ timeout: 10_000 })
     await expect(titleInput).toHaveValue(openTopicTitlePattern)
 
     // Verify other required fields are present in the modal
-    await expect(dialog.getByText('Thesis Types')).toBeVisible()
-    await expect(dialog.getByText('Problem Statement')).toBeVisible()
+    await expect(dialog.getByRole('combobox', { name: 'Thesis types' })).toBeVisible()
+    await expect(dialog.getByRole('textbox', { name: 'Problem statement' })).toBeVisible()
 
     // Change the title
     await titleInput.clear()
     await titleInput.fill('E2E Gap4: Edited Open Topic')
 
-    // Click "Save Changes" button
-    const saveButton = dialog.getByRole('button', { name: 'Save Changes' })
-    await expect(saveButton).toBeEnabled({ timeout: 10_000 })
-    await saveButton.click()
+    await dialog.getByRole('button', { name: 'Save changes' }).click()
 
     // Verify modal closes
     await expect(dialog).not.toBeVisible({ timeout: 15_000 })
@@ -77,7 +74,9 @@ test.describe.serial('Topic 7 - Edit then Close', () => {
 
     if (!rowVisible) {
       await closedTab.click()
-      await expect(page.locator('tr').filter({ hasText: openTopicTitlePattern }).first()).toBeVisible({
+      await expect(
+        page.locator('tr').filter({ hasText: openTopicTitlePattern }).first(),
+      ).toBeVisible({
         timeout: 10_000,
       })
       return

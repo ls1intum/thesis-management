@@ -1,66 +1,41 @@
-import { Group, Box, Text } from '@mantine/core'
+import type { CSSProperties } from 'react'
+import { ThesisTypeColor } from '@/core/config/colors'
 import { formatThesisType } from '@/core/utils/format'
+import classes from './ThesisTypBadge.module.css'
 
 interface ThesisTypeBadgeProps {
   type: string
+  /** `gray` for the muted color of the theme, or a CSS color. */
   textColor?: string
   fontWeight?: number | string
   textSize?: 'sm' | 'xs' | 'md' | 'lg' | 'xl' | (string & {}) | undefined
 }
 
-const getTypeColor = (type: string): string => {
-  switch (type.toLowerCase()) {
-    case 'bachelor':
-      return 'indigo.3'
-    case 'master':
-      return 'pink.3'
-    case 'guided_research':
-      return 'yellow.3'
-    case 'interdisciplinary_project':
-      return 'lime.3'
-    default:
-      return 'gray.3'
-  }
-}
-
-const getIndicatorSize = (
-  size: 'sm' | 'xs' | 'md' | 'lg' | 'xl' | (string & {}) | undefined,
-): number => {
-  switch (size) {
-    case 'xs':
-      return 10
-    case 'sm':
-      return 15
-    case 'md':
-      return 17
-    case 'lg':
-      return 20
-    case 'xl':
-      return 24
-    default:
-      return 15
-  }
-}
-
+/** Type of a thesis with a dot in the color of the type. */
 const ThesisTypeBadge = ({
   type,
   textColor,
   fontWeight,
   textSize = 'sm',
-}: ThesisTypeBadgeProps) => (
-  <Group key={type} gap={'0.25rem'} wrap='nowrap'>
-    <Box
-      w={getIndicatorSize(textSize)}
-      h={getIndicatorSize(textSize)}
-      style={{ borderRadius: '50%' }}
-      bg={getTypeColor(type)}
-    />
-    <Text size={textSize} c={textColor} fw={fontWeight}>
-      {type.toLowerCase() === 'interdisciplinary_project'
-        ? formatThesisType(type, true)
-        : formatThesisType(type)}
-    </Text>
-  </Group>
-)
+}: ThesisTypeBadgeProps) => {
+  const isMuted = textColor === 'gray'
+  const isLong = type.toUpperCase() === 'INTERDISCIPLINARY_PROJECT'
+
+  return (
+    <span
+      className={classes.badge}
+      data-size={textSize}
+      data-muted={isMuted || undefined}
+      style={{ color: isMuted ? undefined : textColor, fontWeight }}
+    >
+      <span
+        aria-hidden
+        className={classes.dot}
+        style={{ '--type-color': ThesisTypeColor[type.toUpperCase()] } as CSSProperties}
+      />
+      {formatThesisType(type, isLong)}
+    </span>
+  )
+}
 
 export default ThesisTypeBadge
