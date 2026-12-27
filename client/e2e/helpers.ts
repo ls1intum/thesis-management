@@ -366,3 +366,11 @@ export function createAbstractTestPdfBuffer(): Buffer {
 
   return Buffer.from(pdf, 'latin1')
 }
+
+/** Waits for an element that may be missing, e.g. because a previous attempt has already changed the data. */
+export async function appears(locator: Locator, timeout = 8_000): Promise<boolean> {
+  return locator.waitFor({ timeout }).then(
+    () => true,
+    () => false,
+  )
+}

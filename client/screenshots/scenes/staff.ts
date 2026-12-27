@@ -105,7 +105,7 @@ export const staffScenes: Scene[] = [
     run: async (page) => {
       await goto(page, '/topics')
       await expectVisible(page.getByRole('heading', { name: /manage topics/i }))
-      const createButton = page.getByRole('button', { name: 'Create Topic', exact: true })
+      const createButton = page.getByRole('button', { name: 'Create topic', exact: true })
       await expectVisible(createButton)
       await createButton.click()
       await expectVisible(page.getByRole('dialog'))
@@ -114,7 +114,7 @@ export const staffScenes: Scene[] = [
   },
   {
     filename: 'staff-03-topics-list',
-    description: 'Manage Topics page with state filter and topic rows',
+    description: 'Manage topics page with state filter and topic rows',
     role: 'examiner',
     run: async (page) => {
       await goto(page, '/topics')

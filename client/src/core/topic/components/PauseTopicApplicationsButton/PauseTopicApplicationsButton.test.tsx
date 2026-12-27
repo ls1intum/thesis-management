@@ -47,7 +47,7 @@ describe('PauseTopicApplicationsButton', () => {
       <PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} onChange={onChange} />,
     )
     await user.click(screen.getByRole('button', { name: 'Pause applications' }))
-    expect(await screen.findByLabelText('Resume Date')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Resume date')).toBeInTheDocument()
     const submitButtons = screen.getAllByRole('button', { name: 'Pause applications' })
     await user.click(submitButtons[submitButtons.length - 1])
 
@@ -68,7 +68,7 @@ describe('PauseTopicApplicationsButton', () => {
 
     renderWithProviders(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} />)
     await user.click(screen.getByRole('button', { name: 'Pause applications' }))
-    const resumeDateInput = await screen.findByLabelText('Resume Date')
+    const resumeDateInput = await screen.findByLabelText('Resume date')
     await user.type(resumeDateInput, '2099-01-15')
     await user.tab()
     const submitButtons = screen.getAllByRole('button', { name: 'Pause applications' })
@@ -81,6 +81,16 @@ describe('PauseTopicApplicationsButton', () => {
         data: { resumeAt: new Date(2099, 0, 15).toISOString() },
       }),
     )
+  })
+
+  test('does not pause a topic with a resume date in the past', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} />)
+    await user.click(screen.getByRole('button', { name: 'Pause applications' }))
+    await user.type(await screen.findByLabelText('Resume date'), '2020-01-15{Enter}')
+
+    expect(requestMock.doRequest).not.toHaveBeenCalled()
+    expect(screen.getByText(/or a later day/)).toBeInTheDocument()
   })
 
   test('resumes a paused topic right away', async () => {
@@ -112,7 +122,7 @@ describe('PauseTopicApplicationsButton', () => {
       <PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} onChange={onChange} />,
     )
     await user.click(screen.getByRole('button', { name: 'Pause applications' }))
-    await screen.findByLabelText('Resume Date')
+    await screen.findByLabelText('Resume date')
     const submitButtons = screen.getAllByRole('button', { name: 'Pause applications' })
     await user.click(submitButtons[submitButtons.length - 1])
 
@@ -125,7 +135,7 @@ describe('PauseTopicApplicationsButton', () => {
   })
 
   test('explains the effect of pausing next to the action', () => {
-    renderWithProviders(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} compact />)
+    renderWithProviders(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} />)
 
     expect(screen.getByRole('button', { name: 'About pausing applications' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Pause applications' })).toBeInTheDocument()

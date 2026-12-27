@@ -42,14 +42,14 @@ needs your attention:
 
 ## 2. Managing Thesis Topics
 
-Open `/topics` to see all topics your account manages. The table has columns
-for state, title, thesis types, examiner, supervisor, and creation date. A
-segmented control at the top filters by state (**OPEN**, **PAUSED**, **DRAFT**,
-**CLOSED**, **EXPIRED**). The **OPEN** view also lists paused topics.
+Open `/topics` to see all topics your account manages. The list shows the title
+with the thesis types, the examiner, the supervisors, and the creation date.
+The buttons above it choose the state (**Open**, **Paused**, **Draft**,
+**Closed**, **Expired**). The **Open** view also lists paused topics.
 
 ### Creating a Topic
 
-Press **Create Topic** to open the topic modal. Fill in:
+Press **Create topic** to open the topic modal. Fill in:
 
 - **Title** (required)
 - **Problem Statement** (rich text, required)
@@ -63,7 +63,7 @@ Press **Create Topic** to open the topic modal. Fill in:
 Save to publish. The topic then appears on the public landing page and is
 open for applications.
 
-!["Create Topic" modal with title, problem statement, and role selectors](/img/screenshots/staff-02-topic-create.png)
+!["Create topic" modal with title, problem statement, and role selectors](/img/screenshots/staff-02-topic-create.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53599"
@@ -74,7 +74,7 @@ open for applications.
 ### Editing or Closing a Topic
 
 - **Edit** re-opens the same modal, pre-populated.
-- **Close** opens a small modal that asks _why_ (Topic was filled / Topic is
+- **Close topic** in the menu next to **Edit** opens a small modal that asks _why_ (Topic was filled / Topic is
   outdated) and whether to **notify students** who have open applications.
   Closing a topic automatically rejects all its still-open applications and
   ends any related interview processes.
@@ -84,24 +84,24 @@ open for applications.
 To stop new applications for a while without closing the topic, for example
 while you review several candidates or are away, pause the topic.
 
-- **Pause applications** is the pause button next to **Close** on `/topics` and
-  a button on the topic page. It opens a modal with an optional **Resume
-  Date**. The info icon next to the button explains the effect.
+- **Pause applications** is in the menu next to **Edit** on `/topics` and a
+  button on the topic page. It opens a modal that explains the effect and has
+  an optional **Resume date**.
 - A paused topic is hidden from the topic list on the landing page and in the
   application form, and the server rejects new applications for it. Students
   who open the topic page through a direct link see **Apply Now** disabled with
   the note that the topic is currently not accepting new applications.
 - Existing applications and interviews are not affected. You can keep
   reviewing, accepting, and rejecting them as usual.
-- On `/topics`, paused topics have the state **PAUSED** and show the resume
+- On `/topics`, paused topics are marked as **Paused** and show the resume
   date, if you set one. The topic page shows it as well.
-- **Resume applications** (play button on `/topics`, button on the topic page)
+- **Resume applications** (same menu on `/topics`, button on the topic page)
   opens the topic again right away. With a resume date, the topic accepts
   applications again on that date without further action.
 - If the application deadline passes while the topic is paused, the topic
-  becomes **EXPIRED**. Closing a paused topic works as usual.
+  becomes **Expired**. Closing a paused topic works as usual.
 
-![Manage Topics page with state filter and topics table](/img/screenshots/staff-03-topics-list.png)
+![Manage topics page with state filter and topics table](/img/screenshots/staff-03-topics-list.png)
 
 ## 3. Reviewing Applications
 

@@ -1,0 +1,103 @@
+@layer app {
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 10rem;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .table td {
+    vertical-align: top;
+  }
+
+  .table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .table[aria-busy='true'] tbody {
+    opacity: 0.6;
+  }
+
+  .title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+  }
+
+  .title a {
+    font-weight: 600;
+    color: var(--tumaet-ui-accent-color);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+  }
+
+  .title a:hover {
+    text-decoration: underline;
+  }
+
+  .title a:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: 2px;
+  }
+
+  .types {
+    margin-top: 0.125rem;
+    font-size: 0.8125rem;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .date {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /* Every topic becomes a block. The labels replace the column headings, which stay available to screen readers. */
+  @media (max-width: 700px) {
+    .table,
+    .table tbody {
+      display: block;
+    }
+
+    .table thead {
+      position: absolute;
+      overflow: hidden;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+
+    .table tbody tr {
+      display: grid;
+      gap: 0.5rem;
+      padding: 0.875rem 1rem;
+    }
+
+    .table tbody tr + tr {
+      border-top: 1px solid var(--tumaet-ui-border-color);
+    }
+
+    .table tbody td {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+
+    .table tbody td[data-label] {
+      display: grid;
+      grid-template-columns: 6rem minmax(0, 1fr);
+      gap: 0.5rem;
+    }
+
+    .table tbody td[data-label]::before {
+      content: attr(data-label);
+      color: var(--tumaet-ui-muted-color);
+    }
+
+    .table tbody td:empty {
+      display: none;
+    }
+  }
+}

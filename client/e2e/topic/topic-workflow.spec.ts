@@ -14,7 +14,7 @@ test.describe('Topic Workflow - Examiner creates a topic', () => {
     test.setTimeout(120_000) // Extended timeout — form with server-side search fields
 
     await navigateTo(page, '/topics')
-    await expect(page.getByRole('heading', { name: 'Manage Topics', exact: true })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Manage topics', exact: true })).toBeVisible({
       timeout: 30_000,
     })
 
@@ -78,7 +78,7 @@ test.describe('Topic Workflow - Examiner2 creates a topic for DSA group', () => 
     test.setTimeout(120_000)
 
     await navigateTo(page, '/topics')
-    await expect(page.getByRole('heading', { name: 'Manage Topics', exact: true })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Manage topics', exact: true })).toBeVisible({
       timeout: 30_000,
     })
 

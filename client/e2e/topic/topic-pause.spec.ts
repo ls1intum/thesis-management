@@ -7,7 +7,7 @@ const topicTitle = 'E2E Pause: Pausable Open Topic'
 
 async function openTopicRow(page: Page) {
   await navigateTo(page, '/topics')
-  await expect(page.getByRole('heading', { name: 'Manage Topics', exact: true })).toBeVisible({
+  await expect(page.getByRole('heading', { name: 'Manage topics', exact: true })).toBeVisible({
     timeout: 30_000,
   })
 
@@ -53,30 +53,33 @@ test.describe.serial('Topic - Pause applications', () => {
 
     const row = await openTopicRow(page)
 
+    const openMenu = () =>
+      row.getByRole('button', { name: `More actions for ${topicTitle}` }).click()
+    const pauseItem = page.getByRole('menuitem', { name: 'Pause applications' })
+    const resumeItem = page.getByRole('menuitem', { name: 'Resume applications' })
+
     // A retry may start with the topic still paused from the previous attempt
-    const resumeButton = row.getByRole('button', { name: 'Resume applications' })
-    if (await resumeButton.isVisible().catch(() => false)) {
-      await resumeButton.click()
+    await openMenu()
+    await expect(pauseItem.or(resumeItem)).toBeVisible()
+    if (await resumeItem.isVisible()) {
+      await resumeItem.click()
+      await expect(row.getByText(/^Paused/)).toBeHidden({ timeout: 10_000 })
+      await openMenu()
     }
 
-    const pauseButton = row.getByRole('button', { name: 'Pause applications' })
-    await expect(pauseButton).toBeVisible({ timeout: 10_000 })
-
-    await row.getByRole('button', { name: 'About pausing applications' }).hover()
-    await expect(
-      page.getByRole('tooltip').filter({ hasText: /Paused topics are hidden from the topic list/ }),
-    ).toBeVisible()
-
-    await pauseButton.click()
+    await pauseItem.click()
     const dialog = page.getByRole('dialog')
-    await expect(dialog.getByRole('heading', { name: 'Pause Applications' })).toBeVisible()
-    await expect(dialog.getByLabel('Resume Date')).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Pause applications' })).toBeVisible()
+    await expect(dialog.getByText(/Paused topics are hidden from the topic list/)).toBeVisible()
+    await expect(dialog.getByLabel('Resume date')).toBeVisible()
     await dialog.getByRole('button', { name: 'Pause applications' }).click()
     await expect(dialog).toBeHidden({ timeout: 10_000 })
 
-    // Paused topics stay in the Open view of Manage Topics, marked as paused
-    await expect(row.getByText('PAUSED')).toBeVisible({ timeout: 10_000 })
-    await expect(row.getByRole('button', { name: 'Resume applications' })).toBeVisible()
+    // Paused topics stay in the Open view of Manage topics, marked as paused
+    await expect(row.getByText('Paused', { exact: true })).toBeVisible({ timeout: 10_000 })
+    await openMenu()
+    await expect(resumeItem).toBeVisible()
+    await page.keyboard.press('Escape')
 
     await withStudentPage(browser, async (studentPage) => {
       expect(await searchLandingPage(studentPage)).not.toContain(topicId)

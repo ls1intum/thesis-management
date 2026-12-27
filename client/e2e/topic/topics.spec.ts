@@ -77,12 +77,25 @@ test.describe('Topics - Management (Examiner)', () => {
     })
     // Create topic button should be visible for management
     await expect(page.getByRole('button', { name: 'Create Topic' })).toBeVisible()
-    // Table should have column headers
-    await expect(page.getByText('Title').first()).toBeVisible()
+    await expect(page.getByRole('columnheader', { name: 'Topic', exact: true })).toBeVisible()
 
     // Should show seeded topics belonging to examiner's group (ASE)
     await expect(page.getByText(/Automated Code Review/i).first()).toBeVisible({ timeout: 10_000 })
     await expect(page.getByText(/Continuous Integration/i).first()).toBeVisible({ timeout: 5_000 })
+  })
+
+  test('manage topics page fits on a phone', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await navigateTo(page, '/topics')
+
+    const row = page.getByRole('row').filter({ hasText: /Automated Code Review/i })
+    await expect(row).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('button', { name: 'Create topic' })).toBeInViewport({ ratio: 1 })
+
+    const menu = row.getByRole('button', { name: /^More actions for / })
+    await menu.scrollIntoViewIfNeeded()
+    await expect(menu).toBeInViewport({ ratio: 1 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   })
 
   test('topic detail page shows topic information and sections', async ({ page }) => {
