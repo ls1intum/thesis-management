@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
-import { EmptyState, Paginator, ProgressSpinner, Table, Tag } from '@tumaet/ui-react'
+import { EmptyState, Table, Tag } from '@tumaet/ui-react'
 import { Link } from 'react-router'
 import { useTopicsContext } from '@/core/topic/providers/TopicsProvider/hooks'
 import type { ITopicOverview } from '@/core/topic/requests/responses/topic'
 import { TopicState } from '@/core/topic/requests/responses/topic'
+import { ListPaginator } from '@/core/ui/ListPaginator'
+import { Loading } from '@/core/ui/Loading'
 import { PersonList } from '@/core/ui/PersonList'
 import { Section } from '@/core/ui/Section'
 import { formatDate, formatThesisType } from '@/core/utils/format'
@@ -31,10 +33,7 @@ export const TopicList = ({ onEdit }: ITopicListProps) => {
   if (!topics) {
     return (
       <Section>
-        <div role='status' className={classes.loading}>
-          <ProgressSpinner aria-hidden />
-          Loading topics
-        </div>
+        <Loading>Loading topics</Loading>
       </Section>
     )
   }
@@ -98,16 +97,13 @@ export const TopicList = ({ onEdit }: ITopicListProps) => {
           ))}
         </tbody>
       </Table>
-      {topics.totalElements > limit && (
-        <Paginator
-          aria-label='Pages of the topic list'
-          totalRecords={topics.totalElements}
-          page={page}
-          pageSize={limit}
-          showRowsPerPage={false}
-          onPageChange={setPage}
-        />
-      )}
+      <ListPaginator
+        label='Pages of the topic list'
+        total={topics.totalElements}
+        page={page}
+        pageSize={limit}
+        onPageChange={setPage}
+      />
     </Section>
   )
 }

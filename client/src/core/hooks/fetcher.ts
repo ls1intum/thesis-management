@@ -5,6 +5,7 @@ import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import type { ITopic, ITopicOverview, TopicState } from '@/core/topic/requests/responses/topic'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import type { IApplicationLimit } from '@/core/application/requests/responses/applicationLimit'
 
 export function useThesis(thesisId: string | undefined) {
@@ -148,4 +149,27 @@ export function useApplicationLimit(researchGroupId: string | undefined) {
   }, [researchGroupId])
 
   return limit
+}
+
+/** All research groups, for people who are not logged in as well. `undefined` while they are loading. */
+export function useResearchGroups() {
+  const [researchGroups, setResearchGroups] = useState<ILightResearchGroup[]>()
+
+  useEffect(
+    () =>
+      doRequest<ILightResearchGroup[]>(
+        '/v2/research-groups/light',
+        { method: 'GET', requiresAuth: false, params: { search: '' } },
+        (response) => {
+          if (!response.ok) {
+            showSimpleError(getApiResponseErrorMessage(response))
+          }
+
+          setResearchGroups(response.ok ? response.data : [])
+        },
+      ),
+    [],
+  )
+
+  return researchGroups
 }

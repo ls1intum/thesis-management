@@ -148,6 +148,15 @@
     color: var(--tumaet-ui-muted-color);
   }
 
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 10rem;
+    color: var(--tumaet-ui-muted-color);
+  }
+
   .modalForm {
     display: flex;
     flex-direction: column;
