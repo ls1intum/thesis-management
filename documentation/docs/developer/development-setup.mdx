@@ -430,6 +430,15 @@ private List<ChildEntity> children = new ArrayList<>();
 
 ## Client
 
+### User Interface Library
+
+The user interface moves from Mantine to [`@tumaet/ui-react`](https://github.com/ls1intum/tum-aet-ui-react), the library of the AET applications. Until the last page has moved, both are loaded:
+
+- **New code** uses `@tumaet/ui-react` and the layout components in `client/src/core/ui` (`PageHeader`, `Section`, `Stack`, `Row`, `PersonList`). `client/test/mantine-budget.test.mjs` limits the number of files that import Mantine; lower `MAX_FILES` with every file that has moved.
+- **Stylesheets** are in cascade layers. `client/index.html` sets their order: `mantine, mantine-datatable, tumaet-ui, app`. Styles of the application belong in `@layer app` and use the `--tumaet-ui-*` tokens, not `--mantine-*` variables or fixed colours.
+- **Dark mode**: `ThemeSync` copies the colour scheme that Mantine resolved to the `data-theme` attribute of the page, which the library reads.
+- **Tests** select elements by role, label or text, never by a class name of a library.
+
 ### Coding Conventions
 
 #### Handling API Responses
