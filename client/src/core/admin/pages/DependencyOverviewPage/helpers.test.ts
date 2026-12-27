@@ -1,17 +1,18 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
   buildComponentKey,
+  compareDependencies,
   downloadJson,
   highestSeverity,
   SEVERITY_RANK,
-  severityColor,
 } from '@/core/admin/pages/DependencyOverviewPage/helpers'
+import type { IDependency } from '@/core/admin/pages/DependencyOverviewPage/helpers'
 import type {
   ISbomComponent,
   IVulnerability,
 } from '@/core/admin/requests/responses/dependencyOverview'
 
-const vuln = (severity: IVulnerability['severity'], id = severity): IVulnerability => ({
+const vuln = (severity: IVulnerability['severity'], id: string = severity): IVulnerability => ({
   id,
   severity,
 })
@@ -50,16 +51,6 @@ describe('buildComponentKey', () => {
   })
 })
 
-describe('severityColor', () => {
-  it('maps each severity to its Mantine color', () => {
-    expect(severityColor('CRITICAL')).toBe('red')
-    expect(severityColor('HIGH')).toBe('orange')
-    expect(severityColor('MEDIUM')).toBe('yellow')
-    expect(severityColor('LOW')).toBe('green')
-    expect(severityColor('UNKNOWN')).toBe('gray')
-  })
-})
-
 describe('SEVERITY_RANK', () => {
   it('orders severities from highest to lowest', () => {
     expect(SEVERITY_RANK.CRITICAL).toBeGreaterThan(SEVERITY_RANK.HIGH)
@@ -88,6 +79,30 @@ describe('highestSeverity', () => {
 
   it('treats UNKNOWN as the lowest', () => {
     expect(highestSeverity([vuln('UNKNOWN'), vuln('LOW')])).toBe('LOW')
+  })
+})
+
+describe('compareDependencies', () => {
+  const dependency = (name: string, version: string, vulnerabilities: IVulnerability[] = []) =>
+    ({ name, version, group: '', vulnerabilities }) as unknown as IDependency
+
+  const sorted = (rows: IDependency[], column: string) =>
+    [...rows].sort((a, b) => compareDependencies(a, b, column)).map(({ name }) => name)
+
+  it('compares names without case and versions as numbers', () => {
+    const rows = [dependency('react', '19.0.0'), dependency('Axios', '2.0.0')]
+    expect(sorted(rows, 'name')).toEqual(['Axios', 'react'])
+    expect(sorted(rows, 'version')).toEqual(['Axios', 'react'])
+  })
+
+  it('puts the severity before the number of vulnerabilities', () => {
+    const rows = [
+      dependency('critical', '1', [vuln('CRITICAL')]),
+      dependency('two low', '1', [vuln('LOW', '1'), vuln('LOW', '2')]),
+      dependency('low', '1', [vuln('LOW')]),
+      dependency('safe', '1'),
+    ]
+    expect(sorted(rows, 'vulnerabilities')).toEqual(['safe', 'low', 'two low', 'critical'])
   })
 })
 

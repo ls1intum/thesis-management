@@ -42,6 +42,7 @@ describe('StudyProgramsTab', () => {
   test('lists the study programs with school and status', () => {
     renderTab()
 
+    expect(screen.getByRole('table', { name: 'Study programs' })).toBeInTheDocument()
     expect(screen.getByText('Informatics')).toBeInTheDocument()
     expect(screen.getByText('COMPUTER_SCIENCE')).toBeInTheDocument()
     expect(screen.getByText('CIT')).toBeInTheDocument()
@@ -52,7 +53,7 @@ describe('StudyProgramsTab', () => {
   test('filters by name, key and school', async () => {
     const user = userEvent.setup()
     renderTab()
-    const search = screen.getByPlaceholderText('Search study programs...')
+    const search = screen.getByRole('searchbox', { name: 'Search study programs' })
 
     await user.type(search, 'management')
     expect(screen.queryByText('Informatics')).not.toBeInTheDocument()
@@ -134,7 +135,7 @@ describe('StudyProgramsTab', () => {
     const row = screen.getByText('Informatics').closest('tr') as HTMLElement
     await user.click(within(row).getByRole('button', { name: /^Delete study program/ }))
     const question = await screen.findByRole('alertdialog', { name: 'Delete study program?' })
-    await user.click(within(question).getByRole('button', { name: 'Delete' }))
+    await user.click(within(question).getByRole('button', { name: 'Delete study program' }))
 
     await waitFor(() =>
       expect(showSimpleError).toHaveBeenCalledWith(

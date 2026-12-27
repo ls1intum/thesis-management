@@ -25,7 +25,7 @@ test.describe('Organization - Admin', () => {
 
   test('lists the study programs and filters them', async ({ page }) => {
     await navigateTo(page, '/admin/organization')
-    await page.getByRole('tab', { name: 'Study Programs' }).click()
+    await page.getByRole('tab', { name: 'Study programs' }).click()
 
     await expect(page.getByRole('cell', { name: 'Computer Science', exact: true })).toBeVisible({
       timeout: 30_000,
@@ -34,7 +34,7 @@ test.describe('Organization - Admin', () => {
       page.getByRole('cell', { name: 'Management and Technology', exact: true }),
     ).toBeVisible()
 
-    await page.getByPlaceholder('Search study programs...').fill('management')
+    await page.getByRole('searchbox', { name: 'Search study programs' }).fill('management')
     await expect(page.getByRole('cell', { name: 'Computer Science', exact: true })).toBeHidden()
     await expect(
       page.getByRole('cell', { name: 'Management and Technology', exact: true }),
@@ -51,21 +51,23 @@ test.describe('Organization - Admin', () => {
     const programName = `E2E Program ${suffix}`
 
     await navigateTo(page, '/admin/organization')
-    await expect(page.getByRole('button', { name: 'Add School' })).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('button', { name: 'Add school' })).toBeVisible({ timeout: 30_000 })
 
     // school with an invalid portal is rejected on the client
-    await page.getByRole('button', { name: 'Add School' }).click()
-    let dialog = page.getByRole('dialog', { name: 'Add School' })
+    await page.getByRole('button', { name: 'Add school' }).click()
+    let dialog = page.getByRole('dialog', { name: 'Add school' })
     await dialog.getByLabel('Name').fill(schoolName)
     await dialog.getByLabel('Abbreviation').fill(abbreviation)
     await dialog.getByLabel('Thesis portal').fill('javascript:alert(1)')
     await dialog.getByRole('button', { name: 'Create' }).click()
-    await expect(dialog.getByText('Enter an address that starts with https:// or http://.')).toBeVisible()
+    await expect(
+      dialog.getByText('Enter an address that starts with https:// or http://.'),
+    ).toBeVisible()
 
     // valid school
     await dialog.getByLabel('Thesis portal').fill(`https://portal.${suffix}.example.org/`)
     await dialog.getByRole('button', { name: 'Create' }).click()
-    await expect(page.getByText('School created')).toBeVisible()
+    await expect(toast(page, 'School created')).toBeVisible()
 
     const school = page.getByTestId(`school-${abbreviation}`)
     await expect(school).toBeVisible()
@@ -75,16 +77,16 @@ test.describe('Organization - Admin', () => {
     ).toBeVisible()
 
     // department
-    await school.getByRole('button', { name: 'Add Department' }).click()
+    await school.getByRole('button', { name: 'Add department' }).click()
     dialog = page.getByRole('dialog', { name: /Add department/ })
     await dialog.getByLabel('Name').fill(departmentName)
     await dialog.getByRole('button', { name: 'Create' }).click()
     await expect(school.getByText(departmentName)).toBeVisible()
 
     // study program in that school
-    await page.getByRole('tab', { name: 'Study Programs' }).click()
-    await page.getByRole('button', { name: 'Add Study Program' }).click()
-    dialog = page.getByRole('dialog', { name: 'Add Study Program' })
+    await page.getByRole('tab', { name: 'Study programs' }).click()
+    await page.getByRole('button', { name: 'Add study program' }).click()
+    dialog = page.getByRole('dialog', { name: 'Add study program' })
     await dialog.getByLabel('Name').fill(programName)
     await dialog.getByRole('combobox', { name: 'School' }).click()
     await page.getByRole('option', { name: `${schoolName} (${abbreviation})` }).click()
@@ -103,27 +105,27 @@ test.describe('Organization - Admin', () => {
     ).toBeVisible()
 
     // deactivate the program instead
-    await page.getByRole('tab', { name: 'Study Programs' }).click()
+    await page.getByRole('tab', { name: 'Study programs' }).click()
     await programRow.getByRole('button', { name: /Edit study program/ }).click()
-    dialog = page.getByRole('dialog', { name: 'Edit Study Program' })
+    dialog = page.getByRole('dialog', { name: 'Edit study program' })
     await dialog.getByLabel('Active').uncheck()
     await dialog.getByRole('button', { name: 'Save' }).click()
     await expect(programRow.getByText('Inactive')).toBeVisible()
 
     // clean up in the order the dependencies require: program, department, then the school
     await programRow.getByRole('button', { name: /Delete study program/ }).click()
-    await confirm(page, 'Delete')
+    await confirm(page, 'Delete study program')
     await expect(programRow).toBeHidden()
 
     await page.getByRole('tab', { name: 'Schools' }).click()
     await school.getByText(schoolName).click()
     await school.getByRole('button', { name: `Delete department ${departmentName}` }).click()
-    await confirm(page, 'Delete')
+    await confirm(page, 'Delete department')
     await expect(school.getByText(departmentName)).toBeHidden()
 
     await school.getByRole('button', { name: 'Delete school' }).click()
     await confirm(page, 'Delete school')
-    await expect(page.getByText('School deleted')).toBeVisible()
+    await expect(toast(page, 'School deleted')).toBeVisible()
     await expect(school).toBeHidden()
   })
 
@@ -144,6 +146,8 @@ test.describe('Organization - Access', () => {
   test('students cannot open the administration of the organization', async ({ page }) => {
     await navigateTo(page, '/admin/organization')
 
-    await expect(page.getByText('You do not have access to this page')).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByText('You do not have access to this page')).toBeVisible({
+      timeout: 30_000,
+    })
   })
 })

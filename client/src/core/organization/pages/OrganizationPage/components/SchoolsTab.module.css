@@ -1,0 +1,47 @@
+@layer app {
+  .hint {
+    max-width: 46rem;
+    margin: 0;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .schools,
+  .departments {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .schools {
+    gap: 0.625rem;
+  }
+
+  .departments li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.25rem 0;
+  }
+
+  .departments li + li {
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .department {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .departmentsTitle {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}

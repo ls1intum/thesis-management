@@ -1,0 +1,71 @@
+@layer app {
+  .text {
+    max-width: 46rem;
+    margin: 0;
+  }
+
+  .search {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+  }
+
+  .searchField {
+    flex: 1 1 14rem;
+    min-width: 0;
+  }
+
+  .results {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-md);
+    list-style: none;
+  }
+
+  .results li + li {
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .result {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-radius: var(--tumaet-ui-radius-md);
+    background: none;
+    font: inherit;
+    text-align: start;
+    color: inherit;
+    cursor: pointer;
+  }
+
+  .result:hover {
+    background: var(--tumaet-ui-hover-background);
+  }
+
+  .result[aria-pressed='true'] {
+    background: var(--tumaet-ui-highlight-background);
+    color: var(--tumaet-ui-highlight-color);
+  }
+
+  .result:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: -2px;
+  }
+
+  .preview {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .preview h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}

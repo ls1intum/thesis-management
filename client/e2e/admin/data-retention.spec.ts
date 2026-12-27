@@ -1,10 +1,20 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo, navigateToDetail } from '../helpers'
+import type { Page } from '@playwright/test'
+import { authStatePath, confirm, navigateTo, navigateToDetail, toast } from '../helpers'
 
 const OLD_REJECTED_APPLICATION_ID = '00000000-0000-4000-c000-000000000009'
 const RECENT_REJECTED_APPLICATION_ID = '00000000-0000-4000-c000-000000000006'
 // NOT_ASSESSED application in ASE research group that the supervisor can access
 const SUPERVISOR_VISIBLE_APPLICATION_ID = '00000000-0000-4000-c000-000000000004'
+
+async function deleteExpiredApplications(page: Page) {
+  await page.getByRole('button', { name: 'Delete expired applications' }).click()
+  await expect(page.getByRole('alertdialog')).toContainText('permanently deleted')
+  await confirm(page, 'Delete expired applications')
+  await expect(
+    toast(page, /Deleted \d+ expired rejected application|No expired applications found/),
+  ).toBeVisible({ timeout: 15_000 })
+}
 
 test.describe('Data Retention - Admin Operations', () => {
   test.use({ storageState: authStatePath('admin') })
@@ -50,19 +60,12 @@ test.describe('Data Retention - Admin Operations', () => {
       timeout: 30_000,
     })
 
-    await expect(page.getByRole('heading', { name: 'Data Retention' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Data retention' })).toBeVisible()
 
     // Verify the cleanup description text is shown
     await expect(page.getByText(/permanently delete rejected applications/i)).toBeVisible()
 
-    const cleanupButton = page.getByRole('button', { name: 'Run Cleanup' })
-    await expect(cleanupButton).toBeVisible()
-    await cleanupButton.click()
-
-    // Verify a success notification appears (either deleted count or no expired)
-    await expect(
-      page.getByText(/Deleted \d+ expired rejected application|No expired applications found/),
-    ).toBeVisible({ timeout: 15_000 })
+    await deleteExpiredApplications(page)
   })
 
   test('recent rejected application survives cleanup', async ({ page }) => {
@@ -73,10 +76,7 @@ test.describe('Data Retention - Admin Operations', () => {
     await expect(page.getByRole('heading', { name: 'Administration' })).toBeVisible({
       timeout: 30_000,
     })
-    await page.getByRole('button', { name: 'Run Cleanup' }).click()
-    await expect(
-      page.getByText(/Deleted \d+ expired rejected application|No expired applications found/),
-    ).toBeVisible({ timeout: 15_000 })
+    await deleteExpiredApplications(page)
 
     // Now verify the recent rejected application still exists
     const heading = page.getByRole('heading', { name: /Student5 User/i })
