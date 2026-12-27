@@ -139,7 +139,7 @@ store nothing until the supervisor saves the entries.
 
 | Action | Who |
 | --- | --- |
-| Run **Get AI Feedback** | Students on the thesis, during the _Proposal_ (proposal review) or _Writing_ (thesis review) phase |
+| Run **Get AI feedback** | Students on the thesis, during the _Proposal_ (proposal review) or _Writing_ (thesis review) phase |
 | **Generate with AI**, **Import notes**, **Classify** | Supervisors and examiners of the thesis, and platform admins |
 | Read or edit a group's guidelines | Group Admins of that group, and platform admins |
 
@@ -172,8 +172,8 @@ and then runs the review without the checklist.
 | "…guidelines could not be turned into review rules" | The last **Save and process guidelines** failed. The reason is shown in the research group settings under **AI review guidelines**. |
 | "…not assigned to a research group" | Assign the thesis to a research group. |
 | Review stops after about a minute | `OPENAI_TIMEOUT` is too low, or a proxy between server and LLM endpoint closes idle connections. |
-| A red category row in the progress checklist | That category's call failed. The review finishes without it; check the server log for the endpoint's error. |
-| A red **Checking earlier feedback** row | The comparison call failed. The review finishes without follow-ups or resolved entries, and the next review compares again. |
-| A red **Consolidating findings** row | The final merge call failed. The whole review fails and nothing is saved; the user sees an error and can retry. Check the server log. |
+| A category with a red cross in the progress checklist | That category's call failed. The review finishes without it; check the server log for the endpoint's error. |
+| A red cross at **Checking earlier feedback** | The comparison call failed. The review finishes without follow-ups or resolved entries, and the next review compares again. |
+| A red cross at **Consolidating findings** | The final merge call failed. The whole review fails and nothing is saved; the user sees an error and can retry. Check the server log. |
 | Reviews ignore figures | The model is not detected as vision-capable. Set `AI_REVIEW_INCLUDE_IMAGES=true` if it accepts images. |
 | Endpoint rejects requests with an encoding error | Usually a PDF with broken font mappings. The server already replaces invalid characters; check the log for the failing document. |

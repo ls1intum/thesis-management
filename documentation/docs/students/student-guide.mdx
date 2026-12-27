@@ -240,12 +240,13 @@ extracted abstract** or **Keep current**.
 During the _Proposal_ state you upload the document describing what you are
 going to work on.
 
-- Press **Upload proposal** to attach a PDF (up to 25 MB).
-- Every version is kept in the **history table** below the preview — you can
-  see who uploaded which version and when.
-- Your supervisors will either request **changes** (see the _Feedback_
-  section) or **Accept** the proposal, which moves the thesis into the
-  _Writing_ state.
+- Press **Upload proposal** to attach a PDF (up to 25 MB). Later, **Upload new
+  version** replaces the preview with your new PDF.
+- Every version is kept in the **file history** at the end of the page — you
+  can see who uploaded which version and when.
+- Your supervisors will either **request changes** (see the _Feedback_ section
+  below the preview) or **accept** the proposal, which moves the thesis into
+  the _Writing_ state.
 
 ![Proposal section with PDF preview and version history](/img/screenshots/student-09-proposal.png)
 
@@ -257,16 +258,19 @@ going to work on.
 
 ## 9. The Writing Phase
 
-The Writing section is where you upload your actual thesis and any additional
+In the _Thesis_ phase, you upload your actual thesis and any additional
 artefacts.
 
-- The **left side** shows a PDF preview of the latest thesis upload.
-- The **right side** lists all expected file slots: the **thesis file**
+- The checklist **Before the final submission** contains the **thesis file**
   (required) and any additional file types configured by your chair (e.g.
-  appendix, code archive, dataset).
-- Each slot has an eye icon (preview), a download icon, and an upload icon.
-  You can re-upload as often as needed; the **file history** at the bottom
-  keeps every previous version.
+  appendix, code archive, dataset). For each file, it says whether it is
+  uploaded, required, or optional.
+- Press **Upload** to add a file, and **New version** to replace it. **Open**
+  shows the current version; files that a browser cannot show have
+  **Download** instead. You can upload new versions as often as needed; the
+  **file history** below the checklist keeps every previous version.
+- Below the checklist, you see a preview of the latest thesis upload, the
+  feedback, and the comments.
 - The **presentation source** can be a Keynote or PowerPoint file, or a ZIP of
   a code-based slide deck (e.g. [open-slide](https://github.com/open-slide/open-slide)).
   Create the ZIP without `node_modules`, `dist`, or `.git`, for example with
@@ -275,11 +279,11 @@ artefacts.
   changes first, make sure `node_modules` and `dist` are not committed, and
   check the ZIP's contents before uploading.
   Keep it under 25 MB and upload the `.zip` file itself, not the folder.
-- An **orange reminder** at the top warns that uploading here does **not**
+- A **reminder** below the checklist says that uploading here does **not**
   replace the official university submission (e.g. TUMonline). Follow the link
-  in the reminder for the correct procedure.
+  to the university portal for the correct procedure.
 
-![Writing section with PDF preview, file-slot table, and submission reminder](/img/screenshots/student-10-writing.png)
+![Files of the thesis with PDF preview and submission reminder](/img/screenshots/student-10-writing.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53609"
@@ -300,23 +304,23 @@ There are two kinds of comment threads you will see:
 
 **Feedback requests** are structured to-do items rather than free-form
 comments. When a supervisor requests changes on your proposal or thesis, each
-row in the feedback table represents one requested change with a checkbox.
-Tick a row when you have addressed it; supervisors can then verify that
-everything is done.
+entry in the _Feedback_ section represents one requested change with a
+checkbox. Tick an entry when you have addressed it; supervisors can then
+verify that everything is done. With **All**, **Open** and **Resolved** you
+choose which entries you see.
 
-Each row also carries a small set of badges that tell you more about the
+Each entry also carries a small set of tags that tell you more about the
 change at a glance:
 
-- A **severity** badge (`CRITICAL`, `MAJOR`, `MINOR`, or `SUGGESTION`) tells
-  you how urgent the fix is.
-- A **category** badge (Structure, Citation, Writing, Figures, …) groups
-  related items so you can plan a review session around one type of issue at
-  a time.
-- A **source** badge marks who authored the row: `AI` for machine-generated
+- A **severity** tag (_Critical_, _Major_, _Minor_, or _Suggestion_) tells you
+  how urgent the fix is.
+- A **category** tag (Structure, Citation, Writing, Figures, …) groups related
+  items so you can plan a review session around one type of issue at a time.
+- A **source** tag marks who authored the entry: `AI` for machine-generated
   feedback, `AI + Instructor` for AI-generated feedback an instructor reviewed
-  and saved (whether or not they edited it), and no badge (implicit
+  and saved (whether or not they edited it), and no tag (implicit
   "Instructor") for hand-written entries.
-- A **version badge** (`v1`, `v2`, …) pins the row to the specific
+- A **version** tag (`v1`, `v2`, …) pins the entry to the specific
   proposal/thesis revision it was written against, so older comments do not
   silently re-target a newer upload.
 
@@ -324,10 +328,10 @@ change at a glance:
 
 ### Automatic AI Feedback
 
-In the Proposal section (during the _Proposal_ state) and in the Writing
-section (during _Writing_) you'll see a **Get AI Feedback** button. Pressing
-it checks your latest upload against your research group's writing guidelines
-and adds the findings to your feedback list, marked with an **AI** badge. You
+During the _Proposal_ and the _Writing_ state, you'll see a **Get AI feedback**
+button in the _Feedback_ section. Pressing it checks your latest upload
+against your research group's writing guidelines and adds the findings to your
+feedback list, marked with an **AI** tag. You
 tick them off like any other feedback. When you review a newer version, the AI
 checks whether the issues you ticked off are really fixed.
 
@@ -371,31 +375,29 @@ scheduled, ask a supervisor to change it.
 
 ## 12. Final Submission
 
-When you have uploaded all required files in the writing section, the
-platform enables the **Mark submission as final** button. Pressing it opens a
-confirmation dialog:
+The checklist **Before the final submission** says which required files are
+still missing. When you have uploaded all of them, you can press **Mark as
+final**. A question reminds you:
 
-> "You cannot change your files after the submission."
+> "After the submission, only supervisors can change the files."
 
-Select **Submit thesis** to move the thesis into the _Submitted_ state. From this point you
-cannot upload new versions.
+Press **Mark as final** again to move the thesis into the _Submitted_ state.
+From this point you cannot upload new versions.
 
 > [!IMPORTANT]
 > Marking your submission as final on Thesis Management is not a replacement
-> for the official university submission process. Follow the orange reminder
-> in the writing section for the university's own procedure and deadline.
+> for the official university submission process. Follow the reminder below
+> the checklist for the university's own procedure and deadline.
 
 ## 13. Assessment, Grade, and Completion
 
-- The **Assessment Section** appears once your supervisors have submitted
-  their evaluation. You will see a summary, strengths and weaknesses, and a
-  proposed grade.
-- The **Final Grade Section** shows the grade set by the examiner and any
-  written feedback attached to it.
+- After the submission, your supervisors write an **assessment** with a
+  proposed grade for the examiner. It is an internal document that you do not
+  see on the platform.
+- The _Grade_ phase opens after the assessment. It shows the **final grade**
+  set by the examiner and any written feedback attached to it.
 - When the examiner marks the thesis as **completed**, its state moves to
   _Completed_ and the record becomes read-only.
-
-You cannot post to the assessment section — it is filled in by staff.
 
 ## 14. Overview Page (Gantt Chart)
 
