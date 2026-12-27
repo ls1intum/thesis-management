@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo } from 'react'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@tumaet/ui-react'
+import type { Editor } from '@tiptap/react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import type { IFieldProps } from '@/core/ui/field-props'
 import { richTextExtensions } from './extensions'
@@ -17,6 +18,8 @@ interface IRichTextFieldProps extends IFieldProps {
   /** Height of the empty text. The field grows with it. */
   minHeight?: string
 }
+
+const usable = (editor: Editor | null) => (editor && !editor.isDestroyed ? editor : null)
 
 /** Text with formats, lists and links. */
 export const RichTextField = (props: IRichTextFieldProps) => {
@@ -42,7 +45,7 @@ export const RichTextField = (props: IRichTextFieldProps) => {
     [labelId, messageId, hasMessage, required, error, disabled],
   )
 
-  const editor = useEditor({
+  const latestEditor = useEditor({
     extensions: richTextExtensions,
     editorProps,
     editable: !disabled,
@@ -50,8 +53,14 @@ export const RichTextField = (props: IRichTextFieldProps) => {
     onUpdate: ({ editor: latest }) => onChange(latest.getText() ? latest.getHTML() : ''),
   })
 
+  // While the page is hidden, such as by something that is still loading, there is no usable editor. A new one follows.
+  const editor = usable(latestEditor)
+
   // The value comes back after every change. Only another one, such as a restored draft, replaces the text.
   useEffect(() => {
+    if (!editor || !usable(editor)) {
+      return
+    }
     const isShown = value ? editor.getHTML() === value : !editor.getText()
     if (!isShown) {
       editor.commands.setContent(value, { emitUpdate: false })
@@ -63,7 +72,7 @@ export const RichTextField = (props: IRichTextFieldProps) => {
       <FieldLabel
         id={labelId}
         className={hideLabel ? 'tumaet-ui-sr-only' : undefined}
-        onClick={() => editor.commands.focus()}
+        onClick={() => editor?.commands.focus()}
       >
         {label}
         {required && (
@@ -83,7 +92,7 @@ export const RichTextField = (props: IRichTextFieldProps) => {
           }
         }}
       >
-        <Toolbar editor={editor} disabled={disabled} />
+        {editor && <Toolbar editor={editor} disabled={disabled} />}
         <EditorContent editor={editor} className={classes.input} />
       </div>
       <div className={classes.footer}>
@@ -92,22 +101,16 @@ export const RichTextField = (props: IRichTextFieldProps) => {
         ) : (
           hint && <FieldDescription id={messageId}>{hint}</FieldDescription>
         )}
-        {maxLength && <Count editor={editor} maxLength={maxLength} />}
+        {maxLength && editor && <Count editor={editor} maxLength={maxLength} />}
       </div>
     </Field>
   )
 }
 
-const Count = ({
-  editor,
-  maxLength,
-}: {
-  editor: NonNullable<ReturnType<typeof useEditor>>
-  maxLength: number
-}) => {
+const Count = ({ editor, maxLength }: { editor: Editor; maxLength: number }) => {
   const length = useEditorState({
     editor,
-    selector: ({ editor: latest }) => latest.getText().length,
+    selector: ({ editor: latest }) => usable(latest)?.getText().length ?? 0,
   })
 
   return (

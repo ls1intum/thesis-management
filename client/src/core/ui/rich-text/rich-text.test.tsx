@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, Activity } from 'react'
 import type { Editor } from '@tiptap/react'
 import { describe, expect, test, vi } from 'vitest'
 import { act, fireEvent, render, screen, userEvent, waitFor } from '@/../test/render'
@@ -177,5 +177,23 @@ describe('RichTextField', () => {
     expect(onBlur).not.toHaveBeenCalled()
     fireEvent.blur(text(), { relatedTarget: screen.getByRole('button', { name: 'Restore' }) })
     expect(onBlur).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('RichTextField on a page that was hidden while something else loaded', () => {
+  const Page = ({ mode, value }: { mode: 'visible' | 'hidden'; value: string }) => (
+    <Activity mode={mode}>
+      <RichTextField label='Interests' value={value} onChange={() => undefined} maxLength={100} />
+    </Activity>
+  )
+
+  test('shows the text again', async () => {
+    const { rerender } = render(<Page mode='visible' value='' />)
+    rerender(<Page mode='hidden' value='' />)
+    // The editor is thrown away shortly after it was hidden
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    rerender(<Page mode='visible' value='<p>Compilers</p>' />)
+
+    expect(await screen.findByRole('textbox', { name: 'Interests' })).toHaveTextContent('Compilers')
   })
 })
