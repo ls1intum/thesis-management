@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Accordion, Button, Group, Stack, Text } from '@mantine/core'
 import SubmitFinalGradeModal from '@/thesis/pages/ThesisPage/components/ThesisFinalGradeSection/components/SubmitFinalGradeModal/SubmitFinalGradeModal'
 import { doRequest } from '@/core/requests/request'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { LabeledText } from '@/core/ui/rich-text/LabeledText'
 import { checkMinimumThesisState, isThesisClosed } from '@/thesis/utils/thesis'
 import {
   useLoadedThesisContext,
@@ -48,7 +48,7 @@ const ThesisFinalGradeSection = () => {
             {thesis.grade ? (
               <Stack>
                 {thesis.grade.feedback && (
-                  <DocumentEditor label='Feedback' value={thesis.grade.feedback} />
+                  <LabeledText label='Feedback' value={thesis.grade.feedback} />
                 )}
                 <LabeledItem label='Grade' value={thesis.grade.finalGrade} />
               </Stack>

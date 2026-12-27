@@ -2,7 +2,7 @@ import { ThesisState } from '@/thesis/requests/responses/thesis'
 import { useState } from 'react'
 import { Accordion, Badge, Button, Group, Stack, Table, Text } from '@mantine/core'
 import ReplaceAssessmentModal from '@/thesis/pages/ThesisPage/components/ThesisAssessmentSection/components/ReplaceAssessmentModal/ReplaceAssessmentModal'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { LabeledText } from '@/core/ui/rich-text/LabeledText'
 import { checkMinimumThesisState, isThesisClosed } from '@/thesis/utils/thesis'
 import { useLoadedThesisContext } from '@/thesis/providers/ThesisProvider/hooks'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
@@ -37,9 +37,9 @@ const ThesisAssessmentSection = () => {
           <Stack>
             {thesis.assessment ? (
               <Stack>
-                <DocumentEditor label='Summary' value={thesis.assessment.summary} />
-                <DocumentEditor label='Strengths' value={thesis.assessment.positives} />
-                <DocumentEditor label='Weaknesses' value={thesis.assessment.negatives} />
+                <LabeledText label='Summary' value={thesis.assessment.summary} />
+                <LabeledText label='Strengths' value={thesis.assessment.positives} />
+                <LabeledText label='Weaknesses' value={thesis.assessment.negatives} />
 
                 {gradeComponents.length > 0 && (
                   <Stack gap='xs'>

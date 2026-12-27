@@ -52,10 +52,7 @@ test.describe('Abstract auto-extraction - Student', () => {
 
     // 2) Replace the abstract with a manual edit; a later upload must NOT overwrite it silently.
     await page.getByRole('button', { name: 'Edit' }).first().click()
-    const abstractEditor = page
-      .locator('.mantine-InputWrapper-root', { hasText: 'Abstract' })
-      .locator('.ProseMirror')
-      .first()
+    const abstractEditor = page.getByRole('textbox', { name: 'Abstract', exact: true })
     await abstractEditor.click()
     await page.keyboard.press('ControlOrMeta+A')
     await page.keyboard.press('Backspace')

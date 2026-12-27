@@ -238,14 +238,13 @@ test.describe('Presentation Management - Notes', () => {
       }
 
       // Adding a new note opens the editor directly in edit mode
-      const editor = card.locator('.ProseMirror[contenteditable="true"]').first()
+      const editor = card.getByRole('textbox', { name: 'Presentation note' })
       await expect(editor).toBeVisible({ timeout: 5_000 })
 
       // Verify Save and Cancel buttons appear in edit mode
       await expect(card.getByRole('button', { name: 'Save' })).toBeVisible()
       await expect(card.getByRole('button', { name: 'Cancel' })).toBeVisible()
 
-      // Type the note in the ProseMirror editor
       await editor.click()
       const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
       await page.keyboard.press(`${modifier}+a`)

@@ -4,7 +4,7 @@ import { Divider, Grid, Stack, Title } from '@mantine/core'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { formatDate, formatThesisType, pluralize } from '@/core/utils/format'
 import ThesisStateBadge from '@/thesis/components/ThesisStateBadge/ThesisStateBadge'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { LabeledText } from '@/core/ui/rich-text/LabeledText'
 import { PersonList } from '@/core/ui/PersonList'
 import ThesisCommentsList from '@/thesis/components/ThesisCommentsList/ThesisCommentsList'
 import ThesisCommentsForm from '@/thesis/components/ThesisCommentsForm/ThesisCommentsForm'
@@ -82,10 +82,10 @@ const ThesisData = (props: IThesisDataProps) => {
         )}
       </Grid>
       {additionalInformation.includes('abstract') && (
-        <DocumentEditor label='Abstract' value={thesis.abstractText} />
+        <LabeledText label='Abstract' value={thesis.abstractText} />
       )}
       {additionalInformation.includes('info') && isThesis(thesis) && (
-        <DocumentEditor label='Additional Information' value={thesis.infoText} />
+        <LabeledText label='Additional Information' value={thesis.infoText} />
       )}
       {additionalInformation.includes('supervisor-comments') &&
         access.supervisor &&

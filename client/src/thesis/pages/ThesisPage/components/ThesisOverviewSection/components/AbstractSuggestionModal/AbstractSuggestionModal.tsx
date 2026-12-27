@@ -1,6 +1,6 @@
 import { Button, Group, Modal, Stack, Text } from '@mantine/core'
 import { Sparkle } from '@phosphor-icons/react'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { LabeledText } from '@/core/ui/rich-text/LabeledText'
 
 interface IAbstractSuggestionModalProps {
   opened: boolean
@@ -50,13 +50,9 @@ const AbstractSuggestionModal = (props: IAbstractSuggestionModalProps) => {
           We extracted this abstract from the document you just uploaded. Replace the current
           abstract with it, or keep the one you have.
         </Text>
-        <DocumentEditor label='Extracted from your upload' value={suggestion} editMode={false} />
+        <LabeledText label='Extracted from your upload' value={suggestion} />
         {hasText(currentAbstract) && (
-          <DocumentEditor
-            label='Current abstract (kept if you decline)'
-            value={currentAbstract}
-            editMode={false}
-          />
+          <LabeledText label='Current abstract (kept if you decline)' value={currentAbstract} />
         )}
         <Group justify='flex-end'>
           <Button variant='default' color='gray' loading={loading} onClick={onDeny}>

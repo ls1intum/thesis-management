@@ -1,5 +1,5 @@
 import { Card, Group, Stack, Title, Text } from '@mantine/core'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { RichTextField } from '@/core/ui/rich-text/RichTextField'
 import { useEffect } from 'react'
 import { useIsSmallerBreakpoint } from '@/core/hooks/theme'
 import { useForm } from '@mantine/form'
@@ -59,11 +59,13 @@ const InterviewNoteCard = ({ interviewNote, onInterviewNoteChange }: IInterviewN
             </Text>
           </Group>
         </Group>
-        <DocumentEditor
-          value={interviewNote ?? ''}
-          editMode
+        <RichTextField
+          label='Interview note'
+          hideLabel
+
           minHeight={isSmaller ? '30vh' : '50vh'}
           {...form.getInputProps('interviewNote')}
+          value={form.values.interviewNote}
         />
       </Stack>
     </Card>

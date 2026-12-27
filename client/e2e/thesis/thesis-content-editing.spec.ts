@@ -83,7 +83,6 @@ test.describe('Thesis Content Editing - Student', () => {
       // Verify Edit button is no longer visible in edit mode
       await expect(editButton).toBeHidden()
 
-      // Fill in the abstract (DocumentEditor with ProseMirror rich text editor)
       await fillRichTextEditor(
         page,
         'Abstract',

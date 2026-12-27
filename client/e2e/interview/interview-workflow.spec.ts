@@ -34,8 +34,7 @@ test.describe('Interview Workflow', () => {
     // Verify "Interview Note" card title is visible
     await expect(page.getByRole('heading', { name: 'Interview Note', exact: true })).toBeVisible()
 
-    // Fill interview note using the ProseMirror editor
-    const noteEditor = page.locator('.ProseMirror').first()
+    const noteEditor = page.getByRole('textbox', { name: 'Interview note' })
     await noteEditor.click()
     const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
     await page.keyboard.press(`${modifier}+a`)

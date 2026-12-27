@@ -17,7 +17,7 @@ import ThesisTypeBadge from '@/app/pages/LandingPage/components/ThesisTypBadge/T
 import type { IPublishedThesis } from '@/thesis/requests/responses/thesis'
 import { useHover } from '@mantine/hooks'
 import { PersonList } from '@/core/ui/PersonList'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { LabeledText } from '@/core/ui/rich-text/LabeledText'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { formatDate, pluralize } from '@/core/utils/format'
 import { useTopic } from '@/core/hooks/fetcher'
@@ -132,13 +132,13 @@ const CollapsibleTopicElement = ({ topic, onApply }: ICollapsibleTopicElementPro
                       </Grid.Col>
                     )}
                   </Grid>
-                  <DocumentEditor label='Problem Statement' value={fullTopic.problemStatement} />
+                  <LabeledText label='Problem Statement' value={fullTopic.problemStatement} />
                   {fullTopic.requirements && (
-                    <DocumentEditor label='Requirements' value={fullTopic.requirements} />
+                    <LabeledText label='Requirements' value={fullTopic.requirements} />
                   )}
-                  {fullTopic.goals && <DocumentEditor label='Goals' value={fullTopic.goals} />}
+                  {fullTopic.goals && <LabeledText label='Goals' value={fullTopic.goals} />}
                   {fullTopic.references && (
-                    <DocumentEditor label='References' value={fullTopic.references} />
+                    <LabeledText label='References' value={fullTopic.references} />
                   )}
                 </>
               )

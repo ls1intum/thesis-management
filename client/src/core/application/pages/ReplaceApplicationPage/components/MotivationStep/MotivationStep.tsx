@@ -1,7 +1,7 @@
 import type { ITopic } from '@/core/topic/requests/responses/topic'
 import { isNotEmpty, useForm } from '@mantine/form'
 import { Accordion, Button, Select, Stack, TextInput } from '@mantine/core'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { RichTextField } from '@/core/ui/rich-text/RichTextField'
 import { useEffect, useState } from 'react'
 import { doRequest } from '@/core/requests/request'
 import { showSimpleError } from '@/core/utils/notification'
@@ -221,12 +221,13 @@ const MotivationStep = (props: IMotivationStepProps) => {
           {...form.getInputProps('desiredStartDate')}
           onChange={(date) => form.setFieldValue('desiredStartDate', date ? new Date(date) : null)}
         />
-        <DocumentEditor
+        <RichTextField
           label='Motivation'
           required={true}
-          editMode={true}
+
           maxLength={1000}
           {...form.getInputProps('motivation')}
+          value={form.values.motivation}
         />
         <Button
           type='submit'

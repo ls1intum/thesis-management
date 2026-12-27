@@ -18,7 +18,7 @@ import { GLOBAL_CONFIG } from '@/core/config/global'
 import { AVAILABLE_COUNTRIES } from '@/core/config/countries'
 import UploadArea from '@/core/components/UploadArea/UploadArea'
 import { useEffect, useState } from 'react'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { RichTextField } from '@/core/ui/rich-text/RichTextField'
 import { useApiPdfFile } from '@/core/hooks/fetcher'
 import { showSimpleError } from '@/core/utils/notification'
 import { getHtmlTextLength } from '@/core/utils/validation'
@@ -407,26 +407,29 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
             {...form.getInputProps(`customData.${key}`)}
           />
         ))}
-        <DocumentEditor
+        <RichTextField
           label='Interests (What are you interested in?)'
           maxLength={1000}
           required={requireCompletion}
-          editMode={true}
+
           {...form.getInputProps('interests')}
+          value={form.values.interests}
         />
-        <DocumentEditor
+        <RichTextField
           label='Projects (What projects have you worked on?)'
           maxLength={1000}
           required={requireCompletion}
-          editMode={true}
+
           {...form.getInputProps('projects')}
+          value={form.values.projects}
         />
-        <DocumentEditor
+        <RichTextField
           label='Special Skills (Programming languages, certificates, etc.)'
           maxLength={1000}
           required={requireCompletion}
-          editMode={true}
+
           {...form.getInputProps('specialSkills')}
+          value={form.values.specialSkills}
         />
         <UploadArea
           label='Examination Report'

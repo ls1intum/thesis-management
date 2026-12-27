@@ -2,7 +2,7 @@ import type { IThesisGradeResult } from '@/thesis/requests/responses/thesis'
 import { Alert, Button, Modal, Stack, Text, TextInput } from '@mantine/core'
 import { doRequest } from '@/core/requests/request'
 import { useEffect, useState } from 'react'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { RichTextField } from '@/core/ui/rich-text/RichTextField'
 import {
   useLoadedThesisContext,
   useThesisUpdateAction,
@@ -96,11 +96,10 @@ const SubmitFinalGradeModal = (props: ISubmitFinalGradeModalProps) => {
             {calculatedGrade?.toFixed(1)}) by more than 0.3.
           </Alert>
         )}
-        <DocumentEditor
+        <RichTextField
           label='Feedback (Visible to student)'
           value={feedback}
-          onChange={(e) => setFeedback(e.target.value)}
-          editMode={true}
+          onChange={setFeedback}
         />
         <Button loading={submitting} onClick={onGradeSubmit} disabled={isEmpty}>
           Submit Grade

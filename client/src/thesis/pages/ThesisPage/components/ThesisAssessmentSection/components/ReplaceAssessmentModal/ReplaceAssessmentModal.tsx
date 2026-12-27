@@ -13,7 +13,7 @@ import {
 } from '@mantine/core'
 import { Plus, Trash } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { RichTextField } from '@/core/ui/rich-text/RichTextField'
 import { doRequest } from '@/core/requests/request'
 import type { IThesis } from '@/thesis/requests/responses/thesis'
 import {
@@ -204,28 +204,28 @@ const ReplaceAssessmentModal = (props: IReplaceAssessmentModalProps) => {
   return (
     <Modal opened={opened} onClose={onClose} size='xl' title='Submit Assessment'>
       <Stack gap='md'>
-        <DocumentEditor
+        <RichTextField
           required
           label='Summary'
           value={summary}
-          editMode={true}
-          onChange={(e) => setSummary(e.target.value)}
+
+          onChange={setSummary}
           maxLength={2000}
         />
-        <DocumentEditor
+        <RichTextField
           required
           label='Strengths'
           value={positives}
-          editMode={true}
-          onChange={(e) => setPositives(e.target.value)}
+
+          onChange={setPositives}
           maxLength={2000}
         />
-        <DocumentEditor
+        <RichTextField
           required
           label='Weaknesses'
           value={negatives}
-          editMode={true}
-          onChange={(e) => setNegatives(e.target.value)}
+
+          onChange={setNegatives}
           maxLength={2000}
         />
 

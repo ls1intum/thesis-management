@@ -51,7 +51,8 @@ import { useUser } from '@/core/hooks/authentication'
 import { useState } from 'react'
 import ReplacePresentationModal from '@/presentation/components/PresentationsTable/components/ReplacePresentationModal/ReplacePresentationModal'
 import SchedulePresentationModal from '@/presentation/components/PresentationsTable/components/SchedulePresentationModal/SchedulePresentationModal'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { RichText } from '@/core/ui/rich-text/RichText'
+import { RichTextField } from '@/core/ui/rich-text/RichTextField'
 import { PersonList } from '@/core/ui/PersonList'
 import ThesisTypeBadge from '@/app/pages/LandingPage/components/ThesisTypBadge/ThesisTypBadge'
 
@@ -426,12 +427,18 @@ const PresentationCard = ({
               </Group>
               <Transition mounted={presentationNoteOpen} transition='scale-y' duration={100}>
                 {(styles) => (
-                  <DocumentEditor
-                    value={editingPresentationNote}
-                    onChange={(e) => setEditingPresentationNote(e.target.value)}
-                    editMode={editMode}
-                    style={styles}
-                  />
+                  <div style={styles}>
+                    {editMode ? (
+                      <RichTextField
+                        label='Presentation note'
+                        hideLabel
+                        value={editingPresentationNote}
+                        onChange={setEditingPresentationNote}
+                      />
+                    ) : (
+                      <RichText value={editingPresentationNote} />
+                    )}
+                  </div>
                 )}
               </Transition>
             </Stack>

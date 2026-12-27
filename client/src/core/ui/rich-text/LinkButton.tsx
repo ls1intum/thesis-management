@@ -1,0 +1,99 @@
+import type { ComponentProps } from 'react'
+import { useState } from 'react'
+import { LinkSimpleIcon } from '@phosphor-icons/react'
+import {
+  Button,
+  Popover,
+  PopoverPopup,
+  PopoverPortal,
+  PopoverPositioner,
+  PopoverTrigger,
+} from '@tumaet/ui-react'
+import type { Editor } from '@tiptap/react'
+import { useEditorState } from '@tiptap/react'
+import { useForm } from '@/core/hooks/form'
+import { Row } from '@/core/ui/Row'
+import { TextField } from '@/core/ui/TextField'
+import classes from './rich-text.module.css'
+
+interface ILinkButtonProps extends Pick<
+  ComponentProps<typeof Button>,
+  'tabIndex' | 'onFocus' | 'disabled'
+> {
+  editor: Editor
+}
+
+/** Adds a link to the selection, or changes the one at the cursor. */
+export const LinkButton = ({ editor, ...props }: ILinkButtonProps) => {
+  const [opened, setOpened] = useState(false)
+  const isActive = useEditorState({
+    editor,
+    selector: ({ editor: latest }) => latest.isActive('link'),
+  })
+
+  return (
+    <Popover open={opened} onOpenChange={setOpened}>
+      <PopoverTrigger
+        render={
+          <Button
+            size='small'
+            variant='text'
+            severity='secondary'
+            icon={<LinkSimpleIcon />}
+            {...props}
+          />
+        }
+        aria-label='Link'
+        aria-pressed={isActive}
+      />
+      <PopoverPortal>
+        <PopoverPositioner>
+          <PopoverPopup aria-label='Link' finalFocus={() => editor.view.dom}>
+            <LinkForm editor={editor} onDone={() => setOpened(false)} />
+          </PopoverPopup>
+        </PopoverPositioner>
+      </PopoverPortal>
+    </Popover>
+  )
+}
+
+const LinkForm = ({ editor, onDone }: { editor: Editor; onDone: () => void }) => {
+  const currentHref = editor.getAttributes('link').href as string | undefined
+
+  const form = useForm({
+    initialValues: { href: currentHref ?? '' },
+    validate: ({ href }) => ({ href: href.trim() ? undefined : 'Enter an address.' }),
+  })
+
+  const save = ({ href }: { href: string }) => {
+    const chain = editor.chain().focus().extendMarkRange('link')
+    if (editor.state.selection.empty && !currentHref) {
+      // There is nothing to turn into a link, so the address becomes the text
+      const from = editor.state.selection.from
+      chain.insertContent(href.trim()).setTextSelection({ from, to: from + href.trim().length })
+    }
+    chain.setLink({ href: href.trim() }).run()
+    onDone()
+  }
+
+  const remove = () => {
+    editor.chain().focus().extendMarkRange('link').unsetLink().run()
+    onDone()
+  }
+
+  return (
+    <form onSubmit={(event) => void form.onSubmit(save)(event)} className={classes.linkForm}>
+      <TextField label='Address' placeholder='https://example.org' {...form.field('href')} />
+      <Row>
+        <Button type='submit' size='small'>
+          Save link
+        </Button>
+        {currentHref && (
+          <Button size='small' variant='outlined' severity='secondary' onClick={remove}>
+            Remove link
+          </Button>
+        )}
+      </Row>
+    </form>
+  )
+}

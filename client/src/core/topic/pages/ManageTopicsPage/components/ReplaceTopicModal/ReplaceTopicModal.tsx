@@ -16,7 +16,7 @@ import { isNotEmpty, useForm } from '@mantine/form'
 import { isNotEmptyUserList } from '@/core/utils/validation'
 import { useEffect, useState } from 'react'
 import { useTopic } from '@/core/hooks/fetcher'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { RichTextField } from '@/core/ui/rich-text/RichTextField'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import { doRequest } from '@/core/requests/request'
 import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
@@ -312,22 +312,29 @@ const ReplaceTopicModal = (props: ICreateTopicModalProps) => {
                 form.setFieldValue('applicationDeadline', date ? new Date(date) : undefined)
               }}
             />
-            <DocumentEditor
+            <RichTextField
               label='Problem Statement'
               required
-              editMode={true}
+
               {...form.getInputProps('problemStatement')}
+              value={form.values.problemStatement}
             />
-            <DocumentEditor
+            <RichTextField
               label='Requirements'
-              editMode={true}
+
               {...form.getInputProps('requirements')}
+              value={form.values.requirements}
             />
-            <DocumentEditor label='Goals' editMode={true} {...form.getInputProps('goals')} />
-            <DocumentEditor
+            <RichTextField
+              label='Goals'
+              {...form.getInputProps('goals')}
+              value={form.values.goals}
+            />
+            <RichTextField
               label='References'
-              editMode={true}
+
               {...form.getInputProps('references')}
+              value={form.values.references}
             />
             <Group>
               {(!topic || topic.state === TopicState.DRAFT) && (

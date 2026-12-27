@@ -1,5 +1,5 @@
 import { Card, Stack, Title } from '@mantine/core'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { RichText } from '@/core/ui/rich-text/RichText'
 
 interface ITopicInformationCardProps {
   title: string
@@ -13,7 +13,7 @@ const TopicInformationCard = ({ title, content }: ITopicInformationCardProps) =>
         <Title order={3} px={'1rem'}>
           {title}
         </Title>
-        <DocumentEditor value={content} noBorder />
+        <RichText value={content} />
       </Stack>
     </Card>
   )

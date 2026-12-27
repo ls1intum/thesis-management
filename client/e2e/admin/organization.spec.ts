@@ -76,7 +76,7 @@ test.describe('Organization - Admin', () => {
 
     // department
     await school.getByRole('button', { name: 'Add Department' }).click()
-    dialog = page.getByRole('dialog', { name: /Add Department/ })
+    dialog = page.getByRole('dialog', { name: /Add department/ })
     await dialog.getByLabel('Name').fill(departmentName)
     await dialog.getByRole('button', { name: 'Create' }).click()
     await expect(school.getByText(departmentName)).toBeVisible()

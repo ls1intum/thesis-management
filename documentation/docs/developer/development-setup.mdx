@@ -439,6 +439,7 @@ The user interface moves from Mantine to [`@tumaet/ui-react`](https://github.com
 - **Dark mode**: `useColorScheme` (`core/hooks/color-scheme.ts`) stores what the user chose, follows the operating system otherwise, and writes the result to the `data-theme` attribute of the page, which the library reads. Mantine gets the same value.
 - **Page frame**: `PageLayout` (`app/layout`) puts banners, header, navigation, page and footer together. Use `getHeaderHeight()` for anything that has to stop below the header.
 - **Forms** use `useForm` (`core/hooks/form.ts`) with the fields of `core/ui`: `<TextField label='Name' required {...form.field('name')} />`. The submit button stays enabled: whoever presses it too early sees what is missing and gets to the first field that needs attention. `form.submitting` is true while the submit handler runs, and a second submit is ignored. In a dialog, put the form into the content of the `Modal`: it starts anew with every opening.
+- **Formatted texts** are written with `RichTextField` and shown with `RichText` or `LabeledText` (`core/ui/rich-text`). Never put the HTML of a user into the page directly: `RichText` builds it anew from what the editor knows.
 - **Tests** select elements by role, label or text, never by a class name of a library.
 
 ### Coding Conventions

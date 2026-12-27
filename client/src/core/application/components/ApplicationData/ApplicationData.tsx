@@ -11,7 +11,7 @@ import {
   formatThesisType,
 } from '@/core/utils/format'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { LabeledText } from '@/core/ui/rich-text/LabeledText'
 import { ApplicationStateColor } from '@/core/config/colors'
 import TopicAccordionItem from '@/core/topic/components/TopicAccordionItem/TopicAccordionItem'
 import { enrollmentDateToSemester } from '@/core/utils/converter'
@@ -46,10 +46,10 @@ const ApplicationData = (props: IApplicationDataProps) => {
           ) : (
             <LabeledItem label='Thesis Title' value={application.thesisTitle} />
           )}
-          <DocumentEditor label='Motivation' value={application.motivation} />
-          <DocumentEditor label='Interests' value={application.user.interests ?? ''} />
-          <DocumentEditor label='Projects' value={application.user.projects ?? ''} />
-          <DocumentEditor label='Special Skills' value={application.user.specialSkills ?? ''} />
+          <LabeledText label='Motivation' value={application.motivation} />
+          <LabeledText label='Interests' value={application.user.interests ?? ''} />
+          <LabeledText label='Projects' value={application.user.projects ?? ''} />
+          <LabeledText label='Special Skills' value={application.user.specialSkills ?? ''} />
           <Grid>
             <Grid.Col span={{ xs: 4, sm: 3 }}>
               <LabeledItem

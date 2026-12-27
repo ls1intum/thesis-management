@@ -2,7 +2,8 @@ import type { IThesis } from '@/thesis/requests/responses/thesis'
 import { useEffect, useState } from 'react'
 import { Button, Flex, Grid, Group, Stack, TextInput } from '@mantine/core'
 import { Link } from 'react-router'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { LabeledText } from '@/core/ui/rich-text/LabeledText'
+import { RichTextField } from '@/core/ui/rich-text/RichTextField'
 import { doRequest } from '@/core/requests/request'
 import {
   useLoadedThesisContext,
@@ -127,20 +128,29 @@ const InfoContent = () => {
         onConfirm={onUseSuggestion}
         onDeny={onDismissSuggestion}
       />
-      <DocumentEditor
-        label='Abstract'
-        value={abstractText}
-        editMode={editMode}
-        onChange={(e) => setAbstractText(e.target.value)}
-        maxLength={2000}
-      />
-      <DocumentEditor
-        label='Additional Information (Important links, repositories etc.)'
-        value={infoText}
-        editMode={editMode}
-        onChange={(e) => setInfoText(e.target.value)}
-        maxLength={2000}
-      />
+      {editMode ? (
+        <RichTextField
+          label='Abstract'
+          value={abstractText ?? ''}
+          onChange={setAbstractText}
+          maxLength={2000}
+        />
+      ) : (
+        <LabeledText label='Abstract' value={abstractText} />
+      )}
+      {editMode ? (
+        <RichTextField
+          label='Additional Information (Important links, repositories etc.)'
+          value={infoText ?? ''}
+          onChange={setInfoText}
+          maxLength={2000}
+        />
+      ) : (
+        <LabeledText
+          label='Additional Information (Important links, repositories etc.)'
+          value={infoText}
+        />
+      )}
       <Grid>
         <Grid.Col span={{ md: 6 }}>
           {access.supervisor && thesis.applicationId && (

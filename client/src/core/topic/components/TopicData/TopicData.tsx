@@ -2,7 +2,7 @@ import type { ITopic } from '@/core/topic/requests/responses/topic'
 import { Grid, Stack, Text } from '@mantine/core'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { formatDate, formatThesisType, pluralize } from '@/core/utils/format'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { LabeledText } from '@/core/ui/rich-text/LabeledText'
 import { PersonList } from '@/core/ui/PersonList'
 import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
 
@@ -56,10 +56,10 @@ const TopicData = (props: ITopicDataProps) => {
           <LabeledItem label='Published At' value={formatDate(topic.createdAt)} />
         </Grid.Col>
       </Grid>
-      <DocumentEditor label='Problem Statement' value={topic.problemStatement} />
-      {topic.requirements && <DocumentEditor label='Requirements' value={topic.requirements} />}
-      {topic.goals && <DocumentEditor label='Goals' value={topic.goals} />}
-      {topic.references && <DocumentEditor label='References' value={topic.references} />}
+      <LabeledText label='Problem Statement' value={topic.problemStatement} />
+      {topic.requirements && <LabeledText label='Requirements' value={topic.requirements} />}
+      {topic.goals && <LabeledText label='Goals' value={topic.goals} />}
+      {topic.references && <LabeledText label='References' value={topic.references} />}
     </Stack>
   )
 }
