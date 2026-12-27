@@ -28,8 +28,6 @@ import tools.jackson.databind.JsonNode;
 
 import java.sql.Timestamp;
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
@@ -1056,25 +1054,6 @@ class TopicControllerTest extends BaseIntegrationTest {
 			assertThat(listTopicIds(advisorAuth, "EXPIRED", true)).containsExactly(topicId.toString());
 			assertThat(listTopicIds(advisorAuth, "PAUSED", true)).isEmpty();
 			resume(topicId, advisorAuth).andExpect(status().isBadRequest());
-		}
-
-		@Test
-		void deadlineIsToday_TopicIsStillListedAsOpen() throws Exception {
-			ZoneId berlin = ZoneId.of("Europe/Berlin");
-			Instant today = LocalDate.now(berlin).atStartOfDay(berlin).toInstant();
-			String lastDay = createTopic("Last Day", today).toString();
-			String missed = createTopic("Missed By A Day", today.minusMillis(1)).toString();
-			String paused = createTopic("Paused On The Last Day", today).toString();
-			pause(UUID.fromString(paused), advisorAuth, null).andExpect(status().isOk());
-
-			assertThat(listTopicIds(createRandomAuthentication("student"), null, false)).contains(lastDay).doesNotContain(missed);
-			assertThat(listTopicIds(advisorAuth, "OPEN", true)).containsExactly(lastDay);
-			assertThat(listTopicIds(advisorAuth, "PAUSED", true)).containsExactly(paused);
-			assertThat(listTopicIds(advisorAuth, "EXPIRED", true)).containsExactly(missed);
-
-			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics/interview-topics").header("Authorization", advisorAuth))
-					.andExpect(status().isOk())
-					.andExpect(jsonPath("$.content[*].topicId", containsInAnyOrder(lastDay, paused)));
 		}
 
 		@Test

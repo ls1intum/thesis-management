@@ -1,6 +1,8 @@
 package de.tum.cit.aet.thesis.core.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.tum.cit.aet.thesis.core.application.constants.ApplicationState;
@@ -37,6 +39,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -358,7 +361,10 @@ class ApplicationServiceIntegrationTest extends BaseIntegrationTest {
 		private UUID createTopicWithDeadline(Instant applicationDeadline) throws Exception {
 			TestUser advisor = createRandomTestUser(List.of("supervisor", "advisor"));
 			UUID researchGroupId = createTestResearchGroup("Deadline RG " + UUID.randomUUID(), advisor.universityId());
+			return createTopicWithDeadline(applicationDeadline, advisor, researchGroupId);
+		}
 
+		private UUID createTopicWithDeadline(Instant applicationDeadline, TestUser advisor, UUID researchGroupId) throws Exception {
 			ReplaceTopicPayload topicPayload = new ReplaceTopicPayload(
 					"Deadline Topic", Set.of("MASTER"),
 					"PS", "Req", "Goals", "Refs",
@@ -456,7 +462,46 @@ class ApplicationServiceIntegrationTest extends BaseIntegrationTest {
 			applyForTopicWithDeadline(topicId).andExpect(status().isBadRequest());
 		}
 
+		@Test
+		void topicsOnTheDayOfTheDeadline_AreListedAsOpen() throws Exception {
+			TestUser advisor = createRandomTestUser(List.of("supervisor", "advisor"));
+			String advisorAuth = generateTestAuthenticationHeader(advisor.universityId(), List.of("supervisor", "advisor"));
+			UUID researchGroupId = createTestResearchGroup("Last Day RG", advisor.universityId());
+			Instant today = startOfToday();
+			String lastDay = createTopicWithDeadline(today, advisor, researchGroupId).toString();
+			String missed = createTopicWithDeadline(today.minusMillis(1), advisor, researchGroupId).toString();
+			String paused = createTopicWithDeadline(today, advisor, researchGroupId).toString();
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/topics/{topicId}/pause", paused)
+							.header("Authorization", advisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content("{}"))
+					.andExpect(status().isOk());
+
+			assertThat(listTopicIds(createRandomAuthentication("student"), "OPEN", false)).contains(lastDay).doesNotContain(missed);
+			assertThat(listTopicIds(advisorAuth, "OPEN", true)).containsExactly(lastDay);
+			assertThat(listTopicIds(advisorAuth, "PAUSED", true)).containsExactly(paused);
+			assertThat(listTopicIds(advisorAuth, "EXPIRED", true)).containsExactly(missed);
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics/interview-topics").header("Authorization", advisorAuth))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.content[*].topicId", containsInAnyOrder(lastDay, paused)));
+		}
+
+		private List<String> listTopicIds(String authorization, String states, boolean onlyOwnResearchGroup) throws Exception {
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics")
+							.header("Authorization", authorization)
+							.param("states", states)
+							.param("onlyOwnResearchGroup", String.valueOf(onlyOwnResearchGroup)))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			List<String> ids = new ArrayList<>();
+			objectMapper.readTree(response).path("content").forEach(topic -> ids.add(topic.get("topicId").asString()));
+			return ids;
+		}
+
+		/** Stops the clock, so that the day cannot change during a test. */
 		private Instant startOfToday() {
+			((MutableClock) clock).setInstant(Instant.now());
 			ZoneId berlin = ZoneId.of("Europe/Berlin");
 			return LocalDate.ofInstant(clock.instant(), berlin).atStartOfDay(berlin).toInstant();
 		}
