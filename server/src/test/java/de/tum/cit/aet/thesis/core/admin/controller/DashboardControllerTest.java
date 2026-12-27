@@ -90,9 +90,9 @@ class DashboardControllerTest extends BaseIntegrationTest {
 		return thesisId;
 	}
 
-	private boolean hasTaskContaining(JsonNode tasks, String text) {
+	private boolean hasTask(JsonNode tasks, String title) {
 		for (JsonNode task : tasks) {
-			if (task.get("message").asString().contains(text)) {
+			if (task.get("title").asString().startsWith(title)) {
 				return true;
 			}
 		}
@@ -128,7 +128,8 @@ class DashboardControllerTest extends BaseIntegrationTest {
 
 			JsonNode json = objectMapper.readTree(response);
 			assertThat(json.size()).isGreaterThanOrEqualTo(1);
-			assertThat(hasTaskContaining(json, "scientific writing")).isTrue();
+			assertThat(hasTask(json, "Get familiar with scientific writing")).isTrue();
+			assertThat(json.get(0).has("subtitle")).as("nothing to add, so the field is left out").isFalse();
 		}
 
 		@Test
@@ -147,8 +148,8 @@ class DashboardControllerTest extends BaseIntegrationTest {
 					.andReturn().getResponse().getContentAsString();
 
 			JsonNode json = objectMapper.readTree(response);
-			assertThat(hasTaskContaining(json, "abstract")).isTrue();
-			assertThat(hasTaskContaining(json, "proposal")).isTrue();
+			assertThat(hasTask(json, "Add the abstract and additional information")).isTrue();
+			assertThat(hasTask(json, "Upload your proposal")).isTrue();
 		}
 
 		@Test
@@ -167,7 +168,7 @@ class DashboardControllerTest extends BaseIntegrationTest {
 					.andReturn().getResponse().getContentAsString();
 
 			JsonNode json = objectMapper.readTree(response);
-			assertThat(hasTaskContaining(json, "Submit your final thesis")).isTrue();
+			assertThat(hasTask(json, "Submit your thesis and presentation")).isTrue();
 		}
 	}
 
@@ -189,7 +190,7 @@ class DashboardControllerTest extends BaseIntegrationTest {
 					.andReturn().getResponse().getContentAsString();
 
 			JsonNode json = objectMapper.readTree(response);
-			assertThat(hasTaskContaining(json, "assessment")).isTrue();
+			assertThat(hasTask(json, "Assess the thesis of ")).isTrue();
 		}
 
 		@Test
@@ -208,7 +209,7 @@ class DashboardControllerTest extends BaseIntegrationTest {
 					.andReturn().getResponse().getContentAsString();
 
 			JsonNode json = objectMapper.readTree(response);
-			assertThat(hasTaskContaining(json, "start and end date")).isTrue();
+			assertThat(hasTask(json, "Set the start and end date for ")).isTrue();
 		}
 	}
 
@@ -235,7 +236,7 @@ class DashboardControllerTest extends BaseIntegrationTest {
 					.andReturn().getResponse().getContentAsString();
 
 			JsonNode json = objectMapper.readTree(response);
-			assertThat(hasTaskContaining(json, "final grade")).isTrue();
+			assertThat(hasTask(json, "Grade the thesis of ")).isTrue();
 		}
 	}
 
@@ -262,7 +263,7 @@ class DashboardControllerTest extends BaseIntegrationTest {
 					.andReturn().getResponse().getContentAsString();
 
 			JsonNode json = objectMapper.readTree(response);
-			assertThat(hasTaskContaining(json, "graded but not completed")).isTrue();
+			assertThat(hasTask(json, "Complete the thesis of ")).isTrue();
 		}
 	}
 
@@ -297,7 +298,7 @@ class DashboardControllerTest extends BaseIntegrationTest {
 					.andReturn().getResponse().getContentAsString();
 
 			JsonNode json = objectMapper.readTree(response);
-			assertThat(hasTaskContaining(json, "presentation draft")).isTrue();
+			assertThat(hasTask(json, "Confirm the presentation of ")).isTrue();
 		}
 	}
 
@@ -329,7 +330,7 @@ class DashboardControllerTest extends BaseIntegrationTest {
 					.andReturn().getResponse().getContentAsString();
 
 			JsonNode json = objectMapper.readTree(response);
-			assertThat(hasTaskContaining(json, "proposal was submitted")).isTrue();
+			assertThat(hasTask(json, "Review the proposal of ")).isTrue();
 		}
 	}
 
@@ -361,7 +362,18 @@ class DashboardControllerTest extends BaseIntegrationTest {
 					.andReturn().getResponse().getContentAsString();
 
 			JsonNode json = objectMapper.readTree(response);
-			assertThat(hasTaskContaining(json, "unreviewed applications")).isTrue();
+			assertThat(hasTask(json, "Review 1 application")).isTrue();
+
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
+							.header("Authorization", createRandomAuthentication("student"))
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(appPayload)))
+					.andExpect(status().isOk());
+			String response2 = mockMvc.perform(MockMvcRequestBuilders.get("/v2/dashboard/tasks")
+							.header("Authorization", headAuth))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			assertThat(hasTask(objectMapper.readTree(response2), "Review 2 applications")).isTrue();
 		}
 
 		@Test

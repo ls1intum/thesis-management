@@ -12,7 +12,7 @@ import ThesesGanttChart from '@/thesis/components/ThesesGanttChart/ThesesGanttCh
 import { useManagementAccess } from '@/core/hooks/authentication'
 import { Link } from 'react-router'
 import ApplicationModal from '@/core/application/components/ApplicationModal/ApplicationModal'
-import MyTasksSection from '@/core/admin/pages/DashboardPage/components/MyTasksSection/MyTasksSection'
+import TaskList from '@/core/admin/pages/DashboardPage/components/TaskList/TaskList'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
 
 const DashboardPage = () => {
@@ -25,7 +25,7 @@ const DashboardPage = () => {
   return (
     <Stack gap='md'>
       <Title order={1}>Dashboard</Title>
-      <MyTasksSection />
+      <TaskList />
       <ThesesProvider
         hideIfEmpty
         defaultStates={

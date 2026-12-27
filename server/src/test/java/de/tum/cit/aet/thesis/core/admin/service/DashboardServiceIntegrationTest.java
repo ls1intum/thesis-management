@@ -90,20 +90,34 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		Thesis saved = thesisRepository.save(thesis);
 		int position = 0;
 		for (ThesisRoleName name : roles) {
-			ThesisRoleId id = new ThesisRoleId();
-			id.setThesisId(saved.getId());
-			id.setUserId(user.getId());
-			id.setRole(name);
-			ThesisRole role = new ThesisRole();
-			role.setId(id);
-			role.setThesis(saved);
-			role.setUser(user);
-			role.setPosition(position++);
-			role.setAssignedBy(supervisor);
-			role.setAssignedAt(Instant.now());
-			thesisRoleRepository.save(role);
+			addRole(saved, user, name, position++);
 		}
 		return saved;
+	}
+
+	private void addRole(Thesis thesis, User user, ThesisRoleName name, int position) {
+		ThesisRoleId id = new ThesisRoleId();
+		id.setThesisId(thesis.getId());
+		id.setUserId(user.getId());
+		id.setRole(name);
+		ThesisRole role = new ThesisRole();
+		role.setId(id);
+		role.setThesis(thesis);
+		role.setUser(user);
+		role.setPosition(position);
+		role.setAssignedBy(supervisor);
+		role.setAssignedAt(Instant.now());
+		thesisRoleRepository.save(role);
+	}
+
+	/** Adds students in the given order. */
+	private void addStudents(Thesis thesis, String... names) throws Exception {
+		for (int i = 0; i < names.length; i++) {
+			User user = userRepository.findById(createRandomTestUser(List.of("student")).userId()).orElseThrow();
+			user.setFirstName(names[i].split(" ")[0]);
+			user.setLastName(names[i].split(" ")[1]);
+			addRole(thesis, userRepository.save(user), ThesisRoleName.STUDENT, i);
+		}
 	}
 
 	private void presentation(Thesis thesis, ThesisPresentationState state) {
@@ -136,8 +150,95 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		return tasks;
 	}
 
-	private static List<String> messages(List<TaskDto> tasks) {
-		return tasks.stream().map(TaskDto::message).toList();
+	private static List<String> titles(List<TaskDto> tasks) {
+		return tasks.stream().map(TaskDto::title).toList();
+	}
+
+	private static TaskDto withLabel(List<TaskDto> tasks, String actionLabel) {
+		return tasks.stream().filter(task -> task.actionLabel().equals(actionLabel)).findFirst().orElseThrow();
+	}
+
+	private static void assertTask(TaskDto task, String title, String subtitle) {
+		assertThat(task.title()).isEqualTo(title);
+		assertThat(task.subtitle()).isEqualTo(subtitle);
+	}
+
+	@Test
+	void supervisorTasksNameTheStudentTheThesisAndTheAction() throws Exception {
+		Thesis noDates = thesis("No dates", ThesisState.WRITING, group);
+		noDates.setEndDate(null);
+		addStudents(save(noDates, supervisor, ThesisRoleName.SUPERVISOR), "Ada Lovelace");
+		Thesis proposal = save(thesis("New proposal", ThesisState.PROPOSAL, group), supervisor, ThesisRoleName.SUPERVISOR);
+		addStudents(proposal, "Grace Hopper");
+		proposal(proposal);
+		Thesis draft = save(thesis("New date", ThesisState.ASSESSED, group), supervisor, ThesisRoleName.SUPERVISOR);
+		addStudents(draft, "Alan Turing");
+		presentation(draft, ThesisPresentationState.DRAFTED);
+		addStudents(save(thesis("Handed in", ThesisState.SUBMITTED, group), supervisor, ThesisRoleName.SUPERVISOR), "Edsger Dijkstra");
+
+		List<TaskDto> tasks = tasksOf(supervisor);
+
+		assertTask(withLabel(tasks, "Set dates"), "Set the start and end date for Ada Lovelace", "No dates");
+		assertTask(withLabel(tasks, "Review proposal"), "Review the proposal of Grace Hopper", "New proposal");
+		assertTask(withLabel(tasks, "Review presentation"), "Confirm the presentation of Alan Turing", "New date");
+		assertTask(withLabel(tasks, "Assess thesis"), "Assess the thesis of Edsger Dijkstra", "Handed in");
+	}
+
+	@Test
+	void examinerTasksNameTheStudentTheThesisAndTheAction() throws Exception {
+		addStudents(save(thesis("To grade", ThesisState.ASSESSED, group), supervisor, ThesisRoleName.EXAMINER), "Ada Lovelace");
+		addStudents(save(thesis("To complete", ThesisState.GRADED, group), supervisor, ThesisRoleName.EXAMINER), "Grace Hopper");
+
+		List<TaskDto> tasks = tasksOf(supervisor);
+
+		assertTask(withLabel(tasks, "Add grade"), "Grade the thesis of Ada Lovelace", "To grade");
+		assertTask(withLabel(tasks, "Complete thesis"), "Complete the thesis of Grace Hopper", "To complete");
+	}
+
+	@Test
+	void aTaskNamesAllStudentsInTheirOrder() throws Exception {
+		addStudents(save(thesis("Pair", ThesisState.SUBMITTED, group), supervisor, ThesisRoleName.SUPERVISOR),
+				"Grace Hopper", "Ada Lovelace");
+		addStudents(save(thesis("Team", ThesisState.SUBMITTED, group), supervisor, ThesisRoleName.SUPERVISOR),
+				"Grace Hopper", "Ada Lovelace", "Alan Turing");
+		save(thesis("Nobody", ThesisState.SUBMITTED, group), supervisor, ThesisRoleName.SUPERVISOR);
+
+		assertThat(titles(tasksOf(supervisor))).contains(
+				"Assess the thesis of Grace Hopper and Ada Lovelace",
+				"Assess the thesis of Grace Hopper, Ada Lovelace and Alan Turing",
+				"Assess the thesis of the student"
+		);
+	}
+
+	@Test
+	void studentTasksSayWhatToDoForWhichThesis() {
+		Thesis proposal = thesis("Early thesis", ThesisState.PROPOSAL, group);
+		proposal.setInfo("");
+		save(proposal, student, ThesisRoleName.STUDENT);
+		Thesis writing = thesis("Late thesis", ThesisState.WRITING, group);
+		writing.setEndDate(Instant.parse("2020-05-31T12:00:00Z"));
+		save(writing, student, ThesisRoleName.STUDENT);
+
+		List<TaskDto> tasks = tasksOf(student);
+
+		assertTask(withLabel(tasks, "Add abstract"), "Add the abstract and additional information", "Early thesis");
+		assertTask(withLabel(tasks, "Upload proposal"), "Upload your proposal", "Early thesis");
+		assertTask(withLabel(tasks, "Open thesis"), "Submit your thesis and presentation", "Late thesis, due 2020-05-31");
+		assertTask(withLabel(tasks, "Schedule presentation"), "Schedule the presentation", "Late thesis");
+	}
+
+	@Test
+	void theSubmissionTaskOnlyNamesADeadlineThatIsSet() {
+		Thesis thesis = thesis("Open end", ThesisState.WRITING, group);
+		thesis.setEndDate(null);
+		save(thesis, student, ThesisRoleName.STUDENT);
+
+		assertTask(withLabel(tasksOf(student), "Open thesis"), "Submit your thesis and presentation", "Open end");
+	}
+
+	@Test
+	void aGroupWithoutAnOpenTopicIsAskedToCreateOne() {
+		assertTask(withLabel(tasksOf(supervisor), "Create topic"), "Create a topic", "Your research group has no open topic");
 	}
 
 	@Test
@@ -148,7 +249,7 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		presentation(thesis, ThesisPresentationState.SCHEDULED);
 
 		List<TaskDto> drafts = tasksOf(supervisor).stream()
-				.filter(task -> task.message().contains("presentation draft")).toList();
+				.filter(task -> task.actionLabel().equals("Review presentation")).toList();
 
 		assertThat(drafts).hasSize(2);
 		assertThat(drafts).allMatch(task -> task.priority().intValue() == 80 && task.link().equals("/theses/" + thesis.getId()));
@@ -160,11 +261,10 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		thesis.setEndDate(Instant.now().plus(10, ChronoUnit.DAYS));
 		save(thesis, student, ThesisRoleName.STUDENT, ThesisRoleName.SUPERVISOR);
 
-		List<String> messages = messages(tasksOf(student));
-
 		// The presentation task is asked of both roles, and the thesis is still only listed once.
-		assertThat(messages).filteredOn(message -> message.startsWith("Schedule a presentation date")).hasSize(1);
-		assertThat(messages).filteredOn(message -> message.startsWith("Submit your final thesis")).hasSize(1);
+		assertThat(titles(tasksOf(student)))
+				.containsOnlyOnce("Schedule the presentation")
+				.containsOnlyOnce("Submit your thesis and presentation");
 	}
 
 	@Test
@@ -173,14 +273,14 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		thesis.setAbstractField("  \n\t ");
 		save(thesis, student, ThesisRoleName.STUDENT);
 
-		assertThat(messages(tasksOf(student))).anyMatch(message -> message.startsWith("Add the abstract and additional information"));
+		assertThat(titles(tasksOf(student))).contains("Add the abstract and additional information");
 	}
 
 	@Test
 	void aThesisWithAbstractAndInfoNeedsNoTextTask() {
 		save(thesis("Complete", ThesisState.WRITING, group), student, ThesisRoleName.STUDENT);
 
-		assertThat(messages(tasksOf(student))).noneMatch(message -> message.startsWith("Add the abstract and additional information"));
+		assertThat(titles(tasksOf(student))).doesNotContain("Add the abstract and additional information");
 	}
 
 	@Test
@@ -189,7 +289,7 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		thesis.setAbstractField("   Starts with spaces but has a text");
 		save(thesis, student, ThesisRoleName.STUDENT);
 
-		assertThat(messages(tasksOf(student))).noneMatch(message -> message.startsWith("Add the abstract and additional information"));
+		assertThat(titles(tasksOf(student))).doesNotContain("Add the abstract and additional information");
 	}
 
 	@Test
@@ -200,7 +300,7 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		thesis.setInfo("\n".repeat(ThesisTaskRow.PREFIX_LENGTH + 10) + "Actual info");
 		save(thesis, student, ThesisRoleName.STUDENT);
 
-		assertThat(messages(tasksOf(student))).noneMatch(message -> message.startsWith("Add the abstract and additional information"));
+		assertThat(titles(tasksOf(student))).doesNotContain("Add the abstract and additional information");
 	}
 
 	@Test
@@ -209,7 +309,7 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		thesis.setAbstractField(" \t\n".repeat(ThesisTaskRow.PREFIX_LENGTH));
 		save(thesis, student, ThesisRoleName.STUDENT);
 
-		assertThat(messages(tasksOf(student))).anyMatch(message -> message.startsWith("Add the abstract and additional information"));
+		assertThat(titles(tasksOf(student))).contains("Add the abstract and additional information");
 	}
 
 	@Test
@@ -230,24 +330,18 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		Thesis own = thesis("Own group thesis", ThesisState.SUBMITTED, group);
 		save(own, supervisor, ThesisRoleName.SUPERVISOR);
 
-		List<String> messages = messages(tasksOf(supervisor));
-
-		assertThat(messages).anyMatch(message -> message.contains("Own group thesis"));
-		assertThat(messages).noneMatch(message -> message.contains("Other group thesis"));
+		assertThat(tasksOf(supervisor)).extracting(TaskDto::subtitle)
+				.contains("Own group thesis")
+				.doesNotContain("Other group thesis");
 	}
 
 	@Test
 	void proposalTasksDependOnWhetherAProposalWasUploaded() {
-		Thesis withoutProposal = save(thesis("No proposal", ThesisState.PROPOSAL, group), student, ThesisRoleName.STUDENT);
-		Thesis withProposal = thesis("With proposal", ThesisState.PROPOSAL, group);
-		withProposal = save(withProposal, student, ThesisRoleName.STUDENT);
-		proposal(withProposal);
+		save(thesis("No proposal", ThesisState.PROPOSAL, group), student, ThesisRoleName.STUDENT);
+		proposal(save(thesis("With proposal", ThesisState.PROPOSAL, group), student, ThesisRoleName.STUDENT));
 
-		List<String> studentMessages = messages(tasksOf(student));
-
-		assertThat(studentMessages).anyMatch(message -> message.equals("Add a proposal to thesis \"No proposal\""));
-		assertThat(studentMessages).noneMatch(message -> message.equals("Add a proposal to thesis \"With proposal\""));
-		assertThat(withoutProposal.getId()).isNotEqualTo(withProposal.getId());
+		assertThat(tasksOf(student)).filteredOn(task -> task.actionLabel().equals("Upload proposal"))
+				.extracting(TaskDto::subtitle).containsExactly("No proposal");
 	}
 
 	@Test
@@ -256,10 +350,8 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		proposal(withProposal);
 		save(thesis("Proposal missing", ThesisState.PROPOSAL, group), supervisor, ThesisRoleName.SUPERVISOR);
 
-		List<String> messages = messages(tasksOf(supervisor));
-
-		assertThat(messages).anyMatch(message -> message.startsWith("A proposal was submitted to thesis \"Proposal sent\""));
-		assertThat(messages).noneMatch(message -> message.startsWith("A proposal was submitted to thesis \"Proposal missing\""));
+		assertThat(tasksOf(supervisor)).filteredOn(task -> task.actionLabel().equals("Review proposal"))
+				.extracting(TaskDto::subtitle).containsExactly("Proposal sent");
 	}
 
 	@Test
