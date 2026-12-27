@@ -6,13 +6,20 @@ import type { IUser } from '@/core/user/requests/responses/user'
 import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import classes from './GravatarImport.module.css'
 
+interface IGravatarImportProps {
+  disabled?: boolean
+  /** Tells when an import starts and ends, for a dialog that has to stay open meanwhile. */
+  onLoadingChange?: (loading: boolean) => void
+}
+
 /** Imports the profile picture that belongs to the email address of the user. It is saved right away. */
-const GravatarImport = ({ disabled }: { disabled?: boolean }) => {
+const GravatarImport = ({ disabled, onLoadingChange }: IGravatarImportProps) => {
   const { user, updateUser } = useAuthenticationContext()
   const [loading, setLoading] = useState(false)
 
   const importPicture = async () => {
     setLoading(true)
+    onLoadingChange?.(true)
 
     try {
       const response = await doRequest<IUser>('/v2/user-info/import-profile-picture', {
@@ -32,6 +39,7 @@ const GravatarImport = ({ disabled }: { disabled?: boolean }) => {
       )
     } finally {
       setLoading(false)
+      onLoadingChange?.(false)
     }
   }
 
