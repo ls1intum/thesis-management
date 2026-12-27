@@ -93,6 +93,9 @@ test.describe('Dashboard - Examiner', () => {
     await expect(page.getByRole('heading', { name: /dashboard/i })).toBeVisible({ timeout: 15_000 })
     await expect(page.getByRole('heading', { name: /my theses/i })).toBeVisible()
 
+    // The theses with the closest deadlines are shown first, the others on demand
+    await page.getByRole('button', { name: /Show all \d+ theses/ }).click()
+
     // Examiner is assigned to thesis 1 (WRITING) and thesis 2 (PROPOSAL) as examiner
     await expect(page.getByText(/Automated Code Review/i).first()).toBeVisible({ timeout: 10_000 })
     await expect(page.getByText(/CI Pipeline Optimization/i).first()).toBeVisible({

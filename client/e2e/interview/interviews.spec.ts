@@ -10,7 +10,7 @@ test.describe('Interviews - Examiner', () => {
     await expect(page.getByRole('heading', { name: 'Interviews', exact: true })).toBeVisible({
       timeout: 30_000,
     })
-    await expect(page.getByRole('heading', { name: 'Upcoming interviews' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Upcoming interviews', exact: true })).toBeVisible()
 
     // Examiner heads the ASE group: topic 1 (LLM Code Review) and topic 2 (CI Pipeline) have completed processes
     const processes = page.getByRole('list', { name: 'Interview processes' })
@@ -49,7 +49,7 @@ test.describe('Interviews - Supervisor', () => {
     await expect(page.getByRole('list', { name: 'Interview processes' })).toBeVisible({
       timeout: 10_000,
     })
-    await expect(page.getByRole('heading', { name: 'Upcoming interviews' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Upcoming interviews', exact: true })).toBeVisible()
   })
 })
 

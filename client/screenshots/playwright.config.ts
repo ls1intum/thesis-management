@@ -47,7 +47,14 @@ export default defineConfig({
     },
     {
       name: 'capture',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } },
+      use: {
+        ...devices['Desktop Chrome'],
+        // A session only works with the browser that logged in (see ../playwright.config.ts)
+        userAgent: undefined,
+        // The complete browser, because the headless shell shows no PDF files
+        channel: 'chromium',
+        viewport: { width: 1440, height: 900 },
+      },
       dependencies: ['setup'],
     },
   ],

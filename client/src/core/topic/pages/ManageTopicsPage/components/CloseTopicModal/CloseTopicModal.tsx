@@ -76,12 +76,11 @@ const CloseForm = ({ topic, onClose }: Pick<ICloseTopicModalProps, 'topic' | 'on
       }
     >
       {isDraft ? (
-        <p>Are you sure you want to close this draft?</p>
+        <p>The draft moves to the closed topics.</p>
       ) : (
         <>
           <p>
-            Are you sure you want to close this topic? This will reject all applications for the
-            topic and complete existing interview processes.
+            All open applications for this topic are rejected, and its interviews are completed.
           </p>
           <SelectField label='Reason' options={REASONS} value={reason} onChange={setReason} />
           <CheckboxField label='Notify students' checked={notifyUser} onChange={setNotifyUser} />

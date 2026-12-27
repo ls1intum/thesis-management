@@ -89,8 +89,7 @@ const ApplicationDeleteButton = (props: IApplicationDeleteButtonProps) => {
           }
         >
           <p id={questionId}>
-            Are you sure you want to permanently delete this application? This action cannot be
-            undone.
+            The application is permanently deleted, including its reviews. This cannot be undone.
           </p>
         </ModalBody>
       </Modal>

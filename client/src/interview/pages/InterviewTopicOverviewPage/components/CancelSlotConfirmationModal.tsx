@@ -56,10 +56,7 @@ const CancelSlotConfirmationModal = (props: ICancelSlotConfirmationModalProps) =
           </>
         }
       >
-        <p>
-          Are you sure you want to cancel this interview slot booking? The slot can be booked again
-          afterwards, and an email informs about the cancellation.
-        </p>
+        <p>The slot can be booked again afterwards. An email informs about the cancellation.</p>
         {slot?.bookedBy && (
           <LabeledItem label='Interviewee' value={<Person user={slot.bookedBy.user} />} />
         )}
