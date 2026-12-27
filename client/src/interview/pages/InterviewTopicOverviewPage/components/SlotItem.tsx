@@ -1,214 +1,75 @@
-import {
-  Card,
-  Group,
-  Stack,
-  Title,
-  Text,
-  useComputedColorScheme,
-  Button,
-  Badge,
-  Anchor,
-} from '@mantine/core'
-import type { IInterviewSlot } from '@/interview/requests/responses/interview'
-import { ClockIcon } from '@phosphor-icons/react'
-import { useHover } from '@mantine/hooks'
-import { Person } from '@/core/ui/Person'
-import AssignIntervieweeToSlotModal from '@/interview/pages/InterviewTopicOverviewPage/components/AssignIntervieweeToSlotModal'
-import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { Tag } from '@tumaet/ui-react'
 import { formatDate, formatTime, normalizeUrl } from '@/core/utils/format'
-import CancelSlotConfirmationModal from '@/interview/pages/InterviewTopicOverviewPage/components/CancelSlotConfirmationModal'
-import { WarningCircleIcon } from '@phosphor-icons/react/dist/ssr'
+import type { IInterviewSlot } from '@/interview/requests/responses/interview'
+import classes from './SlotItem.module.css'
 
 interface ISlotItemProps {
   slot: IInterviewSlot
   withTimeSpan?: boolean
-  withInterviewee?: boolean
   withDate?: boolean
-  selected?: boolean
-  onClick?: () => void
-  disabled?: boolean
-  hoverEffect?: boolean
-  assignable?: boolean
-  isPast?: boolean
   withLocation?: boolean
-  warning?: string | undefined
+  isPast?: boolean
+  /** What is wrong with the slot. */
+  warning?: string
+  /** Turns the slot into a button. */
+  onClick?: () => void
+  /** Chosen, if the slot is a button. */
+  selected?: boolean
+  disabled?: boolean
+  /** Shown below the time, such as who booked the slot. */
+  children?: ReactNode
 }
 
-const SlotItem = ({
-  slot,
-  withTimeSpan = false,
-  withInterviewee = false,
-  withDate = false,
-  selected = false,
-  onClick,
-  disabled = false,
-  hoverEffect = true,
-  assignable = false,
-  isPast = false,
-  withLocation = false,
-  warning = undefined,
-}: ISlotItemProps) => {
-  const { ref, hovered } = useHover()
-  const colorScheme = useComputedColorScheme('light')
+export const formatSlotTime = ({ startDate, endDate }: IInterviewSlot) =>
+  `${formatTime(startDate)} - ${formatTime(endDate)}`
 
-  const showHover = hoverEffect ? hovered : false
+const SlotItem = (props: ISlotItemProps) => {
+  const { slot, withTimeSpan, withDate, withLocation, isPast = false, warning } = props
+  const { onClick, selected = false, disabled, children } = props
 
-  const [assignModalOpen, setAssignModalOpen] = useState(false)
-  const [cancelModalOpen, setCancelModalOpen] = useState(false)
+  const content = (
+    <>
+      <span className={classes.head}>
+        <span className={classes.time}>{formatSlotTime(slot)}</span>
+        {warning && (
+          <Tag size='sm' severity='warn'>
+            {warning}
+          </Tag>
+        )}
+      </span>
+      {withDate && <span className={classes.detail}>{formatDate(slot.startDate)}</span>}
+      {withTimeSpan && (
+        <span className={classes.detail}>
+          {`${Math.round((slot.endDate.getTime() - slot.startDate.getTime()) / 60_000)} min`}
+        </span>
+      )}
+      {withLocation && slot.location && <span className={classes.detail}>{slot.location}</span>}
+      {withLocation && slot.streamUrl && (
+        <span className={classes.detail}>
+          <a href={normalizeUrl(slot.streamUrl)} target='_blank' rel='noopener noreferrer'>
+            Online meeting
+          </a>
+        </span>
+      )}
+      {children}
+    </>
+  )
 
-  return (
-    <Card
-      withBorder
-      radius='md'
-      py={'0.5rem'}
-      px={'0.75rem'}
-      onClick={disabled ? undefined : onClick}
-      bg={
-        selected
-          ? 'primary'
-          : showHover && !disabled
-            ? colorScheme === 'dark'
-              ? 'primary.2'
-              : 'primary.0'
-            : isPast
-              ? colorScheme === 'dark'
-                ? 'dark.6'
-                : 'gray.1'
-              : undefined
-      }
-      style={{
-        cursor: onClick && !disabled ? 'pointer' : 'default',
-        userSelect: 'none',
-        WebkitUserSelect: 'none',
-      }}
-      ref={ref}
-      opacity={disabled ? 0.35 : 1}
+  return onClick ? (
+    <button
+      type='button'
+      className={classes.slot}
+      aria-pressed={selected}
+      disabled={disabled}
+      onClick={onClick}
     >
-      <Stack gap={'0.25rem'}>
-        <Group w={'100%'} justify='space-between' align='center' wrap='nowrap'>
-          <Title
-            order={6}
-            c={
-              selected
-                ? 'white'
-                : showHover && colorScheme === 'dark' && !disabled
-                  ? 'dark.9'
-                  : undefined
-            }
-            lineClamp={1}
-            flex={1}
-          >
-            {`${formatTime(slot.startDate)} - ${formatTime(slot.endDate)}`}
-            {withLocation && (
-              <Text component='span' fw={400} c='dimmed' ml={6} size='xs'>
-                · {slot.location}
-                {slot.location && slot.streamUrl && '·'}
-                {slot.streamUrl && (
-                  <Anchor
-                    href={normalizeUrl(slot.streamUrl)}
-                    target='_blank'
-                    rel='noopener noreferrer'
-                    size='xs'
-                  >
-                    Virtual
-                  </Anchor>
-                )}
-              </Text>
-            )}
-          </Title>
-          {warning && (
-            <Badge
-              size='xs'
-              variant='transparent'
-              color='orange'
-              leftSection={<WarningCircleIcon size={16} weight='bold' />}
-            >
-              {warning}
-            </Badge>
-          )}
-        </Group>
-        {withInterviewee && (
-          <Group align='center' justify='space-between' mih={30} w={'100%'}>
-            <Group align='center' justify='space-between' w={'100%'} gap={'0.25rem'}>
-              {slot.bookedBy ? (
-                <Person user={slot.bookedBy.user} muted />
-              ) : (
-                <Text c={'dimmed'} size='sm' fw={500}>
-                  {isPast || !assignable ? 'No interview' : 'Bookable'}
-                </Text>
-              )}
-              {assignable &&
-                (slot.bookedBy ? (
-                  <>
-                    <Button
-                      onClick={() => setCancelModalOpen(true)}
-                      size='xs'
-                      variant={'subtle'}
-                      color='red'
-                    >
-                      Cancel
-                    </Button>
-                    <CancelSlotConfirmationModal
-                      cancelModalOpen={cancelModalOpen}
-                      setCancelModalOpen={setCancelModalOpen}
-                      slot={slot}
-                    />
-                  </>
-                ) : (
-                  <Button onClick={() => setAssignModalOpen(true)} size='xs' variant={'subtle'}>
-                    Assign
-                  </Button>
-                ))}
-            </Group>
-          </Group>
-        )}
-        {withTimeSpan && (
-          <Group gap={'0.25rem'} align='center'>
-            <ClockIcon
-              size={14}
-              color={
-                !selected
-                  ? showHover && colorScheme === 'dark' && !disabled
-                    ? 'dark.9'
-                    : 'gray'
-                  : 'white'
-              }
-            />
-            <Text
-              size='xs'
-              c={
-                !selected
-                  ? showHover && colorScheme === 'dark' && !disabled
-                    ? 'dark.9'
-                    : 'dimmed'
-                  : 'white'
-              }
-            >
-              {`${Math.round((slot.endDate.getTime() - slot.startDate.getTime()) / 60000)} min`}
-            </Text>
-          </Group>
-        )}
-        {withDate && (
-          <Text
-            size='xs'
-            c={
-              !selected
-                ? showHover && colorScheme === 'dark' && !disabled
-                  ? 'dark.9'
-                  : 'dimmed'
-                : 'white'
-            }
-          >
-            {formatDate(slot.startDate)}
-          </Text>
-        )}
-      </Stack>
-      <AssignIntervieweeToSlotModal
-        slot={slot}
-        assignModalOpen={assignModalOpen}
-        setAssignModalOpen={setAssignModalOpen}
-      />
-    </Card>
+      {content}
+    </button>
+  ) : (
+    <div className={classes.slot} data-past={isPast || undefined}>
+      {content}
+    </div>
   )
 }
 

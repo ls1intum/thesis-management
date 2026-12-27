@@ -1,117 +1,89 @@
-import {
-  Center,
-  Input,
-  Loader,
-  Modal,
-  Paper,
-  Title,
-  Text,
-  useComputedColorScheme,
-  Button,
-  Stack,
-} from '@mantine/core'
 import { useEffect, useState } from 'react'
-import type { IApplicationInterviewProcess } from '@/interview/requests/responses/interview'
-import SelectApplicantsList from '@/interview/pages/InterviewOverviewPage/components/SelectApplicantsList'
+import { Button } from '@tumaet/ui-react'
 import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
-import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import { useParams } from 'react-router'
+import { Loading } from '@/core/ui/Loading'
+import { Modal, ModalBody } from '@/core/ui/Modal'
+import { showSimpleError } from '@/core/utils/notification'
+import SelectApplicantsList from '@/interview/pages/InterviewOverviewPage/components/SelectApplicantsList'
 import { useInterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/hooks'
+import type { IApplicationInterviewProcess } from '@/interview/requests/responses/interview'
 
 interface IAddIntervieweesModalProps {
   opened: boolean
   closeModal: () => void
 }
 
-const AddIntervieweesModal = ({ opened, closeModal }: IAddIntervieweesModalProps) => {
-  const { processId } = useParams<{ processId: string }>()
+/** Adds applicants of the topic to its interview process. */
+const AddIntervieweesModal = ({ opened, closeModal }: IAddIntervieweesModalProps) => (
+  <Modal title='Add interviewees' size='medium' opened={opened} onClose={closeModal}>
+    <AddIntervieweesForm onClose={closeModal} />
+  </Modal>
+)
 
-  const [applicantsLoading, setApplicantsLoading] = useState(false)
-  const [possibleInterviewApplicants, setPossibleInterviewApplicants] = useState<
-    IApplicationInterviewProcess[]
-  >([])
-  const [selectedApplicants, setSelectedApplicants] = useState<string[]>([])
-  const colorScheme = useComputedColorScheme('light')
+const AddIntervieweesForm = ({ onClose }: { onClose: () => void }) => {
+  const { processId, addIntervieweesToProcess } = useInterviewProcessContext()
 
-  const { addIntervieweesToProcess } = useInterviewProcessContext()
+  const [applicants, setApplicants] = useState<IApplicationInterviewProcess[]>()
+  const [selected, setSelected] = useState<string[]>([])
+  const [adding, setAdding] = useState(false)
 
-  const fetchPossibleInterviewApplicantsByTopic = () => {
-    setApplicantsLoading(true)
-    doRequest<PaginationResponse<IApplicationInterviewProcess>>(
-      `/v2/interview-process/${processId}/interview-applications`,
-      {
-        method: 'GET',
-        requiresAuth: true,
-        params: {
-          limit: -1,
+  useEffect(
+    () =>
+      doRequest<PaginationResponse<IApplicationInterviewProcess>>(
+        `/v2/interview-process/${processId}/interview-applications`,
+        { method: 'GET', requiresAuth: true, params: { limit: -1 } },
+        (res) => {
+          if (!res.ok) {
+            showSimpleError(getApiResponseErrorMessage(res))
+          }
+          setApplicants(res.ok ? (res.data.content ?? []) : [])
         },
-      },
-      (res) => {
-        if (res.ok) {
-          setPossibleInterviewApplicants(res.data.content ?? [])
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-        setApplicantsLoading(false)
-      },
-    )
-  }
+      ),
+    [processId],
+  )
 
-  useEffect(() => {
-    if (opened) {
-      fetchPossibleInterviewApplicantsByTopic()
+  const add = async () => {
+    setAdding(true)
+    const isAdded = await addIntervieweesToProcess(selected)
+    setAdding(false)
+    if (isAdded) {
+      onClose()
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchPossibleInterviewApplicantsByTopic is recreated each render; only re-run on modal open toggle
-  }, [opened])
-
-  const onClose = () => {
-    setSelectedApplicants([])
-    closeModal()
   }
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      centered
-      size='xl'
-      title={<Title order={3}>Add Interviewees to Interview Process</Title>}
+    <ModalBody
+      actions={
+        <>
+          <Button variant='outlined' severity='secondary' onClick={onClose}>
+            Cancel
+          </Button>
+          <Button loading={adding} disabled={selected.length === 0} onClick={() => void add()}>
+            Add interviewees
+          </Button>
+        </>
+      }
     >
-      <Stack>
-        <Input.Wrapper label='Select Applicants'>
-          {applicantsLoading ? (
-            <Center h={'10vh'} w={'100%'}>
-              <Loader />
-            </Center>
-          ) : possibleInterviewApplicants.length === 0 ? (
-            <Paper bg={colorScheme === 'dark' ? 'dark.8' : 'gray.0'} h={'50px'}>
-              <Center>
-                <Text c='dimmed' m={'xs'}>
-                  No more applicants found for this interview topic.
-                </Text>
-              </Center>
-            </Paper>
-          ) : (
-            <SelectApplicantsList
-              possibleInterviewApplicants={possibleInterviewApplicants}
-              selectedApplicants={selectedApplicants}
-              setSelectedApplicants={setSelectedApplicants}
-            />
-          )}
-        </Input.Wrapper>
-        <Button
-          onClick={() => {
-            void addIntervieweesToProcess(selectedApplicants)
-            onClose()
-          }}
-          disabled={selectedApplicants.length === 0}
-        >
-          Add Interviewees
-        </Button>
-      </Stack>
-    </Modal>
+      {!applicants ? (
+        <Loading>Loading applicants</Loading>
+      ) : applicants.length === 0 ? (
+        <p>
+          There are no more applicants to add. Only applicants of this topic whose application is
+          not assessed yet can become interviewees.
+        </p>
+      ) : (
+        <>
+          <p>Choose applicants of the topic. They are not invited yet when you add them.</p>
+          <SelectApplicantsList
+            possibleInterviewApplicants={applicants}
+            selectedApplicants={selected}
+            setSelectedApplicants={setSelected}
+          />
+        </>
+      )}
+    </ModalBody>
   )
 }
 

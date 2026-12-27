@@ -1,62 +1,53 @@
-import { Center, Loader, Stack, Title } from '@mantine/core'
-import CalendarCarousel from '@/interview/pages/InterviewTopicOverviewPage/components/CalendarCarousel'
+import { useEffect, useState } from 'react'
+import { Message } from '@tumaet/ui-react'
+import { useParams } from 'react-router'
+import PageLoader from '@/core/components/PageLoader/PageLoader'
+import { usePageTitle } from '@/core/hooks/theme'
+import { doRequest } from '@/core/requests/request'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { Stack } from '@/core/ui/Stack'
+import { InterviewSlots } from '@/interview/pages/InterviewTopicOverviewPage/components/InterviewSlots'
 import IntervieweesList from '@/interview/pages/InterviewTopicOverviewPage/components/IntervieweesList'
 import InterviewProcessProvider from '@/interview/providers/InterviewProcessProvider/InterviewProcessProvider'
-import { useParams } from 'react-router'
-import { doRequest } from '@/core/requests/request'
-import { useEffect, useState } from 'react'
 import type { IInterviewProcess } from '@/interview/requests/responses/interview'
 
 const InterviewTopicOverviewPage = () => {
+  usePageTitle('Interview management')
+
   const { processId } = useParams<{ processId: string }>()
-
-  const [processCompleted, setProcessCompleted] = useState<boolean | null>(null)
-  const [title, setTitle] = useState<string | null>(null)
-
-  const fetchInterviewProcess = () => {
-    doRequest<IInterviewProcess>(
-      `/v2/interview-process/${processId}`,
-      {
-        method: 'GET',
-        requiresAuth: true,
-      },
-      (res) => {
-        if (res.ok) {
-          setProcessCompleted(res.data.completed)
-          setTitle(res.data.topicTitle)
-        } else {
-          setProcessCompleted(false)
-        }
-      },
-    )
-  }
+  // `null` if it could not be loaded. The slots and interviewees report what is wrong.
+  const [process, setProcess] = useState<IInterviewProcess | null>()
 
   useEffect(() => {
-    fetchInterviewProcess()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only initial fetch
-  }, [])
+    setProcess(undefined)
 
-  return processCompleted !== null ? (
-    <Stack h={'100%'} gap={'2rem'}>
-      <Stack gap={'0.5rem'}>
-        <Title>Interview Management</Title>
-        {title && (
-          <Title order={5} c={'dimmed'}>
-            {title}
-          </Title>
-        )}
-      </Stack>
+    return doRequest<IInterviewProcess>(
+      `/v2/interview-process/${processId}`,
+      { method: 'GET', requiresAuth: true },
+      (res) => setProcess(res.ok ? res.data : null),
+    )
+  }, [processId])
 
+  if (process === undefined) {
+    return <PageLoader />
+  }
+
+  const isCompleted = process?.completed ?? false
+
+  return (
+    <Stack className='tumaet-ui-root'>
+      <PageHeader title='Interview management' meta={process?.topicTitle} />
+      {isCompleted && (
+        <Message severity='info'>
+          This interview process is completed. Slots and interviewees cannot be added any more.
+        </Message>
+      )}
       <InterviewProcessProvider>
-        <CalendarCarousel disabled={processCompleted} />
-
-        <IntervieweesList disabled={processCompleted} />
+        <InterviewSlots disabled={isCompleted} />
+        <IntervieweesList disabled={isCompleted} />
       </InterviewProcessProvider>
     </Stack>
-  ) : (
-    <Center style={{ height: '100%' }}>
-      <Loader />
-    </Center>
   )
 }
+
 export default InterviewTopicOverviewPage

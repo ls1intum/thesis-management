@@ -200,15 +200,31 @@ Two entry points:
 
 ### The Process Page
 
-Open a process from the list to see three panels:
+Open a process from the list. The page has two sections:
 
-- **Interviewees** — a table of the candidates you have added, with each
-  candidate's booking status (_not booked_, _booked_, _assessed_) and their
-  assigned slot.
-- **Slots calendar** — a carousel/calendar where you create timeslots. Each
-  slot has date, start / end time, location, and (optionally) a stream URL.
-- **Invitations** — a bulk-invite panel that lets you email selected
-  candidates the booking link.
+- **Interview slots** — the days with their slots side by side. Each slot shows
+  its time, its location or the link to the online meeting, and who booked it.
+  Use the arrows below the days to see earlier and later slots. **Subscribe to
+  calendar** shows an address that you can add to your calendar app; it covers
+  the slots of all your interview processes.
+- **Interviewees** — the candidates you have added, with their state
+  (_Uncontacted_, _Invited_, _Scheduled_, or _Completed_), their interview, and
+  their score. You can search for a name and show only one state. **Add
+  interviewees** lists the applicants of the topic who are not part of the
+  process yet.
+
+To create or change slots, press **Add or edit slots**:
+
+1. Choose the interview length and the break between two interviews.
+2. Choose one or more days in the calendar.
+3. For each day, add single slots, or a range that is divided into slots, and
+   enter the location or the meeting URL. **Use this place for the whole day**
+   copies it to the other slots of the day.
+4. Press **Save slots**. Nothing changes before that.
+
+Choosing a day in the calendar again removes it with its slots. A booked slot
+keeps its time: cancel the interview first if you want to move or remove it.
+Slots must not overlap.
 
 ![Interview process page — interviewees table, slot calendar, and candidate states](/img/screenshots/staff-06-interview-process.png)
 
@@ -226,12 +242,16 @@ Open a process from the list to see three panels:
 
 ### Sending Invitations
 
-- **Bulk invite** — select multiple interviewees and press **Send
-  Invitations**; every selected candidate receives an email with a
-  personalised booking link (`/interview_booking/<processId>`).
-- **Individual invite** — the same action, but restricted to one row.
-- If you'd rather assign a slot yourself, use **Assign Slot** — this
+- **Several interviewees** — press **Select for invitations**, tick the people
+  and press **Send invitations**. Everybody you selected receives an email with
+  the booking link (`/interview_booking/<processId>`). The dialog warns you if
+  there are fewer free slots than people.
+- **One interviewee** — press **Invite** in the list. The email is sent right
+  away. **Invite again** repeats it.
+- If you'd rather assign a slot yourself, press **Assign** in a free slot — this
   bypasses the student's booking step.
+
+Students who book, are assigned, or whose interview is cancelled get an email.
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/70063"

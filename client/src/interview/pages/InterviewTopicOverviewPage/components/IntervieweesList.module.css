@@ -1,0 +1,135 @@
+@layer app {
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.875rem 1.125rem;
+  }
+
+  .search {
+    flex: 1 1 14rem;
+    max-width: 24rem;
+    min-width: 0;
+    margin-inline-start: auto;
+  }
+
+  .selection {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1.125rem;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+    background: var(--tumaet-ui-hover-background);
+  }
+
+  .count {
+    flex: 1;
+    font-weight: 600;
+  }
+
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .list[aria-busy='true'] {
+    opacity: 0.6;
+  }
+
+  .interviewee {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(12rem, 1.5fr) minmax(10rem, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem 1.5rem;
+    padding: 0.875rem 1.125rem;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .interviewee:has(.name a):hover {
+    background: var(--tumaet-ui-hover-background);
+  }
+
+  .who {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .facts {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .name {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .name a {
+    text-decoration: none;
+    color: var(--tumaet-ui-accent-color);
+  }
+
+  .name a:hover {
+    text-decoration: underline;
+  }
+
+  /* The link reaches over the whole entry */
+  .name a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .name a:focus-visible {
+    outline: none;
+  }
+
+  .name a:focus-visible::after {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: -2px;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+  }
+
+  .slot a,
+  .actions {
+    position: relative;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+
+  @media (max-width: 900px) {
+    .interviewee {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .actions {
+      justify-content: flex-start;
+    }
+
+    .slot:empty,
+    .actions:empty {
+      display: none;
+    }
+  }
+}

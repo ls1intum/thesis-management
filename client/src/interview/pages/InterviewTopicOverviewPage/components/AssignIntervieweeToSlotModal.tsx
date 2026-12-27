@@ -1,24 +1,18 @@
-import {
-  Button,
-  Center,
-  Group,
-  Input,
-  Loader,
-  Modal,
-  Paper,
-  ScrollArea,
-  Stack,
-  Title,
-  Text,
-} from '@mantine/core'
+import { useEffect, useState } from 'react'
+import { Button } from '@tumaet/ui-react'
+import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
+import { useForm } from '@/core/hooks/form'
+import { Loading } from '@/core/ui/Loading'
+import { Modal, ModalBody } from '@/core/ui/Modal'
+import { PersonList } from '@/core/ui/PersonList'
+import { RadioField } from '@/core/ui/RadioField'
+import { formatUser } from '@/core/utils/format'
+import { useInterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/hooks'
 import type {
   IIntervieweeLightWithNextSlot,
   IInterviewSlot,
 } from '@/interview/requests/responses/interview'
-import SlotItem from '@/interview/pages/InterviewTopicOverviewPage/components/SlotItem'
-import { useEffect, useState } from 'react'
-import { Person } from '@/core/ui/Person'
-import { useInterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/hooks'
+import SlotItem from './SlotItem'
 
 interface IAssignIntervieweeToSlotModalProps {
   slot: IInterviewSlot
@@ -26,111 +20,92 @@ interface IAssignIntervieweeToSlotModalProps {
   setAssignModalOpen: (open: boolean) => void
 }
 
-const AssignIntervieweeToSlotModal = ({
-  slot,
-  assignModalOpen,
-  setAssignModalOpen,
-}: IAssignIntervieweeToSlotModalProps) => {
-  const [interviewees, setInterviewees] = useState<IIntervieweeLightWithNextSlot[]>([])
+const AssignIntervieweeToSlotModal = (props: IAssignIntervieweeToSlotModalProps) => {
+  const { slot, assignModalOpen, setAssignModalOpen } = props
+  const { bookingLoading } = useInterviewProcessContext()
 
-  const { bookSlot, bookingLoading, intervieweesLoading, fetchPossibleInterviewees } =
-    useInterviewProcessContext()
-
-  const [selectedInterviewee, setSelectedInterviewee] =
-    useState<IIntervieweeLightWithNextSlot | null>(null)
-
-  useEffect(() => {
-    if (assignModalOpen) {
-      void fetchPossibleInterviewees(undefined, 'ALL', false).then((fetchedInterviewees) => {
-        setInterviewees(fetchedInterviewees)
-      })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchPossibleInterviewees is recreated each render by the provider; only re-run on modal open toggle
-  }, [assignModalOpen])
+  const close = () => setAssignModalOpen(false)
 
   return (
     <Modal
+      title='Assign interviewee'
       opened={assignModalOpen}
-      onClose={() => setAssignModalOpen(false)}
-      title={<Title order={3}>Confirm Invitation</Title>}
-      size={'xl'}
-      centered
+      onClose={close}
+      busy={bookingLoading}
     >
-      <Stack>
-        <Input.Wrapper label='Selected Slot'>
-          <SlotItem slot={slot} hoverEffect={false} withDate={true} withLocation={true} />
-        </Input.Wrapper>
-        <Input.Wrapper label='Select Interviewee' withAsterisk>
-          {intervieweesLoading ? (
-            <Center>
-              <Loader />
-            </Center>
-          ) : (
-            <ScrollArea.Autosize mih={'50px'} mah={'30vh'} w={'100%'} type='hover' bdrs={'md'}>
-              <Stack gap='0.5rem'>
-                {interviewees.map((interviewee) => {
-                  const intervieweeDisabled = interviewee.nextSlot !== null
-                  return (
-                    <Paper
-                      withBorder
-                      key={interviewee.intervieweeId}
-                      onClick={() => {
-                        if (!intervieweeDisabled) {
-                          if (interviewee === selectedInterviewee) {
-                            setSelectedInterviewee(null)
-                          } else {
-                            setSelectedInterviewee(interviewee)
-                          }
-                        }
-                      }}
-                      bg={
-                        intervieweeDisabled
-                          ? 'gray.0'
-                          : interviewee === selectedInterviewee
-                            ? 'primary.1'
-                            : undefined
-                      }
-                      p={'xs'}
-                      style={{ cursor: intervieweeDisabled ? 'not-allowed' : 'pointer' }}
-                    >
-                      <Group justify='space-between' align='center'>
-                        <Person user={interviewee.user} muted={intervieweeDisabled} />
-                        {intervieweeDisabled && (
-                          <Text c='dimmed' size='xs'>
-                            Already booked a slot
-                          </Text>
-                        )}
-                      </Group>
-                    </Paper>
-                  )
-                })}
-              </Stack>
-            </ScrollArea.Autosize>
-          )}
-        </Input.Wrapper>
-        <Group justify='end' align='center'>
+      <AssignForm slot={slot} onClose={close} />
+    </Modal>
+  )
+}
+
+const AssignForm = ({ slot, onClose }: { slot: IInterviewSlot; onClose: () => void }) => {
+  const { bookSlot, bookingLoading, fetchPossibleInterviewees } = useInterviewProcessContext()
+  const [interviewees, setInterviewees] = useState<IIntervieweeLightWithNextSlot[]>()
+
+  const { field, onSubmit } = useForm<{ userId: string | null }>({
+    initialValues: { userId: null },
+    validate: ({ userId }) => ({ userId: userId ? undefined : 'Choose an interviewee.' }),
+  })
+
+  useEffect(() => {
+    let isOpen = true
+    // Everybody, whatever the list on the page is limited to
+    void fetchPossibleInterviewees(undefined, 'ALL', false).then((all) => {
+      if (isOpen) setInterviewees(all)
+    })
+    return () => {
+      isOpen = false
+    }
+  }, [fetchPossibleInterviewees])
+
+  const available = interviewees?.filter(({ nextSlot }) => !nextSlot) ?? []
+  const booked = interviewees?.filter(({ nextSlot }) => nextSlot) ?? []
+
+  return (
+    <ModalBody
+      onSubmit={onSubmit(({ userId }) => userId && bookSlot(slot.slotId, userId, onClose))}
+      actions={
+        <>
           <Button
-            variant='default'
-            onClick={() => {
-              setAssignModalOpen(false)
-            }}
+            variant='outlined'
+            severity='secondary'
+            disabled={bookingLoading}
+            onClick={onClose}
           >
             Cancel
           </Button>
-          <Button
-            onClick={() => {
-              if (selectedInterviewee) {
-                bookSlot(slot.slotId, selectedInterviewee.user.userId)
-              }
-            }}
-            loading={bookingLoading}
-            disabled={selectedInterviewee === null}
-          >
-            Book Slot
-          </Button>
-        </Group>
-      </Stack>
-    </Modal>
+          {available.length > 0 && (
+            <Button type='submit' loading={bookingLoading}>
+              Assign interviewee
+            </Button>
+          )}
+        </>
+      }
+    >
+      <LabeledItem label='Slot' value={<SlotItem slot={slot} withDate withLocation />} />
+      {!interviewees ? (
+        <Loading>Loading interviewees</Loading>
+      ) : available.length > 0 ? (
+        <RadioField
+          label='Interviewee'
+          hint='They get an email with the details of the interview.'
+          required
+          options={available.map(({ user }) => ({
+            value: user.userId,
+            label: formatUser(user) || 'Unknown person',
+          }))}
+          {...field('userId')}
+        />
+      ) : (
+        <p>There is nobody without a slot. Add interviewees or cancel another interview first.</p>
+      )}
+      {booked.length > 0 && (
+        <LabeledItem
+          label='Already booked a slot'
+          value={<PersonList muted users={booked.map(({ user }) => user)} />}
+        />
+      )}
+    </ModalBody>
   )
 }
 

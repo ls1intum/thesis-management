@@ -626,7 +626,7 @@ The following functional areas have no or incomplete E2E coverage:
 1. **Inviting interviewees** — The `InviteConfirmationModal` exists but no test selects candidates and sends invitations.
 2. **Adding/removing research group members** — The "Add Member" button is verified as visible, but no test fills the `AddResearchGroupMemberModal` or removes a member via `DeleteMemberModal`.
 3. **Editing submitted applications** — The `/edit-application/:applicationId` route and `PUT /v2/applications/{id}` endpoint are never tested.
-4. **Interview slot creation (form submission)** — `interview-workflow.spec.ts` opens the "Add Slots" modal but does not fill in the form or submit it.
+4. **Interview slot creation (form submission)** — `interview-workflow.spec.ts` adds a slot in the dialog but does not save it.
 5. **Accepting applicants from interview process** — The `AcceptApplicantModal` in the interview management page is not exercised.
 
 ### CI Integration

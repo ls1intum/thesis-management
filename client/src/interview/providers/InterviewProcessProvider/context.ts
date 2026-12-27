@@ -3,19 +3,19 @@ import React from 'react'
 import type {
   IIntervieweeLightWithNextSlot,
   IInterviewSlot,
-} from '@/interview/requests/responses/interview' // adjust path if needed
+} from '@/interview/requests/responses/interview'
 
 export interface IInterviewProcessContext {
   processId: string | undefined
 
-  // slots
+  /** Per day in the time zone of the user, such as `2026-12-27`. */
   interviewSlots: Record<string, IInterviewSlot[]>
   interviewSlotsLoading: boolean
   fetchInterviewSlots: () => void
 
   // booking
   bookingLoading: boolean
-  bookSlot: (slotId: string, intervieweeUserId: string) => void
+  bookSlot: (slotId: string, intervieweeUserId: string, onSuccess?: () => void) => void
 
   // interviewees
   interviewees: IIntervieweeLightWithNextSlot[]
@@ -27,7 +27,8 @@ export interface IInterviewProcessContext {
   ) => Promise<IIntervieweeLightWithNextSlot[]>
 
   // add interviewees to existing process
-  addIntervieweesToProcess: (intervieweeApplicationIds: string[]) => Promise<void>
+  /** Resolves with whether it worked. */
+  addIntervieweesToProcess: (intervieweeApplicationIds: string[]) => Promise<boolean>
 
   // cancel interview
   cancelSlot: (slotId: string, onCancelSucessfull?: () => void) => void

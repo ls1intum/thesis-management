@@ -1,87 +1,59 @@
-import { Alert, Button, Group, Modal, Paper, ScrollArea, Stack, Text, Title } from '@mantine/core'
-import { Person } from '@/core/ui/Person'
+import { Button, Message } from '@tumaet/ui-react'
+import { Modal, ModalBody } from '@/core/ui/Modal'
+import { PersonList } from '@/core/ui/PersonList'
+import { pluralize } from '@/core/utils/format'
 import type { IMinimalUser } from '@/core/user/requests/responses/user'
 import { useInterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/hooks'
-import { WarningCircleIcon } from '@phosphor-icons/react'
 
-interface IinviteConfirmationModalProps {
-  inviteModalOpen: boolean
-  setInviteModalOpen: (open: boolean) => void
-  interviewees: IMinimalUser[]
-  sendInvite: (() => void) | undefined
-  onCancel?: () => void
+interface IInviteConfirmationModalProps {
+  opened: boolean
+  onClose: () => void
+  users: IMinimalUser[]
+  sending: boolean
+  onSend: () => void
 }
 
-const InviteConfirmationModal = ({
-  inviteModalOpen,
-  setInviteModalOpen,
-  interviewees,
-  sendInvite,
-  onCancel,
-}: IinviteConfirmationModalProps) => {
+/** Shows who gets an invitation and warns if there are not enough slots for them. */
+const InviteConfirmationModal = (props: IInviteConfirmationModalProps) => {
+  const { opened, onClose, users, sending, onSend } = props
   const { interviewSlots } = useInterviewProcessContext()
 
-  const slotInFutureAmount = Object.values(interviewSlots).reduce((acc, slots) => {
-    return (
-      acc +
-      slots
-        .filter((slot) => slot.bookedBy === null)
-        .filter((slot) => new Date(slot.startDate) > new Date()).length
-    )
-  }, 0)
+  const freeSlots = Object.values(interviewSlots)
+    .flat()
+    .filter((slot) => !slot.bookedBy && slot.startDate > new Date()).length
 
   return (
     <Modal
-      opened={inviteModalOpen}
-      onClose={() => setInviteModalOpen(false)}
-      title={<Title order={3}>Confirm Invitation</Title>}
-      size={'xl'}
-      centered
+      title={`Send ${pluralize('invitation', users.length)}`}
+      opened={opened}
+      onClose={onClose}
+      busy={sending}
     >
-      <Stack>
-        <Text>
-          {`Are you sure you want to send${interviewees.length <= 1 ? ' a' : ''} interview invitation${
-            interviewees.length > 1 ? 's' : ''
-          } to the following interviewee${interviewees.length > 1 ? 's' : ''}?`}
-        </Text>
-        <ScrollArea.Autosize mih={'50px'} mah={'30vh'} w={'100%'} type='hover' bdrs={'md'}>
-          <Stack>
-            {interviewees.map((user) => (
-              <Paper withBorder key={`inviteUser - ${user.userId}`} p='xs'>
-                <Person user={user} />
-              </Paper>
-            ))}
-          </Stack>
-        </ScrollArea.Autosize>
-        {slotInFutureAmount < interviewees.length && (
-          <Alert
-            variant='light'
-            color='red'
-            title='Not enough slots available'
-            icon={<WarningCircleIcon size={16} />}
-          >
-            {`There ${slotInFutureAmount !== 1 ? 'are' : 'is'} ${
-              slotInFutureAmount > 0 ? slotInFutureAmount : 'no'
-            } interview slot${
-              slotInFutureAmount !== 1 ? 's' : ''
-            } available in the future. This is not enough for ${interviewees.length} interviewee${
-              interviewees.length !== 1 ? 's' : ''
-            }. Please create more interview slots before sending out all invitations.`}
-          </Alert>
+      <ModalBody
+        actions={
+          <>
+            <Button variant='outlined' severity='secondary' disabled={sending} onClick={onClose}>
+              Cancel
+            </Button>
+            <Button loading={sending} onClick={onSend}>
+              {`Send ${users.length} ${pluralize('invitation', users.length)}`}
+            </Button>
+          </>
+        }
+      >
+        <p>
+          {users.length === 1 ? 'This interviewee gets' : 'These interviewees get'} an email with a
+          link to book an interview slot.
+        </p>
+        <PersonList users={users} />
+        {freeSlots < users.length && (
+          <Message severity='warn'>
+            {`${freeSlots === 0 ? 'No' : `Only ${freeSlots}`} future ${pluralize('slot', freeSlots)} ${
+              freeSlots === 1 ? 'is' : 'are'
+            } free for ${users.length} ${pluralize('interviewee', users.length)}. Add more slots before you send the invitations.`}
+          </Message>
         )}
-        <Group justify='end' align='center'>
-          <Button
-            variant='default'
-            onClick={() => {
-              setInviteModalOpen(false)
-              onCancel?.()
-            }}
-          >
-            Cancel
-          </Button>
-          <Button onClick={sendInvite}>Send Invitations</Button>
-        </Group>
-      </Stack>
+      </ModalBody>
     </Modal>
   )
 }
