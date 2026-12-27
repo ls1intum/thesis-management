@@ -40,9 +40,10 @@ test.describe('Data Retention - Admin Operations', () => {
 
     // Verify the deleted application is no longer accessible
     await navigateTo(page, `/applications/${OLD_REJECTED_APPLICATION_ID}`)
-    await expect(page.getByRole('heading', { name: /Student2 User/i })).not.toBeVisible({
-      timeout: 10_000,
-    })
+    await expect(
+      toast(page, `Application with id ${OLD_REJECTED_APPLICATION_ID} not found.`),
+    ).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { name: /Student2 User/i })).toBeHidden()
   })
 
   test('admin can trigger batch cleanup from admin page', async ({ page }) => {
@@ -110,9 +111,9 @@ test.describe('Data Retention - Non-Admin Restrictions', () => {
   test('supervisor cannot access admin page directly via URL', async ({ page }) => {
     await navigateTo(page, '/admin')
 
-    // Should not see the admin page content
-    await expect(page.getByRole('heading', { name: 'Administration' })).not.toBeVisible({
-      timeout: 10_000,
-    })
+    await expect(
+      page.getByRole('heading', { name: 'You do not have access to this page' }),
+    ).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { name: 'Administration' })).toBeHidden()
   })
 })

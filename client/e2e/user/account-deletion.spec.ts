@@ -20,6 +20,13 @@ async function navigateToAccountTab(page: import('@playwright/test').Page): Prom
   return appears(heading, 15_000)
 }
 
+/** Deleting the account ended the session, so a protected page asks everybody to log in. */
+async function expectLoginInsteadOfAccount(page: import('@playwright/test').Page) {
+  await navigateTo(page, '/settings/account')
+  await expect(page.getByRole('dialog', { name: 'Log in' })).toBeVisible({ timeout: 30_000 })
+  await expect(page.getByRole('heading', { name: 'Delete account' })).toBeHidden()
+}
+
 // ============================================================================
 // Full deletion: user with only a rejected application (no retention)
 // ============================================================================
@@ -95,12 +102,7 @@ test.describe('Account Deletion - Self-Service (Full Deletion)', () => {
   })
 
   test('deleted user can no longer access protected pages', async ({ page }) => {
-    // After deletion the session is invalidated — navigating to a protected
-    // page should NOT show the Delete account section.
-    await page.goto('/settings/account', { waitUntil: 'domcontentloaded', timeout: 30_000 })
-    await expect(page.getByRole('heading', { name: 'Delete account' })).not.toBeVisible({
-      timeout: 15_000,
-    })
+    await expectLoginInsteadOfAccount(page)
   })
 })
 
@@ -172,12 +174,7 @@ test.describe('Account Deletion - Self-Service (Soft Deletion / Retention)', () 
   })
 
   test('soft-deleted user can no longer access protected pages', async ({ page }) => {
-    // After soft-deletion the session is invalidated — navigating to a protected
-    // page should NOT show the Delete account section.
-    await page.goto('/settings/account', { waitUntil: 'domcontentloaded', timeout: 30_000 })
-    await expect(page.getByRole('heading', { name: 'Delete account' })).not.toBeVisible({
-      timeout: 15_000,
-    })
+    await expectLoginInsteadOfAccount(page)
   })
 })
 
@@ -239,12 +236,7 @@ test.describe('Account Deletion - Self-Service (Expired Retention)', () => {
   })
 
   test('deleted user with old thesis can no longer access protected pages', async ({ page }) => {
-    // After deletion the session is invalidated — navigating to a protected
-    // page should NOT show the Delete account section.
-    await page.goto('/settings/account', { waitUntil: 'domcontentloaded', timeout: 30_000 })
-    await expect(page.getByRole('heading', { name: 'Delete account' })).not.toBeVisible({
-      timeout: 15_000,
-    })
+    await expectLoginInsteadOfAccount(page)
   })
 })
 
@@ -532,9 +524,9 @@ test.describe('Account Deletion - Route Protection', () => {
   test('supervisor cannot access admin page directly', async ({ page }) => {
     await navigateTo(page, '/admin')
 
-    // Should not see the admin page content
-    await expect(page.getByRole('heading', { name: 'Administration' })).not.toBeVisible({
-      timeout: 10_000,
-    })
+    await expect(
+      page.getByRole('heading', { name: 'You do not have access to this page' }),
+    ).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { name: 'Administration' })).toBeHidden()
   })
 })
