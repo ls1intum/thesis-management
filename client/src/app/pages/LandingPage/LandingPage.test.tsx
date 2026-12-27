@@ -13,7 +13,7 @@ vi.mock('@/thesis/components/ThesisData/ThesisData', () => ({
   default: ({ thesis }: { thesis: { abstractText?: string } }) => <p>{thesis.abstractText}</p>,
 }))
 
-import { renderWithProviders, screen, userEvent, waitFor, within } from '@/../test/render'
+import { render, screen, userEvent, waitFor, within } from '@/../test/render'
 import LandingPage from './LandingPage'
 
 const person = (userId: string, firstName: string, lastName: string) => ({
@@ -76,7 +76,7 @@ beforeEach(() => {
 })
 
 const open = (path: string) =>
-  renderWithProviders(
+  render(
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path='/' element={<LandingPage />} />

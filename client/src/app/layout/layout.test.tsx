@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { MemoryRouter, useLocation } from 'react-router'
-import { renderWithProviders, screen, userEvent, waitFor, within } from '@/../test/render'
+import { render, screen, userEvent, waitFor, within } from '@/../test/render'
 import AuthenticatedArea from '@/app/layout/AuthenticatedArea/AuthenticatedArea'
 import PublicArea from '@/app/layout/PublicArea/PublicArea'
 import { AuthenticationContext } from '@/core/providers/AuthenticationContext/context'
@@ -26,7 +26,7 @@ const renderArea = (
   context: Partial<IAuthenticationContext> = {},
   path = '/dashboard',
 ) =>
-  renderWithProviders(
+  render(
     <MemoryRouter initialEntries={[path]}>
       <AuthenticationContext
         value={

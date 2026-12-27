@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, renderWithProviders, screen, userEvent } from '@/../test/render'
+import { act, render, screen, userEvent } from '@/../test/render'
 import type { IApplication } from '@/core/application/requests/responses/application'
 import { ReviewComment } from './ReviewComment'
 
@@ -56,7 +56,7 @@ describe('ReviewComment — issue #754 (comment auto-save)', () => {
   }
 
   it('saves the typed comment when the user switches applicants before the debounce fires', async () => {
-    const { rerender } = renderWithProviders(element(buildApplication('app-A')))
+    const { rerender } = render(element(buildApplication('app-A')))
     await user.click(comment())
     await user.paste('pending thoughts')
     expect(doRequest).not.toHaveBeenCalled()
@@ -68,7 +68,7 @@ describe('ReviewComment — issue #754 (comment auto-save)', () => {
   })
 
   it('saves after a pause, and not again when the user leaves', async () => {
-    const { unmount } = renderWithProviders(element(buildApplication('app-A')))
+    const { unmount } = render(element(buildApplication('app-A')))
     await user.click(comment())
     await user.paste('leisurely thoughts')
     await pause()
@@ -79,7 +79,7 @@ describe('ReviewComment — issue #754 (comment auto-save)', () => {
   })
 
   it('saves nothing when the comment did not change', async () => {
-    const { unmount } = renderWithProviders(element(buildApplication('app-A', 'already saved')))
+    const { unmount } = render(element(buildApplication('app-A', 'already saved')))
     expect(comment()).toHaveValue('already saved')
     await user.click(comment())
     await pause()
@@ -90,7 +90,7 @@ describe('ReviewComment — issue #754 (comment auto-save)', () => {
 
   it('tries again on leaving when saving failed', async () => {
     doRequest.mockResolvedValueOnce({ ok: false, status: 500, data: undefined })
-    const { unmount } = renderWithProviders(element(buildApplication('app-A')))
+    const { unmount } = render(element(buildApplication('app-A')))
     await user.click(comment())
     await user.paste('thoughts')
     await pause()

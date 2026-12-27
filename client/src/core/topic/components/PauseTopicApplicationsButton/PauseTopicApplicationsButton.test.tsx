@@ -12,7 +12,7 @@ vi.mock('@/core/requests/handler', () => ({
 }))
 vi.mock('@/core/utils/notification', () => notifyMock)
 
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import PauseTopicApplicationsButton from '@/core/topic/components/PauseTopicApplicationsButton/PauseTopicApplicationsButton'
 import type { ITopicOverview } from '@/core/topic/requests/responses/topic'
 import { TopicState } from '@/core/topic/requests/responses/topic'
@@ -43,9 +43,7 @@ describe('PauseTopicApplicationsButton', () => {
     const onChange = vi.fn()
     requestMock.doRequest.mockResolvedValueOnce(okResponse(TopicState.PAUSED))
 
-    renderWithProviders(
-      <PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} onChange={onChange} />,
-    )
+    render(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} onChange={onChange} />)
     await user.click(screen.getByRole('button', { name: 'Pause applications' }))
     expect(await screen.findByLabelText('Resume date')).toBeInTheDocument()
     const submitButtons = screen.getAllByRole('button', { name: 'Pause applications' })
@@ -66,7 +64,7 @@ describe('PauseTopicApplicationsButton', () => {
     const user = userEvent.setup()
     requestMock.doRequest.mockResolvedValueOnce(okResponse(TopicState.PAUSED))
 
-    renderWithProviders(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} />)
+    render(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} />)
     await user.click(screen.getByRole('button', { name: 'Pause applications' }))
     const resumeDateInput = await screen.findByLabelText('Resume date')
     await user.type(resumeDateInput, '2099-01-15')
@@ -85,7 +83,7 @@ describe('PauseTopicApplicationsButton', () => {
 
   test('does not pause a topic with a resume date in the past', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} />)
+    render(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} />)
     await user.click(screen.getByRole('button', { name: 'Pause applications' }))
     await user.type(await screen.findByLabelText('Resume date'), '2020-01-15{Enter}')
 
@@ -98,9 +96,7 @@ describe('PauseTopicApplicationsButton', () => {
     const onChange = vi.fn()
     requestMock.doRequest.mockResolvedValueOnce(okResponse(TopicState.OPEN))
 
-    renderWithProviders(
-      <PauseTopicApplicationsButton topic={topic(TopicState.PAUSED)} onChange={onChange} />,
-    )
+    render(<PauseTopicApplicationsButton topic={topic(TopicState.PAUSED)} onChange={onChange} />)
     await user.click(screen.getByRole('button', { name: 'Resume applications' }))
 
     await waitFor(() =>
@@ -118,9 +114,7 @@ describe('PauseTopicApplicationsButton', () => {
     const onChange = vi.fn()
     requestMock.doRequest.mockResolvedValueOnce({ ok: false, status: 400, data: undefined })
 
-    renderWithProviders(
-      <PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} onChange={onChange} />,
-    )
+    render(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} onChange={onChange} />)
     await user.click(screen.getByRole('button', { name: 'Pause applications' }))
     await screen.findByLabelText('Resume date')
     const submitButtons = screen.getAllByRole('button', { name: 'Pause applications' })
@@ -135,7 +129,7 @@ describe('PauseTopicApplicationsButton', () => {
   })
 
   test('explains the effect before anything is paused', async () => {
-    renderWithProviders(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} />)
+    render(<PauseTopicApplicationsButton topic={topic(TopicState.OPEN)} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Pause applications' }))
     expect(await screen.findByRole('dialog', { name: 'Pause applications' })).toHaveTextContent(
@@ -147,7 +141,7 @@ describe('PauseTopicApplicationsButton', () => {
   test.each([TopicState.DRAFT, TopicState.CLOSED, TopicState.EXPIRED])(
     'renders nothing for %s topics',
     (state) => {
-      renderWithProviders(<PauseTopicApplicationsButton topic={topic(state)} />)
+      render(<PauseTopicApplicationsButton topic={topic(state)} />)
 
       expect(screen.queryByRole('button')).not.toBeInTheDocument()
     },

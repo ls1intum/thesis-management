@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { renderWithProviders, screen, userEvent } from '@/../test/render'
+import { render, screen, userEvent } from '@/../test/render'
 import type { ITopicsFilters } from '@/core/topic/providers/TopicsProvider/context'
 import { TopicsContext } from '@/core/topic/providers/TopicsProvider/context'
 import { TopicState } from '@/core/topic/requests/responses/topic'
@@ -40,13 +40,13 @@ const option = (name: string) => screen.getByRole('button', { name })
 
 describe('TopicsFilters', () => {
   it('starts with the open topics, which include the paused ones', () => {
-    renderWithProviders(<Filters />)
+    render(<Filters />)
     expect(option('Open')).toHaveAttribute('aria-pressed', 'true')
     expect(option('Paused')).toHaveAttribute('aria-pressed', 'false')
   })
 
   it('filters by one state and starts again on the first page', async () => {
-    renderWithProviders(<Filters />)
+    render(<Filters />)
     await userEvent.click(option('Draft'))
     expect(filters).toEqual({ states: [TopicState.DRAFT], researchSpecific: true })
     expect(setPage).toHaveBeenCalledWith(0)
@@ -56,7 +56,7 @@ describe('TopicsFilters', () => {
   })
 
   it('keeps the active state when it is clicked again', async () => {
-    renderWithProviders(<Filters />)
+    render(<Filters />)
     await userEvent.click(option('Paused'))
     await userEvent.click(option('Paused'))
     expect(option('Paused')).toHaveAttribute('aria-pressed', 'true')

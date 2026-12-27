@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { expect, it } from 'vitest'
-import { renderWithProviders, userEvent } from '@/../test/render'
+import { render, userEvent } from '@/../test/render'
 import type { IApplicationsContext } from '@/core/application/providers/ApplicationsProvider/context'
 import { ApplicationsContext } from '@/core/application/providers/ApplicationsProvider/context'
 import type { IApplication } from '@/core/application/requests/responses/application'
@@ -45,7 +45,7 @@ const Page = () => {
 }
 
 it('goes to the neighbours with the arrow keys, also over the borders of a page', async () => {
-  const { container } = renderWithProviders(<Page />)
+  const { container } = render(<Page />)
   const expectText = (text: string) => expect(container).toHaveTextContent(text)
 
   expectText('- - of 5 >')

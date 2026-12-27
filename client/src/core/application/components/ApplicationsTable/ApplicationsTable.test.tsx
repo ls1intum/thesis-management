@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { renderWithProviders, screen, userEvent, within } from '@/../test/render'
+import { render, screen, userEvent, within } from '@/../test/render'
 import type { IApplicationsContext } from '@/core/application/providers/ApplicationsProvider/context'
 import { ApplicationsContext } from '@/core/application/providers/ApplicationsProvider/context'
 import type { IApplication } from '@/core/application/requests/responses/application'
@@ -24,7 +24,7 @@ const renderTable = (
   applications: IApplication[] | undefined,
   props: Partial<ComponentProps<typeof ApplicationsTable>> = {},
 ) =>
-  renderWithProviders(
+  render(
     <MemoryRouter>
       <ApplicationsContext
         value={

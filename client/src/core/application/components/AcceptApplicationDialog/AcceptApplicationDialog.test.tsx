@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import type { IApplication } from '@/core/application/requests/responses/application'
 import { AcceptApplicationDialog } from './AcceptApplicationDialog'
 
@@ -36,7 +36,7 @@ const onAccepted = vi.fn()
 const onClose = vi.fn()
 
 const accept = async (application: IApplication) => {
-  renderWithProviders(
+  render(
     <AcceptApplicationDialog
       application={application}
       opened

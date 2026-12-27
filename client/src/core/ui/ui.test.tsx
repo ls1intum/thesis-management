@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { renderWithProviders, screen, within } from '@/../test/render'
+import { render, screen, within } from '@/../test/render'
 import type { IMinimalUser } from '@/core/user/requests/responses/user'
 import { PageHeader } from './PageHeader'
 import { PersonList } from './PersonList'
@@ -15,7 +15,7 @@ const grace = person('2', 'Grace', 'Hopper')
 
 describe('PageHeader', () => {
   it('renders one level-1 heading and its actions', () => {
-    renderWithProviders(
+    render(
       <PageHeader title='Manage topics' actions={<button type='button'>Create topic</button>} />,
     )
     expect(screen.getByRole('heading', { level: 1, name: 'Manage topics' })).toBeVisible()
@@ -23,7 +23,7 @@ describe('PageHeader', () => {
   })
 
   it('shows details below the title without adding them to the heading', () => {
-    renderWithProviders(<PageHeader title='Manage topics' meta='12 open topics' />)
+    render(<PageHeader title='Manage topics' meta='12 open topics' />)
     expect(screen.getByRole('heading', { level: 1 })).toHaveAccessibleName('Manage topics')
     expect(screen.getByText('12 open topics')).toBeVisible()
   })
@@ -31,7 +31,7 @@ describe('PageHeader', () => {
 
 describe('Section', () => {
   it('is a region named by its level-2 heading', () => {
-    renderWithProviders(
+    render(
       <Section title='Files' actions={<button type='button'>Upload</button>}>
         No files yet
       </Section>,
@@ -43,12 +43,12 @@ describe('Section', () => {
   })
 
   it('can hold content that reaches its border, such as a table', () => {
-    renderWithProviders(<Section flush>Table</Section>)
+    render(<Section flush>Table</Section>)
     expect(screen.getByText('Table')).toHaveAttribute('data-flush')
   })
 
   it('has neither a heading nor a region without a title', () => {
-    renderWithProviders(<Section>Content</Section>)
+    render(<Section>Content</Section>)
     expect(screen.queryByRole('region')).toBeNull()
     expect(screen.queryByRole('heading')).toBeNull()
     expect(screen.getByText('Content')).toBeVisible()
@@ -57,7 +57,7 @@ describe('Section', () => {
 
 describe('PersonList', () => {
   it('lists every person by name', () => {
-    renderWithProviders(<PersonList users={[ada, grace]} />)
+    render(<PersonList users={[ada, grace]} />)
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       expect.stringContaining('Ada Lovelace'),
       expect.stringContaining('Grace Hopper'),
@@ -65,19 +65,19 @@ describe('PersonList', () => {
   })
 
   it('renders no empty list', () => {
-    renderWithProviders(<PersonList users={[]} />)
+    render(<PersonList users={[]} />)
     expect(screen.queryByRole('list')).toBeNull()
   })
 
   it('names a person without a name', () => {
-    renderWithProviders(<PersonList users={[person('3', null, null)]} />)
+    render(<PersonList users={[person('3', null, null)]} />)
     expect(screen.getByRole('listitem')).toHaveTextContent('Unknown person')
   })
 })
 
 describe('Stack and Row', () => {
   it('pass the gap, the alignment and a class on', () => {
-    renderWithProviders(
+    render(
       <Stack gap='lg' className='outer'>
         <Row wrap align='start'>
           Content

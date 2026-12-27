@@ -37,7 +37,7 @@ vi.mock('@/thesis/providers/ThesisProvider/hooks', () => ({
   useThesisUpdateAction: () => [false, vi.fn()],
 }))
 
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import ThesisFeedbackRequestButton from '@/thesis/pages/ThesisPage/components/ThesisFeedbackRequestButton/ThesisFeedbackRequestButton'
 
 const okResponse = <T,>(data: T) => ({ ok: true as const, status: 200, data })
@@ -67,7 +67,7 @@ describe('ThesisFeedbackRequestButton — AI classification', () => {
     // Classifying an empty entry would spend an LLM call to label nothing, so the affordance
     // stays disabled until the instructor has actually written something.
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
 
     expect(screen.getByRole('button', { name: WAND_LABEL })).toBeDisabled()
@@ -81,7 +81,7 @@ describe('ThesisFeedbackRequestButton — AI classification', () => {
       okResponse({ category: 'CITATION', severity: 'MAJOR' }),
     )
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
     await user.type(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER), 'Cite the original paper')
     await user.click(screen.getByRole('button', { name: WAND_LABEL }))
@@ -103,7 +103,7 @@ describe('ThesisFeedbackRequestButton — AI classification', () => {
     const user = userEvent.setup()
     requestMock.doRequest.mockResolvedValueOnce(okResponse({ category: 'STRUCTURE' }))
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
     await user.type(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER), 'Reorder the sections')
 
@@ -120,7 +120,7 @@ describe('ThesisFeedbackRequestButton — AI classification', () => {
     const user = userEvent.setup()
     requestMock.doRequest.mockResolvedValueOnce(serverErrorResponse)
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
     await user.type(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER), 'Fix the figure caption')
     await user.click(screen.getByRole('button', { name: WAND_LABEL }))
@@ -143,7 +143,7 @@ describe('ThesisFeedbackRequestButton — AI classification', () => {
       }),
     )
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
     const feedback = screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER)
     await user.type(feedback, 'Cite the original paper')
@@ -168,7 +168,7 @@ describe('ThesisFeedbackRequestButton — AI classification', () => {
     const user = userEvent.setup()
     requestMock.doRequest.mockResolvedValueOnce(okResponse({}))
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
     await user.type(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER), 'Improve this part')
     await user.click(screen.getByRole('button', { name: WAND_LABEL }))
@@ -211,7 +211,7 @@ describe('ThesisFeedbackRequestButton — note import', () => {
       }),
     )
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     const notes = await openImportPanel(user)
     await user.type(notes, 'fig 3 unreadable, and Smith not cited')
     await user.click(screen.getByRole('button', { name: 'Import' }))
@@ -239,7 +239,7 @@ describe('ThesisFeedbackRequestButton — note import', () => {
       okResponse({ entries: [{ feedback: 'Chapter 4 is thin.' }] }),
     )
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     const notes = await openImportPanel(user)
     await user.type(notes, 'ch 4 thin')
     await user.click(screen.getByRole('button', { name: 'Import' }))
@@ -257,7 +257,7 @@ describe('ThesisFeedbackRequestButton — note import', () => {
     const user = userEvent.setup()
     requestMock.doRequest.mockResolvedValueOnce(okResponse({}))
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     const notes = await openImportPanel(user)
     await user.type(notes, 'looks good')
     await user.click(screen.getByRole('button', { name: 'Import' }))
@@ -274,7 +274,7 @@ describe('ThesisFeedbackRequestButton — note import', () => {
     // Closing the modal with notes typed must not look like a dead button: the prompt replaces the
     // panel rather than rendering behind it.
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     const notes = await openImportPanel(user)
     await user.type(notes, 'ch 4 thin')
     await user.keyboard('{Escape}')
@@ -291,7 +291,7 @@ describe('ThesisFeedbackRequestButton — note import', () => {
     // Saving writes entries, not notes: with notes still in the panel it would discard them, and
     // with nothing but notes it would send an empty change request.
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     const notes = await openImportPanel(user)
     await user.type(notes, 'ch 4 thin')
     await user.keyboard('{Escape}')
@@ -311,7 +311,7 @@ describe('ThesisFeedbackRequestButton — note import', () => {
       }),
     )
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     const notes = await openImportPanel(user)
     await user.type(notes, 'ch 4 thin')
     await user.click(screen.getByRole('button', { name: 'Import' }))
@@ -332,7 +332,7 @@ describe('ThesisFeedbackRequestButton — note import', () => {
     const user = userEvent.setup()
     requestMock.doRequest.mockReturnValueOnce(new Promise(() => {}))
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     const notes = await openImportPanel(user)
     await user.type(notes, 'ch 4 thin')
     await user.click(screen.getByRole('button', { name: 'Import' }))
@@ -343,7 +343,7 @@ describe('ThesisFeedbackRequestButton — note import', () => {
   test('does not import an empty note block', async () => {
     // Splitting nothing would spend an LLM call to produce nothing.
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openImportPanel(user)
     await user.click(screen.getByRole('button', { name: 'Import' }))
 
@@ -384,7 +384,7 @@ describe('ThesisFeedbackRequestButton — bulk classification', () => {
       }),
     )
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
     await user.click(screen.getByRole('button', { name: 'Import notes' }))
     await user.type(await screen.findByLabelText(NOTES_LABEL), 'cite Smith')
@@ -396,7 +396,7 @@ describe('ThesisFeedbackRequestButton — bulk classification', () => {
 
   test('classifies every unlabelled entry in one click', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await importTwoUnlabelledEntries(user)
 
     requestMock.doRequest
@@ -425,7 +425,7 @@ describe('ThesisFeedbackRequestButton — bulk classification', () => {
       okResponse({ entries: [{ feedback: 'Figure 3 is unreadable.' }] }),
     )
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
     await user.click(screen.getByRole('button', { name: 'Import notes' }))
     await user.type(await screen.findByLabelText(NOTES_LABEL), 'fig 3')
@@ -452,7 +452,7 @@ describe('ThesisFeedbackRequestButton — bulk classification', () => {
       okResponse({ entries: [{ feedback: 'Figure 3 is unreadable.' }] }),
     )
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
     await user.click(screen.getByRole('button', { name: 'Import notes' }))
     await user.type(await screen.findByLabelText(NOTES_LABEL), 'fig 3')
@@ -479,7 +479,7 @@ describe('ThesisFeedbackRequestButton — bulk classification', () => {
     // The instructor edited that row on purpose; labelling it from the old text would be wrong,
     // and calling it unclassifiable would be a lie.
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await importTwoUnlabelledEntries(user)
 
     let resolveSecond: (value: unknown) => void = () => {}
@@ -516,7 +516,7 @@ describe('ThesisFeedbackRequestButton — bulk classification', () => {
   test('reports partial failures once rather than per entry', async () => {
     // A notification per failed row would bury the modal under toasts.
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await importTwoUnlabelledEntries(user)
 
     requestMock.doRequest

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { fireEvent, render, screen, userEvent, waitFor } from '@/../test/render'
 import GanttChart from '@/thesis/components/GanttChart/GanttChart'
 import type { IGanttChartDataElement } from '@/thesis/components/GanttChart/context'
 
@@ -20,7 +20,7 @@ const item: IGanttChartDataElement = {
 const onItemClick = vi.fn()
 
 const renderChart = () =>
-  renderWithProviders(
+  render(
     <GanttChart
       columns={[{ label: 'Student', width: '10rem' }]}
       data={[item]}

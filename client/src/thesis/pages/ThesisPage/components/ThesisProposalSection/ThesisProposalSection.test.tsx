@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { renderWithProviders, screen } from '@/../test/render'
+import { render, screen } from '@/../test/render'
 import ThesisProposalSection from '@/thesis/pages/ThesisPage/components/ThesisProposalSection/ThesisProposalSection'
 
 // Who may do what with the proposal. Supervisors and examiners have the access of students as well.
@@ -43,7 +43,7 @@ const actionsFor = (
     examiner: false,
   }
 
-  const { unmount } = renderWithProviders(<ThesisProposalSection />)
+  const { unmount } = render(<ThesisProposalSection />)
   const names = ['Upload proposal', 'Upload new version', 'Request changes', 'Accept proposal']
   const found = names.filter((name) => screen.queryByRole('button', { name }))
   unmount()

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import { clearAvatarCache } from '@/core/components/CustomAvatar/avatarCache'
 import AvatarInput from '@/core/user/components/UserInformationForm/components/AvatarInput/AvatarInput'
 import { AuthenticationContext } from '@/core/providers/AuthenticationContext/context'
@@ -31,7 +31,7 @@ const renderInput = (value?: File) => {
     updateUser: vi.fn(),
   } as unknown as IAuthenticationContext
 
-  return renderWithProviders(
+  return render(
     <AuthenticationContext value={context}>
       <AvatarInput value={value} onChange={() => undefined} />
     </AuthenticationContext>,

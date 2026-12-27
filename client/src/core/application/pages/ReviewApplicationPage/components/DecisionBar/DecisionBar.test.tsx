@@ -1,6 +1,6 @@
 import { createRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import type { IApplication } from '@/core/application/requests/responses/application'
 import { ApplicationState } from '@/core/application/requests/responses/application'
 import { DecisionBar } from './DecisionBar'
@@ -20,9 +20,7 @@ const renderBar = (changes: Partial<IApplication>) => {
     ...changes,
   } as unknown as IApplication
 
-  renderWithProviders(
-    <DecisionBar application={application} onChange={onChange} afterDecision={createRef()} />,
-  )
+  render(<DecisionBar application={application} onChange={onChange} afterDecision={createRef()} />)
 }
 
 const buttons = () => screen.queryAllByRole('button').map((button) => button.textContent)

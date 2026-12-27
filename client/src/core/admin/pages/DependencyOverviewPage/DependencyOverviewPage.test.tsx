@@ -18,7 +18,7 @@ const notifyMock = vi.hoisted(() => ({
 vi.mock('@/core/admin/requests/dependencyOverview', () => apiMock)
 vi.mock('@/core/utils/notification', () => notifyMock)
 
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import DependencyOverviewPage from '@/core/admin/pages/DependencyOverviewPage/DependencyOverviewPage'
 
 const okResponse = <T,>(data: T) => ({ ok: true as const, status: 200, data })
@@ -90,7 +90,7 @@ describe('DependencyOverviewPage', () => {
   })
 
   test('renders header, action buttons, update message and summary', async () => {
-    renderWithProviders(<DependencyOverviewPage />)
+    render(<DependencyOverviewPage />)
 
     expect(await screen.findByRole('heading', { name: /^Dependencies$/i })).toBeInTheDocument()
     // The action buttons should be visible once the initial fetches resolve.
@@ -119,14 +119,14 @@ describe('DependencyOverviewPage', () => {
     apiMock.fetchCombinedSbom.mockResolvedValue(notFoundResponse)
     apiMock.fetchVulnerabilities.mockResolvedValue(notFoundResponse)
 
-    renderWithProviders(<DependencyOverviewPage />)
+    render(<DependencyOverviewPage />)
 
     expect(await screen.findByText(/SBOM not bundled/i)).toBeInTheDocument()
   })
 
   test('refresh button reloads vulnerabilities via the API', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<DependencyOverviewPage />)
+    render(<DependencyOverviewPage />)
 
     const button = await screen.findByRole('button', { name: /refresh vulnerabilities/i })
     await user.click(button)
@@ -139,7 +139,7 @@ describe('DependencyOverviewPage', () => {
 
   test('send-email button triggers the email API and shows a success toast', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<DependencyOverviewPage />)
+    render(<DependencyOverviewPage />)
 
     const button = await screen.findByRole('button', { name: 'Send report by email' })
     await user.click(button)
@@ -152,7 +152,7 @@ describe('DependencyOverviewPage', () => {
 
   test('says when the server skipped the email', async () => {
     apiMock.sendVulnerabilityEmail.mockResolvedValue({ ok: false, status: 400, data: undefined })
-    renderWithProviders(<DependencyOverviewPage />)
+    render(<DependencyOverviewPage />)
 
     await userEvent.click(await screen.findByRole('button', { name: 'Send report by email' }))
 
@@ -166,7 +166,7 @@ describe('DependencyOverviewPage', () => {
 
   test('does not call components safe before they were checked', async () => {
     apiMock.fetchVulnerabilities.mockResolvedValue(notFoundResponse)
-    renderWithProviders(<DependencyOverviewPage />)
+    render(<DependencyOverviewPage />)
 
     expect(await screen.findByRole('row', { name: /spring-core/ })).toHaveTextContent(
       'Not checked yet',
@@ -175,7 +175,7 @@ describe('DependencyOverviewPage', () => {
   })
 
   test('searches and filters the components', async () => {
-    renderWithProviders(<DependencyOverviewPage />)
+    render(<DependencyOverviewPage />)
     await screen.findByText('Showing 3 of 3 components')
 
     await userEvent.click(screen.getByRole('button', { name: 'Client (1)' }))

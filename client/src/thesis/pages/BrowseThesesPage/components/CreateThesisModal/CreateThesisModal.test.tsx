@@ -1,6 +1,6 @@
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import CreateThesisModal from './CreateThesisModal'
 
 const state = vi.hoisted(() => ({ isAdmin: false, groups: [] as unknown[], create: vi.fn() }))
@@ -44,7 +44,7 @@ vi.mock('@/core/organization/hooks/useOrganization', () => ({
 const group = (name: string, head: string) => ({ id: `g-${name}`, name, head: person(head) })
 
 const open = () =>
-  renderWithProviders(
+  render(
     <MemoryRouter>
       <Routes>
         <Route path='/' element={<CreateThesisModal opened onClose={vi.fn()} />} />

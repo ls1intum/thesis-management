@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { renderWithProviders, screen, userEvent, waitFor, within } from '@/../test/render'
+import { render, screen, userEvent, waitFor, within } from '@/../test/render'
 import SchoolsTab from '@/core/organization/pages/OrganizationPage/components/SchoolsTab'
 import type { ISchool } from '@/core/organization/requests/responses/organization'
 
@@ -26,7 +26,7 @@ const schools: ISchool[] = [
 ]
 
 const renderTab = (onChanged = vi.fn()) => {
-  renderWithProviders(<SchoolsTab schools={schools} onChanged={onChanged} />)
+  render(<SchoolsTab schools={schools} onChanged={onChanged} />)
   return { onChanged }
 }
 

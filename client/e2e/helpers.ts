@@ -1,17 +1,8 @@
 import { BrowserContext, Locator, Page, expect } from '@playwright/test'
 
-/**
- * Navigate to a page and wait for it to fully load.
- * Waits for the Mantine Loader spinner to disappear.
- */
+/** Opens a page. Its content may still be loading, so wait for what the test needs. */
 export async function navigateTo(page: Page, path: string) {
   await page.goto(path, { waitUntil: 'domcontentloaded', timeout: 30_000 })
-  await page
-    .locator('.mantine-Loader-root')
-    .waitFor({ state: 'hidden', timeout: 30_000 })
-    .catch(() => {
-      // Loader may never appear if the page loads instantly
-    })
 }
 
 /**
@@ -87,10 +78,7 @@ export async function fillRichTextEditor(
   await page.keyboard.type(text)
 }
 
-/**
- * Select a value from a Mantine Select/ComboBox identified by its label.
- * Mantine v9 promotes the input to role="combobox" (W3C combobox pattern).
- */
+/** Chooses an option of a select field, with or without a search. */
 export async function selectOption(page: Page, label: string, optionText: string | RegExp) {
   await page.getByRole('combobox', { name: label }).click()
   await page.getByRole('option', { name: optionText }).click()
@@ -105,136 +93,6 @@ export async function choosePerson(parent: Page | Locator, label: string, name: 
   await page.getByRole('option', { name }).first().click({ timeout: 30_000 })
   await field.press('Escape')
   await expect(page.getByRole('option')).toHaveCount(0)
-}
-
-/**
- * Click a Mantine MultiSelect input. Uses force:true to bypass the wrapper
- * div that intercepts pointer events.
- */
-export async function clickMultiSelect(page: Page, label: string) {
-  await page.getByRole('combobox', { name: label }).click({ force: true })
-}
-
-/**
- * Select an option from a UserMultiSelect (server-side search).
- * Opens the dropdown, waits for options to load, then selects the option.
- * Uses evaluate to dispatch a full mouse event chain since Playwright's
- * built-in click doesn't always trigger Mantine's React event handlers
- * in portal-rendered combobox dropdowns.
- */
-export async function searchAndSelectMultiSelect(page: Page, label: string, optionPattern: RegExp) {
-  const textbox = page.getByRole('combobox', { name: label })
-  const listbox = page.getByRole('listbox', { name: label })
-  const option = listbox.getByRole('option', { name: optionPattern }).first()
-  const wrapper = page.locator(
-    `.mantine-InputWrapper-root:has(.mantine-InputWrapper-label:text("${label}"))`,
-  )
-
-  // Open dropdown and wait for options. Under heavy parallel load the server
-  // may be slow to respond. The fetch is triggered by onDropdownOpen, so we
-  // must close and reopen the dropdown between retries to fire a new fetch.
-  // IMPORTANT: Do NOT press Escape or click body — both close Mantine modals.
-  let found = false
-  for (let attempt = 0; attempt < 3 && !found; attempt++) {
-    if (attempt > 0) {
-      // Close the dropdown before retrying so onDropdownOpen fires again
-      await page.keyboard.press('Tab')
-      await page.waitForTimeout(300)
-    }
-    await textbox.click({ force: true })
-    // Give the server ample time to respond before retrying
-    found = await appears(option, 20_000)
-  }
-
-  await expect(option).toBeVisible({ timeout: 5_000 })
-
-  // Click the option. Retry with force:true if the standard click doesn't register.
-  // Do NOT use evaluate to dispatch synthetic mousedown — it bubbles to the document
-  // and triggers Mantine's Modal "click outside" handler, closing the dialog.
-  for (let clickAttempt = 0; clickAttempt < 3; clickAttempt++) {
-    await option.click({ force: clickAttempt > 0 })
-    await page.waitForTimeout(500)
-    const hasPill = await wrapper.locator('.mantine-Pill-root').count()
-    if (hasPill > 0) break
-    // Re-open dropdown for next attempt
-    await textbox.click({ force: true })
-    await expect(option).toBeVisible({ timeout: 10_000 })
-  }
-
-  // Verify selection registered
-  await expect(wrapper.locator('.mantine-Pill-root')).toBeVisible({ timeout: 5_000 })
-  // Close the dropdown by pressing Tab (blurs input). Do NOT use Escape — it closes modals.
-  await page.keyboard.press('Tab')
-  await page.waitForTimeout(300)
-}
-
-/**
- * Expand a Mantine Accordion section by clicking its control and waiting
- * for the panel content to appear.  Under heavy parallel load the first
- * click sometimes doesn't register, so this helper retries up to
- * {@link maxAttempts} times.
- *
- * Pass a string `section` to locate the accordion by its label text, or pass
- * a `Locator` when the caller has already resolved the specific item (useful
- * when multiple accordions share the same label — e.g. the Overview and
- * Writing sections each expose a "Comments" accordion).
- *
- * @param contentLocator  A locator for an element inside the accordion panel
- *                        that becomes visible only when the panel is expanded.
- */
-export async function expandAccordion(
-  page: Page,
-  section: string | Locator,
-  contentLocator: Locator,
-  maxAttempts = 3,
-) {
-  const item = typeof section === 'string' ? getAccordionItem(page, section) : section
-  const control = item.locator('.mantine-Accordion-control').first()
-  await control.waitFor({ state: 'visible', timeout: 10_000 })
-
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    // Only click if the accordion is not already expanded (prevent close-reopen toggling)
-    const isExpanded = await item
-      .evaluate((el) => el.hasAttribute('data-active'))
-      .catch(() => false)
-    if (!isExpanded) {
-      await control.click()
-    }
-    // Scroll to the content locator so it enters the viewport
-    await contentLocator.scrollIntoViewIfNeeded().catch(() => {})
-    const visible = await appears(contentLocator, 8_000)
-    if (visible) return
-    // Small pause before retrying — the click may need the accordion animation to settle
-    await page.waitForTimeout(500)
-  }
-  // Final scroll + assertion so the test fails with a clear message if all attempts failed
-  await contentLocator.scrollIntoViewIfNeeded().catch(() => {})
-  await expect(contentLocator).toBeVisible({ timeout: 5_000 })
-}
-
-export function getAccordionItem(page: Page, sectionLabel: string) {
-  return page
-    .locator('.mantine-Accordion-item')
-    .filter({
-      has: page.locator('.mantine-Accordion-control').filter({
-        has: page.getByText(sectionLabel, { exact: true }),
-      }),
-    })
-    .first()
-}
-
-/**
- * Locate the "Comments" accordion inside the merged Overview section (the
- * supervisor-only one that carries the "Not visible to student" badge). This
- * disambiguates from the WRITING section's separate "Comments" accordion,
- * which uses the same label but has no badge.
- */
-export function getSupervisorCommentsAccordion(page: Page) {
-  return page
-    .locator('.mantine-Accordion-item')
-    .filter({ hasText: 'Comments' })
-    .filter({ hasText: 'Not visible to student' })
-    .first()
 }
 
 /**

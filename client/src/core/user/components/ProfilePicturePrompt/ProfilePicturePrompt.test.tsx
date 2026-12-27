@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import ProfilePicturePrompt from '@/core/user/components/ProfilePicturePrompt/ProfilePicturePrompt'
 import { AuthenticationContext } from '@/core/providers/AuthenticationContext/context'
 import type { IAuthenticationContext } from '@/core/providers/AuthenticationContext/context'
@@ -29,7 +29,7 @@ const createUser = (overrides: Partial<IUser> = {}): IUser =>
 const renderPrompt = (user: IUser | undefined, updateUser = vi.fn(), path = '/dashboard') => {
   const context = { user, updateUser } as unknown as IAuthenticationContext
 
-  renderWithProviders(
+  render(
     <MemoryRouter initialEntries={[path]}>
       <AuthenticationContext value={context}>
         <ProfilePicturePrompt />

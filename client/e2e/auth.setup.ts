@@ -3,15 +3,6 @@ import { test as setup, expect, type Page } from '@playwright/test'
 const DISABLE_PASSKEY_PROMPT_STORAGE_KEY = 'passkey_prompt_disabled'
 const DISABLE_PROFILE_PICTURE_PROMPT_STORAGE_KEY = 'profile_picture_prompt_disabled'
 
-const waitForAppBootstrap = async (page: Page) => {
-  await page
-    .locator('.mantine-Loader-root')
-    .waitFor({ state: 'hidden', timeout: 30_000 })
-    .catch(() => {
-      // The loader may never appear on fast public pages.
-    })
-}
-
 const isKeycloakPasswordLoginVisible = async (page: Page, timeout = 1_000) =>
   (await page
     .locator('#username')
@@ -65,7 +56,6 @@ const openPasswordLogin = async (page: Page) => {
       return
     }
 
-    await waitForAppBootstrap(page)
   }
 
   await expect.poll(() => isKeycloakPasswordLoginVisible(page), { timeout: 30_000 }).toBe(true)
@@ -124,7 +114,6 @@ for (const user of TEST_USERS) {
   setup(`authenticate as ${user.name}`, async ({ page }) => {
     // Start from a public route and use the regular header login button to log in
     await page.goto('/')
-    await waitForAppBootstrap(page)
 
     await openPasswordLogin(page)
 

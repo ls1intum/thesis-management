@@ -1,6 +1,6 @@
 import { MemoryRouter } from 'react-router'
 import { beforeEach, expect, test, vi } from 'vitest'
-import { renderWithProviders, screen, userEvent, within } from '@/../test/render'
+import { render, screen, userEvent, within } from '@/../test/render'
 import DashboardPage from './DashboardPage'
 
 type Params = Record<string, unknown>
@@ -55,7 +55,7 @@ const application = {
 }
 
 const open = () =>
-  renderWithProviders(
+  render(
     <MemoryRouter>
       <DashboardPage />
     </MemoryRouter>,

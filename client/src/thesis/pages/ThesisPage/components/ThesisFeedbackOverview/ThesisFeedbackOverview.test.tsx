@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest'
-import { renderWithProviders, screen, userEvent, within } from '@/../test/render'
+import { render, screen, userEvent, within } from '@/../test/render'
 import ThesisFeedbackOverview from '@/thesis/pages/ThesisPage/components/ThesisFeedbackOverview/ThesisFeedbackOverview'
 
 // Behavioral test for issue #463.
@@ -54,7 +54,7 @@ describe('ThesisFeedbackOverview — issue #463 (delete confirmation)', () => {
 
   test('clicking the trash icon does not immediately delete - it opens the confirmation modal', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     await user.click(screen.getByRole('button', { name: 'Delete feedback' }))
 
@@ -66,7 +66,7 @@ describe('ThesisFeedbackOverview — issue #463 (delete confirmation)', () => {
 
   test('Cancel closes the modal without calling deleteFeedback', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     await user.click(screen.getByRole('button', { name: 'Delete feedback' }))
 
@@ -77,7 +77,7 @@ describe('ThesisFeedbackOverview — issue #463 (delete confirmation)', () => {
 
   test('Confirm calls deleteFeedback with the feedback item exactly once', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     await user.click(screen.getByRole('button', { name: 'Delete feedback' }))
 

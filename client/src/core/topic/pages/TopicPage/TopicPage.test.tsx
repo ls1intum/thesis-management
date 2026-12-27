@@ -17,7 +17,7 @@ vi.mock('@/core/application/providers/ApplicationsProvider/ApplicationsProvider'
   ),
 }))
 
-import { renderWithProviders, screen, within } from '@/../test/render'
+import { render, screen, within } from '@/../test/render'
 import TopicPage from './TopicPage'
 
 const person = (userId: string, firstName: string, lastName: string) => ({
@@ -51,7 +51,7 @@ const open = (
     respond({ ok: data !== undefined, status: data ? 200 : 404, data })
     return () => undefined
   })
-  return renderWithProviders(
+  return render(
     <MemoryRouter initialEntries={['/topics/t1']}>
       <Routes>
         <Route path='/topics/:topicId' element={<TopicPage />} />

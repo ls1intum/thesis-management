@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import type { Ref } from 'react'
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import AvatarCropModal from '@/core/user/components/AvatarCropModal/AvatarCropModal'
 
 const showSimpleError = vi.hoisted(() => vi.fn())
@@ -23,7 +23,7 @@ vi.mock('react-avatar-editor', async () => {
 })
 
 const renderModal = (onSave = vi.fn()) => {
-  renderWithProviders(
+  render(
     <AvatarCropModal
       file={new File(['x'], 'photo.png', { type: 'image/png' })}
       onClose={() => undefined}

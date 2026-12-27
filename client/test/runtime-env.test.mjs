@@ -13,7 +13,12 @@ import assert from 'node:assert/strict'
 // ALLOWED_ENVIRONMENT_VARIABLES list. These tests run the script in a temp
 // directory with controlled env vars and verify the generated runtime-env.js.
 
-const SCRIPT = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'generate-runtime-env.js')
+const SCRIPT = join(
+  dirname(fileURLToPath(import.meta.url)),
+  '..',
+  'public',
+  'generate-runtime-env.js',
+)
 
 function runGenerator(env) {
   const dir = mkdtempSync(join(tmpdir(), 'tm-runtime-env-'))

@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { act, renderWithProviders, screen, userEvent, waitFor, within } from '@/../test/render'
+import { act, render, screen, userEvent, waitFor, within } from '@/../test/render'
 import type { IStudyProgram } from '@/core/organization/requests/responses/organization'
 import type { IAuthenticationContext } from '@/core/providers/AuthenticationContext/context'
 import { AuthenticationContext } from '@/core/providers/AuthenticationContext/context'
@@ -71,7 +71,7 @@ const renderForm = (
       </AuthenticationContext>
     </MemoryRouter>
   )
-  const { rerender } = renderWithProviders(page(user))
+  const { rerender } = render(page(user))
   return { changeUser: (next: IUser) => rerender(page(next)) }
 }
 

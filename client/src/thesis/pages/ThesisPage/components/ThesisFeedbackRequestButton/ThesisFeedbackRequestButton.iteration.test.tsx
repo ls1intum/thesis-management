@@ -57,7 +57,7 @@ vi.mock('@/thesis/providers/ThesisProvider/hooks', () => ({
   useThesisUpdateAction: (callback: () => Promise<unknown>) => [false, () => void callback()],
 }))
 
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import ThesisFeedbackRequestButton from '@/thesis/pages/ThesisPage/components/ThesisFeedbackRequestButton/ThesisFeedbackRequestButton'
 
 const okResponse = <T,>(data: T) => ({ ok: true as const, status: 200, data })
@@ -94,7 +94,7 @@ describe('ThesisFeedbackRequestButton — follow-ups from an AI preview', () => 
       return Promise.resolve(okResponse({ thesisId: 'thesis-1' }))
     })
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='PROPOSAL' />)
+    render(<ThesisFeedbackRequestButton type='PROPOSAL' />)
     await user.click(screen.getAllByRole('button', { name: 'Request changes' })[0])
     await screen.findByRole('heading', { name: 'New changes' })
     await user.click(screen.getByRole('button', { name: 'Generate with AI' }))

@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest'
-import { renderWithProviders, screen } from '@/../test/render'
+import { render, screen } from '@/../test/render'
 import ThesisFeedbackOverview from '@/thesis/pages/ThesisPage/components/ThesisFeedbackOverview/ThesisFeedbackOverview'
 
 // An AI review summary describes one specific revision of the proposal/thesis document. Once a
@@ -63,7 +63,7 @@ describe('ThesisFeedbackOverview — AI review summary staleness', () => {
   })
 
   test('shows the summary while it matches the latest proposal', () => {
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     expect(screen.getByText(/overall score: 82\/100/i)).toBeInTheDocument()
     expect(screen.getByText('Solid proposal.')).toBeInTheDocument()
@@ -75,7 +75,7 @@ describe('ThesisFeedbackOverview — AI review summary staleness', () => {
   test('hides the summary once a newer proposal has been uploaded', () => {
     proposals = [{ proposalId: 'proposal-v2' }, { proposalId: 'proposal-v1' }]
 
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     expect(screen.queryByText(/overall score/i)).not.toBeInTheDocument()
     expect(screen.queryByText('Solid proposal.')).not.toBeInTheDocument()
@@ -87,7 +87,7 @@ describe('ThesisFeedbackOverview — AI review summary staleness', () => {
     // An AI review with no actionable findings saves a summary and no feedback rows at all.
     feedback = []
 
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     expect(screen.getByText(/overall score: 82\/100/i)).toBeInTheDocument()
     expect(screen.getByText('Solid proposal.')).toBeInTheDocument()
@@ -100,12 +100,12 @@ describe('ThesisFeedbackOverview — AI review summary staleness', () => {
     feedback = []
     aiReviewSummaries = []
 
-    const { unmount } = renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    const { unmount } = render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
     expect(screen.getByText(/No changes requested yet/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Request changes' })).toBeInTheDocument()
     unmount()
 
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit={false} />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit={false} />)
     expect(screen.queryByRole('region', { name: 'Feedback' })).not.toBeInTheDocument()
   })
 
@@ -120,7 +120,7 @@ describe('ThesisFeedbackOverview — AI review summary staleness', () => {
       },
     ]
 
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     expect(screen.queryByText(/overall score/i)).not.toBeInTheDocument()
   })

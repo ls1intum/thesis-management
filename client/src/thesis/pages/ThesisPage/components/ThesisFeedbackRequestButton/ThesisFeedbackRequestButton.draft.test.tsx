@@ -39,7 +39,7 @@ vi.mock('@/thesis/providers/ThesisProvider/hooks', () => ({
   ],
 }))
 
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import ThesisFeedbackRequestButton from '@/thesis/pages/ThesisPage/components/ThesisFeedbackRequestButton/ThesisFeedbackRequestButton'
 import { feedbackDraftKey } from '@/thesis/pages/ThesisPage/components/ThesisFeedbackRequestButton/feedbackDraft'
 
@@ -71,7 +71,7 @@ describe('ThesisFeedbackRequestButton — unsaved feedback', () => {
 
   test('marks typed feedback as not saved yet', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
 
     expect(screen.queryByText('Not saved yet.')).not.toBeInTheDocument()
@@ -83,13 +83,13 @@ describe('ThesisFeedbackRequestButton — unsaved feedback', () => {
 
   test('restores the draft after leaving the page and coming back', async () => {
     const user = userEvent.setup()
-    const { unmount } = renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    const { unmount } = render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
     await user.type(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER), 'Explain the method')
 
     // Navigating away unmounts the thesis page without closing the dialog.
     unmount()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
 
     expect(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER)).toHaveValue('Explain the method')
@@ -98,12 +98,12 @@ describe('ThesisFeedbackRequestButton — unsaved feedback', () => {
 
   test('keeps drafts of other feedback types apart', async () => {
     const user = userEvent.setup()
-    const { unmount } = renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    const { unmount } = render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
     await user.type(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER), 'Explain the method')
     unmount()
 
-    renderWithProviders(<ThesisFeedbackRequestButton type='PROPOSAL' />)
+    render(<ThesisFeedbackRequestButton type='PROPOSAL' />)
     await openModal(user)
 
     expect(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER)).toHaveValue('')
@@ -111,11 +111,11 @@ describe('ThesisFeedbackRequestButton — unsaved feedback', () => {
 
   test('"Discard draft" empties the dialog and forgets the draft', async () => {
     const user = userEvent.setup()
-    const { unmount } = renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    const { unmount } = render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
     await user.type(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER), 'Explain the method')
     unmount()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
 
     await user.click(screen.getByRole('button', { name: 'Discard draft' }))
@@ -127,7 +127,7 @@ describe('ThesisFeedbackRequestButton — unsaved feedback', () => {
   test('forgets the draft once the changes are requested', async () => {
     const user = userEvent.setup()
     requestMock.doRequest.mockResolvedValue({ ok: true, status: 200, data: {} })
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
     await user.type(screen.getByPlaceholderText(FEEDBACK_PLACEHOLDER), 'Explain the method')
     expect(window.sessionStorage.getItem(DRAFT_KEY)).not.toBeNull()
@@ -145,7 +145,7 @@ describe('ThesisFeedbackRequestButton — unsaved feedback', () => {
 
   test('says what is missing instead of sending an empty request', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
 
     await user.click(submitButton())
@@ -161,7 +161,7 @@ describe('ThesisFeedbackRequestButton — unsaved feedback', () => {
       JSON.stringify({ entries: [], editChanges: [], notes: 'Method unclear', savedAt: 1 }),
     )
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await user.click(screen.getAllByRole('button', { name: 'Request changes' })[0])
 
     expect(await screen.findByLabelText('Your notes')).toHaveValue('Method unclear')
@@ -169,7 +169,7 @@ describe('ThesisFeedbackRequestButton — unsaved feedback', () => {
 
   test('warns before the page is left only while there is unsaved work', async () => {
     const user = userEvent.setup()
-    renderWithProviders(<ThesisFeedbackRequestButton type='THESIS' />)
+    render(<ThesisFeedbackRequestButton type='THESIS' />)
     await openModal(user)
 
     expect(fireBeforeUnload().defaultPrevented).toBe(false)

@@ -8,7 +8,7 @@ const notifyMock = vi.hoisted(() => ({ showSimpleError: vi.fn(), showSimpleSucce
 vi.mock('@/core/requests/request', () => requestMock)
 vi.mock('@/core/utils/notification', () => notifyMock)
 
-import { renderWithProviders, screen, userEvent, waitFor, within } from '@/../test/render'
+import { render, screen, userEvent, waitFor, within } from '@/../test/render'
 import type { ITopicsContext } from '@/core/topic/providers/TopicsProvider/context'
 import { TopicsContext } from '@/core/topic/providers/TopicsProvider/context'
 import type { ITopicOverview } from '@/core/topic/requests/responses/topic'
@@ -83,7 +83,7 @@ const renderList = (
   onEdit = vi.fn(),
   context: Partial<ITopicsContext> = {},
 ) =>
-  renderWithProviders(
+  render(
     <MemoryRouter initialEntries={['/topics']}>
       <LocationProbe />
       <List context={{ topics: pageOf(topics), ...context }} onEdit={onEdit} />

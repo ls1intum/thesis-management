@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
-import { renderWithProviders, screen, userEvent, within } from '@/../test/render'
+import { render, screen, userEvent, within } from '@/../test/render'
 import type { ITask } from '@/core/admin/requests/responses/dashboard'
 import type { ApiResponse } from '@/core/requests/request'
 import TaskList from './TaskList'
@@ -29,7 +29,7 @@ const task = (title: string, extra: Partial<ITask> = {}): ITask => ({
 })
 
 const renderList = () =>
-  renderWithProviders(
+  render(
     <MemoryRouter>
       <TaskList />
     </MemoryRouter>,

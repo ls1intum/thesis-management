@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { MemoryRouter } from 'react-router'
-import { renderWithProviders, screen, userEvent } from '@/../test/render'
+import { render, screen, userEvent } from '@/../test/render'
 import StudentApplicationCountBadge from '@/core/application/components/StudentApplicationCountBadge/StudentApplicationCountBadge'
 import type { IApplication } from '@/core/application/requests/responses/application'
 import { ApplicationState } from '@/core/application/requests/responses/application'
@@ -18,7 +18,7 @@ const makeApplication = (counts: IApplication['studentApplicationCounts']): IApp
   }) as unknown as IApplication
 
 const renderBadge = (application: IApplication) =>
-  renderWithProviders(
+  render(
     <MemoryRouter>
       <StudentApplicationCountBadge application={application} />
     </MemoryRouter>,

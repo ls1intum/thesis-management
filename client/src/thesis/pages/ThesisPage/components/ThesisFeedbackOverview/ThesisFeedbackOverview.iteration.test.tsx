@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest'
-import { renderWithProviders, screen } from '@/../test/render'
+import { render, screen } from '@/../test/render'
 import ThesisFeedbackOverview from '@/thesis/pages/ThesisPage/components/ThesisFeedbackOverview/ThesisFeedbackOverview'
 
 // Comparison across iterations: an AI review of a newer version follows up addressed entries whose
@@ -76,7 +76,7 @@ describe('ThesisFeedbackOverview — comparison across iterations', () => {
   })
 
   test('badges a follow-up and lists the entries the review found resolved', () => {
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     expect(screen.getByText('Follow-up')).toBeInTheDocument()
     expect(screen.getByText('Resolved since the last review')).toBeInTheDocument()
@@ -95,7 +95,7 @@ describe('ThesisFeedbackOverview — comparison across iterations', () => {
       }),
     ]
 
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     expect(screen.getByText('Discuss with supervisor')).toBeInTheDocument()
   })
@@ -103,7 +103,7 @@ describe('ThesisFeedbackOverview — comparison across iterations', () => {
   test('shows no resolved list when the review acknowledged nothing, or the entry is gone', () => {
     aiReviewSummaries = [{ ...aiReviewSummaries[0], resolvedFeedbackIds: ['deleted-entry'] }]
 
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     expect(screen.queryByText('Resolved since the last review')).not.toBeInTheDocument()
   })

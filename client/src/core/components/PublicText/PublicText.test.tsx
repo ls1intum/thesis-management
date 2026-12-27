@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { renderWithProviders, screen } from '@/../test/render'
+import { render, screen } from '@/../test/render'
 import { PublicText } from './PublicText'
 
 const open = (body: string, status = 200) => {
   const fetchFile = vi.fn(() => Promise.resolve(new Response(body, { status })))
   vi.stubGlobal('fetch', fetchFile)
-  renderWithProviders(<PublicText file='/privacy.html' />)
+  render(<PublicText file='/privacy.html' />)
   return fetchFile
 }
 

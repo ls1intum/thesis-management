@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { renderWithProviders, screen, userEvent, waitFor, within } from '@/../test/render'
+import { render, screen, userEvent, waitFor, within } from '@/../test/render'
 import ThesesProvider from '@/thesis/providers/ThesesProvider/ThesesProvider'
 import type { IThesisOverview } from '@/thesis/requests/responses/thesis'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
@@ -49,7 +49,7 @@ const respondWith = (theses: IThesisOverview[], totalElements = theses.length) =
   })
 
 const open = (props: Partial<ComponentProps<typeof ThesesTable>> = {}, withFilters = false) =>
-  renderWithProviders(
+  render(
     <MemoryRouter initialEntries={['/theses']}>
       <Routes>
         <Route

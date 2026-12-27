@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { renderWithProviders, screen } from '@/../test/render'
+import { render, screen } from '@/../test/render'
 import ApplicationLimitInfo from '@/core/application/components/ApplicationLimitInfo/ApplicationLimitInfo'
 
 const LIMIT_REACHED_TEXT =
@@ -7,13 +7,13 @@ const LIMIT_REACHED_TEXT =
 
 describe('ApplicationLimitInfo', () => {
   test('shows nothing when the research group has no limit', () => {
-    renderWithProviders(<ApplicationLimitInfo limit={{}} />)
+    render(<ApplicationLimitInfo limit={{}} />)
 
     expect(screen.queryByText(/open application/)).not.toBeInTheDocument()
   })
 
   test('shows only the limit to visitors who are not logged in', () => {
-    renderWithProviders(<ApplicationLimitInfo limit={{ maxOpenApplications: 3 }} />)
+    render(<ApplicationLimitInfo limit={{ maxOpenApplications: 3 }} />)
 
     expect(
       screen.getByText('This research group accepts up to 3 open applications per student.'),
@@ -23,9 +23,7 @@ describe('ApplicationLimitInfo', () => {
   })
 
   test('shows the open applications of a logged-in student', () => {
-    renderWithProviders(
-      <ApplicationLimitInfo limit={{ maxOpenApplications: 3, openApplications: 2 }} />,
-    )
+    render(<ApplicationLimitInfo limit={{ maxOpenApplications: 3, openApplications: 2 }} />)
 
     expect(
       screen.getByText('You have 2 of 3 open applications in this research group.'),
@@ -34,9 +32,7 @@ describe('ApplicationLimitInfo', () => {
   })
 
   test('explains when the student can apply again once the limit is reached', () => {
-    renderWithProviders(
-      <ApplicationLimitInfo limit={{ maxOpenApplications: 1, openApplications: 1 }} />,
-    )
+    render(<ApplicationLimitInfo limit={{ maxOpenApplications: 1, openApplications: 1 }} />)
 
     expect(
       screen.getByText('This research group accepts up to 1 open application per student.'),
@@ -46,15 +42,13 @@ describe('ApplicationLimitInfo', () => {
 
   // When the limit was lowered, a student can have more open applications than allowed.
   test('treats more open applications than allowed as reached', () => {
-    renderWithProviders(
-      <ApplicationLimitInfo limit={{ maxOpenApplications: 2, openApplications: 4 }} />,
-    )
+    render(<ApplicationLimitInfo limit={{ maxOpenApplications: 2, openApplications: 4 }} />)
 
     expect(screen.getByText(LIMIT_REACHED_TEXT)).toBeInTheDocument()
   })
 
   test('leaves out the explanation when the limit does not apply', () => {
-    renderWithProviders(
+    render(
       <ApplicationLimitInfo
         limit={{ maxOpenApplications: 2, openApplications: 2 }}
         showLimitReached={false}
