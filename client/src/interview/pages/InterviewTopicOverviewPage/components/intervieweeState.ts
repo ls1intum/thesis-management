@@ -5,9 +5,9 @@ import { InterviewState } from '@/interview/requests/responses/interview'
 
 type Severity = ComponentProps<typeof Tag>['severity']
 
-/** Whoever did not show up has the score 0 and can be invited again. Without a score it is -1 or missing. */
+/** Also true for people who did not show up (score 0). Without a score it is -1 or missing. */
 export const isAssessed = ({ score }: Pick<IIntervieweeLightWithNextSlot, 'score'>) =>
-  (score ?? -1) > 0
+  (score ?? -1) >= 0
 
 export const getInterviewState = (
   interviewee: Pick<IIntervieweeLightWithNextSlot, 'score' | 'nextSlot' | 'lastInvited'>,

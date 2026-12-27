@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { IInterviewSlot } from '@/interview/requests/responses/interview'
 import { InterviewState } from '@/interview/requests/responses/interview'
-import { getInterviewState } from './intervieweeState'
+import { getInterviewState, isAssessed } from './intervieweeState'
 
 const nextSlot: IInterviewSlot = {
   slotId: '1',
@@ -21,9 +21,9 @@ describe('getInterviewState', () => {
     expect(getInterviewState(interviewee)).toBe(state)
   })
 
-  it('lets people who did not show up be invited again', () => {
-    expect(getInterviewState({ score: 0, nextSlot: null, lastInvited })).toBe(
-      InterviewState.INVITED,
-    )
+  it('is over for people who did not show up, so they are not invited again', () => {
+    const noShow = { score: 0, nextSlot: null, lastInvited }
+    expect(getInterviewState(noShow)).toBe(InterviewState.COMPLETED)
+    expect(isAssessed(noShow)).toBe(true)
   })
 })

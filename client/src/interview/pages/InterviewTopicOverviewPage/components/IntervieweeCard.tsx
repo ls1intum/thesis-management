@@ -52,7 +52,7 @@ const IntervieweeCard = (props: IIntervieweeCardProps) => {
           {selection ? (
             <CheckboxField
               label={name}
-              hint={isAssessed(interviewee) ? 'The interview has taken place already.' : undefined}
+              hint={isAssessed(interviewee) ? 'The interview is completed.' : undefined}
               checked={selection.selected}
               onChange={selection.onChange}
               disabled={isAssessed(interviewee)}
