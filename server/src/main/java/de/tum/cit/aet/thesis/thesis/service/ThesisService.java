@@ -1057,7 +1057,6 @@ public class ThesisService {
 		requireNotAnonymized(thesis);
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
 		ThesisFile thesisFile = new ThesisFile();
-
 		thesisFile.setUploadName(file.getOriginalFilename());
 		thesisFile.setFilename(uploadService.store(file, 25 * 1024 * 1024, UploadFileType.DOCUMENT));
 		thesisFile.setUploadedBy(currentUserProvider().getUser());
@@ -1065,13 +1064,9 @@ public class ThesisService {
 		thesisFile.setThesis(thesis);
 		thesisFile.setType(type);
 
-		thesisFile = thesisFileRepository.save(thesisFile);
-
-		// The list may be loaded from the database only now, and then it already contains the new file
 		List<ThesisFile> files = thesis.getFiles();
-		if (!files.contains(thesisFile)) {
-			files.addFirst(thesisFile);
-		}
+		files.size(); // Loads the list: after saving, it would already contain the new file
+		files.addFirst(thesisFileRepository.save(thesisFile));
 
 		// Auto-fill the abstract from the uploaded thesis document (best-effort; never fails the upload).
 		if ("THESIS".equals(type)) {
