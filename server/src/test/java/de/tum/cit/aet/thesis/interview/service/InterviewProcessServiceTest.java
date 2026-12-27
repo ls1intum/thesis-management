@@ -211,6 +211,25 @@ class InterviewProcessServiceTest {
 	}
 
 	@Test
+	void addInterviewSlotsToProcess_WithOverlapAfterSeparateSlots_Throws() {
+		User user = new User();
+		user.setResearchGroup(new ResearchGroup());
+		when(currentUserProvider.getUser()).thenReturn(user);
+
+		Instant start = Instant.now().plusSeconds(3600);
+		List<InterviewSlotDto> slots = List.of(
+				new InterviewSlotDto(null, start, start.plusSeconds(1800), null, "Room 1", null),
+				new InterviewSlotDto(null, start.plusSeconds(3600), start.plusSeconds(7200), null, "Room 1", null),
+				new InterviewSlotDto(null, start.plusSeconds(5400), start.plusSeconds(9000), null, "Room 1", null)
+		);
+
+		assertThrows(IllegalStateException.class, () ->
+				interviewProcessService.addInterviewSlotsToProcess(UUID.randomUUID(), slots)
+		);
+		verify(interviewProcessRepository, never()).findById(any());
+	}
+
+	@Test
 	void bookInterviewSlot_WithValidData_BooksSlotAndSendsMail() {
 		UUID processId = UUID.randomUUID();
 		UUID slotId = UUID.randomUUID();
