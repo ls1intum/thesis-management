@@ -1,0 +1,34 @@
+@layer app {
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+  }
+
+  .details {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+    font-weight: 500;
+  }
+
+  .message {
+    font-size: 0.8125rem;
+    font-weight: 400;
+    color: var(--tumaet-ui-state-danger-foreground);
+  }
+
+  .contact {
+    font-size: 0.8125rem;
+    color: var(--tumaet-ui-muted-color);
+  }
+}

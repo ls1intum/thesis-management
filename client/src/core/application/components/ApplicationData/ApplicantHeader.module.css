@@ -1,0 +1,39 @@
+@layer app {
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+  }
+
+  .person {
+    min-width: 0;
+  }
+
+  .person h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 650;
+    line-height: 1.3;
+    color: var(--tumaet-ui-text-hover-color);
+    overflow-wrap: anywhere;
+  }
+
+  /* It only gets the focus so that screen readers continue there */
+  .person h2:focus {
+    outline: 0;
+  }
+
+  .person p {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline-start: auto;
+  }
+}

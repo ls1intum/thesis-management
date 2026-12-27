@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { appears, authStatePath, navigateToDetail, selectOption } from '../helpers'
+import { appears, authStatePath, navigateToDetail, selectOption, toast } from '../helpers'
 import {
   snapshotMailbox,
   waitForNewMessages,
@@ -21,42 +21,34 @@ test.describe('Application Review Workflow', () => {
     const heading = page.getByRole('heading', { name: /Student4 User/i })
     await navigateToDetail(page, `/applications/${APPLICATION_REJECT_ID}`, heading)
 
-    // Check if application still has the review form (NOT_ASSESSED state)
-    const thesisTitle = page.getByLabel('Thesis Title')
-    const hasReviewForm = await appears(thesisTitle, 5_000)
-    if (!hasReviewForm) {
+    // A previous attempt may have decided about the application already
+    const rejectButton = page.getByRole('button', { name: 'Reject…' })
+    if (!(await appears(rejectButton, 5_000))) {
       return
     }
-
-    // Click the first "Reject" button (header area, opens modal directly)
-    const rejectButton = page.getByRole('button', { name: 'Reject', exact: true }).first()
-    await expect(rejectButton).toBeVisible({ timeout: 10_000 })
     await rejectButton.click()
 
-    // Modal should open with "Reject Application" title
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 5_000 })
-    await expect(page.getByRole('dialog').getByText('Reject Application').first()).toBeVisible()
+    const dialog = page.getByRole('dialog', { name: 'Reject application' })
+    await expect(dialog).toBeVisible({ timeout: 5_000 })
 
-    // "Topic requirements not met" should be the default selected reason
-    await expect(page.getByText('Topic requirements not met')).toBeVisible()
-
-    // "Notify Student" checkbox should be checked by default
-    const notifyCheckbox = page.getByRole('dialog').getByLabel('Notify Student')
-    await expect(notifyCheckbox).toBeChecked()
+    // The first reason is chosen and the student is notified, unless somebody changes that
+    await expect(dialog.getByRole('radio', { name: 'Topic requirements not met' })).toBeChecked()
+    await expect(dialog.getByRole('checkbox', { name: 'Notify student' })).toBeChecked()
 
     // Snapshot mailbox before the action
     const beforeIds = await snapshotMailbox('student4@test.local')
 
-    // Click "Reject Application" button in the modal
-    await page.getByRole('dialog').getByRole('button', { name: 'Reject Application' }).click()
-
-    // Verify success notification
-    await expect(page.getByText('Application rejected successfully')).toBeVisible({
+    await dialog.getByRole('button', { name: 'Reject application' }).click()
+    await expect(toast(page, 'Application rejected successfully')).toBeVisible({
       timeout: 10_000,
     })
 
+    // There is nothing left to decide
+    await expect(dialog).toBeHidden()
+    await expect(rejectButton).toBeHidden()
+
     // --- Email verification ---
-    // Rejection with "Notify Student" sends APPLICATION_REJECTED_TOPIC_REQUIREMENTS
+    // Rejection with "Notify student" sends APPLICATION_REJECTED_TOPIC_REQUIREMENTS
     const newEmails = await waitForNewMessages('student4@test.local', beforeIds)
     expect(newEmails.length).toBeGreaterThanOrEqual(1)
 
@@ -79,49 +71,31 @@ test.describe('Application Review Workflow', () => {
     const heading = page.getByRole('heading', { name: /Student5 User/i })
     await navigateToDetail(page, `/applications/${APPLICATION_ACCEPT_ID}`, heading)
 
-    // Check if application still has the review form (NOT_ASSESSED state)
-    const thesisTitle = page.getByLabel('Thesis Title')
-    const hasReviewForm = await appears(thesisTitle, 5_000)
-    if (!hasReviewForm) {
+    // A previous attempt may have decided about the application already
+    const acceptButton = page.getByRole('button', { name: 'Accept…' })
+    if (!(await appears(acceptButton, 5_000))) {
       return
     }
+    await acceptButton.click()
 
-    // Verify the acceptance form has pre-filled fields from the topic
-    await expect(thesisTitle).not.toHaveValue('')
-    await expect(page.getByRole('textbox', { name: 'Thesis Type' })).toBeVisible()
+    const dialog = page.getByRole('dialog', { name: 'Accept application' })
+    await expect(dialog).toBeVisible({ timeout: 5_000 })
 
-    // Thesis Language may not be pre-filled — fill it if empty
-    const languageInput = page.getByRole('textbox', { name: 'Thesis Language' })
-    const languageValue = await languageInput.inputValue()
-    if (!languageValue) {
-      await selectOption(page, 'Thesis Language', /english/i)
-    }
+    // Title, type and people come from the application and its topic
+    await expect(dialog.getByRole('textbox', { name: 'Thesis title' })).not.toHaveValue('')
+    await expect(dialog.getByRole('combobox', { name: 'Thesis type' })).toContainText(/thesis/i)
+    await expect(dialog.getByText(/^Examiner User/)).toBeVisible()
+    await expect(dialog.getByText(/^Supervisor User/)).toBeVisible()
 
-    // Examiner and Supervisor(s) should be pre-filled from the topic (pills visible)
-    const examinerWrapper = page.locator(
-      '.mantine-InputWrapper-root:has(.mantine-InputWrapper-label:text("Examiner"))',
-    )
-    await expect(examinerWrapper.locator('.mantine-Pill-root').first()).toBeVisible({
-      timeout: 10_000,
-    })
-
-    const supervisorWrapper = page.locator(
-      '.mantine-InputWrapper-root:has(.mantine-InputWrapper-label:text("Supervisor(s)"))',
-    )
-    await expect(supervisorWrapper.locator('.mantine-Pill-root').first()).toBeVisible({
-      timeout: 10_000,
-    })
+    // The language is only chosen if there is a single one
+    await selectOption(page, 'Thesis language', /english/i)
 
     // Snapshot mailbox for student5 before the action
     const beforeIds = await snapshotMailbox('student5@test.local')
 
-    // Click "Accept" button
-    const acceptButton = page.getByRole('button', { name: 'Accept', exact: true })
-    await expect(acceptButton).toBeEnabled({ timeout: 10_000 })
-    await acceptButton.click()
-
-    // Verify success notification (accept creates a thesis, which can be slow under load)
-    await expect(page.getByText('Application accepted successfully')).toBeVisible({
+    // Accepting creates a thesis, which can be slow under load
+    await dialog.getByRole('button', { name: 'Accept application' }).click()
+    await expect(toast(page, 'Application accepted successfully')).toBeVisible({
       timeout: 30_000,
     })
 

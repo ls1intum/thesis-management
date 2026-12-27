@@ -111,44 +111,62 @@ while you review several candidates or are away, pause the topic.
 
 Open `/applications` (or click an application row on the dashboard).
 
-The page uses a two-pane layout: the **left sidebar** lists the applications
-you can review, filtered to `NOT_ASSESSED` by default; the **right pane**
-shows the details of the selected application.
+The **list** on the left shows the applications to your own topics and the
+suggested topics that nobody has assessed yet. **Filter and sort** changes the
+states, thesis types, topics and the order; remove a filter below the search
+field to see more. Next to the list you see the **selected application**. On a
+phone it takes the place of the list, and **All applications** leads back.
+
+The arrow buttons next to a position such as **7 of 8** open the previous and
+the next application. The left and right arrow keys do the same.
 
 For each application you see:
 
 - The student's profile (name, contact, study program, semester).
 - Uploaded PDFs (Examination report, CV, Bachelor report if applicable).
-- Interests, projects, and special skills.
-- The **motivation letter** and the topic they applied for.
+- The **motivation**, interests, projects, and special skills. A line such as
+  "Not filled in: projects" names what the student left out.
+- The topic they applied for. Click its title to read its description.
 - Any custom fields your research group configured.
 
-Next to the student's name, a badge such as **3 applications in this group**
+Next to the student's name, a link such as **3 applications in this group**
 shows how many applications the student has submitted to your research group,
 including suggested topics. Hover over it to see how many of them are not
 assessed, interviewing, accepted, or rejected. Click it to list only this
-student's applications in the sidebar; remove the student from the filter to
+student's applications in the list; press **Clear student filter** to
 return to your usual list. Applications to other research groups are never
 counted. Rejected applications are deleted automatically after one year, so
 they no longer count after that.
 
 ### Actions
 
-- **Accept** opens the acceptance form. You confirm the **thesis title**
-  (auto-filled from the topic), the **thesis type**, **language**,
-  **supervisors**, **examiners**, and can add an internal **comment**. Two
-  useful checkboxes:
-  - **Notify user** — send the student the acceptance email (default on).
-  - **Close topic** — if this application fills the topic, close it in one go.
+The bar at the bottom of an application stays visible while you read:
 
-  On save, a new thesis is created and the student is notified.
-- **Reject** opens a modal that asks for a **reason** ("Topic requirements
-  not met" or "Title not interesting") and lets you **notify the user**
-  (default on). The student receives the standard rejection email.
-- **Delete** removes an application. Use this only for spam or duplicate
-  submissions.
-- **Add Interviewee** creates or extends an interview process directly from
-  the application (see [Interview Processes](#4-interview-processes)).
+- **Accept…** asks for the **thesis title** (filled in from the topic), the
+  **thesis type** (what the student applied for), the **language**, the
+  **examiner** and the **supervisors**. Two useful checkboxes:
+  - **Notify student** — send the student the acceptance email (default on).
+  - **Close topic** — if this application fills the topic, close it in one go.
+    This rejects all other applications for the topic and completes its
+    interviews.
+
+  **Accept application** then creates the thesis.
+- **Add to interviews** creates or extends an interview process directly from
+  the application (see [Interview Processes](#4-interview-processes)). It is
+  not available for suggested topics, because interviews belong to a topic.
+- **Reject…** asks for a **reason** ("Topic requirements not met" or, for a
+  suggested topic, "Suggested topic is not interesting"; "No capacity at the
+  moment"; "General requirements not met") and lets you **notify the student**
+  (default on). "General requirements not met" also rejects all other
+  applications of the student that are not assessed yet.
+- **Your review** tells your colleagues whether you are interested. An
+  application you are not interested in no longer appears in your list of
+  applications that are not assessed.
+
+The **internal comment** is only visible to supervisors and examiners and is
+saved while you type. Admins can also delete an application with the bin next
+to its position. Use this only for spam or duplicate submissions. Accepted
+applications cannot be deleted because they are linked to a thesis.
 
 ![Application review page — sidebar + detail pane with Accept / Reject actions](/img/screenshots/staff-04-application-review.png)
 
@@ -181,7 +199,7 @@ Two entry points:
 - From `/interviews`, press **New interview process**, choose a topic and, if
   you already know them, the applicants you want to interview. Topics that
   already have an interview process are not listed.
-- From the application review page, press **Add Interviewee** — the platform
+- From the application review page, press **Add to interviews** — the platform
   creates the process automatically if none exists yet.
 
 !["Create interview process" dialog with topic selector](/img/screenshots/staff-05-interview-new.png)

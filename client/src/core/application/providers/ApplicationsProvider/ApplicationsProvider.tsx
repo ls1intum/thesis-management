@@ -12,9 +12,9 @@ import type {
   ApplicationState,
   IApplication,
 } from '@/core/application/requests/responses/application'
-import { useDebouncedValue } from '@mantine/hooks'
 import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import { useDebounced } from '@/core/hooks/debounce'
 import { useAllTopics } from '@/core/hooks/fetcher'
 import { useLoggedInUser, useManagementAccess } from '@/core/hooks/authentication'
 import { TopicState } from '@/core/topic/requests/responses/topic'
@@ -69,23 +69,25 @@ const ApplicationsProvider = (props: PropsWithChildren<IApplicationsProviderProp
     direction: 'desc',
   })
 
-  const adjustedFilters = useMemo(() => {
-    const copiedFilters = { ...filters }
-
-    if (showOnlyAssignedTopics && typeof copiedFilters.topics === 'undefined') {
-      copiedFilters.topics = (topics ?? [])
-        .filter(
-          (topic) =>
-            (topic.examiners ?? []).some((examiner) => examiner.userId === user.userId) ||
-            (topic.supervisors ?? []).some((supervisor) => supervisor.userId === user.userId),
+  const ownTopicIds = useMemo(
+    () =>
+      (topics ?? [])
+        .filter((topic) =>
+          [...(topic.examiners ?? []), ...(topic.supervisors ?? [])].some(
+            ({ userId }) => userId === user.userId,
+          ),
         )
-        .map((topic) => topic.topicId)
-    }
+        .map((topic) => topic.topicId),
+    [topics, user.userId],
+  )
+  const usesOwnTopics = Boolean(showOnlyAssignedTopics) && filters.topics === undefined
 
-    return copiedFilters
-  }, [filters, topics, user.userId, showOnlyAssignedTopics])
+  const adjustedFilters = useMemo(
+    () => (usesOwnTopics ? { ...filters, topics: ownTopicIds } : filters),
+    [filters, usesOwnTopics, ownTopicIds],
+  )
 
-  const [debouncedSearch] = useDebouncedValue(adjustedFilters.search ?? '', 500)
+  const debouncedSearch = useDebounced(adjustedFilters.search ?? '', 500)
 
   const filterStatesKey = adjustedFilters.states?.join(',')
   const filterTopicsKey = adjustedFilters.topics?.join(',')
@@ -190,6 +192,10 @@ const ApplicationsProvider = (props: PropsWithChildren<IApplicationsProviderProp
       topics,
       applications,
       filters: adjustedFilters,
+      ownTopics: {
+        available: Boolean(showOnlyAssignedTopics) && ownTopicIds.length > 0,
+        chosen: usesOwnTopics && ownTopicIds.length > 0,
+      },
       setFilters: (value) => {
         setPage(0)
         setFilters(value)
@@ -202,26 +208,27 @@ const ApplicationsProvider = (props: PropsWithChildren<IApplicationsProviderProp
       page,
       setPage,
       limit,
-      updateApplication: (newApplication) => {
+      updateApplication: (newApplication) =>
+        setApplications(
+          (prev) =>
+            prev && {
+              ...prev,
+              content: (prev.content ?? []).map((application) =>
+                application.applicationId === newApplication.applicationId
+                  ? newApplication
+                  : application,
+              ),
+            },
+        ),
+      removeApplication: (applicationId) =>
         setApplications((prev) => {
-          if (!prev) {
-            return undefined
-          }
+          const content = prev?.content ?? []
+          const remaining = content.filter((x) => x.applicationId !== applicationId)
 
-          const index = (prev.content ?? []).findIndex(
-            (x) => x.applicationId === newApplication.applicationId,
-          )
-
-          if (index >= 0) {
-            const content = prev.content ?? []
-            content[index] = newApplication
-
-            return { ...prev, content }
-          }
-
-          return { ...prev }
-        })
-      },
+          return prev && remaining.length < content.length
+            ? { ...prev, content: remaining, totalElements: prev.totalElements - 1 }
+            : prev
+        }),
       fetchApplication,
       studentFilter,
       clearStudentFilter: onClearStudentFilter,
@@ -230,6 +237,9 @@ const ApplicationsProvider = (props: PropsWithChildren<IApplicationsProviderProp
     topics,
     applications,
     adjustedFilters,
+    ownTopicIds,
+    usesOwnTopics,
+    showOnlyAssignedTopics,
     sort,
     page,
     limit,

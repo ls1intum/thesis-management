@@ -1,0 +1,82 @@
+@layer app {
+  .items {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The last application already ends with a line */
+  .items + nav {
+    padding: 0.5rem;
+    border-top: 0;
+  }
+
+  .item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 0.75rem;
+    width: 100%;
+    padding: 0.6875rem 1.125rem;
+    border: 0;
+    border-bottom: 1px solid var(--tumaet-ui-border-color);
+    background: none;
+    font: inherit;
+    font-size: var(--tumaet-ui-font-size-sm);
+    text-align: start;
+    color: var(--tumaet-ui-text-color);
+    cursor: pointer;
+  }
+
+  .item:hover {
+    background: var(--tumaet-ui-hover-background);
+  }
+
+  .item[aria-current] {
+    background: var(--tumaet-ui-highlight-background);
+    box-shadow: inset 3px 0 var(--tumaet-ui-primary-color);
+  }
+
+  .item:focus-visible {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: -2px;
+  }
+
+  .name {
+    font-size: 0.9375rem;
+    font-weight: 650;
+    color: var(--tumaet-ui-text-hover-color);
+    overflow-wrap: anywhere;
+  }
+
+  .age {
+    font-size: 0.8125rem;
+    color: var(--tumaet-ui-muted-color);
+    white-space: nowrap;
+  }
+
+  .topic {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topic:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .tip {
+    margin: 0;
+    padding: 0.625rem 1.125rem;
+    font-size: 0.8125rem;
+    text-align: center;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  /* There are no arrow keys on a touch screen */
+  @media (max-width: 62em), (pointer: coarse) {
+    .tip {
+      display: none;
+    }
+  }
+}

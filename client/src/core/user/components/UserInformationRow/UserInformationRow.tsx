@@ -1,58 +1,39 @@
-import { Badge, Flex, Group, Stack, Text } from '@mantine/core'
-import type { ILightUser } from '@/core/user/requests/responses/user'
+import { Tag } from '@tumaet/ui-react'
 import { CustomAvatar } from '@/core/components/CustomAvatar/CustomAvatar'
+import type { ILightUser } from '@/core/user/requests/responses/user'
+import classes from './UserInformationRow.module.css'
 
-type IUserInformationRowProps = {
+interface IUserInformationRowProps {
   firstName?: string
   lastName?: string
   username?: string
   email?: string
+  /** Why this person cannot be chosen. */
   disableMessage?: string
+  /** Shows the picture of this person. */
   user?: ILightUser
   researchGroupAdmin?: boolean
 }
-const UserInformationRow = ({
-  firstName,
-  lastName,
-  username = 'No username',
-  email = 'No email',
-  disableMessage,
-  user,
-  researchGroupAdmin = false,
-}: IUserInformationRowProps) => {
+
+/** Name and contact details of a person, in a list. */
+const UserInformationRow = (props: IUserInformationRowProps) => {
+  const { firstName, lastName, username = 'No username', email = 'No email' } = props
+  const { disableMessage, user, researchGroupAdmin = false } = props
+
   return (
-    <Group gap='xs' wrap='nowrap' align='center' justify='flex-start'>
+    <div className={classes.row}>
       {user && <CustomAvatar user={user} />}
-
-      <Stack gap={0}>
-        <Flex
-          gap={{ base: '0px', sm: 'xs' }}
-          align={{ base: 'flex-start', sm: 'center' }}
-          justify={{ base: 'center', sm: 'flex-start' }}
-          direction={{ base: 'column', sm: 'row' }}
-        >
-          <Text size='sm' fw={500}>
-            {firstName && lastName ? `${firstName} ${lastName}` : 'No Name Provided'}
-          </Text>
-          {researchGroupAdmin && (
-            <>
-              <Badge variant='outline' mb={5} my={5} style={{ flexShrink: 0 }} size='xs'>
-                Group Admin
-              </Badge>
-            </>
-          )}
-          {disableMessage && (
-            <Text size='xs' c='red'>
-              {disableMessage}
-            </Text>
-          )}
-        </Flex>
-
-        <Text size='xs' c='dimmed'>
+      <div className={classes.details}>
+        <div className={classes.name}>
+          <span>{firstName && lastName ? `${firstName} ${lastName}` : 'No name provided'}</span>
+          {researchGroupAdmin && <Tag size='sm'>Group admin</Tag>}
+          {disableMessage && <span className={classes.message}>{disableMessage}</span>}
+        </div>
+        <div className={classes.contact}>
           @{username} • {email}
-        </Text>
-      </Stack>
-    </Group>
+        </div>
+      </div>
+    </div>
   )
 }
 

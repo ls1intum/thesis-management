@@ -1,200 +1,131 @@
-import {
-  Grid,
-  Group,
-  MultiSelect,
-  Pill,
-  Select,
-  Stack,
-  Switch,
-  Text,
-  TextInput,
-} from '@mantine/core'
-import { MagnifyingGlass } from '@phosphor-icons/react'
-import { ApplicationState } from '@/core/application/requests/responses/application'
+import { XIcon } from '@phosphor-icons/react'
+import { Button } from '@tumaet/ui-react'
+import type {
+  IApplicationsContext,
+  IApplicationsSort,
+} from '@/core/application/providers/ApplicationsProvider/context'
 import { useApplicationsContext } from '@/core/application/providers/ApplicationsProvider/hooks'
-import type { IApplicationsSort } from '@/core/application/providers/ApplicationsProvider/context'
-import { formatApplicationState, formatThesisType } from '@/core/utils/format'
-import { GLOBAL_CONFIG } from '@/core/config/global'
+import { ApplicationState } from '@/core/application/requests/responses/application'
+import { thesisTypeOptions } from '@/core/config/options'
+import { SearchFilters } from '@/core/ui/SearchFilters'
+import { SelectField } from '@/core/ui/SelectField'
+import { SwitchField } from '@/core/ui/SwitchField'
+import { formatApplicationState, formatUser } from '@/core/utils/format'
+import classes from './ApplicationsFilters.module.css'
 
-interface IApplicationsFiltersProps {
-  size?: 'xl' | 'sm'
-}
+/** Stands for all topics the user examines or supervises. */
+const OWN_TOPICS = 'OWN_TOPICS'
 
-const ApplicationsFilters = (props: IApplicationsFiltersProps) => {
-  const { size = 'xl' } = props
+const stateOptions = Object.values(ApplicationState).map((state) => ({
+  value: state,
+  label: formatApplicationState(state),
+}))
 
-  const {
-    topics,
-    applications,
-    filters,
-    setFilters,
-    sort,
-    setSort,
-    studentFilter,
-    clearStudentFilter,
-  } = useApplicationsContext()
+const sortProps = ({ sort, setSort }: IApplicationsContext) => ({
+  options: [
+    { value: 'createdAt:desc', label: 'Newest first' },
+    { value: 'createdAt:asc', label: 'Oldest first' },
+  ],
+  value: `${sort.column}:${sort.direction}`,
+  onChange: (value: string) => {
+    const [column, direction] = value.split(':')
+    setSort({ column, direction } as IApplicationsSort)
+  },
+})
+
+/** Search, filters and order of the surrounding `ApplicationsProvider`. */
+const ApplicationsFilters = () => {
+  const context = useApplicationsContext()
+  const { topics, filters, setFilters, ownTopics, studentFilter } = context
 
   if (studentFilter) {
-    const student = (applications?.content ?? []).find(
-      (application) => application.user.userId === studentFilter,
-    )?.user
+    return <StudentFilter />
+  }
 
-    return (
-      <Grid gap='sm'>
-        <Grid.Col span={12}>
-          <Stack gap={4}>
-            <Text size='sm' fw={500}>
-              Student
-            </Text>
-            <Text size='xs' c='dimmed'>
-              Shows all applications of this student in your research group. Remove the student to
-              use the other filters again.
-            </Text>
-            <Group>
-              <Pill
-                size='md'
-                withRemoveButton={!!clearStudentFilter}
-                onRemove={() => clearStudentFilter?.()}
-                // Pill hides its remove button from keyboard and screen readers by default; here it is
-                // the only way to clear the filter, so make it reachable.
-                removeButtonProps={{
-                  'aria-label': 'Clear student filter',
-                  'aria-hidden': false,
-                  tabIndex: 0,
-                }}
-              >
-                {student
-                  ? `${student.firstName ?? ''} ${student.lastName ?? ''}`.trim()
-                  : 'Student'}
-              </Pill>
-            </Group>
-          </Stack>
-        </Grid.Col>
-        <Grid.Col span={12}>
-          <ApplicationsSortSelect sort={sort} setSort={setSort} />
-        </Grid.Col>
-      </Grid>
-    )
+  const chooseTopics = (next: string[]) => {
+    // "My topics" and single topics replace each other
+    const chooseOwn = next.includes(OWN_TOPICS) && (!ownTopics.chosen || next.length === 1)
+    setFilters((prev) => ({
+      ...prev,
+      topics: chooseOwn ? undefined : next.filter((topic) => topic !== OWN_TOPICS),
+    }))
   }
 
   return (
-    <Grid gap='sm'>
-      <Grid.Col span={12}>
-        <TextInput
-          placeholder='Search applications...'
-          leftSection={<MagnifyingGlass size={16} />}
-          value={filters.search ?? ''}
-          onChange={(e) => {
-            // Capture value synchronously — currentTarget is null once the
-            // browser releases the event after the handler returns, and the
-            // setState updater below runs in a later render tick.
-            const search = e.currentTarget.value
-            setFilters((prev) => ({ ...prev, search }))
-          }}
-        />
-      </Grid.Col>
-      <Grid.Col span={size === 'sm' ? 12 : 6}>
-        <Stack gap='xs'>
-          <MultiSelect
-            hidePickedOptions
-            label='Topic'
-            placeholder='Open Topics'
-            data={
-              topics
-                ? Object.values(topics).map((topic) => ({
-                    value: topic.topicId,
-                    label: topic.title,
-                  }))
-                : []
-            }
-            value={filters.topics ?? []}
-            onChange={(value) => {
-              setFilters((prev) => ({
-                ...prev,
-                topics: value,
-              }))
-            }}
-            searchable
-          />
-          <Switch
-            label='Include suggested topics'
-            description='Show applications without a specific topic (the student proposed their own thesis title)'
-            checked={filters.includeSuggestedTopics !== false}
-            onChange={(e) => {
-              const includeSuggestedTopics = e.currentTarget.checked
-              setFilters((prev) => ({
-                ...prev,
-                includeSuggestedTopics,
-              }))
-            }}
-          />
-        </Stack>
-      </Grid.Col>
-      <Grid.Col span={size === 'sm' ? 12 : 6}>
-        <MultiSelect
-          hidePickedOptions
-          label='Type'
-          placeholder='Thesis Types'
-          data={Object.keys(GLOBAL_CONFIG.thesis_types).map((key) => ({
-            value: key,
-            label: formatThesisType(key),
-          }))}
-          value={filters.types ?? []}
-          onChange={(value) => {
-            setFilters((prev) => ({
-              ...prev,
-              types: value,
-            }))
-          }}
-          searchable
-        />
-      </Grid.Col>
-      <Grid.Col span={size === 'sm' ? 12 : 6}>
-        <MultiSelect
-          hidePickedOptions
-          label='States'
-          placeholder='Application States'
-          data={Object.values(ApplicationState).map((value) => ({
-            value: value,
-            label: formatApplicationState(value),
-          }))}
-          value={filters.states ?? []}
-          onChange={(value) => {
-            setFilters((prev) => ({
-              ...prev,
-              states: value,
-            }))
-          }}
-          searchable
-        />
-      </Grid.Col>
-      <Grid.Col span={size === 'sm' ? 12 : 6}>
-        <ApplicationsSortSelect sort={sort} setSort={setSort} />
-      </Grid.Col>
-    </Grid>
+    <SearchFilters
+      search={{
+        label: 'Search applications',
+        value: filters.search ?? '',
+        onChange: (search) => setFilters((prev) => ({ ...prev, search })),
+      }}
+      filters={[
+        {
+          label: 'State',
+          options: stateOptions,
+          value: filters.states ?? [],
+          onChange: (states) =>
+            setFilters((prev) => ({ ...prev, states: states as ApplicationState[] })),
+        },
+        {
+          label: 'Thesis type',
+          options: thesisTypeOptions(),
+          value: filters.types ?? [],
+          onChange: (types) => setFilters((prev) => ({ ...prev, types })),
+        },
+        {
+          label: 'Topic',
+          options: topics && [
+            ...(ownTopics.available ? [{ value: OWN_TOPICS, label: 'My topics' }] : []),
+            ...topics.map(({ topicId, title }) => ({ value: topicId, label: title })),
+          ],
+          value: ownTopics.chosen ? [OWN_TOPICS] : (filters.topics ?? []),
+          onChange: chooseTopics,
+        },
+      ]}
+      sort={sortProps(context)}
+    >
+      <SwitchField
+        label='Include suggested topics'
+        hint='Applications of students who suggest a topic of their own.'
+        checked={filters.includeSuggestedTopics !== false}
+        onChange={(includeSuggestedTopics) =>
+          setFilters((prev) => ({ ...prev, includeSuggestedTopics }))
+        }
+      />
+    </SearchFilters>
   )
 }
 
-interface IApplicationsSortSelectProps {
-  sort: IApplicationsSort
-  setSort: (sort: IApplicationsSort) => unknown
-}
+/** Takes the place of the other filters, which do not apply to the applications of one student. */
+const StudentFilter = () => {
+  const context = useApplicationsContext()
+  const { applications, studentFilter, clearStudentFilter } = context
 
-const ApplicationsSortSelect = ({ sort, setSort }: IApplicationsSortSelectProps) => (
-  <Select
-    label='Sort By'
-    data={[
-      { label: 'Created Ascending', value: 'createdAt:asc' },
-      { label: 'Created Descending', value: 'createdAt:desc' },
-    ]}
-    value={sort.column + ':' + sort.direction}
-    onChange={(x) =>
-      setSort({
-        column: (x?.split(':')[0] ?? 'createdAt') as 'createdAt' | 'updatedAt',
-        direction: (x?.split(':')[1] ?? 'asc') as 'asc' | 'desc',
-      })
-    }
-  />
-)
+  const student = applications?.content?.find(({ user }) => user.userId === studentFilter)?.user
+  const name = student ? formatUser(student) : ''
+
+  return (
+    <div className={classes.student}>
+      <p>
+        All applications of <strong>{name || 'this student'}</strong> in your research group,
+        whatever their state.
+      </p>
+      {clearStudentFilter && (
+        <Button
+          size='small'
+          variant='outlined'
+          severity='secondary'
+          icon={<XIcon />}
+          onClick={() => clearStudentFilter()}
+        >
+          Clear student filter
+        </Button>
+      )}
+      <div className={classes.sort}>
+        <SelectField label='Sort by' {...sortProps(context)} />
+      </div>
+    </div>
+  )
+}
 
 export default ApplicationsFilters

@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page, type Response } from '@playwright/test'
+import { test, expect, type Page, type Response } from '@playwright/test'
 import { authStatePath, hideDevServerOverlay, navigateTo } from '../helpers'
 
 // The DSA group and its open topic 3 (Anomaly Detection). No e2e test submits applications to DSA, and the
@@ -16,35 +16,31 @@ const isLimitSave = (resp: Response) =>
   resp.request().method() === 'POST' &&
   (resp.request().postData() ?? '').includes('applicationLimitSettings')
 
-async function openApplicationSettingsCard(page: Page): Promise<Locator> {
+const limitSwitch = (page: Page) =>
+  page.getByRole('switch', { name: 'Limit open applications per student' })
+
+const maximumField = (page: Page) => page.getByLabel('Maximum open applications per student')
+
+async function openApplicationSettings(page: Page) {
   await navigateTo(page, `/research-groups/${DSA_GROUP_ID}`)
   await hideDevServerOverlay(page)
-  await expect(page.getByRole('heading', { name: 'Research Group Settings' })).toBeVisible({
+  await expect(page.getByRole('heading', { name: 'Research group settings' })).toBeVisible({
     timeout: 30_000,
   })
-  const card = page.locator('.mantine-Card-root').filter({ hasText: 'Application Settings' })
-  await expect(card.getByText('Limit open applications per student')).toBeVisible({
+  await expect(page.getByText('Limit open applications per student')).toBeVisible({
     timeout: 15_000,
   })
-  return card
 }
 
-async function setLimitEnabled(page: Page, card: Locator, enabled: boolean) {
-  const switchName = 'Limit open applications per student'
-  const input = card.getByRole('switch', { name: switchName })
-  if ((await input.isChecked()) === enabled) {
+async function setLimitEnabled(page: Page, enabled: boolean) {
+  if ((await limitSwitch(page).isChecked()) === enabled) {
     return
   }
 
-  // Mantine hides the switch input; click its visible track like the other settings specs do.
   const savePromise = page.waitForResponse(isLimitSave, { timeout: 30_000 })
-  await card
-    .locator('.mantine-Switch-root')
-    .filter({ has: page.getByRole('switch', { name: switchName }) })
-    .locator('.mantine-Switch-track')
-    .click()
+  await limitSwitch(page).click()
   expect((await savePromise).ok()).toBe(true)
-  await expect(input).toBeChecked({ checked: enabled })
+  await expect(limitSwitch(page)).toBeChecked({ checked: enabled })
 }
 
 test.describe('Application limit', () => {
@@ -57,12 +53,10 @@ test.describe('Application limit', () => {
     test.setTimeout(120_000)
 
     // === Admin enables the limit and sets the maximum ===
-    let card = await openApplicationSettingsCard(page)
-    await setLimitEnabled(page, card, true)
+    await openApplicationSettings(page)
+    await setLimitEnabled(page, true)
 
-    const maximumInput = card.getByRole('textbox', {
-      name: 'Maximum open applications per student',
-    })
+    const maximumInput = maximumField(page)
     if ((await maximumInput.inputValue()) !== `${MAX_OPEN_APPLICATIONS}`) {
       const savePromise = page.waitForResponse(isLimitSave, { timeout: 30_000 })
       await maximumInput.fill(`${MAX_OPEN_APPLICATIONS}`)
@@ -70,13 +64,9 @@ test.describe('Application limit', () => {
     }
 
     // The setting survives a reload
-    card = await openApplicationSettingsCard(page)
-    await expect(
-      card.getByRole('switch', { name: 'Limit open applications per student' }),
-    ).toBeChecked()
-    await expect(
-      card.getByRole('textbox', { name: 'Maximum open applications per student' }),
-    ).toHaveValue(`${MAX_OPEN_APPLICATIONS}`)
+    await openApplicationSettings(page)
+    await expect(limitSwitch(page)).toBeChecked()
+    await expect(maximumInput).toHaveValue(`${MAX_OPEN_APPLICATIONS}`)
 
     // === A logged-in student sees the limit and their own count ===
     const studentContext = await browser.newContext({ storageState: authStatePath('student') })
@@ -97,8 +87,8 @@ test.describe('Application limit', () => {
     await anonymousContext.close()
 
     // === Admin disables the limit again; the topic page no longer mentions it ===
-    card = await openApplicationSettingsCard(page)
-    await setLimitEnabled(page, card, false)
+    await openApplicationSettings(page)
+    await setLimitEnabled(page, false)
 
     await navigateTo(studentPage, DSA_TOPIC_URL)
     await expect(studentPage.getByRole('link', { name: 'Apply', exact: true })).toBeVisible({

@@ -1,0 +1,31 @@
+@layer app {
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hint {
+    margin: 0;
+    padding: 4rem 1.375rem;
+    text-align: center;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  @media (min-width: 62.0625em) {
+    .columns {
+      grid-template-columns: clamp(15rem, 28%, 21rem) minmax(0, 1fr);
+    }
+
+    .list {
+      border-inline-end: 1px solid var(--tumaet-ui-border-color);
+    }
+
+    /* Stays in sight next to a long application */
+    .listContent {
+      position: sticky;
+      top: var(--header-height, 0);
+      overflow-y: auto;
+      max-height: calc(100dvh - var(--header-height, 0px));
+    }
+  }
+}

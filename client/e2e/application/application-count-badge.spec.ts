@@ -30,7 +30,7 @@ test.describe('Application count badge — issue #1643', () => {
     await expect(tooltip).toContainText(/Interviewing\s*0/)
     await expect(tooltip).toContainText(/Accepted\s*1/)
 
-    // The default sidebar lists Student3's NOT_ASSESSED application on topic 1 (seed §42).
+    // The default list contains Student3's NOT_ASSESSED application on topic 1 (seed §42).
     await expect(page.getByText(/^Student3 User$/).first()).toBeVisible({ timeout: 15_000 })
 
     await badge.click()

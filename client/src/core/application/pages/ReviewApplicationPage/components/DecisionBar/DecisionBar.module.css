@@ -1,0 +1,44 @@
+@layer app {
+  .bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.875rem var(--application-padding, 0);
+    border-top: 1px solid var(--tumaet-ui-border-color);
+    background: var(--tumaet-ui-content-background);
+  }
+
+  .review {
+    flex: 0 1 17rem;
+    margin-inline-start: auto;
+  }
+
+  /* Label in front of the field, so that the bar stays low */
+  .review > div {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .review label {
+    color: var(--tumaet-ui-muted-color);
+    white-space: nowrap;
+  }
+
+  .note {
+    flex-basis: 100%;
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  @media (max-width: 62em) {
+    .bar {
+      padding-block: 0.625rem;
+    }
+  }
+}
