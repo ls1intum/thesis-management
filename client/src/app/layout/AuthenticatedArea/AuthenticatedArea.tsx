@@ -26,12 +26,10 @@ export interface IAuthenticatedAreaProps {
   /** Shows only the icons of the navigation, for pages that need the width. */
   collapseNavigation?: boolean
   requiredGroups?: string[]
-  /** The page is as high as the window and scrolls its parts by itself. */
-  handleScrollInView?: boolean
 }
 
 const AuthenticatedArea = (props: PropsWithChildren<IAuthenticatedAreaProps>) => {
-  const { children, collapseNavigation = false, requiredGroups, handleScrollInView } = props
+  const { children, collapseNavigation = false, requiredGroups } = props
 
   const [drawerOpened, setDrawerOpened] = useState(false)
   const [minimized, setMinimized] = useLocalStorage<boolean>('navigation_minimized', {
@@ -126,7 +124,6 @@ const AuthenticatedArea = (props: PropsWithChildren<IAuthenticatedAreaProps>) =>
 
   return (
     <PageLayout
-      fillWindow={handleScrollInView}
       header={
         <Header
           authenticatedArea

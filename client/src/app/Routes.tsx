@@ -4,7 +4,6 @@ import AuthenticatedArea from '@/app/layout/AuthenticatedArea/AuthenticatedArea'
 import PageLoader from '@/core/components/PageLoader/PageLoader'
 import PublicArea from '@/app/layout/PublicArea/PublicArea'
 import { useAuthenticationContext } from '@/core/hooks/authentication'
-import { useIsSmallerBreakpoint } from '@/core/hooks/theme'
 import PasskeyRegistrationPrompt from '@/core/components/PasskeyRegistrationPrompt/PasskeyRegistrationPrompt'
 
 const NotFoundPage = lazy(() => import('@/app/pages/NotFoundPage/NotFoundPage'))
@@ -72,7 +71,6 @@ const DataExportPage = lazy(() => import('@/core/admin/pages/DataExportPage/Data
 
 const AppRoutes = () => {
   const auth = useAuthenticationContext()
-  const isSmaller = useIsSmallerBreakpoint('md')
 
   return (
     <Suspense fallback={<PageLoader />}>
@@ -119,7 +117,7 @@ const AppRoutes = () => {
           <Route
             path='/presentations'
             element={
-              <AuthenticatedArea handleScrollInView={!isSmaller}>
+              <AuthenticatedArea>
                 <PresentationOverviewPage />
               </AuthenticatedArea>
             }
@@ -254,10 +252,7 @@ const AppRoutes = () => {
           <Route
             path='/interviews'
             element={
-              <AuthenticatedArea
-                requiredGroups={['advisor', 'supervisor']}
-                handleScrollInView={!isSmaller}
-              >
+              <AuthenticatedArea requiredGroups={['advisor', 'supervisor']}>
                 <InterviewOverviewPage />
               </AuthenticatedArea>
             }
@@ -273,10 +268,7 @@ const AppRoutes = () => {
           <Route
             path='/interviews/:processId/interviewee/:intervieweeId'
             element={
-              <AuthenticatedArea
-                requiredGroups={['admin', 'advisor', 'supervisor']}
-                handleScrollInView={!isSmaller}
-              >
+              <AuthenticatedArea requiredGroups={['admin', 'advisor', 'supervisor']}>
                 <IntervieweeAssesmentPage />
               </AuthenticatedArea>
             }
@@ -284,7 +276,7 @@ const AppRoutes = () => {
           <Route
             path='/interview_booking/:processId'
             element={
-              <PublicArea handleScrollInView={true}>
+              <PublicArea>
                 <InterviewBookingPage />
               </PublicArea>
             }

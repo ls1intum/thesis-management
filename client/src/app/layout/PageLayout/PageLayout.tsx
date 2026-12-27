@@ -10,8 +10,6 @@ interface IPageLayoutProps {
   header: ReactNode
   /** Shown next to the page on wide screens. */
   navigation?: ReactNode
-  /** The page is as high as the window and scrolls its parts by itself. */
-  fillWindow?: boolean
   /** Keeps the lines of public pages short on very wide screens. */
   centered?: boolean
   children: ReactNode
@@ -19,7 +17,7 @@ interface IPageLayoutProps {
 
 /** Banners, header, navigation, page and footer. */
 const PageLayout = (props: IPageLayoutProps) => {
-  const { header, navigation, fillWindow = false, centered = false, children } = props
+  const { header, navigation, centered = false, children } = props
 
   const heights = {
     '--header-height': `${getHeaderHeight()}px`,
@@ -36,7 +34,7 @@ const PageLayout = (props: IPageLayoutProps) => {
 
       <div className={classes.body}>
         {navigation}
-        <div className={classes.page} data-fill-window={fillWindow || undefined}>
+        <div className={classes.page}>
           <main className={`${classes.main} ${classes.width}`}>{children}</main>
           <footer className={`tumaet-ui-root ${classes.footer}`}>
             <div className={classes.width}>

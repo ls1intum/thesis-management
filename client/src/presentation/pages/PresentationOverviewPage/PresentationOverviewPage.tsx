@@ -153,7 +153,7 @@ const PresentationOverviewPage = () => {
   )
 
   return (
-    <Stack className={`tumaet-ui-root ${classes.page}`}>
+    <Stack className='tumaet-ui-root'>
       <PageHeader title='Presentations' />
       {researchGroups.length > MAX_TABS && (
         <div className={classes.groupField}>

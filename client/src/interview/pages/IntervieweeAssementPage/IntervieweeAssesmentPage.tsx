@@ -41,32 +41,30 @@ const IntervieweeAssesmentPage = () => {
   }
 
   return (
-    <div className={classes.page}>
-      <Stack className='tumaet-ui-root'>
-        <PageHeader
-          title={title}
-          meta={interviewee?.application?.thesisTitle}
-          actions={
-            <Link
-              to={`/interviews/${processId}`}
-              {...buttonAttributes({ size: 'small', variant: 'outlined', severity: 'secondary' })}
-            >
-              <ArrowLeftIcon aria-hidden />
-              All interviewees
-            </Link>
-          }
-        />
-        {problem && (
-          <Message severity='error'>The interviewee could not be loaded. {problem}</Message>
-        )}
-        {interviewee && (
-          <div className={classes.columns}>
-            <Assessment key={url} url={url} interviewee={interviewee} />
-            <Applicant interviewee={interviewee} />
-          </div>
-        )}
-      </Stack>
-    </div>
+    <Stack className='tumaet-ui-root'>
+      <PageHeader
+        title={title}
+        meta={interviewee?.application?.thesisTitle}
+        actions={
+          <Link
+            to={`/interviews/${processId}`}
+            {...buttonAttributes({ size: 'small', variant: 'outlined', severity: 'secondary' })}
+          >
+            <ArrowLeftIcon aria-hidden />
+            All interviewees
+          </Link>
+        }
+      />
+      {problem && (
+        <Message severity='error'>The interviewee could not be loaded. {problem}</Message>
+      )}
+      {interviewee && (
+        <div className={classes.columns}>
+          <Assessment key={url} url={url} interviewee={interviewee} />
+          <Applicant interviewee={interviewee} />
+        </div>
+      )}
+    </Stack>
   )
 }
 

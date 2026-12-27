@@ -7,7 +7,7 @@
     position: sticky;
     top: 0;
 
-    /* Below the dialogs of both libraries */
+    /* Below the dialogs */
     z-index: 100;
     border-bottom: 1px solid var(--tumaet-ui-border-color);
     background: var(--tumaet-ui-content-background);
@@ -34,19 +34,10 @@
     min-height: calc(100dvh - var(--header-height));
   }
 
-  .page[data-fill-window] {
-    grid-template-rows: minmax(0, 1fr) auto;
-    height: calc(100dvh - var(--header-height));
-  }
-
   .main {
     box-sizing: border-box;
     min-width: 0;
     padding: 1rem var(--page-padding);
-  }
-
-  .page[data-fill-window] > .main {
-    overflow: hidden;
   }
 
   .footer {

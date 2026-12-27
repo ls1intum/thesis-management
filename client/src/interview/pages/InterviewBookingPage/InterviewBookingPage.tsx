@@ -140,7 +140,7 @@ const InterviewBookingPage = () => {
   }
 
   return (
-    <div className={`tumaet-ui-root ${classes.page}`}>
+    <div className='tumaet-ui-root'>
       {booking.state === 'failed' && (
         <EmptyState
           variant='plain'

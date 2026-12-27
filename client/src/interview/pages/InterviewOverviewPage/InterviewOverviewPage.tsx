@@ -66,7 +66,7 @@ const InterviewOverviewPage = () => {
   )
 
   return (
-    <div className={classes.page}>
+    <>
       <Stack className='tumaet-ui-root'>
         <PageHeader
           title='Interviews'
@@ -92,7 +92,7 @@ const InterviewOverviewPage = () => {
         onClose={() => setCreateOpened(false)}
         onCreated={() => setCreatedProcesses((count) => count + 1)}
       />
-    </div>
+    </>
   )
 }
 

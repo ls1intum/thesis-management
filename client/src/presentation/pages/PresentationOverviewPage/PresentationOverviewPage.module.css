@@ -1,8 +1,4 @@
 @layer app {
-  .page > * {
-    flex-shrink: 0;
-  }
-
   .groupField {
     max-width: 26rem;
   }
@@ -28,17 +24,7 @@
     scroll-margin-top: calc(var(--header-height, 0px) + 1rem);
   }
 
-  /* The page is as high as the window here and scrolls by itself, so the calendar can stay in sight */
   @media (min-width: 62.01em) {
-    .page {
-      overflow-y: auto;
-      height: 100%;
-
-      /* Moves the scrollbar to the edge of the window */
-      margin-inline: -0.25rem calc(-1 * var(--page-padding, 0px));
-      padding-inline: 0.25rem var(--page-padding, 0px);
-    }
-
     .columns {
       grid-template-columns: minmax(0, 1fr) 19rem;
       align-items: start;
@@ -47,12 +33,8 @@
 
     .calendar {
       position: sticky;
-      top: 0;
+      top: calc(var(--header-height, 0px) + 1rem);
       order: 1;
-    }
-
-    .day {
-      scroll-margin-top: 0;
     }
   }
 }
