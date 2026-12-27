@@ -81,6 +81,7 @@ describe('The list of theses', () => {
       thesis(2, { startDate: null, endDate: null, state: ThesisState.PROPOSAL }),
       thesis(3, { state: ThesisState.GRADED }),
       thesis(4, { endDate: null }),
+      thesis(5, { state: ThesisState.SUBMITTED, endDate: '2999-07-01T12:00:00Z' }),
     ])
     open()
 
@@ -96,6 +97,8 @@ describe('The list of theses', () => {
     // The deadline is met, so it does not have to look like a problem
     expect(rows()[2]).toHaveTextContent(/Graded.*Ended 2020-07-01$/)
     expect(rows()[3]).toHaveTextContent(/No end date/)
+    // Submitted early: the deadline is still ahead, so nothing has ended
+    expect(rows()[4]).toHaveTextContent(/Submitted2999-07-01$/)
   })
 
   test('opens a thesis with a click anywhere on its row', async () => {

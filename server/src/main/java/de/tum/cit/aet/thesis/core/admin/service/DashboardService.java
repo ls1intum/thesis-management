@@ -118,7 +118,7 @@ public class DashboardService {
 						"Confirm the presentation of " + students(thesis, studentNames),
 						thesis.title(),
 						"Review presentation",
-						getThesisLink(thesis),
+						getPresentationLink(thesis),
 						80
 				));
 			}
@@ -179,7 +179,7 @@ public class DashboardService {
 					"Schedule the presentation",
 					thesis.title(),
 					"Schedule presentation",
-					getThesisLink(thesis),
+					getPresentationLink(thesis),
 					40
 			));
 		}
@@ -275,6 +275,11 @@ public class DashboardService {
 
 	private static String getThesisLink(ThesisTaskRow thesis) {
 		return "/theses/" + thesis.thesisId();
+	}
+
+	/** Presentations take place while other phases are running, so the page of the thesis never starts with them. */
+	private static String getPresentationLink(ThesisTaskRow thesis) {
+		return getThesisLink(thesis) + "?phase=presentation";
 	}
 
 	/** An unfinished thesis of the user with all roles the user holds on it. */

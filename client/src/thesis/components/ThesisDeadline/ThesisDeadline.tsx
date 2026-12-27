@@ -23,7 +23,8 @@ export const ThesisDeadline = ({ thesis }: IThesisDeadlineProps) => {
   const { date, daysLeft, timeUsed, running } = deadline
 
   if (!running) {
-    return <span className={classes.muted}>Ended {date}</span>
+    // A thesis can be submitted early, then its deadline is still ahead
+    return <span className={classes.muted}>{daysLeft < 0 ? `Ended ${date}` : date}</span>
   }
 
   return (

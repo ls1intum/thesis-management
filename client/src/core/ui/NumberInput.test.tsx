@@ -22,10 +22,10 @@ test.each(['1.3', '1,3'])('reads %s as a decimal number', async (text) => {
   expect(input).toHaveValue('1.3')
 })
 
-test('reads a pasted number with a comma', async () => {
+test.each(['2,7', ' 2.7\t'])('reads the pasted text "%s"', async (text) => {
   render(<Grade />)
   await userEvent.click(screen.getByRole('textbox', { name: 'Grade' }))
-  await userEvent.paste('2,7')
+  await userEvent.paste(text)
   expect(screen.getByRole('status')).toHaveTextContent('2.7')
 })
 

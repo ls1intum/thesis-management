@@ -225,6 +225,8 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		assertTask(withLabel(tasks, "Upload proposal"), "Upload your proposal", "Early thesis");
 		assertTask(withLabel(tasks, "Open thesis"), "Submit your thesis and presentation", "Late thesis, due 2020-05-31");
 		assertTask(withLabel(tasks, "Schedule presentation"), "Schedule the presentation", "Late thesis");
+		assertThat(withLabel(tasks, "Schedule presentation").link())
+				.isEqualTo("/theses/" + writing.getId() + "?phase=presentation");
 	}
 
 	@Test
@@ -252,7 +254,7 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 				.filter(task -> task.actionLabel().equals("Review presentation")).toList();
 
 		assertThat(drafts).hasSize(2);
-		assertThat(drafts).allMatch(task -> task.priority().intValue() == 80 && task.link().equals("/theses/" + thesis.getId()));
+		assertThat(drafts).allMatch(task -> task.priority().intValue() == 80 && task.link().equals("/theses/" + thesis.getId() + "?phase=presentation"));
 	}
 
 	@Test

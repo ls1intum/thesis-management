@@ -1,6 +1,5 @@
-import { useEffect } from 'react'
 import { Button, Message } from '@tumaet/ui-react'
-import { useForm } from '@/core/hooks/form'
+import { useForm, useStoredValues } from '@/core/hooks/form'
 import { ApiError } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import { Modal, ModalBody } from '@/core/ui/Modal'
@@ -40,7 +39,7 @@ const SubmitFinalGradeModal = ({ opened, onClose }: ISubmitFinalGradeModalProps)
   const { reset, values } = form
   const { finalGrade, feedback, visibility } = values
 
-  useEffect(() => reset(valuesOf(thesis)), [thesis, reset])
+  useStoredValues(valuesOf(thesis), reset)
 
   const gradeComponents = thesis.assessment?.gradeComponents ?? []
   const calculatedGrade =

@@ -6,9 +6,10 @@ type NumberInputProps = Omit<
   'locale' | 'onInput' | 'onKeyDown' | 'onPaste'
 >
 
+/** Spaces go away as well: they often come along with a copied number, and the library would refuse all of it. */
 const withDecimalPoint = (text: string) => {
-  const [whole, ...decimals] = text.split(/[.,]/)
-  return decimals.length > 0 ? `${whole}.${decimals.join('')}` : text
+  const [whole, ...decimals] = text.replace(/\s/g, '').split(/[.,]/)
+  return decimals.length > 0 ? `${whole}.${decimals.join('')}` : whole
 }
 
 /**

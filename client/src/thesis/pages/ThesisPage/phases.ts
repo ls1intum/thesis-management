@@ -93,6 +93,9 @@ const presentationPhase = (thesis: IThesis, now: Date) => {
   return phase('presentation', isDone ? 'done' : 'open', isDraft ? `${detail}, draft` : detail)
 }
 
+// The server keeps the assessment and the grade when a thesis goes back to an earlier state, and the grade
+// when the assessment changes. They are shown then, so the bar must not say that they are missing.
+
 const assessmentPhase = (thesis: IThesis) => {
   if (checkMinimumThesisState(thesis, ThesisState.ASSESSED)) {
     return phase(
@@ -104,18 +107,18 @@ const assessmentPhase = (thesis: IThesis) => {
   return phase(
     'assessment',
     thesis.state === ThesisState.SUBMITTED ? 'current' : 'open',
-    'Not assessed yet',
+    thesis.assessment ? 'Assessment added' : 'Not assessed yet',
   )
 }
 
 const gradePhase = (thesis: IThesis) => {
   if (thesis.state === ThesisState.ASSESSED) {
-    return phase('grade', 'current', 'Not graded yet')
+    return phase('grade', 'current', thesis.grade ? 'Grade added' : 'Not graded yet')
   }
   const gradedAt = reachedAt(thesis, ThesisState.GRADED)
   return gradedAt || thesis.state === ThesisState.FINISHED
     ? phase('grade', 'done', withDate('Graded', gradedAt))
-    : phase('grade', 'open', 'Not graded')
+    : phase('grade', 'open', thesis.grade ? 'Grade added' : 'Not graded')
 }
 
 /** The phases this person may open, in their order. */
