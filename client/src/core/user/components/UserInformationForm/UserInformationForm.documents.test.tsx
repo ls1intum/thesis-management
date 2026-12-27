@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { act, fireEvent, within } from '@testing-library/react'
@@ -35,20 +36,29 @@ const user = {
 
 const updateInformation = vi.fn((..._values: unknown[]) => Promise.resolve())
 
-const renderForm = async (shownUser = user) => {
+const Page = ({ initialUser }: { initialUser: IUser }) => {
+  const [shownUser, setShownUser] = useState(initialUser)
   const context = {
     user: shownUser,
-    updateInformation,
+    // As the server does it: only a document that is sent along is there afterwards
+    updateInformation: async (...values: unknown[]) => {
+      await updateInformation(...values)
+      setShownUser({ ...shownUser, hasCv: !!values[3] })
+    },
     updateUser: vi.fn(),
   } as unknown as IAuthenticationContext
 
-  renderWithProviders(
+  return (
     <MemoryRouter>
       <AuthenticationContext value={context}>
         <UserInformationForm requireCompletion={false} />
       </AuthenticationContext>
-    </MemoryRouter>,
+    </MemoryRouter>
   )
+}
+
+const renderForm = async (shownUser = user) => {
+  renderWithProviders(<Page initialUser={shownUser} />)
   await userEvent.click(screen.getByRole('checkbox'))
 }
 
@@ -131,12 +141,44 @@ describe('Stored documents', () => {
     expect(screen.queryByText(/stored file/)).not.toBeInTheDocument()
   })
 
+  const remove = async (name: string) => {
+    const field = (await screen.findByText(name)).parentElement as HTMLElement
+    await userEvent.click(within(field).getByRole('button'))
+  }
+
   test('can be removed on purpose', async () => {
     await renderForm({ ...user, hasDegreeReport: false })
     answer('cv', 200)
-    const field = (await screen.findByText('cv-u1.pdf')).parentElement as HTMLElement
-    await userEvent.click(within(field).getByRole('button'))
+    await remove('cv-u1.pdf')
     await userEvent.click(saveButton())
     expect(updateInformation.mock.calls[0][3]).toBeUndefined()
+  })
+
+  test('stay in the form when one is removed, saved and added again', async () => {
+    await renderForm({ ...user, hasDegreeReport: false })
+    answer('cv', 200)
+    await remove('cv-u1.pdf')
+    await userEvent.click(saveButton())
+
+    upload('CV', 'new.pdf')
+    await screen.findByText('new.pdf')
+    await userEvent.click(saveButton())
+
+    expect(screen.getByText('new.pdf')).toBeVisible()
+    await userEvent.click(saveButton())
+    expect(updateInformation.mock.calls[2][3]).toMatchObject({ name: 'new.pdf' })
+  })
+
+  test('can be removed after a new file replaced one that could not be loaded', async () => {
+    await renderForm({ ...user, hasDegreeReport: false })
+    answer('cv', 500)
+    upload('CV', 'new.pdf')
+    await screen.findByText('new.pdf')
+    await userEvent.click(saveButton())
+
+    await remove('new.pdf')
+    expect(screen.queryByText(/could not be loaded/)).not.toBeInTheDocument()
+    await userEvent.click(saveButton())
+    expect(updateInformation.mock.calls[1][3]).toBeUndefined()
   })
 })

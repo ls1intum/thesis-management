@@ -169,6 +169,8 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
   })
 
   const [loading, setLoading] = useState(false)
+  // After saving, the server has exactly the documents of the form
+  const [isSaved, setIsSaved] = useState(false)
 
   const theme = useMantineTheme()
   const colorScheme = useComputedColorScheme('light')
@@ -212,12 +214,11 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
   )
 
   // The server removes every document that is not sent along, so a stored one has to be here before saving
-  const examinationReportProblem = findFileProblem(
-    examinationReportState,
-    form.values.examinationReport,
-  )
-  const cvProblem = findFileProblem(cvState, form.values.cv)
-  const degreeReportProblem = findFileProblem(degreeReportState, form.values.degreeReport)
+  const problemOf = (state: typeof cvState, file: File | undefined) =>
+    isSaved ? undefined : findFileProblem(state, file)
+  const examinationReportProblem = problemOf(examinationReportState, form.values.examinationReport)
+  const cvProblem = problemOf(cvState, form.values.cv)
+  const degreeReportProblem = problemOf(degreeReportState, form.values.degreeReport)
   const isFileMissing =
     [examinationReportState, cvState, degreeReportState].includes('loading') ||
     !!(examinationReportProblem ?? cvProblem ?? degreeReportProblem)
@@ -251,7 +252,10 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
             values.cv,
             values.degreeReport,
           )
-            .then(onComplete)
+            .then(() => {
+              setIsSaved(true)
+              onComplete?.()
+            })
             .catch((e) => {
               if (e instanceof Error) {
                 showSimpleError(e.message)
