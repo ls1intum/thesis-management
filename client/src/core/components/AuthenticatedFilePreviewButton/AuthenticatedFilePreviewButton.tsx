@@ -1,57 +1,35 @@
-import { Button, Modal, type ButtonProps } from '@mantine/core'
-import type { PropsWithChildren } from 'react'
 import { useState } from 'react'
+import type { ButtonProps } from '@tumaet/ui-react'
+import { Button } from '@tumaet/ui-react'
 import { AuthenticatedFilePreview } from '@/core/components/AuthenticatedFilePreview/AuthenticatedFilePreview'
 import type { UploadFileType } from '@/core/config/types'
+import { Modal, ModalBody } from '@/core/ui/Modal'
 import { getAdjustedFileType } from '@/core/utils/file'
 
-interface IAuthenticatedFilePreviewButtonProps extends ButtonProps {
+interface IAuthenticatedFilePreviewButtonProps extends Omit<ButtonProps, 'onClick' | 'type'> {
   url: string
   filename: string
   type: UploadFileType
-  aspectRatio?: number
-  allowDownload?: boolean
 }
 
-export const AuthenticatedFilePreviewButton = (
-  props: PropsWithChildren<IAuthenticatedFilePreviewButtonProps>,
-) => {
-  const {
-    url,
-    filename,
-    type,
-    aspectRatio = 16 / 9,
-    allowDownload,
-    children,
-    ...buttonProps
-  } = props
+/** Shows a file in a dialog. Not rendered for files that the browser cannot show. */
+export const AuthenticatedFilePreviewButton = (props: IAuthenticatedFilePreviewButtonProps) => {
+  const { url, filename, type, ...buttonProps } = props
 
-  const [modal, setModal] = useState(false)
+  const [opened, setOpened] = useState(false)
 
-  const adjustedFileType = getAdjustedFileType(filename, type)
-
-  if (adjustedFileType === 'any') {
+  if (getAdjustedFileType(filename, type) === 'any') {
     return null
   }
 
   return (
-    <Button onClick={() => setModal(true)} {...buttonProps}>
-      <Modal
-        size='xl'
-        title={filename}
-        opened={modal}
-        onClose={() => setModal(false)}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <AuthenticatedFilePreview
-          url={url}
-          filename={filename}
-          type={type}
-          allowDownload={allowDownload}
-          aspectRatio={aspectRatio}
-        />
+    <>
+      <Button {...buttonProps} onClick={() => setOpened(true)} />
+      <Modal title={filename} size='medium' opened={opened} onClose={() => setOpened(false)}>
+        <ModalBody>
+          <AuthenticatedFilePreview url={url} filename={filename} type={type} />
+        </ModalBody>
       </Modal>
-      {children}
-    </Button>
+    </>
   )
 }

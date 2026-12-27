@@ -74,6 +74,8 @@ const ThesisWritingSection = () => {
         showSimpleError(getApiResponseErrorMessage(response))
       }
     }
+
+    return response.ok
   }
 
   if (!checkMinimumThesisState(thesis, ThesisState.WRITING)) {
@@ -147,7 +149,7 @@ const ThesisWritingSection = () => {
                                   accept='pdf'
                                   onUpload={(file) => onFileUpload('THESIS', file)}
                                 >
-                                  Upload Thesis
+                                  Upload thesis
                                 </UploadFileButton>
                               ) : undefined
                             }
@@ -161,7 +163,7 @@ const ThesisWritingSection = () => {
                                 accept='pdf'
                                 onUpload={(file) => onFileUpload('THESIS', file)}
                               >
-                                Upload Thesis
+                                Upload thesis
                               </UploadFileButton>
                             </Center>
                           </Stack>
@@ -206,10 +208,12 @@ const ThesisWritingSection = () => {
                                           0,
                                         )}
                                         type={value.accept}
-                                        size='xs'
-                                      >
-                                        <Eye />
-                                      </AuthenticatedFilePreviewButton>
+                                        severity='secondary'
+                                        variant='text'
+                                        size='small'
+                                        icon={<Eye />}
+                                        aria-label={`Show ${value.label}`}
+                                      />
                                     )}
                                     {customFiles[key] && (
                                       <AuthenticatedFileDownloadButton
@@ -220,10 +224,12 @@ const ThesisWritingSection = () => {
                                           customFiles[key].filename,
                                           0,
                                         )}
-                                        size='xs'
-                                      >
-                                        <DownloadSimple />
-                                      </AuthenticatedFileDownloadButton>
+                                        severity='secondary'
+                                        variant='text'
+                                        size='small'
+                                        icon={<DownloadSimple />}
+                                        aria-label={`Download ${value.label}`}
+                                      />
                                     )}
                                     {((access.student && thesis.state === ThesisState.WRITING) ||
                                       access.supervisor) &&
@@ -232,10 +238,12 @@ const ThesisWritingSection = () => {
                                           onUpload={(file) => onFileUpload(key, file)}
                                           maxSize={25 * 1024 * 1024}
                                           accept={value.accept}
-                                          size='xs'
-                                        >
-                                          <UploadSimple />
-                                        </UploadFileButton>
+                                          severity='secondary'
+                                          variant='text'
+                                          size='small'
+                                          icon={<UploadSimple />}
+                                          aria-label={`Upload ${value.label}`}
+                                        />
                                       )}
                                   </Group>
                                 </Center>

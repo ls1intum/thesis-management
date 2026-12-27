@@ -116,6 +116,8 @@ const ThesisCommentsProvider = (props: PropsWithChildren<IThesisCommentsProvider
           } else {
             showSimpleError(getApiResponseErrorMessage(response))
           }
+
+          return response.ok
         } finally {
           setSubmitting(false)
         }

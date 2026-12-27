@@ -19,6 +19,59 @@ export function getAdjustedFileType(filename: string, type: UploadFileType) {
   return adjustedType
 }
 
+const ACCEPTED_FILES = {
+  pdf: { name: 'PDF', mimeTypes: ['application/pdf'], extensions: ['.pdf'] },
+  image: {
+    name: 'image',
+    mimeTypes: [
+      'image/png',
+      'image/jpeg',
+      'image/gif',
+      'image/webp',
+      'image/svg+xml',
+      'image/avif',
+      'image/heic',
+      'image/heif',
+    ],
+    extensions: ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.avif', '.heic', '.heif'],
+  },
+}
+
+/** Value for the `accept` attribute of a file input. */
+export function getAcceptAttribute(type: UploadFileType) {
+  if (type === 'any') return undefined
+  return [...ACCEPTED_FILES[type].mimeTypes, ...ACCEPTED_FILES[type].extensions].join(',')
+}
+
+const formatMaxSize = (maxSize: number) => `${Math.floor(maxSize / 1024 / 1024)} MB`
+
+/** What people can choose, such as "PDF, up to 25 MB". */
+export function describeAcceptedFiles(type: UploadFileType, maxSize: number) {
+  const kind = { pdf: 'PDF, up to', image: 'Image, up to', any: 'Up to' }[type]
+  return `${kind} ${formatMaxSize(maxSize)}`
+}
+
+/** The reason why a chosen file cannot be used, or undefined if it can. */
+export function getFileProblem(file: File, type: UploadFileType, maxSize: number) {
+  if (type !== 'any') {
+    const { name, mimeTypes, extensions } = ACCEPTED_FILES[type]
+    const lowerCaseName = file.name.toLowerCase()
+    // Browsers leave the type empty when the system does not know the extension
+    const matches = file.type
+      ? mimeTypes.includes(file.type)
+      : extensions.some((extension) => lowerCaseName.endsWith(extension))
+    if (!matches) {
+      return `"${file.name}" is not ${type === 'image' ? 'an' : 'a'} ${name}.`
+    }
+  }
+
+  if (file.size > maxSize) {
+    return `"${file.name}" is larger than ${formatMaxSize(maxSize)}.`
+  }
+
+  return undefined
+}
+
 export type ViewableMimeType =
   'application/pdf' | 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'
 

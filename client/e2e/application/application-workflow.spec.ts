@@ -6,6 +6,7 @@ import {
   fillRichTextEditor,
   navigateTo,
   selectOption,
+  chooseFile,
 } from '../helpers'
 import {
   snapshotMailbox,
@@ -58,21 +59,9 @@ test.describe('Application Workflow - Student submits application', () => {
     await expect(firstNameLabel).toBeVisible({ timeout: 15_000 })
     await expect(firstNameLabel).toHaveValue('Student')
 
-    // Upload required files — wait for each Dropzone to mount its file input.
-    // If a file is already uploaded (preview visible instead of dropzone), skip it.
     const pdfBuffer = createTestPdfBuffer()
     for (const label of ['Examination Report', 'CV', 'Bachelor Report']) {
-      const wrapper = page.locator(
-        `.mantine-InputWrapper-root:has(.mantine-InputWrapper-label:text("${label}"))`,
-      )
-      // Skip if file is already uploaded (preview iframe or card visible)
-      const alreadyUploaded = await appears(wrapper.locator('iframe, .mantine-Card-root').first(), 2_000)
-      if (alreadyUploaded) continue
-
-      // Wait for the Dropzone file input to be attached in the DOM (may take time under load)
-      const fileInput = wrapper.locator('input[type="file"]')
-      await fileInput.waitFor({ state: 'attached', timeout: 15_000 })
-      await fileInput.setInputFiles({
+      await chooseFile(page, label, {
         name: `${label.toLowerCase().replace(/ /g, '-')}.pdf`,
         mimeType: 'application/pdf',
         buffer: pdfBuffer,

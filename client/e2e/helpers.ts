@@ -384,3 +384,30 @@ export function toast(page: Page, text: string | RegExp): Locator {
 export async function confirm(page: Page, action: string) {
   await page.getByRole('alertdialog').getByRole('button', { name: action, exact: true }).click()
 }
+
+interface ITestFile {
+  name: string
+  mimeType: string
+  buffer: Buffer
+}
+
+/** Chooses a file in the open upload dialog and uploads it. */
+export async function uploadInDialog(page: Page, title: string, file: ITestFile, action = 'Upload') {
+  const dialog = page.getByRole('dialog', { name: title })
+  await expect(dialog).toBeVisible({ timeout: 10_000 })
+  const upload = dialog.getByRole('button', { name: action, exact: true })
+  await expect(upload).toBeDisabled()
+  await dialog.locator('input[type="file"]').setInputFiles(file)
+  await upload.click()
+  await expect(dialog).toBeHidden({ timeout: 15_000 })
+}
+
+/** Chooses a file in a field of a form, unless the field already has one. */
+export async function chooseFile(page: Page, label: string, file: ITestFile) {
+  const field = page.getByRole('group', { name: label, exact: true })
+  await expect(field).toBeVisible({ timeout: 15_000 })
+  // A file from the server appears a moment after the field
+  if (await appears(field.getByRole('button', { name: 'Remove file' }), 2_000)) return
+  await field.locator('input[type="file"]').setInputFiles(file)
+  await expect(field.getByRole('button', { name: 'Remove file' })).toBeVisible()
+}

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, createTestPdfBuffer, navigateToDetail } from '../helpers'
+import { authStatePath, createTestPdfBuffer, navigateToDetail, uploadInDialog } from '../helpers'
 import {
   snapshotMailbox,
   waitForNewMessages,
@@ -24,32 +24,21 @@ test.describe('Proposal Upload - Student uploads proposal', () => {
     await navigateToDetail(page, THESIS_URL, heading)
 
     // The Proposal section should be visible and expanded (default for PROPOSAL state)
-    await expect(page.getByRole('button', { name: 'Upload Proposal' })).toBeVisible({
+    await expect(page.getByRole('button', { name: 'Upload proposal' })).toBeVisible({
       timeout: 10_000,
     })
 
-    // Click "Upload Proposal" button - this opens a file upload modal
-    await page.getByRole('button', { name: 'Upload Proposal' }).click()
-
-    // Modal should open with "File Upload" title
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 10_000 })
-
-    // Set file on the hidden file input inside the dropzone
-    const fileInput = page.getByRole('dialog').locator('input[type="file"]')
-    await fileInput.setInputFiles({
-      name: 'test-proposal.pdf',
-      mimeType: 'application/pdf',
-      buffer: createTestPdfBuffer(),
-    })
+    // Click "Upload proposal" button - this opens a file upload modal
+    await page.getByRole('button', { name: 'Upload proposal' }).click()
 
     // Snapshot mailbox BEFORE the upload action
     const beforeIds = await snapshotMailbox('supervisor@test.local')
 
-    // Click "Upload File" button in the modal
-    await page.getByRole('dialog').getByRole('button', { name: 'Upload File' }).click()
-
-    // Modal should close after successful upload
-    await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 15_000 })
+    await uploadInDialog(page, 'Upload proposal', {
+      name: 'test-proposal.pdf',
+      mimeType: 'application/pdf',
+      buffer: createTestPdfBuffer(),
+    })
 
     // --- Email verification ---
     // THESIS_PROPOSAL_UPLOADED is sent to the thesis supervisors with the proposal attached

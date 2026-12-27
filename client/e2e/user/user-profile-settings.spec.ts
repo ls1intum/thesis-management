@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { appears, authStatePath, navigateTo, createTestPdfBuffer } from '../helpers'
+import { authStatePath, navigateTo, createTestPdfBuffer, chooseFile } from '../helpers'
 
 test.describe('User Profile Settings - Read Only Fields', () => {
   test.use({ storageState: authStatePath('student') })
@@ -111,34 +111,11 @@ test.describe('User Profile Settings - Document Upload', () => {
 
       const pdfBuffer = createTestPdfBuffer()
 
-      // Upload Examination Report
-      const examReportWrapper = page.locator(
-        '.mantine-InputWrapper-root:has(.mantine-InputWrapper-label:text("Examination Report"))',
-      )
-      const examAlreadyUploaded = await appears(examReportWrapper.locator('iframe, .mantine-Card-root').first(), 2_000)
-      if (!examAlreadyUploaded) {
-        const examFileInput = examReportWrapper.locator('input[type="file"]')
-        await examFileInput.waitFor({ state: 'attached', timeout: 15_000 })
-        await examFileInput.setInputFiles({
-          name: 'test-exam-report.pdf',
-          mimeType: 'application/pdf',
-          buffer: pdfBuffer,
-        })
-      }
-
-      // Upload CV
-      const cvWrapper = page.locator(
-        '.mantine-InputWrapper-root:has(.mantine-InputWrapper-label:text("CV"))',
-      )
-      const cvAlreadyUploaded = await appears(cvWrapper.locator('iframe, .mantine-Card-root').first(), 2_000)
-      if (!cvAlreadyUploaded) {
-        const cvFileInput = cvWrapper.locator('input[type="file"]')
-        await cvFileInput.waitFor({ state: 'attached', timeout: 15_000 })
-        await cvFileInput.setInputFiles({
-          name: 'test-cv.pdf',
-          mimeType: 'application/pdf',
-          buffer: pdfBuffer,
-        })
+      for (const [label, name] of [
+        ['Examination Report', 'test-exam-report.pdf'],
+        ['CV', 'test-cv.pdf'],
+      ]) {
+        await chooseFile(page, label, { name, mimeType: 'application/pdf', buffer: pdfBuffer })
       }
 
       // Accept privacy notice

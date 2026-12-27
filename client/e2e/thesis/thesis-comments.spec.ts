@@ -5,6 +5,7 @@ import {
   navigateTo,
   createTestPdfBuffer,
   getSupervisorCommentsAccordion,
+  uploadInDialog,
 } from '../helpers'
 
 const THESIS_ID = '00000000-0000-4000-d000-000000000017'
@@ -32,10 +33,10 @@ test.describe('Thesis Comments - Supervisor', () => {
 
     // Verify the comment form is present (textarea + post button)
     await expect(commentsSection.getByPlaceholder('Add a comment or file...')).toBeVisible()
-    await expect(commentsSection.getByRole('button', { name: 'Post Comment', exact: true })).toBeVisible()
+    await expect(commentsSection.getByRole('button', { name: 'Post comment', exact: true })).toBeVisible()
 
-    // Verify "Post Comment" is disabled when textarea is empty
-    await expect(commentsSection.getByRole('button', { name: 'Post Comment', exact: true })).toBeDisabled()
+    // Verify "Post comment" is disabled when textarea is empty
+    await expect(commentsSection.getByRole('button', { name: 'Post comment', exact: true })).toBeDisabled()
   })
 
   test('supervisor can add a comment', async ({ page }) => {
@@ -49,8 +50,8 @@ test.describe('Thesis Comments - Supervisor', () => {
     const textarea = commentsSection.getByPlaceholder('Add a comment or file...')
     await textarea.fill('E2E test comment: review the methodology section carefully')
 
-    // Verify "Post Comment" button becomes enabled after typing
-    const postButton = commentsSection.getByRole('button', { name: 'Post Comment', exact: true })
+    // Verify "Post comment" button becomes enabled after typing
+    const postButton = commentsSection.getByRole('button', { name: 'Post comment', exact: true })
     await expect(postButton).toBeEnabled()
 
     // Post the comment
@@ -64,7 +65,7 @@ test.describe('Thesis Comments - Supervisor', () => {
     // Verify the textarea is cleared after posting
     await expect(textarea).toHaveValue('')
 
-    // Verify "Post Comment" is disabled again after posting
+    // Verify "Post comment" is disabled again after posting
     await expect(postButton).toBeDisabled()
   })
 
@@ -80,34 +81,27 @@ test.describe('Thesis Comments - Supervisor', () => {
       .getByPlaceholder('Add a comment or file...')
       .fill('E2E comment with PDF attachment')
 
-    // Click "Attach File" to open the upload modal
-    await commentsSection.getByRole('button', { name: 'Attach File', exact: true }).click()
+    // Click "Attach file" to open the upload modal
+    await commentsSection.getByRole('button', { name: 'Attach file', exact: true }).click()
 
-    // Verify the "File Upload" modal opens
-    const uploadDialog = page.getByRole('dialog')
-    await expect(uploadDialog).toBeVisible({ timeout: 5_000 })
+    await uploadInDialog(
+      page,
+      'Attach file',
+      {
+        name: 'test-review-notes.pdf',
+        mimeType: 'application/pdf',
+        buffer: createTestPdfBuffer(),
+      },
+      'Attach',
+    )
 
-    // Set file on the hidden file input inside the dropzone in the modal
-    const fileInput = uploadDialog.locator('input[type="file"]')
-    await fileInput.setInputFiles({
-      name: 'test-review-notes.pdf',
-      mimeType: 'application/pdf',
-      buffer: createTestPdfBuffer(),
-    })
-
-    // Click "Upload File" button in the modal
-    await uploadDialog.getByRole('button', { name: 'Upload File' }).click()
-
-    // Modal should close after upload
-    await expect(uploadDialog).not.toBeVisible({ timeout: 10_000 })
-
-    // Verify "Attach File" button is disabled after attaching (only one file per comment)
+    // Verify "Attach file" button is disabled after attaching (only one file per comment)
     await expect(
-      commentsSection.getByRole('button', { name: 'Attach File', exact: true }),
+      commentsSection.getByRole('button', { name: 'Attach file', exact: true }),
     ).toBeDisabled()
 
     // Post the comment
-    await commentsSection.getByRole('button', { name: 'Post Comment', exact: true }).click()
+    await commentsSection.getByRole('button', { name: 'Post comment', exact: true }).click()
 
     // Verify the comment text appears
     await expect(page.getByText('E2E comment with PDF attachment')).toBeVisible({ timeout: 10_000 })

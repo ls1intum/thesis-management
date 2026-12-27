@@ -1,10 +1,11 @@
 import type { IMinimalUser } from '@/core/user/requests/responses/user'
 import type { UploadFileType } from '@/core/config/types'
-import { Button, Center, Group, Input, Table, Text } from '@mantine/core'
+import { Center, Group, Input, Table, Text } from '@mantine/core'
 import { formatDateTime } from '@/core/utils/format'
 import { AuthenticatedFilePreviewButton } from '@/core/components/AuthenticatedFilePreviewButton/AuthenticatedFilePreviewButton'
 import { DownloadSimple, Eye, Trash } from '@phosphor-icons/react'
 import { AuthenticatedFileDownloadButton } from '@/core/components/AuthenticatedFileDownloadButton/AuthenticatedFileDownloadButton'
+import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
 import { Person } from '@/core/ui/Person'
 import { useState } from 'react'
 
@@ -70,21 +71,33 @@ const FileHistoryTable = (props: IFileHistoryTableProps) => {
                         url={row.url}
                         filename={row.filename}
                         type={row.type}
-                        size='xs'
-                      >
-                        <Eye />
-                      </AuthenticatedFilePreviewButton>
+                        severity='secondary'
+                        variant='text'
+                        size='small'
+                        icon={<Eye />}
+                        aria-label={`Show ${row.name}`}
+                      />
                       <AuthenticatedFileDownloadButton
                         url={row.url}
                         filename={row.filename}
-                        size='xs'
-                      >
-                        <DownloadSimple />
-                      </AuthenticatedFileDownloadButton>
+                        severity='secondary'
+                        variant='text'
+                        size='small'
+                        icon={<DownloadSimple />}
+                        aria-label={`Download ${row.name}`}
+                      />
                       {row.onDelete && (
-                        <Button loading={loading} size='xs' onClick={() => void onDelete(row)}>
-                          <Trash />
-                        </Button>
+                        <ConfirmationButton
+                          severity='danger'
+                          variant='text'
+                          size='small'
+                          icon={<Trash />}
+                          aria-label={`Delete ${row.name}`}
+                          confirmationTitle='Delete file?'
+                          confirmationText={`${row.name} will be removed permanently.`}
+                          loading={loading}
+                          onClick={() => void onDelete(row)}
+                        />
                       )}
                     </Group>
                   </Center>

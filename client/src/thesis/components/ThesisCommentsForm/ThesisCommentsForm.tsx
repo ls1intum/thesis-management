@@ -1,10 +1,12 @@
-import { Button, Card, Group, Stack, Textarea, Text, Tooltip } from '@mantine/core'
 import { useState } from 'react'
-import { useThesisCommentsContext } from '@/thesis/providers/ThesisCommentsProvider/hooks'
 import { PaperclipIcon, XIcon } from '@phosphor-icons/react'
-import { UploadFileButton } from '@/core/components/UploadFileButton/UploadFileButton'
-import { isThesisClosed } from '@/thesis/utils/thesis'
+import { Button, Textarea } from '@tumaet/ui-react'
 import FileElement from '@/core/components/FileElement/FileElement'
+import { UploadFileButton } from '@/core/components/UploadFileButton/UploadFileButton'
+import { Row } from '@/core/ui/Row'
+import { Stack } from '@/core/ui/Stack'
+import { useThesisCommentsContext } from '@/thesis/providers/ThesisCommentsProvider/hooks'
+import { isThesisClosed } from '@/thesis/utils/thesis'
 
 const ThesisCommentsForm = () => {
   const { postComment, posting, thesis } = useThesisCommentsContext()
@@ -16,83 +18,64 @@ const ThesisCommentsForm = () => {
     return null
   }
 
+  const onPost = async () => {
+    if (await postComment(message, file)) {
+      setMessage('')
+      setFile(undefined)
+    }
+  }
+
   return (
-    <Card withBorder radius={'md'} p={'sm'}>
-      <Stack p={0} gap={'1rem'}>
-        <Stack gap={'0.5rem'}>
-          <Textarea
-            placeholder='Add a comment or file...'
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            autosize
-            minRows={1}
-            maxRows={15}
-            variant='unstyled'
-            mx={5}
-            size='md'
-          />
-
-          {file && (
-            <FileElement
-              file={file}
-              rightSide={
-                <Button
-                  variant='subtle'
-                  color='gray'
-                  size='xs'
-                  onClick={() => setFile(undefined)}
-                  p={5}
-                >
-                  <XIcon size={16} />
-                </Button>
-              }
+    <Stack gap='sm'>
+      <Textarea
+        aria-label='Comment'
+        placeholder='Add a comment or file...'
+        rows={3}
+        value={message}
+        disabled={posting}
+        onChange={(event) => setMessage(event.currentTarget.value)}
+      />
+      {file && (
+        <FileElement
+          name={file.name}
+          size={file.size}
+          actions={
+            <Button
+              severity='secondary'
+              variant='text'
+              size='small'
+              icon={<XIcon />}
+              aria-label={`Remove ${file.name}`}
+              onClick={() => setFile(undefined)}
             />
-          )}
-        </Stack>
-
-        <Group p={0} justify='space-between' align='center'>
-          <UploadFileButton
-            onUpload={setFile}
-            maxSize={25 * 1024 * 1024}
-            accept='any'
-            size='xs'
-            variant='subtle'
-            color='gray'
-            p={5}
-            disabled={Boolean(file)}
-          >
-            <Tooltip
-              label='Only one file per comment'
-              disabled={!file}
-              withArrow
-              position='top'
-              openDelay={500}
-            >
-              <Group justify='center' align='center' gap={5}>
-                <PaperclipIcon size={18} />
-                <Text size='sm' variant='dimmed'>
-                  Attach File
-                </Text>
-              </Group>
-            </Tooltip>
-          </UploadFileButton>
-
-          <Button
-            disabled={!message && !file}
-            loading={posting}
-            onClick={() => {
-              postComment(message, file)
-
-              setMessage('')
-              setFile(undefined)
-            }}
-            size='xs'
-          >
-            Post Comment
-          </Button>
-        </Group>
-      </Stack>
-    </Card>
+          }
+        />
+      )}
+      <Row gap='sm' spread>
+        <UploadFileButton
+          onUpload={setFile}
+          maxSize={25 * 1024 * 1024}
+          accept='any'
+          confirmLabel='Attach'
+          severity='secondary'
+          variant='text'
+          size='small'
+          icon={<PaperclipIcon />}
+          disabled={Boolean(file)}
+          title={file && 'Only one file per comment'}
+        >
+          Attach file
+        </UploadFileButton>
+        <Button
+          size='small'
+          disabled={!message.trim() && !file}
+          loading={posting}
+          onClick={() => void onPost()}
+        >
+          Post comment
+        </Button>
+      </Row>
+    </Stack>
   )
 }
 

@@ -5,6 +5,7 @@ import {
   expandAccordion,
   hideDevServerOverlay,
   createAbstractTestPdfBuffer,
+  uploadInDialog,
 } from '../helpers'
 
 // Seeded thesis in WRITING state owned by the "student" user (same thesis the
@@ -17,26 +18,17 @@ const EXTRACTED = /comprehensive evaluation of automated review systems/i
 
 async function uploadThesisPdf(page: Page) {
   await expandAccordion(page, 'Thesis', page.getByText('Files').first())
-  await expandAccordion(page, 'Files', page.getByRole('button', { name: 'Upload Thesis' }))
+  await expandAccordion(page, 'Files', page.getByRole('button', { name: 'Upload thesis' }))
 
-  const uploadThesisButton = page.getByRole('button', { name: 'Upload Thesis' })
+  const uploadThesisButton = page.getByRole('button', { name: 'Upload thesis' })
   await uploadThesisButton.scrollIntoViewIfNeeded()
   await uploadThesisButton.click()
 
-  // Scope to the upload dialog by name: after upload the confirmation modal opens, so a bare
-  // getByRole('dialog') would match two dialogs.
-  const dialog = page.getByRole('dialog', { name: 'File Upload' })
-  await expect(dialog).toBeVisible({ timeout: 10_000 })
-  await dialog.locator('input[type="file"]').setInputFiles({
+  await uploadInDialog(page, 'Upload thesis', {
     name: 'thesis-with-abstract.pdf',
     mimeType: 'application/pdf',
     buffer: createAbstractTestPdfBuffer(),
   })
-
-  const uploadFileButton = dialog.getByRole('button', { name: 'Upload File' })
-  await expect(uploadFileButton).toBeEnabled({ timeout: 10_000 })
-  await uploadFileButton.click()
-  await expect(dialog).toBeHidden({ timeout: 10_000 })
 }
 
 test.describe('Abstract auto-extraction - Student', () => {

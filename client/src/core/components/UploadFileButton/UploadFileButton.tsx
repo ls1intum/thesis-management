@@ -1,54 +1,84 @@
+import { useState } from 'react'
+import type { ButtonProps } from '@tumaet/ui-react'
+import { Button } from '@tumaet/ui-react'
 import type { UploadFileType } from '@/core/config/types'
-import type { PropsWithChildren } from 'react'
-import { useEffect, useState } from 'react'
-import { Button, Modal, Stack, type ButtonProps } from '@mantine/core'
 import UploadArea from '@/core/components/UploadArea/UploadArea'
+import { Modal, ModalBody } from '@/core/ui/Modal'
 
-interface IUploadFileButtonProps extends ButtonProps {
+interface IUploadDialogProps {
+  /** Return or resolve to `false` when the upload failed. The dialog and the file stay then. */
   onUpload: (file: File) => unknown
   maxSize: number
   accept: UploadFileType
+  /** Text of the button that starts the upload. */
+  confirmLabel?: string
 }
 
-export const UploadFileButton = (props: PropsWithChildren<IUploadFileButtonProps>) => {
-  const { onUpload, maxSize, accept, children, ...buttonProps } = props
+interface IUploadFileButtonProps
+  extends IUploadDialogProps, Omit<ButtonProps, 'onClick' | 'type' | 'accept'> {}
 
+const UploadDialogBody = ({
+  onUpload,
+  maxSize,
+  accept,
+  confirmLabel = 'Upload',
+  onClose,
+}: IUploadDialogProps & { onClose: () => void }) => {
   const [file, setFile] = useState<File>()
-  const [modal, setModal] = useState(false)
   const [loading, setLoading] = useState(false)
-
-  useEffect(() => {
-    setFile(undefined)
-    setLoading(false)
-  }, [modal])
 
   const handleUpload = async () => {
     if (!file) return
     setLoading(true)
     try {
-      await onUpload(file)
-      setModal(false)
+      if ((await onUpload(file)) !== false) {
+        onClose()
+      }
     } finally {
       setLoading(false)
     }
   }
 
   return (
-    <Button onClick={() => setModal(true)} {...buttonProps}>
-      <Modal
-        title='File Upload'
-        opened={modal}
-        onClose={() => setModal(false)}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <Stack>
-          <UploadArea value={file} onChange={setFile} maxSize={maxSize} accept={accept} />
-          <Button fullWidth disabled={!file} loading={loading} onClick={() => void handleUpload()}>
-            Upload File
+    <ModalBody
+      actions={
+        <>
+          <Button severity='secondary' variant='outlined' onClick={onClose}>
+            Cancel
           </Button>
-        </Stack>
+          <Button disabled={!file} loading={loading} onClick={() => void handleUpload()}>
+            {confirmLabel}
+          </Button>
+        </>
+      }
+    >
+      <UploadArea value={file} onChange={setFile} maxSize={maxSize} accept={accept} />
+    </ModalBody>
+  )
+}
+
+/** Button that opens a dialog to choose and upload one file. Its text or name is the title of the dialog. */
+export const UploadFileButton = (props: IUploadFileButtonProps) => {
+  const { onUpload, maxSize, accept, confirmLabel, children, ...buttonProps } = props
+
+  const [opened, setOpened] = useState(false)
+  const title =
+    typeof children === 'string' ? children : (buttonProps['aria-label'] ?? 'Upload file')
+
+  return (
+    <>
+      <Button {...buttonProps} onClick={() => setOpened(true)}>
+        {children}
+      </Button>
+      <Modal title={title} opened={opened} onClose={() => setOpened(false)}>
+        <UploadDialogBody
+          onUpload={onUpload}
+          maxSize={maxSize}
+          accept={accept}
+          confirmLabel={confirmLabel}
+          onClose={() => setOpened(false)}
+        />
       </Modal>
-      {children}
-    </Button>
+    </>
   )
 }

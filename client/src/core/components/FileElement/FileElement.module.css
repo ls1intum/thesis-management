@@ -1,0 +1,38 @@
+@layer app {
+  .file {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-lg);
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+  }
+
+  .icon {
+    flex: none;
+    font-size: 1.5rem;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .text {
+    min-width: 0;
+  }
+
+  .name {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+
+  .size {
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .actions {
+    display: flex;
+    flex: none;
+    margin-inline-start: auto;
+  }
+}

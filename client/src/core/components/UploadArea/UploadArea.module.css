@@ -1,0 +1,80 @@
+@layer app {
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+  }
+
+  .label {
+    font-weight: 500;
+  }
+
+  .label span,
+  .problem {
+    color: var(--tumaet-ui-danger-color);
+  }
+
+  .dropArea {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+    min-height: 9rem;
+    padding: 1rem;
+    border: 1px dashed var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-lg);
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .dropArea[hidden] {
+    display: none;
+  }
+
+  .dropArea:hover,
+  .dropArea[data-dragging] {
+    border-color: var(--tumaet-ui-primary-color);
+    background: var(--tumaet-ui-hover-background);
+  }
+
+  .dropArea:has(:focus-visible) {
+    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline-offset: 2px;
+  }
+
+  .icon {
+    font-size: 1.75rem;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .prompt {
+    font-weight: 500;
+  }
+
+  .hint {
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .chosen {
+    padding: 0.75rem;
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-lg);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .problem {
+    margin: 0;
+  }
+}

@@ -5,6 +5,7 @@ import {
   createTestPdfBuffer,
   expandAccordion,
   navigateTo,
+  uploadInDialog,
 } from '../helpers'
 import {
   snapshotMailbox,
@@ -134,25 +135,12 @@ test.describe('Thesis Lifecycle - Final Submission', () => {
           .first()
         await expect(presentationFileRow).toBeVisible({ timeout: 10_000 })
 
-        await presentationFileRow.locator('button').last().click()
-
-        const uploadDialog = page.getByRole('dialog')
-        await expect(uploadDialog).toBeVisible({ timeout: 10_000 })
-        await expect(
-          uploadDialog.getByRole('heading', { name: 'File Upload', exact: true }),
-        ).toBeVisible()
-
-        await uploadDialog.locator('input[type="file"]').setInputFiles({
+        await presentationFileRow.getByRole('button', { name: 'Upload Presentation' }).click()
+        await uploadInDialog(page, 'Upload Presentation', {
           name: 'final-submission-presentation.pdf',
           mimeType: 'application/pdf',
           buffer: createTestPdfBuffer(),
         })
-
-        const uploadFileButton = uploadDialog.getByRole('button', { name: 'Upload File' })
-        await expect(uploadFileButton).toBeEnabled({ timeout: 10_000 })
-        await uploadFileButton.click()
-
-        await expect(uploadDialog).toBeHidden({ timeout: 10_000 })
         // The "File uploaded successfully" toast auto-dismisses after a few
         // seconds and is racy to assert on. The dialog being hidden plus the
         // submit button becoming enabled below already prove the upload.

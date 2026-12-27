@@ -82,7 +82,8 @@ const ThesisAssessmentSection = () => {
                 <AuthenticatedFileDownloadButton
                   url={`/v2/theses/${thesis.thesisId}/assessment${gradeParam}`}
                   filename={formatThesisFilename(thesis, 'Assessment', 'assessment.pdf', 0)}
-                  variant='outline'
+                  severity='secondary'
+                  variant='outlined'
                 >
                   Download as PDF
                 </AuthenticatedFileDownloadButton>

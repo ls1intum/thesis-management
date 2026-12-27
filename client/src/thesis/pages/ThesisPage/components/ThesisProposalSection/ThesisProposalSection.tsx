@@ -52,6 +52,8 @@ const ThesisProposalSection = () => {
     } else {
       showSimpleError(getApiResponseErrorMessage(response))
     }
+
+    return response.ok
   }
 
   const proposals = thesis.proposals ?? []
@@ -90,13 +92,8 @@ const ThesisProposalSection = () => {
                   ((access.student && thesis.state === ThesisState.PROPOSAL) ||
                     access.supervisor) &&
                   !isThesisClosed(thesis) ? (
-                    <UploadFileButton
-                      onUpload={onUpload}
-                      maxSize={25 * 1024 * 1024}
-                      accept='pdf'
-                      ml='auto'
-                    >
-                      Upload Proposal
+                    <UploadFileButton onUpload={onUpload} maxSize={25 * 1024 * 1024} accept='pdf'>
+                      Upload proposal
                     </UploadFileButton>
                   ) : undefined
                 }
@@ -107,7 +104,7 @@ const ThesisProposalSection = () => {
                 <Text ta='center'>No proposal uploaded yet</Text>
                 <Center>
                   <UploadFileButton onUpload={onUpload} maxSize={25 * 1024 * 1024} accept='pdf'>
-                    Upload Proposal
+                    Upload proposal
                   </UploadFileButton>
                 </Center>
               </Stack>

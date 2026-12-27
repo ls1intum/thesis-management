@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, confirm, navigateTo } from '../helpers'
+import { authStatePath, confirm, navigateTo, toast } from '../helpers'
 
 // Seed: schools CIT and MGT with departments; study programs of the five legacy keys; research group
 // ASE (…a000-…01) belongs to CIT / Computer Science.
@@ -99,7 +99,7 @@ test.describe('Organization - Admin', () => {
     await school.getByRole('button', { name: 'Delete school' }).click()
     await confirm(page, 'Delete school')
     await expect(
-      page.getByText(/still used by departments, study programs or research groups/),
+      toast(page, /still used by departments, study programs or research groups/),
     ).toBeVisible()
 
     // deactivate the program instead

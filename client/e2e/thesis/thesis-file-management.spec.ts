@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo, expandAccordion } from '../helpers'
+import { authStatePath, navigateTo } from '../helpers'
 
 test.describe('Thesis File Management - WRITING thesis', () => {
   test.use({ storageState: authStatePath('supervisor') })
@@ -24,8 +24,8 @@ test.describe('Thesis File Management - WRITING thesis', () => {
     // The "Thesis" section should contain "Files" sub-section
     await expect(page.getByText('Files').first()).toBeVisible({ timeout: 10_000 })
 
-    // File upload controls should be visible — "Upload Thesis" button for supervisor
-    const uploadButton = page.getByRole('button', { name: 'Upload Thesis' })
+    // File upload controls should be visible — "Upload thesis" button for supervisor
+    const uploadButton = page.getByRole('button', { name: 'Upload thesis' })
     await uploadButton.scrollIntoViewIfNeeded()
     await expect(uploadButton).toBeVisible({ timeout: 10_000 })
 
@@ -74,8 +74,8 @@ test.describe('Thesis File Management - Student view', () => {
     // Files section should be visible
     await expect(page.getByText('Files').first()).toBeVisible({ timeout: 10_000 })
 
-    // Student should see Upload Thesis button
-    const uploadButton = page.getByRole('button', { name: 'Upload Thesis' })
+    // Student should see Upload thesis button
+    const uploadButton = page.getByRole('button', { name: 'Upload thesis' })
     await uploadButton.scrollIntoViewIfNeeded()
     await expect(uploadButton).toBeVisible({ timeout: 10_000 })
 
@@ -109,7 +109,7 @@ test.describe('Thesis File Management - Non-WRITING thesis', () => {
     })
 
     // PROPOSAL state should NOT show the Thesis/Files section (only shows for WRITING+)
-    await expect(page.getByRole('button', { name: 'Upload Thesis' })).toBeHidden({ timeout: 5_000 })
+    await expect(page.getByRole('button', { name: 'Upload thesis' })).toBeHidden({ timeout: 5_000 })
     await expect(
       page.getByRole('button', { name: 'Mark submission as final' }),
     ).toBeHidden()
