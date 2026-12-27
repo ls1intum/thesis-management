@@ -25,6 +25,8 @@ import jakarta.persistence.Table;
 import jakarta.validation.constraints.NotNull;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -36,6 +38,8 @@ import java.util.UUID;
 @Entity
 @Table(name = "topics")
 public class Topic {
+	private static final ZoneId UNIVERSITY_ZONE = ZoneId.of("Europe/Berlin");
+
 
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)
@@ -144,6 +148,27 @@ public class Topic {
 				&& (this.applicationsResumeAt == null || now.isBefore(this.applicationsResumeAt));
 	}
 
+	/**
+	 * Checks whether the day of the application deadline is over. Students can apply until the end of that day in the
+	 * time zone of the university, no matter which time of the day is stored.
+	 *
+	 * @param now the current time
+	 * @return true if the topic has a deadline and its day is over
+	 */
+	public boolean isApplicationDeadlinePassed(Instant now) {
+		return this.applicationDeadline != null && this.applicationDeadline.isBefore(earliestOpenDeadline(now));
+	}
+
+	/**
+	 * Returns the earliest application deadline that has not passed yet, for comparisons in queries.
+	 *
+	 * @param now the current time
+	 * @return the start of the current day in the time zone of the university
+	 */
+	public static Instant earliestOpenDeadline(Instant now) {
+		return LocalDate.ofInstant(now, UNIVERSITY_ZONE).atStartOfDay(UNIVERSITY_ZONE).toInstant();
+	}
+
 	public TopicState getTopicState() {
 		return getTopicState(Instant.now());
 	}
@@ -160,7 +185,7 @@ public class Topic {
 			return TopicState.CLOSED;
 		} else if (this.publishedAt == null) {
 			return TopicState.DRAFT;
-		} else if (this.applicationDeadline != null && this.applicationDeadline.isBefore(now)) {
+		} else if (isApplicationDeadlinePassed(now)) {
 			return TopicState.EXPIRED;
 		} else if (isApplicationsPaused(now)) {
 			return TopicState.PAUSED;
