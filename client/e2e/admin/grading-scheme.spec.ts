@@ -172,7 +172,8 @@ async function expectSubmittedComponents(page: Page) {
 }
 
 test.describe.serial('Assessment with Grade Components', () => {
-  test.use({ storageState: authStatePath('examiner2') })
+  // A German browser takes a point for a thousands separator, and still both decimal signs have to work
+  test.use({ storageState: authStatePath('examiner2'), locale: 'de-DE' })
 
   test('examiner sees pre-filled grade components with correct weights from research group scheme', async ({
     page,
@@ -219,7 +220,7 @@ test.describe.serial('Assessment with Grade Components', () => {
     await fillRichTextEditor(page, 'Strengths', 'Strong methodology and experiments.', dialog)
     await fillRichTextEditor(page, 'Weaknesses', 'Limited related work discussion.', dialog)
 
-    const grades = ['1.3', '1.7', '2.0']
+    const grades = ['1.3', '1,7', '2.0']
     for (const [index, grade] of grades.entries()) {
       await dialog
         .getByRole('group', { name: `Component ${index + 1}`, exact: true })
