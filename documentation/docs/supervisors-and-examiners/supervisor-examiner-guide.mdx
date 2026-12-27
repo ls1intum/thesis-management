@@ -178,11 +178,13 @@ more applicants than slots and want a fair way to pick.
 
 Two entry points:
 
-- From `/interviews`, press **New Interview Process** and pick a topic.
+- From `/interviews`, press **New interview process**, choose a topic and, if
+  you already know them, the applicants you want to interview. Topics that
+  already have an interview process are not listed.
 - From the application review page, press **Add Interviewee** — the platform
   creates the process automatically if none exists yet.
 
-!["New Interview Process" modal with topic selector](/img/screenshots/staff-05-interview-new.png)
+!["Create interview process" dialog with topic selector](/img/screenshots/staff-05-interview-new.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/70059"
@@ -254,8 +256,13 @@ Open a process from the list to see three panels:
 Click a candidate to open the assessment page (`/interviews/<processId>/interviewee/<id>`).
 You can enter:
 
-- A **numeric score** — updates in real time.
-- **Interview notes** — a rich text editor that auto-saves on blur.
+- A **score**, from _No show_ to _Excellent_. It is saved as soon as you choose
+  it, and you can remove it again.
+- An **interview note** with formatted text. It is saved while you type and when
+  you leave the page. The page shows whether everything is saved. If saving
+  fails, press **Save again**.
+
+The application of the student is next to it.
 
 Once you've assessed everyone, go back to the application review page and
 accept or reject the interviewees based on the collected scores.

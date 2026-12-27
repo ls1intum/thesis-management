@@ -1,383 +1,179 @@
-import {
-  Button,
-  Divider,
-  Flex,
-  ScrollArea,
-  Stack,
-  Title,
-  Text,
-  Center,
-  Loader,
-  Collapse,
-  Paper,
-} from '@mantine/core'
-import { useIsSmallerBreakpoint } from '@/core/hooks/theme'
-import type { IInterviewSlot } from '@/interview/requests/responses/interview'
-import { useEffect, useState } from 'react'
-import SummaryCard from '@/interview/pages/InterviewBookingPage/components/SummaryCard'
-import {
-  BuildingOfficeIcon,
-  CalendarDotsIcon,
-  ClockIcon,
-  MapPinIcon,
-  SubtitlesIcon,
-  UsersIcon,
-  XIcon,
-} from '@phosphor-icons/react'
-import { doRequest } from '@/core/requests/request'
+import { useCallback, useEffect, useState } from 'react'
+import { Button, EmptyState } from '@tumaet/ui-react'
 import { useParams } from 'react-router'
-import { showSimpleError } from '@/core/utils/notification'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import PageLoader from '@/core/components/PageLoader/PageLoader'
 import { useAuthenticationContext, useUser } from '@/core/hooks/authentication'
+import { usePageTitle } from '@/core/hooks/theme'
+import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import { doRequest } from '@/core/requests/request'
 import type { ITopic } from '@/core/topic/requests/responses/topic'
-import { PersonList } from '@/core/ui/PersonList'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
+import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import InterviewProcessProvider from '@/interview/providers/InterviewProcessProvider/InterviewProcessProvider'
-import SelectSlotCarousel from '@/interview/pages/InterviewBookingPage/components/SelectSlotCarousel'
-import CancelSlotConfirmationModal from '@/interview/pages/InterviewTopicOverviewPage/components/CancelSlotConfirmationModal'
-import { formatDate, formatTime } from '@/core/utils/format'
+import type { IInterviewSlot } from '@/interview/requests/responses/interview'
+import { BookedInterview } from './components/BookedInterview'
+import { SlotChoice } from './components/SlotChoice'
+import classes from './InterviewBookingPage.module.css'
 
-interface ISlotInformationProps {
-  slot: IInterviewSlot
-  title?: string
+type Booking =
+  | { state: 'loading' | 'completed' | 'open' }
+  | { state: 'booked'; slot: IInterviewSlot }
+  | { state: 'failed'; problem: string }
+
+const withDates = (slot: IInterviewSlot): IInterviewSlot => ({
+  ...slot,
+  startDate: new Date(slot.startDate),
+  endDate: new Date(slot.endDate),
+})
+
+const findBooking = async (processId: string): Promise<Booking> => {
+  const options = { method: 'GET', requiresAuth: true } as const
+
+  const completed = await doRequest<boolean>(
+    `/v2/interview-process/${processId}/completed`,
+    options,
+  )
+  if (!completed.ok) {
+    return { state: 'failed', problem: getApiResponseErrorMessage(completed) }
+  }
+  if (completed.data) {
+    return { state: 'completed' }
+  }
+
+  const booking = await doRequest<IInterviewSlot | undefined>(
+    `/v2/interview-process/${processId}/my-booking`,
+    options,
+  )
+  if (booking.ok) {
+    return booking.data ? { state: 'booked', slot: withDates(booking.data) } : { state: 'open' }
+  }
+  // The server answers with "not found" as long as nothing is booked
+  return booking.status === 404
+    ? { state: 'open' }
+    : { state: 'failed', problem: getApiResponseErrorMessage(booking) }
 }
 
-const SlotInformation = ({ slot, title }: ISlotInformationProps) => (
-  <SummaryCard
-    title={title ?? 'Selected Interview'}
-    sections={[
-      {
-        title: 'Date',
-        content: (
-          <Text size='xs' pl={'xs'}>
-            {formatDate(slot.startDate)}
-          </Text>
-        ),
-        icon: <CalendarDotsIcon />,
-      },
-      {
-        title: 'Time',
-        content: (
-          <Text size='xs' pl={'xs'}>
-            {`${formatTime(slot.startDate)}` +
-              ` - ${formatTime(slot.endDate)}` +
-              `, ${Math.round((slot.endDate.getTime() - slot.startDate.getTime()) / 60000)} min`}
-          </Text>
-        ),
-        icon: <ClockIcon />,
-      },
-      {
-        title: 'Location',
-        content: (
-          <Text size='xs' pl={'xs'}>
-            {slot.location ?? slot.streamUrl ?? 'Not specified'}
-          </Text>
-        ),
-        icon: <MapPinIcon />,
-      },
-    ]}
-  />
-)
-
+/** Opened from the invitation email, mostly on phones. */
 const InterviewBookingPage = () => {
+  usePageTitle('Book your interview')
+
   const { processId } = useParams<{ processId: string }>()
 
-  const isSmaller = useIsSmallerBreakpoint('sm')
-
-  const [selectedSlot, setSelectedSlot] = useState<IInterviewSlot | null>(null)
-
-  //Make sure user is logged in
   const user = useUser()
   const auth = useAuthenticationContext()
 
   useEffect(() => {
     if (!auth.isAuthenticated) {
-      auth.login()
+      void auth.login()
 
       const interval = setInterval(() => {
-        auth.login()
+        void auth.login()
       }, 1000)
 
       return () => clearInterval(interval)
     }
+    return undefined
     // eslint-disable-next-line react-hooks/exhaustive-deps -- auth context is recreated each render; retriggering on identity would loop the login interval
   }, [auth.isAuthenticated])
 
-  const [topicInformation, setTopicInformation] = useState<ITopic | null>(null)
+  // The requests need the application session, which the authentication provider establishes during its startup.
+  // `isReady` marks the end of that startup: requests sent earlier would fail.
+  const canLoad = auth.isReady && auth.isAuthenticated
 
-  const fetchTopicInformation = () => {
-    doRequest<ITopic>(
-      `/v2/interview-process/${processId}/topic`,
-      {
-        method: 'GET',
-        requiresAuth: true,
-      },
-      (res) => {
-        if (res.ok) {
-          setTopicInformation(res.data)
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-      },
-    )
-  }
-
-  const [pageLoading, setPageLoading] = useState(true)
-  const [myBooking, setMyBooking] = useState<IInterviewSlot | null>(null)
-
-  const fetchMyBooking = () => {
-    setPageLoading(true)
-
-    void new Promise<boolean>((resolve) => {
-      doRequest<boolean>(
-        `/v2/interview-process/${processId}/completed`,
-        {
-          method: 'GET',
-          requiresAuth: true,
-        },
-        (res) => {
-          if (res.ok) {
-            setProcessCompleted(res.data)
-            if (res.data) {
-              setPageLoading(false)
-            }
-            resolve(res.data)
-          } else {
-            resolve(false)
-          }
-        },
-      )
-    }).then((completed) => {
-      if (completed) {
-        return
-      }
-
-      doRequest<IInterviewSlot>(
-        `/v2/interview-process/${processId}/my-booking`,
-        { method: 'GET', requiresAuth: true },
-        (res) => {
-          if (res.status === 204) {
-            setMyBooking(null)
-          } else if (res.ok) {
-            setMyBooking({
-              ...res.data,
-              startDate: new Date(res.data.startDate),
-              endDate: new Date(res.data.endDate),
-            })
-          }
-          setPageLoading(false)
-        },
-      )
-    })
-  }
-
-  const [processCompleted, setProcessCompleted] = useState(false)
-
-  const bookSlot = (slotId: string) => {
-    setPageLoading(true)
-    doRequest<IInterviewSlot>(
-      `/v2/interview-process/${processId}/slot/${slotId}/book`,
-      {
-        method: 'PUT',
-        requiresAuth: true,
-        data: {
-          intervieweeUserId: user?.userId,
-        },
-      },
-      (res) => {
-        if (res.ok) {
-          setMyBooking({
-            ...res.data,
-            startDate: new Date(res.data.startDate),
-            endDate: new Date(res.data.endDate),
-          })
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-        setPageLoading(false)
-      },
-    )
-  }
+  const [topic, setTopic] = useState<ITopic>()
+  const [booking, setBooking] = useState<Booking>({ state: 'loading' })
+  const [attempts, setAttempts] = useState(1)
 
   useEffect(() => {
-    // The authenticated fetches need the application session, which the authentication provider establishes
-    // during its startup; `isReady` marks the end of that startup, so wait for it (and for `isAuthenticated`)
-    // instead of racing the requests against it, which would surface as a red toast in the corner.
-    if (processId && auth.isReady && auth.isAuthenticated) {
-      fetchMyBooking()
-      fetchTopicInformation()
+    if (!processId || !canLoad) {
+      return undefined
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchMyBooking and fetchTopicInformation are recreated each render; effect should only re-run on processId/auth changes
-  }, [processId, auth.isReady, auth.isAuthenticated])
 
-  const [cancelModalOpen, setCancelModalOpen] = useState(false)
+    let isCurrent = true
+    setBooking({ state: 'loading' })
+    void findBooking(processId).then((next) => isCurrent && setBooking(next))
+    return () => {
+      isCurrent = false
+    }
+  }, [processId, canLoad, attempts])
 
-  const TopicInformation = topicInformation ? (
-    <SummaryCard
-      title={'Thesis Topic'}
-      sections={[
-        {
-          title: 'Title',
-          content: (
-            <Text size='xs' pl={'xs'}>
-              {topicInformation.title}
-            </Text>
-          ),
-          icon: <SubtitlesIcon />,
-        },
-        {
-          title: 'Research Group',
-          content: (
-            <Text size='xs' pl={'xs'}>
-              {topicInformation.researchGroup.name}
-            </Text>
-          ),
-          icon: <BuildingOfficeIcon />,
-        },
-        {
-          title: 'Supervisor(s)',
-          content: <PersonList users={topicInformation.supervisors ?? []} />,
-          icon: <UsersIcon />,
-        },
-        {
-          title: 'Examiner(s)',
-          content: <PersonList users={topicInformation.examiners ?? []} />,
-          icon: <UsersIcon />,
-        },
-      ]}
-    />
-  ) : null
+  useEffect(() => {
+    if (!processId || !canLoad) {
+      return undefined
+    }
 
-  if (pageLoading) {
-    return (
-      <Center style={{ height: '100%' }}>
-        <Loader />
-      </Center>
+    return doRequest<ITopic>(
+      `/v2/interview-process/${processId}/topic`,
+      { method: 'GET', requiresAuth: true },
+      (response) => {
+        if (response.ok) {
+          setTopic(response.data)
+        } else {
+          showSimpleError(getApiResponseErrorMessage(response))
+        }
+      },
     )
-  }
-  if (!user) {
-    return (
-      <Center style={{ height: '100%' }}>
-        <Text>Please log in to book an interview slot.</Text>
-      </Center>
-    )
-  }
+  }, [processId, canLoad, attempts])
 
-  if (processCompleted) {
-    return (
-      <Center style={{ height: '100%' }}>
-        <Stack align='center' gap={'2rem'}>
-          <Stack gap={'0.5rem'} align='center'>
-            <Title order={2}>Interview Process Completed</Title>
-            <Text>
-              The Interview Process for this topic has been marked as completed. You can no longer
-              book an interview slot.
-            </Text>
-          </Stack>
-        </Stack>
-      </Center>
-    )
+  const book = useCallback(
+    async ({ slotId }: IInterviewSlot) => {
+      const response = await doRequest<IInterviewSlot>(
+        `/v2/interview-process/${processId}/slot/${slotId}/book`,
+        { method: 'PUT', requiresAuth: true, data: { intervieweeUserId: user?.userId } },
+      )
+
+      if (response.ok) {
+        showSimpleSuccess('Interview booked')
+        setBooking({ state: 'booked', slot: withDates(response.data) })
+      } else {
+        showSimpleError(getApiResponseErrorMessage(response))
+      }
+      return response.ok
+    },
+    [processId, user?.userId],
+  )
+
+  if (booking.state === 'loading' || !user) {
+    return <PageLoader />
   }
 
   return (
-    <InterviewProcessProvider excludeBookedSlots={true} autoFetchInterviewees={false}>
-      {myBooking ? (
-        <ScrollArea h={'100%'} w={'100%'} type={isSmaller ? 'never' : 'hover'} offsetScrollbars>
-          <Stack
-            align='center'
-            gap={'2rem'}
-            px={isSmaller ? 0 : 'sm'}
-            py={isSmaller ? 'sm' : 'xl'}
-            justify='center'
-            mih={'100%'}
-          >
-            <Stack gap={'0.5rem'} align='center'>
-              <ClockIcon size={60} color='green' />
-              <Title order={2}>Interview Scheduled</Title>
-              <Text>You have booked an interview slot.</Text>
-            </Stack>
-            <Stack w={{ xs: '90vw', md: '500px' }} gap={'1rem'}>
-              {TopicInformation}
-              <SlotInformation slot={myBooking} />
-            </Stack>
-
-            <Paper withBorder p={'md'} radius='md' w={{ xs: '90vw', md: '500px' }}>
-              <Stack>
-                <Text size='sm' c='dimmed'>
-                  Need to reschedule? Cancel this interview and select a new time slot.
-                </Text>
-                <Button
-                  variant='outline'
-                  leftSection={<XIcon size={16} />}
-                  onClick={() => setCancelModalOpen(true)}
-                  color={'red'}
-                  size='xs'
-                >
-                  Cancel Interview
-                </Button>
-              </Stack>
-            </Paper>
-
-            <CancelSlotConfirmationModal
-              cancelModalOpen={cancelModalOpen}
-              setCancelModalOpen={setCancelModalOpen}
-              slot={myBooking}
-              onCancelSucessfull={() => {
-                setMyBooking(null)
-                setSelectedSlot(null)
-              }}
-            />
-          </Stack>
-        </ScrollArea>
-      ) : (
-        <Stack gap={'2rem'} h={'100%'}>
-          <Title>Select your Interview Slot</Title>
-          <Flex
-            h={'100%'}
-            w={'100%'}
-            direction={{ base: 'column', md: 'row' }}
-            justify={'space-between'}
-            gap={{ base: '1rem', md: '2rem' }}
-            style={{ overflow: 'auto' }}
-          >
-            <Stack h={'100%'} flex={1} gap={'1.5rem'}>
-              <SelectSlotCarousel
-                selectedSlot={selectedSlot}
-                setSelectedSlot={setSelectedSlot}
-              ></SelectSlotCarousel>
-              {/*<Group justify='end' align='center' py={2}>
-                <Button variant='outline'>Not available on any slot</Button>
-              </Group>*/}
-            </Stack>
-
-            <Divider orientation='vertical' />
-            <Stack w={{ base: '100%', md: '25%' }} h={'100%'} gap={'1.5rem'}>
-              <Title order={3}>Summary</Title>
-              <ScrollArea
-                h={'100%'}
-                w={'100%'}
-                type={isSmaller ? 'never' : 'hover'}
-                offsetScrollbars
-                flex={1}
-              >
-                <Stack p={0} h={'100%'}>
-                  <Collapse expanded={selectedSlot !== null}>
-                    {selectedSlot && <SlotInformation slot={selectedSlot} />}
-                  </Collapse>
-                  {TopicInformation}
-                </Stack>
-              </ScrollArea>
-              <Button
-                fullWidth
-                onClick={() => selectedSlot && bookSlot(selectedSlot.slotId)}
-                disabled={!selectedSlot}
-              >
-                Reserve Interview Slot
-              </Button>
-            </Stack>
-          </Flex>
+    <div className={`tumaet-ui-root ${classes.page}`}>
+      {booking.state === 'failed' && (
+        <EmptyState
+          variant='plain'
+          title='Your booking page could not be opened'
+          description={booking.problem}
+          actions={<Button onClick={() => setAttempts((count) => count + 1)}>Try again</Button>}
+        />
+      )}
+      {booking.state === 'completed' && (
+        <Stack>
+          <PageHeader title='Interview process completed' meta={topic?.title} />
+          <Section>
+            <p className={classes.text}>
+              The interviews for this topic have been marked as completed. You can no longer book a
+              slot. If you still expect an interview, contact the supervisors of the topic.
+            </p>
+          </Section>
         </Stack>
       )}
-    </InterviewProcessProvider>
+      {(booking.state === 'booked' || booking.state === 'open') && (
+        <InterviewProcessProvider excludeBookedSlots autoFetchInterviewees={false}>
+          {booking.state === 'booked' ? (
+            <BookedInterview
+              slot={booking.slot}
+              topic={topic}
+              onCancelled={() => setBooking({ state: 'open' })}
+            />
+          ) : (
+            <SlotChoice topic={topic} onBook={book} />
+          )}
+        </InterviewProcessProvider>
+      )}
+    </div>
   )
 }
 

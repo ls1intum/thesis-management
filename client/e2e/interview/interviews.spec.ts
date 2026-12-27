@@ -4,26 +4,22 @@ import { authStatePath, navigateTo } from '../helpers'
 test.describe('Interviews - Examiner', () => {
   test.use({ storageState: authStatePath('examiner') })
 
-  test('interview overview shows interview topics and upcoming interviews', async ({ page }) => {
+  test('interview overview shows interview processes and upcoming interviews', async ({ page }) => {
     await navigateTo(page, '/interviews')
 
     await expect(page.getByRole('heading', { name: 'Interviews', exact: true })).toBeVisible({
       timeout: 30_000,
     })
-    // Should show the two panels
-    await expect(page.getByText(/interview topics/i)).toBeVisible()
-    await expect(
-      page.getByRole('heading', { name: 'Upcoming Interviews', exact: true }),
-    ).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Upcoming interviews' })).toBeVisible()
 
-    // Should show seeded interview topics — examiner heads ASE group with completed process 2
-    // Topic 1 (LLM Code Review) has a completed interview process
-    await expect(page.getByText(/Automated Code Review/i).first()).toBeVisible({ timeout: 10_000 })
-    // Topic 2 (CI Pipeline) has completed process 3
-    await expect(page.getByText(/Continuous Integration/i).first()).toBeVisible({ timeout: 5_000 })
+    // Examiner heads the ASE group: topic 1 (LLM Code Review) and topic 2 (CI Pipeline) have completed processes
+    const processes = page.getByRole('list', { name: 'Interview processes' })
+    await expect(processes.getByRole('link', { name: /Automated Code Review/i })).toBeVisible({
+      timeout: 10_000,
+    })
+    await expect(processes.getByRole('link', { name: /Continuous Integration/i })).toBeVisible()
 
-    // Verify "New Interview Process" button is available for examiner
-    await expect(page.getByRole('button', { name: /New Interview Process/i })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'New interview process' })).toBeVisible()
   })
 
   test('interview process detail page loads with expected sections', async ({ page }) => {
@@ -50,10 +46,10 @@ test.describe('Interviews - Supervisor', () => {
     await expect(page.getByRole('heading', { name: 'Interviews', exact: true })).toBeVisible({
       timeout: 15_000,
     })
-    await expect(page.getByText(/interview topics/i)).toBeVisible()
-    await expect(
-      page.getByRole('heading', { name: 'Upcoming Interviews', exact: true }),
-    ).toBeVisible()
+    await expect(page.getByRole('list', { name: 'Interview processes' })).toBeVisible({
+      timeout: 10_000,
+    })
+    await expect(page.getByRole('heading', { name: 'Upcoming interviews' })).toBeVisible()
   })
 })
 
@@ -70,7 +66,11 @@ test.describe('Interviews - Examiner2 (DSA group head)', () => {
     })
 
     // Examiner2 heads DSA group — Topic 3 (Anomaly Detection) has active interview process 1
-    await expect(page.getByText(/Anomaly Detection/i).first()).toBeVisible({ timeout: 10_000 })
+    await expect(
+      page
+        .getByRole('list', { name: 'Interview processes' })
+        .getByRole('link', { name: /Anomaly Detection/i }),
+    ).toBeVisible({ timeout: 10_000 })
   })
 })
 
