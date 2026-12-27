@@ -1,6 +1,8 @@
 package de.tum.cit.aet.thesis.core.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import de.tum.cit.aet.thesis.core.application.constants.ApplicationState;
@@ -25,6 +27,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -33,7 +36,10 @@ import jakarta.persistence.EntityManager;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -355,7 +361,10 @@ class ApplicationServiceIntegrationTest extends BaseIntegrationTest {
 		private UUID createTopicWithDeadline(Instant applicationDeadline) throws Exception {
 			TestUser advisor = createRandomTestUser(List.of("supervisor", "advisor"));
 			UUID researchGroupId = createTestResearchGroup("Deadline RG " + UUID.randomUUID(), advisor.universityId());
+			return createTopicWithDeadline(applicationDeadline, advisor, researchGroupId);
+		}
 
+		private UUID createTopicWithDeadline(Instant applicationDeadline, TestUser advisor, UUID researchGroupId) throws Exception {
 			ReplaceTopicPayload topicPayload = new ReplaceTopicPayload(
 					"Deadline Topic", Set.of("MASTER"),
 					"PS", "Req", "Goals", "Refs",
@@ -440,35 +449,71 @@ class ApplicationServiceIntegrationTest extends BaseIntegrationTest {
 		}
 
 		@Test
-		void createApplication_DeadlineExactlyNow_Rejected() throws Exception {
+		void createApplication_OnTheDayOfTheDeadline_Succeeds() throws Exception {
+			UUID topicId = createTopicWithDeadline(startOfToday());
+
+			applyForTopicWithDeadline(topicId).andExpect(status().isOk());
+		}
+
+		@Test
+		void createApplication_OnTheDayAfterTheDeadline_RejectsWith400() throws Exception {
+			UUID topicId = createTopicWithDeadline(startOfToday().minusMillis(1));
+
+			applyForTopicWithDeadline(topicId).andExpect(status().isBadRequest());
+		}
+
+		@Test
+		void topicsOnTheDayOfTheDeadline_AreListedAsOpen() throws Exception {
+			TestUser advisor = createRandomTestUser(List.of("supervisor", "advisor"));
+			String advisorAuth = generateTestAuthenticationHeader(advisor.universityId(), List.of("supervisor", "advisor"));
+			UUID researchGroupId = createTestResearchGroup("Last Day RG", advisor.universityId());
+			Instant today = startOfToday();
+			String lastDay = createTopicWithDeadline(today, advisor, researchGroupId).toString();
+			String missed = createTopicWithDeadline(today.minusMillis(1), advisor, researchGroupId).toString();
+			String paused = createTopicWithDeadline(today, advisor, researchGroupId).toString();
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/topics/{topicId}/pause", paused)
+							.header("Authorization", advisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content("{}"))
+					.andExpect(status().isOk());
+
+			assertThat(listTopicIds(createRandomAuthentication("student"), "OPEN", false)).contains(lastDay).doesNotContain(missed);
+			assertThat(listTopicIds(advisorAuth, "OPEN", true)).containsExactly(lastDay);
+			assertThat(listTopicIds(advisorAuth, "PAUSED", true)).containsExactly(paused);
+			assertThat(listTopicIds(advisorAuth, "EXPIRED", true)).containsExactly(missed);
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics/interview-topics").header("Authorization", advisorAuth))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.content[*].topicId", containsInAnyOrder(lastDay, paused)));
+		}
+
+		private List<String> listTopicIds(String authorization, String states, boolean onlyOwnResearchGroup) throws Exception {
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics")
+							.header("Authorization", authorization)
+							.param("states", states)
+							.param("onlyOwnResearchGroup", String.valueOf(onlyOwnResearchGroup)))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			List<String> ids = new ArrayList<>();
+			objectMapper.readTree(response).path("content").forEach(topic -> ids.add(topic.get("topicId").asString()));
+			return ids;
+		}
+
+		/** Stops the clock, so that the day cannot change during a test. */
+		private Instant startOfToday() {
+			((MutableClock) clock).setInstant(Instant.now());
+			ZoneId berlin = ZoneId.of("Europe/Berlin");
+			return LocalDate.ofInstant(clock.instant(), berlin).atStartOfDay(berlin).toInstant();
+		}
+
+		private ResultActions applyForTopicWithDeadline(UUID topicId) throws Exception {
 			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
 			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");
 
-			// Pin the clock so the deadline-equality boundary is tested deterministically.
-			// Truncate to millis because Postgres' timestamp column rounds nanos away,
-			// which would otherwise make the clock and the persisted deadline differ
-			// by sub-millisecond noise.
-			Instant pinned = Instant.now().truncatedTo(ChronoUnit.MILLIS);
-			((MutableClock) clock).setInstant(pinned);
-
-			UUID topicId = createTopicWithDeadline(pinned.plus(7, ChronoUnit.DAYS));
-			transactionTemplate.executeWithoutResult(status -> {
-				entityManager.createNativeQuery("UPDATE topics SET application_deadline = :deadline WHERE topic_id = :id")
-						.setParameter("deadline", pinned)
-						.setParameter("id", topicId)
-						.executeUpdate();
-				entityManager.clear();
-			});
-
-			String studentAuth = createRandomAuthentication("student");
-			mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
-							.header("Authorization", studentAuth)
-							.contentType(MediaType.APPLICATION_JSON)
-							.content(objectMapper.writeValueAsString(applyTo(topicId))))
-					.andExpect(status().isBadRequest());
-
-			Topic topic = topicRepository.findById(topicId).orElseThrow();
-			assertThat(applicationRepository.findAllByTopic(topic)).isEmpty();
+			return mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
+					.header("Authorization", createRandomAuthentication("student"))
+					.contentType(MediaType.APPLICATION_JSON)
+					.content(objectMapper.writeValueAsString(applyTo(topicId))));
 		}
 
 		@Test

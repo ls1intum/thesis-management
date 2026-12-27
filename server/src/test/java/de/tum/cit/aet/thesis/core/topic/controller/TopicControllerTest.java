@@ -2,6 +2,7 @@ package de.tum.cit.aet.thesis.core.topic.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -1044,7 +1045,7 @@ class TopicControllerTest extends BaseIntegrationTest {
 			pause(topicId, advisorAuth, null).andExpect(status().isOk());
 
 			jdbcTemplateUpdate("UPDATE topics SET application_deadline = ? WHERE topic_id = ?",
-					Timestamp.from(Instant.now().minus(1, ChronoUnit.DAYS)), topicId);
+					Timestamp.from(Instant.now().minus(2, ChronoUnit.DAYS)), topicId);
 
 			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics/{topicId}", topicId))
 					.andExpect(status().isOk())

@@ -34,15 +34,15 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
 							('CLOSED'  = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NOT NULL)
 						OR ('DRAFT'   = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NULL AND t.published_at IS NULL)
 						OR ('OPEN'    = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NULL AND t.published_at IS NOT NULL
-							AND (t.application_deadline IS NULL OR t.application_deadline >= NOW())
+							AND (t.application_deadline IS NULL OR t.application_deadline >= :earliestOpenDeadline)
 							AND NOT (t.applications_paused_at IS NOT NULL
 								AND (t.applications_resume_at IS NULL OR t.applications_resume_at > NOW())))
 						OR ('PAUSED'  = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NULL AND t.published_at IS NOT NULL
-							AND (t.application_deadline IS NULL OR t.application_deadline >= NOW())
+							AND (t.application_deadline IS NULL OR t.application_deadline >= :earliestOpenDeadline)
 							AND t.applications_paused_at IS NOT NULL
 							AND (t.applications_resume_at IS NULL OR t.applications_resume_at > NOW()))
 						OR ('EXPIRED' = ANY(CAST(:states AS TEXT[])) AND t.closed_at IS NULL AND t.published_at IS NOT NULL
-							AND t.application_deadline IS NOT NULL AND t.application_deadline < NOW())
+							AND t.application_deadline IS NOT NULL AND t.application_deadline < :earliestOpenDeadline)
 						)
 					)
 			""", nativeQuery = true)
@@ -52,6 +52,7 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
 			@Param("states") String[] states,
 			@Param("searchQuery") String searchQuery,
 			@Param("supervisorName") String supervisorName,
+			@Param("earliestOpenDeadline") Instant earliestOpenDeadline,
 			Pageable page
 	);
 
@@ -59,7 +60,7 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
 			"WHERE (:searchQuery IS NULL OR LOWER(t.title) LIKE :searchQuery) " +
 			"AND t.closedAt IS NULL " +
 			"AND t.publishedAt IS NOT NULL " +
-			"AND (t.applicationDeadline IS NULL OR t.applicationDeadline >= CURRENT_TIMESTAMP) " +
+			"AND (t.applicationDeadline IS NULL OR t.applicationDeadline >= :earliestOpenDeadline) " +
 			"AND ( :userId IS NULL " +
 			"      OR ( :excludeSupervised = true " +
 			"           AND EXISTS (SELECT 1 FROM TopicRole r " +
@@ -73,6 +74,7 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
 			@Param("searchQuery") String searchQuery,
 			@Param("userId") UUID userId,
 			@Param("excludeSupervised") boolean excludeSupervised,
+			@Param("earliestOpenDeadline") Instant earliestOpenDeadline,
 			Pageable pageable
 	);
 
@@ -81,10 +83,13 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
 				FROM Topic t
 				WHERE t.closedAt IS NULL
 				AND t.publishedAt IS NOT NULL
-				AND (t.applicationDeadline IS NULL OR t.applicationDeadline >= CURRENT_TIMESTAMP)
+				AND (t.applicationDeadline IS NULL OR t.applicationDeadline >= :earliestOpenDeadline)
 				AND (:researchGroupId IS NULL OR t.researchGroup.id = :researchGroupId)
 			""")
-	long countOpenTopics(@Param("researchGroupId") UUID researchGroupId);
+	long countOpenTopics(
+			@Param("researchGroupId") UUID researchGroupId,
+			@Param("earliestOpenDeadline") Instant earliestOpenDeadline
+	);
 
 	@Query("""
 			SELECT t FROM Topic t
