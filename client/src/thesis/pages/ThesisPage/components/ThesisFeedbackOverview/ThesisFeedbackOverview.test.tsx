@@ -1,12 +1,12 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest'
-import { renderWithProviders, screen, userEvent } from '@/../test/render'
+import { renderWithProviders, screen, userEvent, within } from '@/../test/render'
 import ThesisFeedbackOverview from '@/thesis/pages/ThesisPage/components/ThesisFeedbackOverview/ThesisFeedbackOverview'
 
 // Behavioral test for issue #463.
 //
 // Clicking the trash icon on a feedback row must NOT immediately delete
-// the entry — it should open a confirmation dialog with Cancel / Confirm.
-// Cancel keeps the row; Confirm calls the delete action exactly once.
+// the entry — it should open a confirmation dialog.
+// Cancel keeps the row; confirming calls the delete action exactly once.
 
 const mockDeleteFeedback = vi.fn()
 const mockToggleFeedback = vi.fn()
@@ -64,18 +64,10 @@ describe('ThesisFeedbackOverview — issue #463 (delete confirmation)', () => {
     const user = userEvent.setup()
     renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
-    // The trash button is rendered with no accessible name (it contains
-    // only the icon). It is the second button rendered (after the
-    // checkbox-as-button is not rendered when not student); we locate it
-    // by querying all buttons in the table.
-    const buttons = screen.getAllByRole('button')
-    expect(buttons.length).toBeGreaterThan(0)
-    const trash = buttons[buttons.length - 1]
-
-    await user.click(trash)
+    await user.click(screen.getByRole('button', { name: 'Delete feedback' }))
 
     expect(
-      await screen.findByText(/this will permanently remove this feedback entry/i),
+      await screen.findByText('This feedback entry will be removed permanently.'),
     ).toBeInTheDocument()
     expect(mockDeleteFeedback).not.toHaveBeenCalled()
   })
@@ -84,9 +76,7 @@ describe('ThesisFeedbackOverview — issue #463 (delete confirmation)', () => {
     const user = userEvent.setup()
     renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
-    const buttons = screen.getAllByRole('button')
-    const trash = buttons[buttons.length - 1]
-    await user.click(trash)
+    await user.click(screen.getByRole('button', { name: 'Delete feedback' }))
 
     await user.click(await screen.findByRole('button', { name: /cancel/i }))
 
@@ -97,11 +87,10 @@ describe('ThesisFeedbackOverview — issue #463 (delete confirmation)', () => {
     const user = userEvent.setup()
     renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
-    const buttons = screen.getAllByRole('button')
-    const trash = buttons[buttons.length - 1]
-    await user.click(trash)
+    await user.click(screen.getByRole('button', { name: 'Delete feedback' }))
 
-    await user.click(await screen.findByRole('button', { name: /confirm/i }))
+    const question = await screen.findByRole('alertdialog', { name: 'Delete feedback?' })
+    await user.click(within(question).getByRole('button', { name: 'Delete feedback' }))
 
     expect(mockDeleteFeedback).toHaveBeenCalledTimes(1)
     expect(mockDeleteFeedback.mock.calls[0][0]).toMatchObject({ feedbackId: 'fb-1' })

@@ -493,18 +493,18 @@ const ThesisConfigSection = () => {
               <CloseThesisButton />
               {canRevert && previousState && (
                 <ConfirmationButton
-                  confirmationTitle='Revert Thesis State'
+                  confirmationTitle='Go back to the previous state?'
                   confirmationText={
-                    `Revert from ${formatThesisState(thesis.state)} back to ${formatThesisState(previousState)}? ` +
-                    `Data captured in ${formatThesisState(thesis.state)} ` +
-                    `(assessment, final grade, proposal approval, etc.) will be preserved.`
+                    `The thesis changes from "${formatThesisState(thesis.state)}" to "${formatThesisState(previousState)}". ` +
+                    'The assessment, the final grade and the approval of the proposal are kept.'
                   }
-                  variant='outline'
-                  color='yellow'
+                  confirmLabel={`Change to "${formatThesisState(previousState)}"`}
+                  variant='outlined'
+                  severity='warn'
                   loading={reverting}
                   onClick={onRevert}
                 >
-                  Revert to Previous State
+                  Revert to previous state
                 </ConfirmationButton>
               )}
               {hasAdminAccess && !thesis.anonymizedAt && (

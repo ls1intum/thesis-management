@@ -42,38 +42,38 @@ test.describe('Thesis Lifecycle - Accept Proposal', () => {
 
       // Guard: if already transitioned on a previous attempt, verify and return
       const alreadyWriting = await appears(page.getByText('Writing', { exact: true }).first(), 3_000)
-      const acceptButtonExists = await appears(page.getByRole('button', { name: 'Accept Proposal' }), 3_000)
+      const acceptButtonExists = await appears(page.getByRole('button', { name: 'Accept proposal' }), 3_000)
       if (alreadyWriting && !acceptButtonExists) {
         return
       }
 
       // Expand the Proposal accordion to find the Accept button
-      await expandAccordion(page, 'Proposal', page.getByRole('button', { name: 'Accept Proposal' }))
+      await expandAccordion(page, 'Proposal', page.getByRole('button', { name: 'Accept proposal' }))
 
-      // Verify the "Accept Proposal" button is visible
-      const acceptButton = page.getByRole('button', { name: 'Accept Proposal' })
+      // Verify the "Accept proposal" button is visible
+      const acceptButton = page.getByRole('button', { name: 'Accept proposal' })
       await expect(acceptButton).toBeVisible()
 
       // Snapshot mailbox BEFORE accepting
       const beforeIds = await snapshotMailbox('student4@test.local')
 
-      // Click "Accept Proposal"
+      // Click "Accept proposal"
       await acceptButton.click()
 
       // Verify confirmation dialog opens with correct title and text
-      const dialog = page.getByRole('dialog')
+      const dialog = page.getByRole('alertdialog')
       await expect(dialog).toBeVisible({ timeout: 10_000 })
       await expect(
-        dialog.getByRole('heading', { name: 'Accept Proposal', exact: true }),
+        dialog.getByRole('heading', { name: 'Accept proposal?', exact: true }),
       ).toBeVisible()
-      await expect(dialog.getByText(/accept the proposal/i)).toBeVisible()
+      await expect(dialog.getByText(/can start writing/i)).toBeVisible()
 
-      // Verify Cancel and Confirm buttons are present
+      // Verify the buttons, the confirming one repeats the action
       await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
-      await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeVisible()
+      await expect(dialog.getByRole('button', { name: 'Accept proposal' })).toBeVisible()
 
       // Confirm the action
-      await dialog.getByRole('button', { name: 'Confirm' }).click()
+      await dialog.getByRole('button', { name: 'Accept proposal' }).click()
 
       // Verify success notification
       await expect(page.getByText('Proposal accepted successfully')).toBeVisible({
@@ -115,16 +115,16 @@ test.describe('Thesis Lifecycle - Final Submission', () => {
 
       // Guard: if already submitted on a previous attempt, verify and return
       const alreadySubmitted = await appears(page.getByText('Submitted', { exact: true }).first(), 3_000)
-      const submitButtonExists = await appears(page.getByRole('button', { name: 'Mark Submission as Final' }), 3_000)
+      const submitButtonExists = await appears(page.getByRole('button', { name: 'Mark submission as final' }), 3_000)
       if (alreadySubmitted && !submitButtonExists) {
         return
       }
 
       // Expand the Thesis accordion to find the submission button
-      await expandAccordion(page, 'Thesis', page.getByText('Mark Submission as Final'))
+      await expandAccordion(page, 'Thesis', page.getByText('Mark submission as final'))
 
-      // Verify "Mark Submission as Final" button is visible and enabled (thesis file exists)
-      const submitButton = page.getByRole('button', { name: 'Mark Submission as Final' })
+      // Verify "Mark submission as final" button is visible and enabled (thesis file exists)
+      const submitButton = page.getByRole('button', { name: 'Mark submission as final' })
       await expect(submitButton).toBeVisible({ timeout: 10_000 })
 
       if (!(await submitButton.isEnabled())) {
@@ -160,28 +160,26 @@ test.describe('Thesis Lifecycle - Final Submission', () => {
 
       await expect(submitButton).toBeEnabled()
 
-      // Click "Mark Submission as Final"
+      // Click "Mark submission as final"
       await submitButton.click()
 
       // Verify confirmation dialog opens with correct title and text
-      const dialog = page.getByRole('dialog')
+      const dialog = page.getByRole('alertdialog')
       await expect(dialog).toBeVisible({ timeout: 10_000 })
       await expect(
-        dialog.getByRole('heading', { name: 'Final Submission', exact: true }),
+        dialog.getByRole('heading', { name: 'Submit thesis?', exact: true }),
       ).toBeVisible()
       await expect(
-        dialog.getByText(
-          'Are you sure you want to submit your thesis? This action cannot be undone.',
-        ),
+        dialog.getByText('You cannot change your files after the submission.'),
       ).toBeVisible()
       await expect(dialog.getByText(/official submission website/i)).toBeVisible()
 
-      // Verify Cancel and Confirm buttons
+      // Verify the buttons, the confirming one repeats the action
       await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
-      await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeVisible()
+      await expect(dialog.getByRole('button', { name: 'Submit thesis' })).toBeVisible()
 
       // Confirm the submission
-      await dialog.getByRole('button', { name: 'Confirm' }).click()
+      await dialog.getByRole('button', { name: 'Submit thesis' }).click()
 
       // Verify success notification
       await expect(page.getByText('Thesis submitted successfully')).toBeVisible({
@@ -211,32 +209,32 @@ test.describe('Thesis Lifecycle - Close Thesis', () => {
       return
     }
 
-    // "Close Thesis" sits in the thesis page header, next to Configuration (#744)
-    const closeButton = page.getByRole('button', { name: 'Close Thesis' })
+    // "Close thesis" sits in the thesis page header, next to Configuration (#744)
+    const closeButton = page.getByRole('button', { name: 'Close thesis' })
     await expect(closeButton).toBeVisible()
 
-    // Click "Close Thesis"
+    // Click "Close thesis"
     await closeButton.click()
 
     // Verify confirmation dialog opens with correct title and text
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('alertdialog')
     await expect(dialog).toBeVisible({ timeout: 10_000 })
-    await expect(dialog.getByRole('heading', { name: 'Close Thesis', exact: true })).toBeVisible()
-    await expect(dialog.getByText(/DROPPED OUT/i)).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Close thesis?', exact: true })).toBeVisible()
+    await expect(dialog.getByText(/Dropped out/)).toBeVisible()
     await expect(dialog.getByText(/cannot be undone/i)).toBeVisible()
 
-    // Verify Cancel and Confirm buttons
+    // Verify the buttons, the confirming one repeats the action
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
-    await expect(dialog.getByRole('button', { name: 'Confirm' })).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Close thesis' })).toBeVisible()
 
     // Confirm the close
-    await dialog.getByRole('button', { name: 'Confirm' }).click()
+    await dialog.getByRole('button', { name: 'Close thesis' }).click()
 
     // Verify success notification
     await expect(page.getByText('Thesis closed successfully')).toBeVisible({ timeout: 15_000 })
 
     // Verify "This thesis is closed" alert appears and the button is gone
     await expect(page.getByText('This thesis is closed')).toBeVisible({ timeout: 15_000 })
-    await expect(page.getByRole('button', { name: 'Close Thesis' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Close thesis' })).toHaveCount(0)
   })
 })

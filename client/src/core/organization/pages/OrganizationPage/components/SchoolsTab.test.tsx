@@ -191,10 +191,11 @@ describe('SchoolsTab', () => {
     })
 
     await user.click(screen.getByText('TUM School of Management'))
-    await user.click(await screen.findByRole('button', { name: 'Delete School' }))
+    await user.click(await screen.findByRole('button', { name: 'Delete school' }))
     expect(doRequest).not.toHaveBeenCalled()
 
-    await user.click(await screen.findByRole('button', { name: 'Confirm' }))
+    const question = await screen.findByRole('alertdialog', { name: 'Delete school?' })
+    await user.click(within(question).getByRole('button', { name: 'Delete school' }))
 
     await waitFor(() =>
       expect(showSimpleError).toHaveBeenCalledWith(

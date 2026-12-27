@@ -23,8 +23,8 @@ test.describe('Thesis Content Editing - Supervisor', () => {
     // Verify Update button is visible for supervisor
     await expect(page.getByRole('button', { name: 'Update' })).toBeVisible()
 
-    // Verify Close Thesis button is visible for supervisor
-    await expect(page.getByRole('button', { name: 'Close Thesis' })).toBeVisible()
+    // Verify Close thesis button is visible for supervisor
+    await expect(page.getByRole('button', { name: 'Close thesis' })).toBeVisible()
 
     const visibilityInput = page.getByRole('combobox', { name: 'Visibility' })
     const currentVisibility = await visibilityInput.inputValue()

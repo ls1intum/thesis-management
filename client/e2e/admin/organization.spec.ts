@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo } from '../helpers'
+import { authStatePath, confirm, navigateTo } from '../helpers'
 
 // Seed: schools CIT and MGT with departments; study programs of the five legacy keys; research group
 // ASE (…a000-…01) belongs to CIT / Computer Science.
@@ -96,8 +96,8 @@ test.describe('Organization - Admin', () => {
     // a school that is in use cannot be deleted, the server explains why
     await page.getByRole('tab', { name: 'Schools' }).click()
     await school.getByText(schoolName).click()
-    await school.getByRole('button', { name: 'Delete School' }).click()
-    await page.getByRole('button', { name: 'Confirm' }).click()
+    await school.getByRole('button', { name: 'Delete school' }).click()
+    await confirm(page, 'Delete school')
     await expect(
       page.getByText(/still used by departments, study programs or research groups/),
     ).toBeVisible()
@@ -111,18 +111,18 @@ test.describe('Organization - Admin', () => {
     await expect(programRow.getByText('Inactive')).toBeVisible()
 
     // clean up in the order the dependencies require: program, department, then the school
-    await programRow.getByRole('button', { name: 'Delete' }).click()
-    await page.getByRole('button', { name: 'Confirm' }).click()
+    await programRow.getByRole('button', { name: /Delete study program/ }).click()
+    await confirm(page, 'Delete')
     await expect(programRow).toBeHidden()
 
     await page.getByRole('tab', { name: 'Schools' }).click()
     await school.getByText(schoolName).click()
     await school.getByRole('button', { name: `Delete department ${departmentName}` }).click()
-    await page.getByRole('button', { name: 'Confirm' }).click()
+    await confirm(page, 'Delete')
     await expect(school.getByText(departmentName)).toBeHidden()
 
-    await school.getByRole('button', { name: 'Delete School' }).click()
-    await page.getByRole('button', { name: 'Confirm' }).click()
+    await school.getByRole('button', { name: 'Delete school' }).click()
+    await confirm(page, 'Delete school')
     await expect(page.getByText('School deleted')).toBeVisible()
     await expect(school).toBeHidden()
   })

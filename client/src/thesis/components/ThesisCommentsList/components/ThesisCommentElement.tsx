@@ -7,7 +7,6 @@ import { AuthenticatedFilePreviewButton } from '@/core/components/AuthenticatedF
 import { AuthenticatedFileDownloadButton } from '@/core/components/AuthenticatedFileDownloadButton/AuthenticatedFileDownloadButton'
 import { DownloadIcon, EyeIcon } from '@phosphor-icons/react'
 import { useUser } from '@/core/hooks/authentication'
-import { useHover } from '@mantine/hooks'
 import DeleteButton from '@/core/components/DeleteButton/DeleteButton'
 
 interface IThesisCommentElementProps {
@@ -58,10 +57,9 @@ const getFileTypeFromName = (fileName: string): string => {
 
 const ThesisCommentElement = ({ comment, thesisId, deleteComment }: IThesisCommentElementProps) => {
   const user = useUser()
-  const { hovered, ref } = useHover()
 
   return (
-    <Stack ref={ref} gap={'1rem'}>
+    <Stack gap={'1rem'}>
       <Group justify='space-between'>
         <Group>
           <CustomAvatar user={comment.createdBy} />
@@ -72,8 +70,8 @@ const ThesisCommentElement = ({ comment, thesisId, deleteComment }: IThesisComme
             </Text>
           </div>
         </Group>
-        {user?.userId === comment.createdBy.userId && hovered && (
-          <DeleteButton onClick={() => deleteComment(comment)} />
+        {user?.userId === comment.createdBy.userId && (
+          <DeleteButton label='Delete comment' onClick={() => deleteComment(comment)} />
         )}
       </Group>
       <Stack pl={54} gap={'0.5rem'}>

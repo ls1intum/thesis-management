@@ -24,7 +24,7 @@ const ThesisHeader = () => {
         </Title>
         {access.supervisor && (
           <Group gap='sm'>
-            <CloseThesisButton variant='light' />
+            <CloseThesisButton />
             <Button
               component={Link}
               to={`/theses/${thesis.thesisId}/configuration`}

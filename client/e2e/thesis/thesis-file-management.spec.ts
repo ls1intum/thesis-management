@@ -44,8 +44,8 @@ test.describe('Thesis File Management - WRITING thesis', () => {
     // Should show at least one file in history (thesis draft uploaded by student in seed data)
     await expect(page.getByText(/Thesis v1/i).first()).toBeVisible({ timeout: 10_000 })
 
-    // Mark Submission as Final button should be present
-    const submitButton = page.getByRole('button', { name: 'Mark Submission as Final' })
+    // Mark submission as final button should be present
+    const submitButton = page.getByRole('button', { name: 'Mark submission as final' })
     await submitButton.scrollIntoViewIfNeeded()
     await expect(submitButton).toBeVisible()
   })
@@ -90,8 +90,8 @@ test.describe('Thesis File Management - Student view', () => {
     await commentsButton.scrollIntoViewIfNeeded()
     await expect(commentsButton).toBeVisible()
 
-    // Mark Submission as Final button should be visible for student in WRITING state
-    const submitButton = page.getByRole('button', { name: 'Mark Submission as Final' })
+    // Mark submission as final button should be visible for student in WRITING state
+    const submitButton = page.getByRole('button', { name: 'Mark submission as final' })
     await submitButton.scrollIntoViewIfNeeded()
     await expect(submitButton).toBeVisible()
   })
@@ -111,7 +111,7 @@ test.describe('Thesis File Management - Non-WRITING thesis', () => {
     // PROPOSAL state should NOT show the Thesis/Files section (only shows for WRITING+)
     await expect(page.getByRole('button', { name: 'Upload Thesis' })).toBeHidden({ timeout: 5_000 })
     await expect(
-      page.getByRole('button', { name: 'Mark Submission as Final' }),
+      page.getByRole('button', { name: 'Mark submission as final' }),
     ).toBeHidden()
   })
 })

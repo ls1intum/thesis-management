@@ -379,3 +379,8 @@ export async function appears(locator: Locator, timeout = 8_000): Promise<boolea
 export function toast(page: Page, text: string | RegExp): Locator {
   return page.getByRole('region', { name: 'Notifications' }).getByText(text).last()
 }
+
+/** Confirms the open question. The confirming button repeats the action, such as "Delete school". */
+export async function confirm(page: Page, action: string) {
+  await page.getByRole('alertdialog').getByRole('button', { name: action, exact: true }).click()
+}

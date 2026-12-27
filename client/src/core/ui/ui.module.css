@@ -78,6 +78,12 @@
     margin-inline-start: auto;
   }
 
+  .pageState {
+    display: grid;
+    place-items: center;
+    min-height: 60vh;
+  }
+
   .section {
     /* Content that reaches the border must not cover the rounded corners */
     overflow: clip;

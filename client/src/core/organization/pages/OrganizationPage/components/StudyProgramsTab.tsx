@@ -7,7 +7,7 @@ import {
   PlusIcon,
 } from '@phosphor-icons/react'
 import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
-import NoContentFoundCard from '@/core/components/NoContentFoundCard/NoContentFoundCard'
+import { EmptyState } from '@tumaet/ui-react'
 import type { ISchool, IStudyProgram } from '@/core/organization/requests/responses/organization'
 import StudyProgramFormModal from '@/core/organization/pages/OrganizationPage/components/StudyProgramFormModal'
 import { deleteEntity } from '@/core/organization/pages/OrganizationPage/components/deleteEntity'
@@ -51,10 +51,10 @@ const StudyProgramsTab = ({ studyPrograms, schools, onChanged }: IStudyProgramsT
       </Group>
 
       {filtered.length === 0 ? (
-        <NoContentFoundCard
-          icon={<GraduationCapIcon size={32} />}
-          title='No Study Programs Found'
-          subtle={search ? 'Try changing the search term.' : 'Create the first study program.'}
+        <EmptyState
+          icon={<GraduationCapIcon />}
+          title={search ? 'No study programs found' : 'No study programs yet'}
+          description={search ? 'Try changing the search term.' : 'Create the first study program.'}
         />
       ) : (
         <Table.ScrollContainer minWidth={600}>
@@ -109,10 +109,11 @@ const StudyProgramsTab = ({ studyPrograms, schools, onChanged }: IStudyProgramsT
                         Edit
                       </Button>
                       <ConfirmationButton
-                        variant='subtle'
-                        color='red'
-                        size='compact-xs'
-                        confirmationTitle='Delete Study Program'
+                        variant='text'
+                        severity='danger'
+                        size='small'
+                        aria-label={`Delete study program ${program.name}`}
+                        confirmationTitle='Delete study program?'
                         confirmationText={`Delete ${program.name}? This only works if no student or thesis uses it. Deactivate it instead to keep the history.`}
                         onClick={() =>
                           void deleteEntity(

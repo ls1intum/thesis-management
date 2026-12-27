@@ -1,6 +1,7 @@
 import type { IThesis } from '@/thesis/requests/responses/thesis'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
 import { Accordion, Center, Grid, Group, Stack, Text, Table, Alert } from '@mantine/core'
+import { Message } from '@tumaet/ui-react'
 import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
 import { doRequest } from '@/core/requests/request'
 import {
@@ -327,19 +328,21 @@ const ThesisWritingSection = () => {
               )}
             </Group>
             {access.student && thesis.state === ThesisState.WRITING && (
-              <ConfirmationButton
-                confirmationTitle='Final Submission'
-                confirmationText='Are you sure you want to submit your thesis? This action cannot be undone.'
-                confirmationAdditionalInformation={
-                  access.student ? <Text c='red'>{thesisSubmissionReminder}</Text> : undefined
-                }
-                ml='auto'
-                onClick={onFinalSubmission}
-                disabled={!requiredFilesUploaded}
-                loading={submitting}
-              >
-                Mark Submission as Final
-              </ConfirmationButton>
+              <Group ml='auto'>
+                <ConfirmationButton
+                  confirmationTitle='Submit thesis?'
+                  confirmationText='You cannot change your files after the submission.'
+                  confirmationAdditionalInformation={
+                    <Message severity='warn'>{thesisSubmissionReminder}</Message>
+                  }
+                  confirmLabel='Submit thesis'
+                  onClick={onFinalSubmission}
+                  disabled={!requiredFilesUploaded}
+                  loading={submitting}
+                >
+                  Mark submission as final
+                </ConfirmationButton>
+              </Group>
             )}
           </Stack>
         </Accordion.Panel>

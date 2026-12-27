@@ -20,19 +20,30 @@ interface IModalProps {
    * dialog is gone by then, such as an entry of a menu.
    */
   finalFocus?: RefObject<HTMLElement | null>
+  /** `alertdialog` for a question that has to be answered. */
+  role?: 'alertdialog'
+  /** Id of the text that is read out after the title. */
+  describedBy?: string
   /** A `ModalBody`. It is removed when the dialog closes, so its state starts anew with every opening. */
   children: ReactNode
 }
 
 /** Dialog with a title and a close button. */
 export const Modal = (props: IModalProps) => {
-  const { title, opened, onClose, size = 'small', finalFocus, children } = props
+  const { title, opened, onClose, size = 'small', finalFocus, role, describedBy, children } = props
 
   return (
     <Dialog open={opened} onOpenChange={(open) => !open && onClose()}>
       <DialogPortal>
         <DialogBackdrop />
-        <DialogPopup size={size} finalFocus={finalFocus}>
+        <DialogPopup
+          size={size}
+          finalFocus={finalFocus}
+          {...(role && { role })}
+          {...(describedBy && { 'aria-describedby': describedBy })}
+          // React passes events on from portals: a clickable row around this dialog must not react to them
+          onClick={(event) => event.stopPropagation()}
+        >
           <div className='tumaet-ui-dialog-header'>
             <DialogTitle>{title}</DialogTitle>
             <DialogClose />

@@ -160,15 +160,14 @@ const ThesisProposalSection = () => {
               )}
               {access.supervisor && thesis.state === ThesisState.PROPOSAL && (
                 <ConfirmationButton
-                  confirmationTitle='Accept Proposal'
-                  confirmationText='Are you sure you want to accept the proposal?'
-                  variant='outline'
-                  color='green'
+                  confirmationTitle='Accept proposal?'
+                  confirmationText='The student is informed and can start writing.'
+                  severity='success'
                   loading={accepting}
                   disabled={!proposal}
                   onClick={onAccept}
                 >
-                  Accept Proposal
+                  Accept proposal
                 </ConfirmationButton>
               )}
             </Group>

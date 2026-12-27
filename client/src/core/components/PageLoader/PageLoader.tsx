@@ -1,11 +1,10 @@
-import { Center, Loader } from '@mantine/core'
+import { ProgressSpinner } from '@tumaet/ui-react'
+import classes from '@/core/ui/ui.module.css'
 
-const PageLoader = () => {
-  return (
-    <Center h='100vh'>
-      <Loader />
-    </Center>
-  )
-}
+const PageLoader = () => (
+  <div className={classes.pageState}>
+    <ProgressSpinner aria-label='Loading' />
+  </div>
+)
 
 export default PageLoader

@@ -383,20 +383,14 @@ const CollapsibleDateCard = ({
                       </Text>
 
                       <DeleteButton
+                        label='Delete slot'
                         onClick={() => handleDeleteSlotRange(index)}
-                        iconSize={16}
-                        buttonSize={20}
-                        disabled={
-                          slotRange.slots &&
-                          slotRange.slots.length > 0 &&
-                          slotRange.slots[0].bookedBy
-                            ? true
-                            : false
+                        blockedBy={
+                          slotRange.slots?.[0]?.bookedBy
+                            ? 'Booked slots need to be rescheduled first'
+                            : undefined
                         }
-                        tooltipText={'Booked slots need to be rescheduled first'}
-                        tooltipTextPosition='left'
-                        tooltipOnlyWhenDisabled={true}
-                      ></DeleteButton>
+                      />
                     </Group>
                     <Group wrap='nowrap' h={'100%'} w={'100%'}>
                       <Divider

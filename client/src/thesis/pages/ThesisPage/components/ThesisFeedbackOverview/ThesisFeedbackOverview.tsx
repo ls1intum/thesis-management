@@ -414,14 +414,17 @@ const ThesisFeedbackOverview = (props: IThesisFeedbackOverviewProps) => {
                     {access.supervisor && (
                       <Center>
                         <ConfirmationButton
-                          size='xs'
+                          size='small'
+                          severity='danger'
+                          variant='text'
+                          icon={<Trash />}
+                          aria-label='Delete feedback'
+                          confirmLabel='Delete feedback'
                           loading={deleting}
                           confirmationTitle='Delete feedback?'
-                          confirmationText='This will permanently remove this feedback entry. Continue?'
+                          confirmationText='This feedback entry will be removed permanently.'
                           onClick={() => deleteFeedback(item)}
-                        >
-                          <Trash />
-                        </ConfirmationButton>
+                        />
                       </Center>
                     )}
                   </Table.Td>

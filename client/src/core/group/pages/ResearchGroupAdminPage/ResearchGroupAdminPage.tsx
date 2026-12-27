@@ -22,7 +22,7 @@ import ResearchGroupCard from '@/core/group/pages/ResearchGroupAdminPage/compone
 import type { ResearchGroupFormValues } from '@/core/group/pages/ResearchGroupAdminPage/components/CreateResearchGroupModal'
 import CreateResearchGroupModal from '@/core/group/pages/ResearchGroupAdminPage/components/CreateResearchGroupModal'
 import { useDebouncedValue } from '@mantine/hooks'
-import NoContentFoundCard from '@/core/components/NoContentFoundCard/NoContentFoundCard'
+import { EmptyState } from '@tumaet/ui-react'
 
 const ResearchGroupAdminPage = () => {
   usePageTitle('Theses Overview')
@@ -144,14 +144,14 @@ const ResearchGroupAdminPage = () => {
             <Loader color='blue' />
           </Flex>
         ) : researchGroups && (researchGroups.content ?? []).length === 0 ? (
-          <NoContentFoundCard
-            title={searchKey.length === 0 ? 'No Research Groups Found' : 'No Research Groups Found'}
-            subtle={
+          <EmptyState
+            title={searchKey.length === 0 ? 'No research groups yet' : 'No research groups found'}
+            description={
               searchKey.length === 0
-                ? 'There are no research groups yet. Create one to get started.'
+                ? 'Create the first research group to get started.'
                 : 'Try changing the search term or create a new research group.'
             }
-            icon={searchKey.length === 0 ? <UsersThree size={32} /> : <MagnifyingGlass size={32} />}
+            icon={searchKey.length === 0 ? <UsersThree /> : <MagnifyingGlass />}
           />
         ) : (
           <SimpleGrid

@@ -65,7 +65,7 @@ describe('StudyProgramsTab', () => {
 
     await user.clear(search)
     await user.type(search, 'does not exist')
-    expect(screen.getByText('No Study Programs Found')).toBeInTheDocument()
+    expect(screen.getByText('No study programs found')).toBeInTheDocument()
   })
 
   test('creates a study program without key and school', async () => {
@@ -132,8 +132,9 @@ describe('StudyProgramsTab', () => {
     })
 
     const row = screen.getByText('Informatics').closest('tr') as HTMLElement
-    await user.click(within(row).getByRole('button', { name: 'Delete' }))
-    await user.click(await screen.findByRole('button', { name: 'Confirm' }))
+    await user.click(within(row).getByRole('button', { name: /^Delete study program/ }))
+    const question = await screen.findByRole('alertdialog', { name: 'Delete study program?' })
+    await user.click(within(question).getByRole('button', { name: 'Delete' }))
 
     await waitFor(() =>
       expect(showSimpleError).toHaveBeenCalledWith(

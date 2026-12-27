@@ -12,7 +12,7 @@ import {
 } from '@mantine/core'
 import { BuildingsIcon, PencilSimpleIcon, PlusIcon } from '@phosphor-icons/react'
 import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
-import NoContentFoundCard from '@/core/components/NoContentFoundCard/NoContentFoundCard'
+import { EmptyState } from '@tumaet/ui-react'
 import type { IDepartment, ISchool } from '@/core/organization/requests/responses/organization'
 import SchoolFormModal from '@/core/organization/pages/OrganizationPage/components/SchoolFormModal'
 import DepartmentFormModal from '@/core/organization/pages/OrganizationPage/components/DepartmentFormModal'
@@ -42,10 +42,10 @@ const SchoolsTab = ({ schools, onChanged }: ISchoolsTabProps) => {
       </Group>
 
       {schools.length === 0 ? (
-        <NoContentFoundCard
-          icon={<BuildingsIcon size={32} />}
-          title='No Schools'
-          subtle='Create the first school to structure research groups and study programs.'
+        <EmptyState
+          icon={<BuildingsIcon />}
+          title='No schools yet'
+          description='Create the first school to structure research groups and study programs.'
         />
       ) : (
         <Accordion variant='separated' multiple>
@@ -115,10 +115,10 @@ const SchoolsTab = ({ schools, onChanged }: ISchoolsTabProps) => {
                       Edit School
                     </Button>
                     <ConfirmationButton
-                      variant='light'
-                      color='red'
-                      size='xs'
-                      confirmationTitle='Delete School'
+                      variant='outlined'
+                      severity='danger'
+                      size='small'
+                      confirmationTitle='Delete school?'
                       confirmationText={
                         `Delete ${school.name}? This only works if it has no departments, ` +
                         'study programs or research groups. Deactivate it instead to keep the history.'
@@ -127,7 +127,7 @@ const SchoolsTab = ({ schools, onChanged }: ISchoolsTabProps) => {
                         void deleteEntity(`/v2/schools/${school.id}`, 'School deleted', onChanged)
                       }
                     >
-                      Delete School
+                      Delete school
                     </ConfirmationButton>
                   </Group>
 
@@ -176,11 +176,11 @@ const SchoolsTab = ({ schools, onChanged }: ISchoolsTabProps) => {
                             </ActionIcon>
                           </Tooltip>
                           <ConfirmationButton
-                            variant='subtle'
-                            color='red'
-                            size='compact-xs'
+                            variant='text'
+                            severity='danger'
+                            size='small'
                             aria-label={`Delete department ${department.name}`}
-                            confirmationTitle='Delete Department'
+                            confirmationTitle='Delete department?'
                             confirmationText={`Delete ${department.name}? This only works if no research group belongs to it.`}
                             onClick={() =>
                               void deleteEntity(

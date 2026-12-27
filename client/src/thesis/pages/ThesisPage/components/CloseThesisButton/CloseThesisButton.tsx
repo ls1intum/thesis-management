@@ -1,4 +1,3 @@
-import type { ButtonProps } from '@mantine/core'
 import { XCircle } from '@phosphor-icons/react'
 import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
 import { doRequest } from '@/core/requests/request'
@@ -14,7 +13,7 @@ import { isThesisClosed } from '@/thesis/utils/thesis'
  * on the configuration page, so supervisors find it without opening the configuration (#744).
  * Renders nothing for users who are not supervisors or when the thesis is already closed.
  */
-const CloseThesisButton = (props: Pick<ButtonProps, 'variant' | 'size'>) => {
+const CloseThesisButton = () => {
   const { thesis, access } = useLoadedThesisContext()
 
   const [closing, onClose] = useThesisUpdateAction(async () => {
@@ -36,16 +35,15 @@ const CloseThesisButton = (props: Pick<ButtonProps, 'variant' | 'size'>) => {
 
   return (
     <ConfirmationButton
-      confirmationText='Are you sure you want to close the thesis? This will set the thesis state to DROPPED OUT and cannot be undone.'
-      confirmationTitle='Close Thesis'
-      variant={props.variant ?? 'outline'}
-      size={props.size}
-      color='red'
-      leftSection={<XCircle />}
+      confirmationText='The thesis gets the state "Dropped out". This cannot be undone.'
+      confirmationTitle='Close thesis?'
+      variant='outlined'
+      severity='danger'
+      icon={<XCircle />}
       loading={closing}
       onClick={onClose}
     >
-      Close Thesis
+      Close thesis
     </ConfirmationButton>
   )
 }

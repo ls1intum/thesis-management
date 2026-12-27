@@ -33,7 +33,7 @@ const ScoreCard = ({ score, onScoreChange, disabled = false }: IScoreCardProps) 
             Score
           </Title>
           {score !== null && score >= 0 && (
-            <DeleteButton onClick={() => onScoreChange?.(-1)}></DeleteButton>
+            <DeleteButton label='Remove score' onClick={() => onScoreChange?.(-1)} />
           )}
         </Group>
         <SegmentedControl
