@@ -194,3 +194,35 @@ describe('ApplicationReviewForm — issue #754 (comment auto-save)', () => {
     })
   })
 })
+
+describe('ApplicationReviewForm: preselected thesis type', () => {
+  beforeEach(() => {
+    doRequest.mockReset()
+    doRequest.mockReturnValue(() => undefined)
+  })
+
+  const renderWithTypes = (thesisType: string | null, studyDegree: string | null) => {
+    const application = buildApplication({ thesisType })
+    application.user.studyDegree = studyDegree
+
+    renderWithProviders(<ApplicationReviewForm application={application} />)
+
+    return screen.getByRole('combobox', { name: /Thesis Type/ })
+  }
+
+  it('is the type the student applied for, not the degree they study', () => {
+    expect(renderWithTypes('MASTER', 'BACHELOR')).toHaveValue('Master Thesis')
+  })
+
+  it('is the type the student applied for when the study degree is unknown', () => {
+    expect(renderWithTypes('MASTER', null)).toHaveValue('Master Thesis')
+  })
+
+  it('falls back to the study degree when the application names no type', () => {
+    expect(renderWithTypes(null, 'BACHELOR')).toHaveValue('Bachelor Thesis')
+  })
+
+  it('stays empty when the study degree is not a thesis type', () => {
+    expect(renderWithTypes(null, 'DOCTORATE')).toHaveValue('')
+  })
+})
