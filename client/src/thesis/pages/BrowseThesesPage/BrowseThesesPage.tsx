@@ -3,6 +3,7 @@ import { Button } from '@tumaet/ui-react'
 import { useManagementAccess } from '@/core/hooks/authentication'
 import { usePageTitle } from '@/core/hooks/theme'
 import { PageHeader } from '@/core/ui/PageHeader'
+import { Section } from '@/core/ui/Section'
 import { Stack } from '@/core/ui/Stack'
 import ThesesFilters from '@/thesis/components/ThesesFilters/ThesesFilters'
 import ThesesTable from '@/thesis/components/ThesesTable/ThesesTable'
@@ -29,17 +30,19 @@ const BrowseThesesPage = () => {
           }
         />
         <ThesesFilters />
-        <ThesesTable
-          columns={[
-            'title',
-            'students',
-            'supervisors',
-            'researchGroup',
-            'state',
-            'start',
-            'deadline',
-          ]}
-        />
+        <Section flush>
+          <ThesesTable
+            columns={[
+              'title',
+              'students',
+              'supervisors',
+              'researchGroup',
+              'state',
+              'start',
+              'deadline',
+            ]}
+          />
+        </Section>
       </Stack>
       <CreateThesisModal opened={isCreating} onClose={() => setIsCreating(false)} />
     </ThesesProvider>
