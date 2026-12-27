@@ -22,8 +22,8 @@ The AI review is off by default and has two switches:
    the flag is on. If the two disagree, users see buttons that fail with
    `404`, or never see features the server offers.
 2. **Per research group:** a group lead (Group Admin) or a platform admin saves
-   the group's writing guidelines under **Research Group Settings → AI Review
-   Guidelines**. Until these process successfully, every AI request for a
+   the group's writing guidelines under **Research group settings → AI review
+   guidelines**. Until these process successfully, every AI request for a
    thesis in that group is refused with a message telling the user to ask their
    group lead. This makes the feature opt-in for each group, and no LLM calls
    are made on behalf of a group that has not opted in. See
@@ -99,7 +99,7 @@ With the default strategy, one review of a proposal or thesis makes:
 So expect 10 to 20 calls per review, taking a few minutes in total. The
 smaller features make one call each:
 
-- **Save & process** on the guidelines card,
+- **Save and process guidelines** in the research group settings,
 - **Classify** for one entry (only the first 2,000 characters are sent),
 - **Import notes** (up to 20,000 characters, at most 100 entries back).
 
@@ -169,7 +169,7 @@ and then runs the review without the checklist.
 | No AI buttons anywhere | `AI_FEATURES_ENABLED` is not `true` on the client. |
 | AI buttons fail with `404` | `AI_FEATURES_ENABLED` is `true` on the client but not on the server. |
 | "AI review is not set up for your research group yet" | The group has no saved guidelines. A Group Admin must add them. |
-| "…guidelines could not be turned into review rules" | The last **Save & process** failed. The reason is shown on the guidelines card. |
+| "…guidelines could not be turned into review rules" | The last **Save and process guidelines** failed. The reason is shown in the research group settings under **AI review guidelines**. |
 | "…not assigned to a research group" | Assign the thesis to a research group. |
 | Review stops after about a minute | `OPENAI_TIMEOUT` is too low, or a proxy between server and LLM endpoint closes idle connections. |
 | A red category row in the progress checklist | That category's call failed. The review finishes without it; check the server log for the endpoint's error. |
