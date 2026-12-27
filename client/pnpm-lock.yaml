@@ -257,8 +257,8 @@ importers:
         specifier: 3.35.3
         version: 3.35.3
       '@tumaet/ui-react':
-        specifier: file:vendor/tumaet-ui-react-0.3.0-local.1.tgz
-        version: file:vendor/tumaet-ui-react-0.3.0-local.1.tgz(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: file:vendor/tumaet-ui-react-0.3.0-local.3.tgz
+        version: file:vendor/tumaet-ui-react-0.3.0-local.3.tgz(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       dayjs:
         specifier: 1.11.23
         version: 1.11.23
@@ -1047,9 +1047,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@tumaet/ui-react@file:vendor/tumaet-ui-react-0.3.0-local.1.tgz':
-    resolution: {integrity: sha512-rlXIx546xiiRyD1TMbtZkb12GvnKCq6CCDJPeCiQ1xSuGBXMLGpizpJzvXymbnME2wDcMYEfpe7e0kGPUNzAcQ==, tarball: file:vendor/tumaet-ui-react-0.3.0-local.1.tgz}
-    version: 0.3.0-local.1
+  '@tumaet/ui-react@file:vendor/tumaet-ui-react-0.3.0-local.3.tgz':
+    resolution: {integrity: sha512-+buXdCjco/6tJ9VEoufD4mFkvaEQe6rNuWDS9/QEEPSgUmI6nJHGJs8uf8y6R5CFCM9QMaG6WEq7cOruO6X7kw==, tarball: file:vendor/tumaet-ui-react-0.3.0-local.3.tgz}
+    version: 0.3.0-local.3
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -2745,7 +2745,7 @@ snapshots:
   '@tsrs/win32-x64@7.1.0':
     optional: true
 
-  '@tumaet/ui-react@file:vendor/tumaet-ui-react-0.3.0-local.1.tgz(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@tumaet/ui-react@file:vendor/tumaet-ui-react-0.3.0-local.3.tgz(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@base-ui/react': 1.10.0(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
