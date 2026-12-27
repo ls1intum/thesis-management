@@ -93,7 +93,7 @@ test.describe.serial('Topic 7 - Edit then Close', () => {
     await expect(dialog.getByRole('heading', { name: 'Close topic', exact: true })).toBeVisible()
 
     // Verify confirmation text for non-draft topic (mentions rejecting applications)
-    await expect(dialog.getByText(/reject all applications/i)).toBeVisible()
+    await expect(dialog.getByText(/all open applications for this topic are rejected/i)).toBeVisible()
 
     // Verify Reason select is present (only for non-draft topics)
     const reasonInput = dialog.getByRole('combobox', { name: 'Reason' })
@@ -163,7 +163,7 @@ test.describe('Topic 8 - Close Draft', () => {
     await expect(dialog.getByRole('heading', { name: 'Close draft', exact: true })).toBeVisible()
 
     // Verify draft-specific confirmation text
-    await expect(dialog.getByText(/close this draft/i)).toBeVisible()
+    await expect(dialog.getByText('The draft moves to the closed topics.')).toBeVisible()
 
     // Verify that Reason select is NOT present for drafts
     await expect(dialog.getByRole('combobox', { name: 'Reason' })).toBeHidden()
