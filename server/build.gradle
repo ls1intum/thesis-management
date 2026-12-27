@@ -139,7 +139,7 @@ dependencies {
 
 	testImplementation "com.github.dasniko:testcontainers-keycloak:4.4.1"
 
-	testImplementation "com.icegreen:greenmail-junit5:2.1.18"
+	testImplementation "com.icegreen:greenmail-junit5:2.1.19"
 	testImplementation "org.wiremock:wiremock-standalone:3.13.3"
 
 	testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
