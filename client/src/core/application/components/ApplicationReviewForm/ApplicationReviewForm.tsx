@@ -29,7 +29,6 @@ import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
 import { formatDateTime, formatThesisType, getDefaultLanguage } from '@/core/utils/format'
 import LanguageSelect from '@/core/components/LanguageSelect/LanguageSelect'
 import type { IInterviewProcess } from '@/interview/requests/responses/interview'
-import { showNotification } from '@mantine/notifications'
 import { moveApplicationCount } from '@/core/application/components/StudentApplicationCountBadge/studentApplicationCounts'
 
 interface IApplicationReviewFormProps {
@@ -270,11 +269,7 @@ const ApplicationReviewForm = (props: IApplicationReviewFormProps) => {
       },
       (res) => {
         if (res.ok) {
-          showNotification({
-            title: 'Success',
-            message: 'Interviewee added to interview process successfully.',
-            color: 'green',
-          })
+          showSimpleSuccess('Interviewee added to interview process successfully.')
           const updatedApplication = {
             ...props.application,
             state: ApplicationState.INTERVIEWING,

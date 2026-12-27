@@ -1,12 +1,12 @@
 import { Button, createTheme, MantineProvider } from '@mantine/core'
-import { Notifications } from '@mantine/notifications'
+import { Toaster } from '@tumaet/ui-react'
 import AppRoutes from '@/app/Routes'
+import { toasts } from '@/core/utils/notification'
 import { ThemeSync } from '@/app/components/ThemeSync'
 import AuthenticationProvider from '@/core/providers/AuthenticationContext/AuthenticationProvider'
 
 import '@mantine/core/styles.layer.css'
 import '@mantine/dates/styles.layer.css'
-import '@mantine/notifications/styles.css'
 import '@mantine/tiptap/styles.css'
 import '@mantine/dropzone/styles.css'
 import 'mantine-datatable/styles.layer.css'
@@ -52,7 +52,7 @@ const App = () => {
       <ThemeSync />
       <AuthenticationProvider>
         <AppRoutes />
-        <Notifications limit={5} position='top-right' />
+        <Toaster manager={toasts} />
       </AuthenticationProvider>
     </MantineProvider>
   )

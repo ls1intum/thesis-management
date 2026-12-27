@@ -16,13 +16,12 @@ import { MagnifyingGlass, Plus, UsersThree } from '@phosphor-icons/react'
 import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
 import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
-import { showSimpleError } from '@/core/utils/notification'
+import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import ResearchGroupCard from '@/core/group/pages/ResearchGroupAdminPage/components/ResearchGroupCard'
 import type { ResearchGroupFormValues } from '@/core/group/pages/ResearchGroupAdminPage/components/CreateResearchGroupModal'
 import CreateResearchGroupModal from '@/core/group/pages/ResearchGroupAdminPage/components/CreateResearchGroupModal'
 import { useDebouncedValue } from '@mantine/hooks'
-import { showNotification } from '@mantine/notifications'
 import NoContentFoundCard from '@/core/components/NoContentFoundCard/NoContentFoundCard'
 
 const ResearchGroupAdminPage = () => {
@@ -103,11 +102,7 @@ const ResearchGroupAdminPage = () => {
       },
       (res) => {
         if (res.ok) {
-          showNotification({
-            title: 'Success',
-            message: 'Research group created.',
-            color: 'green',
-          })
+          showSimpleSuccess('Research group created.')
           setCreateResearchGroupModalOpened(false)
           fetchResearchGroups(page)
         } else {

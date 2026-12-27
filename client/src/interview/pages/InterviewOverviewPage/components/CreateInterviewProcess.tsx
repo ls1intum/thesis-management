@@ -22,10 +22,9 @@ import type {
   ITopicInterviewProcess,
 } from '@/interview/requests/responses/interview'
 import { doRequest } from '@/core/requests/request'
-import { showSimpleError } from '@/core/utils/notification'
+import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { CheckCircleIcon, MagnifyingGlassIcon } from '@phosphor-icons/react'
-import { showNotification } from '@mantine/notifications'
 import SelectApplicantsList from '@/interview/pages/InterviewOverviewPage/components/SelectApplicantsList'
 import SelectTopicInterviewProcessItem from '@/interview/pages/InterviewOverviewPage/components/SelectTopicInterviewProcessItem'
 
@@ -115,11 +114,7 @@ const CreateInterviewProcess = ({ opened, onClose }: CreateInterviewProcessProps
       },
       (res) => {
         if (res.ok) {
-          showNotification({
-            title: 'Success',
-            message: 'Interview process created successfully.',
-            color: 'green',
-          })
+          showSimpleSuccess('Interview process created successfully.')
           setPossibleInterviewTopics((prev) => {
             if (!prev) return prev
             return {

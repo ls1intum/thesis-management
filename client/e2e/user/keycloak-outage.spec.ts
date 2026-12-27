@@ -7,6 +7,7 @@ import {
   loginWithApi,
   logoutWithApi,
   navigateTo,
+  toast,
 } from '../helpers'
 
 // Users who already hold an application session keep working while Keycloak is down. Every test starts
@@ -122,12 +123,9 @@ test.describe('Keycloak outage', () => {
 
     // logging in needs Keycloak: the user is told so instead of being sent to a dead page or left waiting
     await page.locator('header').getByRole('button', { name: 'Login' }).click()
-    await expect(
-      page
-        .locator('.mantine-Notification-description')
-        .filter({ hasText: /login service is currently unavailable/i })
-        .first(),
-    ).toBeVisible({ timeout: 15_000 })
+    await expect(toast(page, /login service is currently unavailable/i)).toBeVisible({
+      timeout: 15_000,
+    })
     await expect(page).toHaveURL(/localhost:\d+\/?$/)
 
     await context.close()

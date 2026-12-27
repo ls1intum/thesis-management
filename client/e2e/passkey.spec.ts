@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test'
-import { authStatePath, navigateTo } from './helpers'
+import { authStatePath, navigateTo, toast } from './helpers'
 
 const PASSKEY_PROMPT_TITLE = 'Register a passkey'
 const NEVER_ASK_AGAIN_STORAGE_KEY_PREFIX = 'passkey_prompt_never_ask_again'
@@ -53,9 +53,7 @@ const navigateToPasskeySettings = async (page: Page) => {
 }
 
 const expectNotification = async (page: Page, text: string) => {
-  await expect(
-    page.locator('.mantine-Notification-description').filter({ hasText: text }).last(),
-  ).toBeVisible({ timeout: 30_000 })
+  await expect(toast(page, text)).toBeVisible({ timeout: 30_000 })
 }
 
 const setupVirtualAuthenticator = async (page: Page) => {

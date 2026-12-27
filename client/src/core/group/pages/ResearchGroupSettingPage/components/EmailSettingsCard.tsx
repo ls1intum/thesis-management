@@ -16,8 +16,7 @@ import { ResearchGroupSettingsCard } from '@/core/group/pages/ResearchGroupSetti
 import { useForm } from '@mantine/form'
 import { doRequest } from '@/core/requests/request'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import { showSimpleError } from '@/core/utils/notification'
-import { showNotification } from '@mantine/notifications'
+import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import { useParams } from 'react-router'
 import { Info } from '@phosphor-icons/react'
 import type {
@@ -125,11 +124,7 @@ const EmailSettingsCard = ({
           if (res.data.applicationDigestSettings) {
             setApplicationDigestSettings?.(res.data.applicationDigestSettings)
           }
-          showNotification({
-            title: 'Success',
-            message: 'Email settings updated successfully.',
-            color: 'green',
-          })
+          showSimpleSuccess('Email settings updated successfully.')
         } else {
           showSimpleError(getApiResponseErrorMessage(res))
         }

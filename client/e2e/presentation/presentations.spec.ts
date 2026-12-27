@@ -12,8 +12,9 @@ test.describe('Presentations - Student', () => {
     // Calendar subscription section should be visible
     await expect(page.getByText('Subscribe to Calendar')).toBeVisible()
 
-    // Should not show error state
-    await expect(page.getByText(/error|something went wrong/i)).not.toBeVisible({ timeout: 2_000 })
+    // No request of the page may have reported an error
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByRole('alert')).toHaveCount(0)
   })
 })
 
@@ -30,8 +31,9 @@ test.describe('Presentations - Examiner', () => {
     // Calendar subscription section should be visible
     await expect(page.getByText('Subscribe to Calendar')).toBeVisible()
 
-    // Should not show error state
-    await expect(page.getByText(/error|something went wrong/i)).not.toBeVisible({ timeout: 2_000 })
+    // No request of the page may have reported an error
+    await page.waitForLoadState('networkidle')
+    await expect(page.getByRole('alert')).toHaveCount(0)
   })
 })
 
@@ -71,7 +73,7 @@ test.describe('Presentations - Public', () => {
     await expect(
       page
         .getByText(/not found/i)
-        .or(page.getByText(/error/i))
+        .or(page.getByRole('alert'))
         .or(page.getByText(/access denied/i))
         .or(page.getByText(/login/i))
         .first(),
@@ -85,7 +87,7 @@ test.describe('Presentations - Public', () => {
     await expect(
       page
         .getByText(/not found/i)
-        .or(page.getByText(/error/i))
+        .or(page.getByRole('alert'))
         .first(),
     ).toBeVisible({ timeout: 15_000 })
   })

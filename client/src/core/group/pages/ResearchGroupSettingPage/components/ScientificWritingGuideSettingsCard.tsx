@@ -4,8 +4,7 @@ import { ResearchGroupSettingsCard } from '@/core/group/pages/ResearchGroupSetti
 import { useForm } from '@mantine/form'
 import { doRequest } from '@/core/requests/request'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import { showSimpleError } from '@/core/utils/notification'
-import { showNotification } from '@mantine/notifications'
+import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import { useParams } from 'react-router'
 import type {
   IResearchGroupSettings,
@@ -76,11 +75,7 @@ const ScientificWritingGuideSettingsCard = ({
           ) {
             setWritingGuideSettings(res.data.writingGuideSettings)
           }
-          showNotification({
-            title: 'Success',
-            message: 'Scientific writing guide settings updated successfully.',
-            color: 'green',
-          })
+          showSimpleSuccess('Scientific writing guide settings updated successfully.')
         } else {
           showSimpleError(getApiResponseErrorMessage(res))
         }

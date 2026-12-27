@@ -374,3 +374,8 @@ export async function appears(locator: Locator, timeout = 8_000): Promise<boolea
     () => false,
   )
 }
+
+/** Message about the result of an action. Errors are in the page a second time, for screen readers, outside of this region. */
+export function toast(page: Page, text: string | RegExp): Locator {
+  return page.getByRole('region', { name: 'Notifications' }).getByText(text).last()
+}

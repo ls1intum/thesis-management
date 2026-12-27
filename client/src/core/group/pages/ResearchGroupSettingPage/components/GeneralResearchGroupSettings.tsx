@@ -1,7 +1,6 @@
 import { ResearchGroupSettingsCard } from '@/core/group/pages/ResearchGroupSettingPage/components/ResearchGroupSettingsCard'
 import { doRequest } from '@/core/requests/request'
-import { showNotification } from '@mantine/notifications'
-import { showSimpleError } from '@/core/utils/notification'
+import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import type { ResearchGroupFormValues } from '@/core/group/pages/ResearchGroupAdminPage/components/CreateResearchGroupModal'
@@ -37,11 +36,7 @@ const GeneralResearchGroupSettings = ({
       },
       (res) => {
         if (res.ok) {
-          showNotification({
-            title: 'Success',
-            message: 'Research group updated successfully.',
-            color: 'green',
-          })
+          showSimpleSuccess('Research group updated successfully.')
           setResearchGroupData(res.data)
         } else {
           showSimpleError(getApiResponseErrorMessage(res))

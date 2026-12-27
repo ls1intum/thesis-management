@@ -23,9 +23,8 @@ import AddResearchGroupMemberModal from '@/core/group/pages/ResearchGroupSetting
 import { useEffect, useState } from 'react'
 import type { ILightUser } from '@/core/user/requests/responses/user'
 import { doRequest } from '@/core/requests/request'
-import { showSimpleError } from '@/core/utils/notification'
+import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import { showNotification } from '@mantine/notifications'
 import UserInformationRow from '@/core/user/components/UserInformationRow/UserInformationRow'
 import DeleteMemberModal from '@/core/group/pages/ResearchGroupSettingPage/components/MemberSettings/DeleteMemberModal'
 import { ResearchGroupSettingsCard } from '@/core/group/pages/ResearchGroupSettingPage/components/ResearchGroupSettingsCard'
@@ -87,11 +86,7 @@ const ResearchGroupMembers = ({ researchGroupData }: IResearchGroupMembersProps)
       },
       (res) => {
         if (res.ok) {
-          showNotification({
-            title: 'Success',
-            message: `${username} was successfully added to the group.`,
-            color: 'green',
-          })
+          showSimpleSuccess(`${username} was successfully added to the group.`)
           setAddResearchGroupMemberModalOpened(false)
           members.push(res.data)
         } else {
@@ -112,11 +107,7 @@ const ResearchGroupMembers = ({ researchGroupData }: IResearchGroupMembersProps)
       },
       (res) => {
         if (res.ok) {
-          showNotification({
-            title: 'Success',
-            message: `User was successfully removed from the group.`,
-            color: 'green',
-          })
+          showSimpleSuccess(`User was successfully removed from the group.`)
 
           setMembers((prev) => prev.filter((m) => m.userId !== userId))
         } else {
@@ -140,11 +131,7 @@ const ResearchGroupMembers = ({ researchGroupData }: IResearchGroupMembersProps)
       },
       (res) => {
         if (res.ok) {
-          showNotification({
-            title: 'Success',
-            message: `Role updated to ${newRole}.`,
-            color: 'green',
-          })
+          showSimpleSuccess(`Role updated to ${newRole}.`)
 
           setMembers((prev) =>
             prev.map((member) => {
@@ -172,13 +159,11 @@ const ResearchGroupMembers = ({ researchGroupData }: IResearchGroupMembersProps)
       },
       (res) => {
         if (res.ok) {
-          showNotification({
-            title: 'Success',
-            message: res.data.groups?.includes('group-admin')
+          showSimpleSuccess(
+            res.data.groups?.includes('group-admin')
               ? `${userName} is now a group admin.`
               : `${userName} is no longer a group admin.`,
-            color: 'green',
-          })
+          )
 
           setMembers((prev) =>
             prev.map((member) => {
