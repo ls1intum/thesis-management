@@ -19,7 +19,11 @@ const THESIS_TITLE = 'Online Anomaly Detection in IoT Sensor Streams'
 
 test.describe.serial('Thesis Grading Workflow', () => {
   test('examiner can submit an assessment on an ASSESSED thesis', async ({ browser }) => {
-    const context = await browser.newContext({ storageState: authStatePath('examiner2') })
+    // A German browser takes a point for a thousands separator, and still both decimal signs have to work
+    const context = await browser.newContext({
+      storageState: authStatePath('examiner2'),
+      locale: 'de-DE',
+    })
     const page = await context.newPage()
 
     const heading = page.getByRole('heading', { name: THESIS_TITLE })
@@ -71,11 +75,13 @@ test.describe.serial('Thesis Grading Workflow', () => {
     // Fill in the grades of the components (the DSA group has a grading scheme)
     const components = dialog.getByRole('group', { name: /^Component \d+$/ })
     await expect(components.first()).toBeVisible({ timeout: 10_000 })
-    const grades = ['1.3', '1.7', '2.0']
+    const grades = ['1.3', '1,7', '2.0']
     const componentCount = Math.min(await components.count(), grades.length)
     for (let i = 0; i < componentCount; i++) {
       await components.nth(i).getByRole('textbox', { name: 'Grade' }).fill(grades[i])
     }
+    // 1.3 * 40% + 1.7 * 30% + 2.0 * 30% = 1.63
+    await expect(dialog.getByText('Calculated grade: 1.6')).toBeVisible()
 
     await dialog.getByRole('textbox', { name: 'Grade suggestion' }).fill('1.3')
 
