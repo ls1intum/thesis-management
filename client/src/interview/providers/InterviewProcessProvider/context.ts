@@ -22,11 +22,14 @@ export interface IInterviewProcessContext {
   // interviewees
   interviewees: IIntervieweeLightWithNextSlot[]
   intervieweesLoading: boolean
+  /** The list could not be loaded, so nobody knows whether there are interviewees. */
+  intervieweesFailed: boolean
+  /** Resolves with `undefined` if it failed. */
   fetchPossibleInterviewees: (
     searchQuery?: string,
     state?: string,
     updateState?: boolean,
-  ) => Promise<IIntervieweeLightWithNextSlot[]>
+  ) => Promise<IIntervieweeLightWithNextSlot[] | undefined>
 
   // add interviewees to existing process
   /** Resolves with whether it worked. */

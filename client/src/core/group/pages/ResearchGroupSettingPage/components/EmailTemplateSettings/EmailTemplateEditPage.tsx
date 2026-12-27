@@ -3,18 +3,20 @@ import { Button, Message, buttonAttributes } from '@tumaet/ui-react'
 import { Link, useParams } from 'react-router'
 import NotFound from '@/core/components/NotFound/NotFound'
 import PageLoader from '@/core/components/PageLoader/PageLoader'
+import { useStoredForm } from '@/core/group/hooks/useStoredForm'
 import type { IEmailTemplate } from '@/core/group/requests/responses/emailtemplate'
-import { useForm } from '@/core/hooks/form'
 import { usePageTitle } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
 import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { Row } from '@/core/ui/Row'
 import { Section } from '@/core/ui/Section'
 import { Stack } from '@/core/ui/Stack'
 import { TextField } from '@/core/ui/TextField'
+import uiClasses from '@/core/ui/ui.module.css'
 import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import { EmailPreview } from './EmailPreview'
 import classes from './EmailTemplateSettings.module.css'
@@ -41,13 +43,14 @@ const EmailTemplateEditPage = () => {
   }>()
 
   const [templates, setTemplates] = useState<ITemplates>()
+  const [failed, setFailed] = useState(false)
+  const [attempts, setAttempts] = useState(0)
   /** The template that the form was filled with. */
   const [source, setSource] = useState<IEmailTemplate>()
 
-  const form = useForm({
-    initialValues: valuesOf(undefined),
-    validate: ({ subject }) => ({ subject: subject.trim() ? undefined : 'Enter a subject.' }),
-  })
+  const form = useStoredForm(valuesOf(source), ({ subject }) => ({
+    subject: subject.trim() ? undefined : 'Enter a subject.',
+  }))
   const { reset } = form
 
   useEffect(() => {
@@ -56,6 +59,7 @@ const EmailTemplateEditPage = () => {
     }
 
     setTemplates(undefined)
+    setFailed(false)
     return doRequest<PaginationResponse<IEmailTemplate>>(
       '/v2/email-templates',
       {
@@ -78,17 +82,28 @@ const EmailTemplateEditPage = () => {
           setSource(groupTemplate ?? defaultTemplate)
           reset(valuesOf(groupTemplate ?? defaultTemplate))
         } else {
-          setTemplates({})
+          setFailed(true)
           showSimpleError(getApiResponseErrorMessage(res))
         }
       },
     )
-  }, [templateCase, researchGroupId, reset])
+  }, [templateCase, researchGroupId, reset, attempts])
 
   const { defaultTemplate, groupTemplate } = templates ?? {}
 
   // Both versions have the same variables. The default one stays when the other one is created or deleted.
   const variables = useTemplateVariables((defaultTemplate ?? groupTemplate)?.id)
+
+  if (failed) {
+    return (
+      <div className={uiClasses.pageState}>
+        <LoadingFailed
+          title='The email template could not be loaded'
+          onRetry={() => setAttempts((count) => count + 1)}
+        />
+      </div>
+    )
+  }
 
   if (!templates) {
     return <PageLoader />
@@ -148,7 +163,8 @@ const EmailTemplateEditPage = () => {
 
     if (response.ok) {
       setTemplates({ defaultTemplate, groupTemplate: response.data })
-      showTemplate(response.data)
+      setSource(response.data)
+      form.showStored(valuesOf(response.data))
       showSimpleSuccess('Email template saved')
     } else {
       showSimpleError(getApiResponseErrorMessage(response))

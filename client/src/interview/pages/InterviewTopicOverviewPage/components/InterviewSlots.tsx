@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { PlusIcon } from '@phosphor-icons/react'
 import { Button, EmptyState } from '@tumaet/ui-react'
 import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { Section } from '@/core/ui/Section'
 import { useInterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/hooks'
 import AddSlotsModal from './AddSlotsModal'
@@ -30,9 +31,11 @@ export const InterviewSlots = ({ disabled = false }: IInterviewSlotsProps) => {
           <Button
             size='small'
             icon={<PlusIcon />}
-            // Saving replaces all slots, so the dialog has to know the ones that are there
-            disabled={disabled || interviewSlotsFailed || (isEmpty && interviewSlotsLoading)}
-            onClick={() => setEditing(true)}
+            disabled={disabled || interviewSlotsFailed}
+            // Saving replaces all slots, so the dialog has to know the ones that are there. After it
+            // was closed, the focus comes back to this button, which `disabled` would not allow.
+            aria-disabled={interviewSlotsLoading || undefined}
+            onClick={() => !interviewSlotsLoading && setEditing(true)}
           >
             Add or edit slots
           </Button>
@@ -40,15 +43,11 @@ export const InterviewSlots = ({ disabled = false }: IInterviewSlotsProps) => {
       }
     >
       {interviewSlotsFailed ? (
-        <EmptyState
-          variant='plain'
-          headingLevel={3}
+        <LoadingFailed
           title='The interview slots could not be loaded'
-          actions={
-            <Button loading={interviewSlotsLoading} onClick={fetchInterviewSlots}>
-              Try again
-            </Button>
-          }
+          headingLevel={3}
+          onRetry={fetchInterviewSlots}
+          retrying={interviewSlotsLoading}
         />
       ) : !isEmpty ? (
         <SlotDays days={interviewSlots} disabled={disabled} />

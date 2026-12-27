@@ -13,6 +13,7 @@ import type { PaginationResponse } from '@/core/requests/responses/pagination'
 import { CardList } from '@/core/ui/CardList'
 import { ListPaginator } from '@/core/ui/ListPaginator'
 import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { Section } from '@/core/ui/Section'
 import { Stack } from '@/core/ui/Stack'
@@ -20,15 +21,6 @@ import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 
 const PAGE_SIZE = 30
 const TYPING_PAUSE = 300
-
-const NO_GROUPS: PaginationResponse<IResearchGroup> = {
-  content: [],
-  totalPages: 0,
-  totalElements: 0,
-  last: true,
-  pageNumber: 0,
-  pageSize: PAGE_SIZE,
-}
 
 const ResearchGroupAdminPage = () => {
   usePageTitle('Research groups')
@@ -38,6 +30,7 @@ const ResearchGroupAdminPage = () => {
   const [page, setPage] = useState(0)
 
   const [groups, setGroups] = useState<PaginationResponse<IResearchGroup>>()
+  const [failed, setFailed] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [isCreating, setIsCreating] = useState(false)
 
@@ -49,10 +42,9 @@ const ResearchGroupAdminPage = () => {
       { method: 'GET', requiresAuth: true, params: { page, limit: PAGE_SIZE, search } },
       (res) => {
         setIsLoading(false)
-        if (res.ok) {
-          setGroups(res.data)
-        } else {
-          setGroups(NO_GROUPS)
+        setFailed(!res.ok)
+        setGroups(res.data)
+        if (!res.ok) {
           showSimpleError(getApiResponseErrorMessage(res))
         }
       },
@@ -78,6 +70,18 @@ const ResearchGroupAdminPage = () => {
   }
 
   const list = () => {
+    if (failed) {
+      return (
+        <Section>
+          <LoadingFailed
+            title='The research groups could not be loaded'
+            onRetry={load}
+            retrying={isLoading}
+          />
+        </Section>
+      )
+    }
+
     if (!groups) {
       return (
         <Section>

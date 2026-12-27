@@ -434,7 +434,7 @@ private List<ChildEntity> children = new ArrayList<>();
 
 The user interface is built with [`@tumaet/ui-react`](https://github.com/ls1intum/tum-aet-ui-react), the library of the AET applications. Do not add another component library: components that are missing belong into the library, layouts and fields of this application into `client/src/core/ui`.
 
-- **Layouts, lists and fields** come from `client/src/core/ui`, such as `PageHeader`, `Section`, `Stack`, `Row`, `ListTable`, `Modal` and `ActionMenu`. Look there first: most of them wrap components of the library with the labels, messages and phone layout that every page needs.
+- **Layouts, lists and fields** come from `client/src/core/ui`, such as `PageHeader`, `Section`, `Stack`, `Row`, `ListTable`, `Modal` and `ActionMenu`. Look there first: most of them wrap components of the library with the labels, messages and phone layout that every page needs. When a list could not be loaded, show `LoadingFailed`, which offers to try again, and never the text of an empty list.
 - **Stylesheets** are in cascade layers. `client/index.html` sets their order: `reset, tumaet-ui, app`. Styles of the application belong in `@layer app` and use the `--tumaet-ui-*` tokens, not fixed colours.
 - **Dark mode**: `useColorScheme` (`core/hooks/color-scheme.ts`) stores what the user chose, follows the operating system otherwise, and writes the result to the `data-theme` attribute of the page, which the library reads.
 - **Page frame**: `PageLayout` (`app/layout`) puts banners, header, navigation, page and footer together. Use `getHeaderHeight()` for anything that has to stop below the header.

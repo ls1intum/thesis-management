@@ -6,6 +6,7 @@ import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
 import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { Section } from '@/core/ui/Section'
 import { showSimpleError } from '@/core/utils/notification'
 import type { ITemplateVersions } from './EmailTemplateRow'
@@ -98,12 +99,15 @@ const EmailTemplatesOverview = ({
   const [searchParams, setSearchParams] = useSearchParams()
   const [searchKey, setSearchKey] = useState(searchParams.get('search') ?? '')
   const [templates, setTemplates] = useState<ITemplateVersions[]>()
+  const [failed, setFailed] = useState(false)
+  const [attempts, setAttempts] = useState(0)
 
   useEffect(() => {
     if (!researchGroupId) {
       return
     }
 
+    setFailed(false)
     return doRequest<PaginationResponse<IEmailTemplate>>(
       '/v2/email-templates',
       {
@@ -120,12 +124,12 @@ const EmailTemplatesOverview = ({
         if (res.ok) {
           setTemplates(groupVersions(res.data.content ?? []))
         } else {
-          setTemplates([])
+          setFailed(true)
           showSimpleError(getApiResponseErrorMessage(res))
         }
       },
     )
-  }, [researchGroupId])
+  }, [researchGroupId, attempts])
 
   const changeSearch = (text: string) => {
     setSearchKey(text)
@@ -153,7 +157,14 @@ const EmailTemplatesOverview = ({
           onValueChange={changeSearch}
         />
       </div>
-      {!found && <Loading>Loading email templates</Loading>}
+      {failed && (
+        <LoadingFailed
+          title='The email templates could not be loaded'
+          headingLevel={3}
+          onRetry={() => setAttempts((count) => count + 1)}
+        />
+      )}
+      {!found && !failed && <Loading>Loading email templates</Loading>}
       {found?.length === 0 && (
         <EmptyState variant='plain' headingLevel={3} title='No email templates found' />
       )}

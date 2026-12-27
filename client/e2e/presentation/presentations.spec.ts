@@ -60,30 +60,18 @@ test.describe('Presentations - Public', () => {
     await expect(page.getByRole('group', { name: 'Location' })).toContainText('Boltzmannstr')
     // Should show language
     await expect(page.getByRole('group', { name: 'Language' })).toContainText('English')
-    // Should not require login — no login button or redirect
-    await expect(page.getByRole('button', { name: /login|sign in/i })).not.toBeVisible({
-      timeout: 2_000,
-    })
+    // Nobody has to log in, so the header does not offer it here
+    await expect(page.getByRole('button', { name: 'Log in' })).toBeHidden()
   })
 
   test('private presentation detail page is not publicly accessible', async ({ page }) => {
     // Seeded private INTERMEDIATE presentation for thesis 1
     await navigateTo(page, '/presentations/00000000-0000-4000-e300-000000000001')
 
-    // Private presentation should NOT show the thesis title publicly
-    await expect(page.getByRole('heading', { name: /automated code review/i })).toBeHidden({
-      timeout: 10_000,
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible({
+      timeout: 15_000,
     })
-
-    // Should show an access denied or not found message
-    await expect(
-      page
-        .getByText(/not found/i)
-        .or(page.getByRole('alert'))
-        .or(page.getByText(/access denied/i))
-        .or(page.getByText(/login/i))
-        .first(),
-    ).toBeVisible({ timeout: 5_000 })
+    await expect(page.getByText(/automated code review/i)).toBeHidden()
   })
 
   test('non-existent presentation shows appropriate error', async ({ page }) => {

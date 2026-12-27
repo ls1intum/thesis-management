@@ -7,7 +7,7 @@ interface ITextFieldProps
     IFieldProps,
     Pick<
       InputHTMLAttributes<HTMLInputElement>,
-      'type' | 'placeholder' | 'maxLength' | 'autoComplete' | 'readOnly'
+      'type' | 'inputMode' | 'placeholder' | 'maxLength' | 'autoComplete' | 'readOnly'
     > {
   value: string
   onChange: (value: string) => void

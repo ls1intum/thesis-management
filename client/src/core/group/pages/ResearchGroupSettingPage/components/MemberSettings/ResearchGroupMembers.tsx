@@ -9,6 +9,7 @@ import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
 import { ListTable } from '@/core/ui/ListTable'
 import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { Section } from '@/core/ui/Section'
 import { Stack } from '@/core/ui/Stack'
 import type { IDirectoryPerson } from '@/core/user/components/KeycloakUserAutocomplete.tsx/KeycloakUserAutocomplete'
@@ -45,6 +46,8 @@ const matches = (member: ILightUser, search: string) => {
 
 const ResearchGroupMembers = ({ group }: { group: IResearchGroup }) => {
   const [members, setMembers] = useState<ILightUser[]>()
+  const [failed, setFailed] = useState(false)
+  const [attempts, setAttempts] = useState(0)
   const [search, setSearch] = useState('')
   const [isAdding, setIsAdding] = useState(false)
 
@@ -54,6 +57,7 @@ const ResearchGroupMembers = ({ group }: { group: IResearchGroup }) => {
   // Another head also changes who is in the group
   useEffect(() => {
     setMembers(undefined)
+    setFailed(false)
 
     return doRequest<PaginationResponse<ILightUser>>(
       `/v2/research-groups/${group.id}/members`,
@@ -62,12 +66,12 @@ const ResearchGroupMembers = ({ group }: { group: IResearchGroup }) => {
         if (res.ok) {
           setMembers(res.data.content ?? [])
         } else {
-          setMembers([])
+          setFailed(true)
           showSimpleError(getApiResponseErrorMessage(res))
         }
       },
     )
-  }, [group.id, headId])
+  }, [group.id, headId, attempts])
 
   /** The person after the change, or `undefined` if it failed. */
   const change = async (url: string, params?: Record<string, string>) => {
@@ -91,7 +95,8 @@ const ResearchGroupMembers = ({ group }: { group: IResearchGroup }) => {
 
     if (added) {
       setIsAdding(false)
-      setMembers((current = []) => [...current, added])
+      // A list that could not be loaded must not look as if this was the only member
+      setMembers((current) => current && [...current, added])
       showSimpleSuccess(`${name} is now a member of the group.`)
     }
   }
@@ -126,6 +131,16 @@ const ResearchGroupMembers = ({ group }: { group: IResearchGroup }) => {
   }
 
   const list = () => {
+    if (failed) {
+      return (
+        <LoadingFailed
+          title='The members could not be loaded'
+          headingLevel={3}
+          onRetry={() => setAttempts((count) => count + 1)}
+        />
+      )
+    }
+
     if (!members) {
       return <Loading>Loading members</Loading>
     }

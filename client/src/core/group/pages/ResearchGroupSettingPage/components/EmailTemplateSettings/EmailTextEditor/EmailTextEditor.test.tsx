@@ -59,6 +59,28 @@ describe('EmailTextEditor', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  test.each([
+    ['a list', '<ul><li><p>First</p></li></ul>'],
+    ['a condition', '<div th:if="${thesis}"><p>Hello</p></div>'],
+  ])('does not change a template that ends with %s when the text gets the focus', (_, html) => {
+    render(<Field initial={html} />)
+    act(() => void editor().commands.focus('end'))
+    act(() => void editor().commands.setTextSelection(1))
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  test('does not open a link that is clicked while the text is edited', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    render(<Field initial='<p><a href="https://example.org">Website</a></p>' />)
+
+    // Without layout, the browser events do not reach the place in the text
+    const { view } = editor()
+    const event = { button: 0, target: screen.getByText('Website') } as unknown as MouseEvent
+    view.someProp('handleClick', (handle) => handle(view, 3, event))
+    expect(open).not.toHaveBeenCalled()
+    open.mockRestore()
+  })
+
   test('reports a change with the variables of the server', () => {
     render(<Field initial={STORED} />)
     act(() => void editor().commands.insertContentAt(1, 'News '))
