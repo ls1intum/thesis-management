@@ -1,225 +1,224 @@
+import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from '@phosphor-icons/react'
+import { Button, Checkbox, Input, InputNumber, Message } from '@tumaet/ui-react'
+import groupClasses from '@/core/group/group.module.css'
+import type { ISettingsCardProps } from '@/core/group/hooks/useSaveSettings'
+import { useSaveSettings } from '@/core/group/hooks/useSaveSettings'
+import { useStoredForm } from '@/core/group/hooks/useStoredForm'
+import type { IGradingSchemeComponent } from '@/core/group/requests/responses/researchGroupSettings'
 import {
-  ActionIcon,
-  Alert,
-  Button,
-  Checkbox,
-  Group,
-  NumberInput,
-  Stack,
-  Table,
-  TextInput,
-} from '@mantine/core'
-import { ArrowDown, ArrowUp, Plus, Trash } from '@phosphor-icons/react'
-import { useState } from 'react'
-import { useParams } from 'react-router'
-import { doRequest } from '@/core/requests/request'
-import { showSimpleError } from '@/core/utils/notification'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import type {
-  IGradingSchemeComponent,
-  IResearchGroupSettings,
-  IResearchGroupSettingsGradingScheme,
-} from '@/core/group/requests/responses/researchGroupSettings'
-import { ResearchGroupSettingsCard } from '@/core/group/pages/ResearchGroupSettingPage/components/ResearchGroupSettingsCard'
+  findSchemeProblem,
+  findSumProblem,
+  isNameMissing,
+  isWeightWrong,
+  MAX_COMPONENTS,
+  sumWeights,
+} from '@/core/group/utils/gradingScheme'
+import { IconButton } from '@/core/ui/IconButton'
+import { ListTable } from '@/core/ui/ListTable'
+import { Row } from '@/core/ui/Row'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
+import { showSimpleSuccess } from '@/core/utils/notification'
+import classes from './GradingSchemeSettingsCard.module.css'
 
-interface GradingSchemeSettingsCardProps {
-  gradingSchemeSettings?: IResearchGroupSettingsGradingScheme
-  setGradingSchemeSettings: (settings: IResearchGroupSettingsGradingScheme) => void
+const MAX_NAME_LENGTH = 255
+
+interface IDraftComponent extends Omit<IGradingSchemeComponent, 'weight'> {
+  /** `null` while the field is empty. */
+  weight: number | null
 }
 
-const GradingSchemeSettingsCard = ({
-  gradingSchemeSettings,
-  setGradingSchemeSettings,
-}: GradingSchemeSettingsCardProps) => {
-  const { researchGroupId } = useParams<{ researchGroupId: string }>()
-  const [saving, setSaving] = useState(false)
+const GradingSchemeSettingsCard = ({ settings, onSaved }: ISettingsCardProps) => {
+  const save = useSaveSettings()
 
-  const components = gradingSchemeSettings?.components ?? []
+  const form = useStoredForm<{ components: IDraftComponent[] }>(
+    { components: settings.gradingSchemeSettings?.components ?? [] },
+    ({ components }) => ({ components: findSchemeProblem(components) }),
+  )
 
-  const regularWeightSum = components
-    .filter((c) => !c.isBonus)
-    .reduce((sum, c) => sum + (c.weight ?? 0), 0)
+  const { value: components, onChange: setComponents, error } = form.field('components')
+  // Shown while the user is still typing, because the sum depends on all fields
+  const sumProblem = findSumProblem(components)
 
-  const weightsValid = components.length === 0 || Math.abs(regularWeightSum - 100) < 0.01
-
-  const updateComponent = (index: number, updates: Partial<IGradingSchemeComponent>) => {
-    const updated = components.map((c, i) => (i === index ? { ...c, ...updates } : c))
-    setGradingSchemeSettings({ components: updated })
-  }
-
-  const addComponent = () => {
-    setGradingSchemeSettings({
-      components: [
-        ...components,
-        {
-          componentId: crypto.randomUUID(),
-          name: '',
-          weight: 0,
-          isBonus: false,
-          position: components.length,
-        },
-      ],
-    })
-  }
-
-  const removeComponent = (index: number) => {
-    setGradingSchemeSettings({
-      components: components.filter((_, i) => i !== index),
-    })
-  }
-
-  const moveComponent = (index: number, direction: -1 | 1) => {
-    const newIndex = index + direction
-    if (newIndex < 0 || newIndex >= components.length) return
-    const updated = [...components]
-    ;[updated[index], updated[newIndex]] = [updated[newIndex], updated[index]]
-    setGradingSchemeSettings({ components: updated })
-  }
-
-  const handleSave = () => {
-    setSaving(true)
-    doRequest<IResearchGroupSettings>(
-      `/v2/research-group-settings/${researchGroupId}`,
-      {
-        method: 'POST',
-        requiresAuth: true,
-        data: {
-          gradingSchemeSettings: {
-            components: components.map((c, i) => ({ ...c, position: i })),
-          },
-        },
+  const submit = async () => {
+    const saved = await save({
+      gradingSchemeSettings: {
+        components: components.map((component, position) => ({
+          ...component,
+          weight: component.weight ?? 0,
+          position,
+        })),
       },
-      (res) => {
-        if (res.ok) {
-          setGradingSchemeSettings(res.data.gradingSchemeSettings ?? { components: [] })
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-        setSaving(false)
-      },
+    })
+
+    if (saved) {
+      onSaved({ gradingSchemeSettings: saved.gradingSchemeSettings ?? { components: [] } })
+      showSimpleSuccess('Grading scheme saved.')
+    }
+  }
+
+  const change = (changed: IDraftComponent, changes: Partial<IDraftComponent>) =>
+    setComponents(
+      components.map((component) =>
+        component === changed ? { ...component, ...changes } : component,
+      ),
     )
+
+  const add = () =>
+    setComponents([
+      ...components,
+      {
+        componentId: crypto.randomUUID(),
+        name: '',
+        weight: null,
+        isBonus: false,
+        position: components.length,
+      },
+    ])
+
+  const move = (index: number, direction: -1 | 1) => {
+    const moved = [...components]
+    moved.splice(index + direction, 0, ...moved.splice(index, 1))
+    setComponents(moved)
   }
 
-  const hasEmptyNames = components.some((c) => !c.name?.trim())
+  // Unnamed components are told apart by their place in the list
+  const nameOf = (component: IDraftComponent) =>
+    component.name.trim() || `component ${components.indexOf(component) + 1}`
 
   return (
-    <ResearchGroupSettingsCard
-      title='Grading Scheme'
-      subtle={
-        'Define the default grading components for thesis assessments in this research group. ' +
-        'Supervisors can use these to break down grades into weighted components.'
-      }
-    >
-      <Stack>
+    <Section title='Grading scheme' flush>
+      <form noValidate onSubmit={(event) => void form.onSubmit(submit)(event)}>
+        <div className={classes.text}>
+          <p className={groupClasses.hint}>
+            Supervisors can grade each of these components in the assessment of a thesis, and the
+            grade is calculated from the weights. Bonus components have no weight and can improve
+            the grade.
+          </p>
+        </div>
         {components.length > 0 && (
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th>Name</Table.Th>
-                <Table.Th w={120}>Weight (%)</Table.Th>
-                <Table.Th w={80}>Bonus</Table.Th>
-                <Table.Th w={120}>Actions</Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {components.map((component, index) => (
-                <Table.Tr key={component.componentId ?? index}>
-                  <Table.Td>
-                    <TextInput
-                      value={component.name}
-                      onChange={(e) => updateComponent(index, { name: e.target.value })}
-                      placeholder='Component name'
-                      size='sm'
-                    />
-                  </Table.Td>
-                  <Table.Td>
-                    <NumberInput
-                      value={component.weight}
-                      onChange={(val) =>
-                        updateComponent(index, { weight: typeof val === 'number' ? val : 0 })
-                      }
-                      min={0}
-                      max={100}
-                      suffix='%'
-                      size='sm'
-                      disabled={component.isBonus}
-                    />
-                  </Table.Td>
-                  <Table.Td>
-                    <Checkbox
-                      checked={component.isBonus}
-                      onChange={(e) =>
-                        updateComponent(index, {
-                          isBonus: e.currentTarget.checked,
-                          weight: e.currentTarget.checked ? 0 : component.weight,
-                        })
-                      }
-                    />
-                  </Table.Td>
-                  <Table.Td>
-                    <Group gap='xs'>
-                      <ActionIcon
-                        variant='subtle'
-                        size='sm'
-                        onClick={() => moveComponent(index, -1)}
+          <ListTable
+            label='Grading components'
+            rows={components}
+            rowKey={({ componentId, position }) => componentId ?? String(position)}
+            columns={[
+              {
+                key: 'name',
+                title: 'Name',
+                render: (component) => (
+                  <Input
+                    className={classes.name}
+                    aria-label={`Name of component ${components.indexOf(component) + 1}`}
+                    placeholder='Name of the component'
+                    maxLength={MAX_NAME_LENGTH}
+                    invalid={Boolean(error) && isNameMissing(component)}
+                    value={component.name}
+                    onChange={(event) => change(component, { name: event.target.value })}
+                  />
+                ),
+              },
+              {
+                key: 'weight',
+                title: 'Weight',
+                render: (component) =>
+                  component.isBonus ? (
+                    'None'
+                  ) : (
+                    <div className={classes.weight}>
+                      <InputNumber
+                        aria-label={`Weight of ${nameOf(component)} in percent`}
+                        suffix='%'
+                        fluid
+                        max={100}
+                        invalid={Boolean(error) && isWeightWrong(component)}
+                        value={component.weight}
+                        onValueChange={(weight) => change(component, { weight })}
+                      />
+                    </div>
+                  ),
+              },
+              {
+                key: 'bonus',
+                title: 'Bonus',
+                render: (component) => (
+                  <Checkbox
+                    aria-label={`${nameOf(component)} is a bonus`}
+                    checked={component.isBonus}
+                    onChange={(event) =>
+                      change(component, {
+                        isBonus: event.currentTarget.checked,
+                        weight: event.currentTarget.checked ? 0 : null,
+                      })
+                    }
+                  />
+                ),
+              },
+              {
+                key: 'actions',
+                title: 'Actions',
+                render: (component) => {
+                  const index = components.indexOf(component)
+                  return (
+                    <Row gap='xs'>
+                      <IconButton
+                        label={`Move ${nameOf(component)} up`}
+                        icon={<ArrowUpIcon />}
                         disabled={index === 0}
-                        aria-label='Move up'
-                      >
-                        <ArrowUp size={14} />
-                      </ActionIcon>
-                      <ActionIcon
-                        variant='subtle'
-                        size='sm'
-                        onClick={() => moveComponent(index, 1)}
+                        onClick={() => move(index, -1)}
+                      />
+                      <IconButton
+                        label={`Move ${nameOf(component)} down`}
+                        icon={<ArrowDownIcon />}
                         disabled={index === components.length - 1}
-                        aria-label='Move down'
-                      >
-                        <ArrowDown size={14} />
-                      </ActionIcon>
-                      <ActionIcon
-                        variant='subtle'
-                        color='red'
-                        size='sm'
-                        onClick={() => removeComponent(index)}
-                        aria-label='Remove component'
-                      >
-                        <Trash size={14} />
-                      </ActionIcon>
-                    </Group>
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
+                        onClick={() => move(index, 1)}
+                      />
+                      <IconButton
+                        label={`Remove ${nameOf(component)}`}
+                        icon={<TrashIcon />}
+                        severity='danger'
+                        onClick={() => setComponents(components.filter((_, i) => i !== index))}
+                      />
+                    </Row>
+                  )
+                },
+              },
+            ]}
+          />
         )}
-
-        {!weightsValid && (
-          <Alert color='yellow' title='Weight Warning'>
-            Regular component weights sum to {regularWeightSum}%, but must sum to 100%.
-          </Alert>
-        )}
-
-        <Group>
-          <Button
-            variant='outline'
-            leftSection={<Plus size={14} />}
-            onClick={addComponent}
-            size='sm'
-          >
-            Add Component
-          </Button>
-          <Button
-            onClick={handleSave}
-            loading={saving}
-            disabled={!weightsValid || hasEmptyNames}
-            size='sm'
-            ml='auto'
-          >
-            Save Grading Scheme
-          </Button>
-        </Group>
-      </Stack>
-    </ResearchGroupSettingsCard>
+        <div className={classes.footer}>
+          <Stack>
+            {components.length > 0 && (
+              <p className={classes.total}>Total without bonus: {sumWeights(components)}%</p>
+            )}
+            {error ? (
+              <Message severity='error'>{error}</Message>
+            ) : (
+              sumProblem && <Message severity='warn'>{sumProblem}</Message>
+            )}
+            <Row wrap spread>
+              <Button
+                variant='outlined'
+                severity='secondary'
+                icon={<PlusIcon />}
+                disabled={components.length >= MAX_COMPONENTS}
+                onClick={add}
+              >
+                Add component
+              </Button>
+              <Button
+                type='submit'
+                variant='outlined'
+                severity='secondary'
+                disabled={!form.isDirty}
+                loading={form.submitting}
+              >
+                Save grading scheme
+              </Button>
+            </Row>
+          </Stack>
+        </div>
+      </form>
+    </Section>
   )
 }
 

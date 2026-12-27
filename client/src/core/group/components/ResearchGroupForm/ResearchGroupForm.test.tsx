@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest'
-import { renderWithProviders, screen, userEvent } from '@/../test/render'
+import { render, screen, userEvent } from '@/../test/render'
 import ResearchGroupForm from '@/core/group/components/ResearchGroupForm/ResearchGroupForm'
 import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
 
@@ -12,9 +12,7 @@ import type { IResearchGroup } from '@/core/group/requests/responses/researchGro
 //     return both buttons to the disabled state
 //   - Submit the current values via the onSubmit prop
 
-// `doRequest` is used by the KeycloakUserAutocomplete inside the form to
-// search Keycloak for group heads. We don't exercise that path in this
-// test, so stub it out to avoid any unexpected network calls.
+// The form loads the schools and searches for people. Neither matters here.
 vi.mock('@/core/requests/request', () => ({
   doRequest: vi.fn().mockReturnValue(() => undefined),
 }))
@@ -34,9 +32,9 @@ const initial: Partial<IResearchGroup> = {
 }
 
 const renderForm = (onSubmit: (values: unknown) => void = () => undefined) =>
-  renderWithProviders(
-    <ResearchGroupForm initialResearchGroup={initial} onSubmit={onSubmit} submitLabel='Save' />,
-  )
+  render(<ResearchGroupForm group={initial} onSubmit={onSubmit} />)
+
+const saveButton = () => screen.getByRole('button', { name: 'Save group information' })
 
 describe('ResearchGroupForm — issue #521 (discardable form)', () => {
   beforeEach(() => {
@@ -47,10 +45,9 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
     renderForm()
 
     const discard = screen.getByRole('button', { name: /discard changes/i })
-    const submit = screen.getByRole('button', { name: /^save$/i })
 
     expect(discard).toBeDisabled()
-    expect(submit).toBeDisabled()
+    expect(saveButton()).toBeDisabled()
   })
 
   test('editing a field enables both buttons', async () => {
@@ -62,7 +59,7 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
     await user.type(description, 'A different description')
 
     expect(screen.getByRole('button', { name: /discard changes/i })).toBeEnabled()
-    expect(screen.getByRole('button', { name: /^save$/i })).toBeEnabled()
+    expect(saveButton()).toBeEnabled()
   })
 
   test('clicking Discard restores the original value and re-disables both buttons', async () => {
@@ -74,10 +71,8 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
     await user.type(description, 'A different description')
     expect(description).toHaveValue('A different description')
 
-    // Edit the head autocomplete too so we can verify the label restoration.
-    const headInput = screen.getByRole('combobox', {
-      name: /group head/i,
-    })
+    // The name of the head has to come back as well
+    const headInput = screen.getByRole('combobox', { name: /group head/i })
     expect(headInput).toHaveValue('Ada Lovelace')
     await user.clear(headInput)
     await user.type(headInput, 'Someone Else')
@@ -86,33 +81,26 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
     await user.click(screen.getByRole('button', { name: /discard changes/i }))
 
     expect(description).toHaveValue('Original description')
-    // After discard, the head autocomplete remounts with the original label.
     expect(screen.getByRole('combobox', { name: /group head/i })).toHaveValue('Ada Lovelace')
     expect(screen.getByRole('button', { name: /discard changes/i })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled()
+    expect(saveButton()).toBeDisabled()
   })
 
   test('Discard clears stale validation errors', async () => {
     const user = userEvent.setup()
     renderForm()
 
-    // Force a validation failure: name must be at least 2 characters.
-    const name = screen.getByLabelText(/name/i)
+    const name = screen.getByRole('textbox', { name: 'Name' })
     await user.clear(name)
     await user.type(name, 'a')
-    expect(await screen.findByText(/name must be at least 2 characters/i)).toBeInTheDocument()
+    await user.click(saveButton())
+    expect(await screen.findByText(/enter a name/i)).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /discard changes/i }))
 
     // Error message must be gone and the original valid value restored.
-    expect(screen.queryByText(/name must be at least 2 characters/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/enter a name/i)).not.toBeInTheDocument()
     expect(name).toHaveValue('Intelligent Systems')
-  })
-
-  test('does not render Discard on the create flow (no initialResearchGroup)', () => {
-    renderWithProviders(<ResearchGroupForm onSubmit={() => undefined} submitLabel='Create' />)
-    expect(screen.queryByRole('button', { name: /discard changes/i })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^create$/i })).toBeInTheDocument()
   })
 
   test('Submit invokes onSubmit with the current form values', async () => {
@@ -124,39 +112,36 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
     await user.clear(description)
     await user.type(description, 'New description')
 
-    await user.click(screen.getByRole('button', { name: /^save$/i }))
+    await user.click(saveButton())
 
     expect(onSubmit).toHaveBeenCalledTimes(1)
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
       name: 'Intelligent Systems',
       abbreviation: 'IS',
       description: 'New description',
+      // The server keeps the head when it gets no username
+      headUsername: '',
     })
   })
 
-  test('clearing the head field flips dirty state and blocks Save with an inline error', async () => {
+  test('a group without a head cannot be saved', async () => {
     const user = userEvent.setup()
-    renderForm()
+    const onSubmit = vi.fn()
+    renderForm(onSubmit)
 
     const headInput = screen.getByRole('combobox', { name: /group head/i })
-    expect(headInput).toHaveValue('Ada Lovelace')
-
-    // Clearing the input in edit mode should count as a real change (Discard
-    // enabled) but block Save until the user picks a replacement, and surface
-    // an inline error explaining why.
     await user.clear(headInput)
+    await user.click(saveButton())
 
-    expect(screen.getByRole('button', { name: /discard changes/i })).toBeEnabled()
-    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled()
-    expect(await screen.findByText(/please select a group head/i)).toBeInTheDocument()
+    expect(await screen.findByText(/choose the head of the group/i)).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
 
     // Discard restores the current head and clears the error.
     await user.click(screen.getByRole('button', { name: /discard changes/i }))
 
-    expect(screen.getByRole('combobox', { name: /group head/i })).toHaveValue('Ada Lovelace')
-    expect(screen.queryByText(/please select a group head/i)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /discard changes/i })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled()
+    expect(headInput).toHaveValue('Ada Lovelace')
+    expect(screen.queryByText(/choose the head of the group/i)).not.toBeInTheDocument()
+    expect(saveButton()).toBeDisabled()
   })
 
   test('resyncs form state and head label when the parent hands over new group data', async () => {
@@ -170,7 +155,7 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
     const description = screen.getByLabelText(/description/i)
     await user.clear(description)
     await user.type(description, 'Halfway edit')
-    expect(screen.getByRole('button', { name: /^save$/i })).toBeEnabled()
+    expect(saveButton()).toBeEnabled()
 
     const updated: Partial<IResearchGroup> = {
       ...initial,
@@ -184,19 +169,13 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
       },
     }
 
-    rerender(
-      <ResearchGroupForm
-        initialResearchGroup={updated}
-        onSubmit={() => undefined}
-        submitLabel='Save'
-      />,
-    )
+    rerender(<ResearchGroupForm group={updated} onSubmit={() => undefined} />)
 
     // Description input reflects the server value, head label follows the new
     // head, and both action buttons return to the disabled/pristine state.
     expect(screen.getByLabelText(/description/i)).toHaveValue('Server-persisted description')
     expect(screen.getByRole('combobox', { name: /group head/i })).toHaveValue('Grace Hopper')
     expect(screen.getByRole('button', { name: /discard changes/i })).toBeDisabled()
-    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled()
+    expect(saveButton()).toBeDisabled()
   })
 })

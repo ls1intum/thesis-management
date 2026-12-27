@@ -1,35 +1,48 @@
-import { Modal } from '@mantine/core'
-import ResearchGroupForm from '@/core/group/components/ResearchGroupForm/ResearchGroupForm'
+import { Button } from '@tumaet/ui-react'
+import { ResearchGroupFields } from '@/core/group/components/ResearchGroupForm/ResearchGroupFields'
+import type { IResearchGroupPayload } from '@/core/group/components/ResearchGroupForm/useResearchGroupForm'
+import {
+  toPayload,
+  useResearchGroupForm,
+} from '@/core/group/components/ResearchGroupForm/useResearchGroupForm'
+import { Modal, ModalBody } from '@/core/ui/Modal'
 
 interface ICreateResearchGroupModalProps {
   opened: boolean
   onClose: () => void
-  onSubmit: (values: ResearchGroupFormValues) => void
+  onSubmit: (payload: IResearchGroupPayload) => unknown
 }
 
-export interface ResearchGroupFormValues {
-  name: string
-  abbreviation: string
-  campus: string
-  description: string
-  websiteUrl: string
-  headUsername: string
-  schoolId: string | null
-  departmentId: string | null
-}
+const CreateResearchGroupModal = (props: ICreateResearchGroupModalProps) => {
+  const { opened, onClose, onSubmit } = props
 
-const CreateResearchGroupModal = ({
-  opened,
-  onClose,
-  onSubmit,
-}: ICreateResearchGroupModalProps) => {
   return (
-    <Modal opened={opened} onClose={onClose} title='Create Research Group' centered>
-      <ResearchGroupForm
-        onSubmit={(values) => onSubmit(values)}
-        submitLabel='Create Research Group'
-      />
+    <Modal
+      title='Create research group'
+      size='medium'
+      opened={opened}
+      onClose={onClose}
+      closeOnOutsideClick={false}
+    >
+      <CreateForm onSubmit={onSubmit} />
     </Modal>
+  )
+}
+
+const CreateForm = ({ onSubmit }: Pick<ICreateResearchGroupModalProps, 'onSubmit'>) => {
+  const form = useResearchGroupForm()
+
+  return (
+    <ModalBody
+      onSubmit={form.onSubmit((values) => onSubmit(toPayload(values)))}
+      actions={
+        <Button type='submit' loading={form.submitting}>
+          Create research group
+        </Button>
+      }
+    >
+      <ResearchGroupFields form={form} />
+    </ModalBody>
   )
 }
 

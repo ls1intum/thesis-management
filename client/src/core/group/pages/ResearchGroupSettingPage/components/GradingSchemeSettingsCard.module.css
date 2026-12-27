@@ -1,0 +1,33 @@
+@layer app {
+  .weight {
+    min-width: 7rem;
+    max-width: 9rem;
+  }
+
+  .total {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The table reaches the border, everything else keeps the distance of a section */
+  .text {
+    padding: 1rem 1.125rem;
+  }
+
+  .text + * {
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .footer {
+    padding: 1rem 1.125rem;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  /* A row is a block on a phone and has to use the whole width */
+  @media (max-width: 700px) {
+    .name {
+      width: 100%;
+    }
+  }
+}

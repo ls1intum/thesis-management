@@ -1,0 +1,26 @@
+@layer app {
+  .card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 1rem 1.125rem;
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-xl);
+    background: var(--tumaet-ui-content-background);
+  }
+
+  .card p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .name {
+    font-weight: 650;
+    color: var(--tumaet-ui-text-hover-color);
+  }
+
+  .studies {
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+}

@@ -1,120 +1,60 @@
 import { useEffect, useRef, useState } from 'react'
-import { Group, NumberInput, Stack, Text } from '@mantine/core'
-import { useDebouncedValue } from '@mantine/hooks'
-import { ResearchGroupSettingsCard } from '@/core/group/pages/ResearchGroupSettingPage/components/ResearchGroupSettingsCard'
-import { doRequest } from '@/core/requests/request'
-import { useParams } from 'react-router'
-import { showSimpleError } from '@/core/utils/notification'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import type { IResearchGroupSettings } from '@/core/group/requests/responses/researchGroupSettings'
+import type { ISettingsCardProps } from '@/core/group/hooks/useSaveSettings'
+import { useSaveSettings } from '@/core/group/hooks/useSaveSettings'
+import { findNumberProblem } from '@/core/group/utils/validation'
+import { useDebounced } from '@/core/hooks/debounce'
+import { NumberField } from '@/core/ui/NumberField'
+import { showSimpleSuccess } from '@/core/utils/notification'
+import { ResearchGroupSettingsCard } from './ResearchGroupSettingsCard'
 
-interface PresentaionSettingsProps {
-  presentationDurationSettings: number
-  setPresentationDurationSettings: (value: number) => void
-}
+const MIN_MINUTES = 2
+const TYPING_PAUSE = 500
 
-const MIN_DURATION_MINUTES = 2
+/** Usual length of a presentation. It is saved shortly after the last change. */
+const PresentationSettingsCard = ({ settings, onSaved }: ISettingsCardProps) => {
+  const save = useSaveSettings()
+  const stored = settings.presentationSettings.presentationSlotDuration
 
-// Mantine's NumberInput emits `''` when the field is cleared. We hold the
-// raw value (number or '') in local state so the input visually stays empty
-// during editing instead of snapping to "0 minutes" via Number('') === 0.
-type DurationInputValue = number | ''
+  const [duration, setDuration] = useState<number | null>(stored)
+  const settled = useDebounced(duration, TYPING_PAUSE)
+  const problem = findNumberProblem(settled, MIN_MINUTES)
 
-const PresentationSettingsCard = ({
-  presentationDurationSettings,
-  setPresentationDurationSettings,
-}: PresentaionSettingsProps) => {
-  const { researchGroupId } = useParams<{ researchGroupId: string }>()
-
-  // Local state for the input so intermediate keystrokes don't each trigger a
-  // POST. Without this, Mantine's NumberInput fires onChange for every parse
-  // event (e.g. '', 4, 45 when filling "45"), causing overlapping saves that
-  // race on the server and can land in any order.
-  const [localDuration, setLocalDuration] = useState<DurationInputValue>(
-    presentationDurationSettings,
-  )
-  const [debouncedDuration] = useDebouncedValue(localDuration, 500)
-
-  // Track whether a save is currently in flight so the prop-sync effect below
-  // doesn't clobber a user keystroke that lands while the server is still
-  // processing the previous save.
-  const savePendingRef = useRef(false)
-
-  // Re-sync local state when the prop changes (initial load, navigation,
-  // successful save response). Skip while a save is in flight — otherwise
-  // the prop update from a slightly-stale save response would overwrite
-  // characters the user has typed since.
-  useEffect(() => {
-    if (savePendingRef.current) return
-    setLocalDuration(presentationDurationSettings)
-  }, [presentationDurationSettings])
+  const [isSaving, setIsSaving] = useState(false)
+  const lastSent = useRef<number>(undefined)
 
   useEffect(() => {
-    if (typeof debouncedDuration !== 'number') return
-    if (debouncedDuration === presentationDurationSettings) return
-    if (!Number.isFinite(debouncedDuration) || debouncedDuration < MIN_DURATION_MINUTES) return
+    if (settled === stored) {
+      lastSent.current = undefined
+      return
+    }
+    // One request at a time, so that the last value wins. A value that failed is not sent again on its own.
+    if (isSaving || problem || settled === null || settled === lastSent.current) {
+      return
+    }
 
-    savePendingRef.current = true
-    doRequest<IResearchGroupSettings>(
-      `/v2/research-group-settings/${researchGroupId}`,
-      {
-        method: 'POST',
-        requiresAuth: true,
-        data: {
-          presentationSettings: {
-            presentationSlotDuration: debouncedDuration,
-          },
-        },
-      },
-      (res) => {
-        savePendingRef.current = false
-        if (res.ok) {
-          setPresentationDurationSettings(res.data.presentationSettings.presentationSlotDuration)
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-      },
-    )
-    // `researchGroupId` is stable for the lifetime of this card (route param;
-    // a different group would unmount/remount this tree) and
-    // `setPresentationDurationSettings` is a stable setter from the parent —
-    // both are intentionally omitted from the dependency list.
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- see comment above
-  }, [debouncedDuration, presentationDurationSettings])
+    lastSent.current = settled
+    setIsSaving(true)
+    void save({ presentationSettings: { presentationSlotDuration: settled } }).then((saved) => {
+      setIsSaving(false)
+      if (saved) {
+        onSaved({ presentationSettings: saved.presentationSettings })
+        showSimpleSuccess('Length of presentations saved.')
+      } else {
+        setDuration((current) => (current === settled ? stored : current))
+      }
+    })
+  }, [settled, stored, problem, isSaving, save, onSaved])
 
   return (
-    <ResearchGroupSettingsCard
-      title='Presentation Settings'
-      subtle='Configure settings related to presentations of this research group.'
-    >
-      <Stack>
-        <Group wrap='nowrap' w={'100%'}>
-          <Stack gap={2} w={'100%'}>
-            <Text size='sm' fw={500}>
-              Presentation Slot Duration
-            </Text>
-            <Text size='xs' c='dimmed'>
-              Default duration for a presentation slot of this research group.
-            </Text>
-            <NumberInput
-              placeholder="Don't enter less than 2 minutes"
-              min={MIN_DURATION_MINUTES}
-              suffix=' minutes'
-              value={localDuration}
-              pt={6}
-              onChange={(value) => {
-                if (value === '' || value === null || value === undefined) {
-                  setLocalDuration('')
-                  return
-                }
-                const parsed = typeof value === 'number' ? value : Number(value)
-                setLocalDuration(Number.isFinite(parsed) ? parsed : '')
-              }}
-              w={'100%'}
-            />
-          </Stack>
-        </Group>
-      </Stack>
+    <ResearchGroupSettingsCard title='Presentations'>
+      <NumberField
+        label='Usual length of a presentation in minutes'
+        hint='Suggested for every new presentation slot of this group. Changes are saved on their own.'
+        required
+        value={duration}
+        onChange={setDuration}
+        error={problem}
+      />
     </ResearchGroupSettingsCard>
   )
 }

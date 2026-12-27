@@ -1,60 +1,48 @@
-import { Button, Flex, Modal, Stack, Text } from '@mantine/core'
+import { Button } from '@tumaet/ui-react'
+import { useForm } from '@/core/hooks/form'
+import { Modal, ModalBody } from '@/core/ui/Modal'
+import type { IDirectoryPerson } from '@/core/user/components/KeycloakUserAutocomplete.tsx/KeycloakUserAutocomplete'
 import KeycloakUserAutocomplete from '@/core/user/components/KeycloakUserAutocomplete.tsx/KeycloakUserAutocomplete'
-import { useState } from 'react'
 
 interface IAddResearchGroupMemberModalProps {
   opened: boolean
   onClose: () => void
-  researchGroupName: string
-  handleAddMember: (username: string) => void
+  groupName: string
+  onAdd: (person: IDirectoryPerson) => unknown
 }
 
-const AddResearchGroupMemberModal = ({
-  opened,
-  onClose,
-  researchGroupName,
-  handleAddMember,
-}: IAddResearchGroupMemberModalProps) => {
-  const [userDisplayLabel, setUserDisplayLabel] = useState('')
-  const [selectedUsername, setSelectedUsername] = useState('')
+const AddResearchGroupMemberModal = (props: IAddResearchGroupMemberModalProps) => {
+  const { opened, onClose, groupName, onAdd } = props
 
   return (
-    <Modal
-      opened={opened}
-      onClose={onClose}
-      title={<Text fw={500}>{`Add member to ${researchGroupName}`}</Text>}
-      centered
-      size='xl'
-    >
-      <Stack>
-        <Text size='sm' c='dimmed'>
-          Search by username, full name, or email
-        </Text>
-
-        <KeycloakUserAutocomplete
-          selectedLabel={userDisplayLabel}
-          onSelect={(username, label) => {
-            setUserDisplayLabel(label)
-            setSelectedUsername(username)
-          }}
-          placeholder='Find members...'
-        ></KeycloakUserAutocomplete>
-
-        <Flex justify='flex-end'>
-          <Button
-            ml='sm'
-            onClick={() => {
-              handleAddMember(selectedUsername)
-              setUserDisplayLabel('')
-              setSelectedUsername('')
-            }}
-            disabled={!selectedUsername}
-          >
-            Add Member
-          </Button>
-        </Flex>
-      </Stack>
+    <Modal title={`Add member to ${groupName}`} opened={opened} onClose={onClose}>
+      <AddForm onAdd={onAdd} />
     </Modal>
+  )
+}
+
+const AddForm = ({ onAdd }: Pick<IAddResearchGroupMemberModalProps, 'onAdd'>) => {
+  const form = useForm({
+    initialValues: { person: null as IDirectoryPerson | null },
+    validate: ({ person }) => ({ person: person ? undefined : 'Choose a person.' }),
+  })
+
+  return (
+    <ModalBody
+      onSubmit={form.onSubmit(({ person }) => person && onAdd(person))}
+      actions={
+        <Button type='submit' loading={form.submitting}>
+          Add member
+        </Button>
+      }
+    >
+      <KeycloakUserAutocomplete
+        label='Person'
+        required
+        hint='Search by name, username or email address. People who are already in a research group cannot be added.'
+        {...form.field('person')}
+      />
+    </ModalBody>
   )
 }
 

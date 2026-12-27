@@ -1,199 +1,155 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { MagnifyingGlassIcon, UsersThreeIcon } from '@phosphor-icons/react'
+import { Button, EmptyState, SearchField } from '@tumaet/ui-react'
+import type { IResearchGroupPayload } from '@/core/group/components/ResearchGroupForm/useResearchGroupForm'
+import CreateResearchGroupModal from '@/core/group/pages/ResearchGroupAdminPage/components/CreateResearchGroupModal'
+import ResearchGroupCard from '@/core/group/pages/ResearchGroupAdminPage/components/ResearchGroupCard'
+import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
+import { useDebounced } from '@/core/hooks/debounce'
 import { usePageTitle } from '@/core/hooks/theme'
-import {
-  Box,
-  Button,
-  Flex,
-  Loader,
-  SimpleGrid,
-  Stack,
-  TextInput,
-  Title,
-  Text,
-  Pagination,
-} from '@mantine/core'
-import { MagnifyingGlass, Plus, UsersThree } from '@phosphor-icons/react'
+import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
-import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
+import { CardList } from '@/core/ui/CardList'
+import { ListPaginator } from '@/core/ui/ListPaginator'
+import { Loading } from '@/core/ui/Loading'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
 import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import ResearchGroupCard from '@/core/group/pages/ResearchGroupAdminPage/components/ResearchGroupCard'
-import type { ResearchGroupFormValues } from '@/core/group/pages/ResearchGroupAdminPage/components/CreateResearchGroupModal'
-import CreateResearchGroupModal from '@/core/group/pages/ResearchGroupAdminPage/components/CreateResearchGroupModal'
-import { useDebouncedValue } from '@mantine/hooks'
-import { EmptyState } from '@tumaet/ui-react'
+
+const PAGE_SIZE = 30
+const TYPING_PAUSE = 300
+
+const NO_GROUPS: PaginationResponse<IResearchGroup> = {
+  content: [],
+  totalPages: 0,
+  totalElements: 0,
+  last: true,
+  pageNumber: 0,
+  pageSize: PAGE_SIZE,
+}
 
 const ResearchGroupAdminPage = () => {
-  usePageTitle('Theses Overview')
+  usePageTitle('Research groups')
 
-  const [searchKey, setSearchKey] = useState('')
-  const [debouncedSearch] = useDebouncedValue(searchKey, 300)
-  const [researchGroupsLoading, setResearchGroupsLoading] = useState(false)
-
-  const [researchGroups, setResearchGroups] = useState<PaginationResponse<IResearchGroup>>()
-
-  const [createResearchGroupModalOpened, setCreateResearchGroupModalOpened] = useState(false)
-
+  const [text, setText] = useState('')
+  const search = useDebounced(text.trim(), TYPING_PAUSE)
   const [page, setPage] = useState(0)
-  const limit = 30
 
-  const fetchResearchGroups = (searchPage: number) => {
-    setResearchGroupsLoading(true)
-    doRequest<PaginationResponse<IResearchGroup>>(
+  const [groups, setGroups] = useState<PaginationResponse<IResearchGroup>>()
+  const [isLoading, setIsLoading] = useState(false)
+  const [isCreating, setIsCreating] = useState(false)
+
+  const load = useCallback(() => {
+    setIsLoading(true)
+
+    return doRequest<PaginationResponse<IResearchGroup>>(
       '/v2/research-groups',
-      {
-        method: 'GET',
-        requiresAuth: true,
-        params: {
-          page: searchPage,
-          limit: limit,
-          search: debouncedSearch.trim(),
-        },
-      },
+      { method: 'GET', requiresAuth: true, params: { page, limit: PAGE_SIZE, search } },
       (res) => {
+        setIsLoading(false)
         if (res.ok) {
-          setResearchGroups({
-            ...res.data,
-            content: res.data.content,
-          })
-          if (searchPage !== page) {
-            setPage(searchPage)
-          }
+          setGroups(res.data)
         } else {
+          setGroups(NO_GROUPS)
           showSimpleError(getApiResponseErrorMessage(res))
-          setResearchGroups({
-            content: [],
-            totalPages: 0,
-            totalElements: 0,
-            last: true,
-            pageNumber: 0,
-            pageSize: -1,
-          })
         }
-        setResearchGroupsLoading(false)
       },
     )
+  }, [page, search])
+
+  useEffect(() => load(), [load])
+
+  const create = async (payload: IResearchGroupPayload) => {
+    const response = await doRequest('/v2/research-groups', {
+      method: 'POST',
+      requiresAuth: true,
+      data: payload,
+    })
+
+    if (response.ok) {
+      setIsCreating(false)
+      showSimpleSuccess('Research group created.')
+      load()
+    } else {
+      showSimpleError(getApiResponseErrorMessage(response))
+    }
   }
 
-  useEffect(() => {
-    fetchResearchGroups(0)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchResearchGroups is recreated each render; only re-run on debounced search change
-  }, [debouncedSearch])
-
-  const handleCreateResearchGroup = (values: ResearchGroupFormValues) => {
-    const body = {
-      headUsername: values.headUsername,
-      name: values.name,
-      abbreviation: values.abbreviation,
-      campus: values.campus,
-      description: values.description,
-      websiteUrl: values.websiteUrl,
-      schoolId: values.schoolId,
-      departmentId: values.departmentId,
+  const list = () => {
+    if (!groups) {
+      return (
+        <Section>
+          <Loading>Loading research groups</Loading>
+        </Section>
+      )
     }
 
-    doRequest(
-      '/v2/research-groups',
-      {
-        method: 'POST',
-        requiresAuth: true,
-        data: body,
-      },
-      (res) => {
-        if (res.ok) {
-          showSimpleSuccess('Research group created.')
-          setCreateResearchGroupModalOpened(false)
-          fetchResearchGroups(page)
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-      },
+    const content = groups.content ?? []
+
+    if (content.length === 0) {
+      return (
+        <Section>
+          {search ? (
+            <EmptyState
+              variant='plain'
+              icon={<MagnifyingGlassIcon />}
+              title='No research groups found'
+              description='Try another search text.'
+            />
+          ) : (
+            <EmptyState
+              variant='plain'
+              icon={<UsersThreeIcon />}
+              title='No research groups yet'
+              description='Create the first one to get started.'
+            />
+          )}
+        </Section>
+      )
+    }
+
+    return (
+      <CardList label='Research groups' busy={isLoading}>
+        {content.map((group) => (
+          <ResearchGroupCard key={group.id} group={group} />
+        ))}
+      </CardList>
     )
   }
 
   return (
-    <Stack h={'100%'}>
-      <Title>Research Groups</Title>
-      <Flex
-        justify='space-between'
-        align='stretch'
-        gap='md'
-        direction={{ base: 'column', sm: 'row' }}
-      >
-        <Box style={{ flex: 1 }}>
-          <TextInput
-            w='100%'
-            placeholder='Search Research Groups...'
-            leftSection={<MagnifyingGlass size={16} />}
-            value={searchKey}
-            onChange={(x) => setSearchKey(x.target.value || '')}
-          />
-        </Box>
-        <Button
-          w={{ base: '100%', sm: 'auto' }}
-          leftSection={<Plus />}
-          onClick={() => setCreateResearchGroupModalOpened(true)}
-        >
-          Create Research Group
-        </Button>
-      </Flex>
-      <Box flex={1}>
-        {researchGroupsLoading ? (
-          <Flex justify='center' align='center'>
-            <Loader color='blue' />
-          </Flex>
-        ) : researchGroups && (researchGroups.content ?? []).length === 0 ? (
-          <EmptyState
-            title={searchKey.length === 0 ? 'No research groups yet' : 'No research groups found'}
-            description={
-              searchKey.length === 0
-                ? 'Create the first research group to get started.'
-                : 'Try changing the search term or create a new research group.'
-            }
-            icon={searchKey.length === 0 ? <UsersThree /> : <MagnifyingGlass />}
-          />
-        ) : (
-          <SimpleGrid
-            cols={{ base: 1, sm: 2, xl: 3 }}
-            spacing={{ base: 'xs', sm: 'sm', xl: 'md' }}
-            verticalSpacing={{ base: 'xs', sm: 'sm', xl: 'md' }}
-          >
-            {(researchGroups?.content ?? []).map((group) => (
-              <ResearchGroupCard key={group.id} {...group} />
-            ))}
-          </SimpleGrid>
-        )}
-      </Box>
-
-      <Flex justify={'space-between'} align={'center'} gap='md'>
-        <Text size='sm'>
-          {researchGroups && researchGroups.totalElements > 0 ? (
-            <>
-              {page * limit + 1}–{Math.min((page + 1) * limit, researchGroups.totalElements)} /{' '}
-              {researchGroups.totalElements}
-            </>
-          ) : (
-            '0 results'
-          )}
-        </Text>
-
-        <Pagination
-          value={page + 1}
-          onChange={(p) => {
-            setPage(p - 1)
-            fetchResearchGroups(p - 1)
-          }}
-          total={researchGroups ? researchGroups.totalPages : 1}
-          size='sm'
-        />
-      </Flex>
-
+    <Stack className='tumaet-ui-root'>
+      <PageHeader
+        title='Research groups'
+        actions={
+          <Button size='small' onClick={() => setIsCreating(true)}>
+            Create research group
+          </Button>
+        }
+      />
+      <SearchField
+        placeholder='Search research groups'
+        value={text}
+        onValueChange={(next) => {
+          setText(next)
+          setPage(0)
+        }}
+      />
+      {list()}
+      <ListPaginator
+        label='Pages of the research groups'
+        total={groups?.totalElements ?? 0}
+        page={page}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
       <CreateResearchGroupModal
-        opened={createResearchGroupModalOpened}
-        onClose={() => setCreateResearchGroupModalOpened(false)}
-        onSubmit={handleCreateResearchGroup}
-      ></CreateResearchGroupModal>
+        opened={isCreating}
+        onClose={() => setIsCreating(false)}
+        onSubmit={create}
+      />
     </Stack>
   )
 }

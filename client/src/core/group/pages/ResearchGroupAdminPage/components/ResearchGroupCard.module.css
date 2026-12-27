@@ -1,0 +1,23 @@
+@layer app {
+  .description {
+    flex-basis: 100%;
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+  }
+
+  .label {
+    color: var(--tumaet-ui-muted-color);
+  }
+}

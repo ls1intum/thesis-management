@@ -1,115 +1,59 @@
-import { useEffect, useState } from 'react'
-import { Button, Group, Stack, TextInput } from '@mantine/core'
-import { ResearchGroupSettingsCard } from '@/core/group/pages/ResearchGroupSettingPage/components/ResearchGroupSettingsCard'
-import { useForm } from '@mantine/form'
-import { doRequest } from '@/core/requests/request'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
-import { useParams } from 'react-router'
-import type {
-  IResearchGroupSettings,
-  IResearchGroupSettingsWritingGuide,
-} from '@/core/group/requests/responses/researchGroupSettings'
+import { Button } from '@tumaet/ui-react'
+import groupClasses from '@/core/group/group.module.css'
+import type { ISettingsCardProps } from '@/core/group/hooks/useSaveSettings'
+import { useSaveSettings } from '@/core/group/hooks/useSaveSettings'
+import { useStoredForm } from '@/core/group/hooks/useStoredForm'
+import { Stack } from '@/core/ui/Stack'
+import { TextField } from '@/core/ui/TextField'
+import { showSimpleSuccess } from '@/core/utils/notification'
+import { ResearchGroupSettingsCard } from './ResearchGroupSettingsCard'
 
-interface ScientificWritingGuideSettingsCardProps {
-  writingGuideSettings?: IResearchGroupSettingsWritingGuide
-  setWritingGuideSettings: (data: IResearchGroupSettingsWritingGuide) => void
-}
+const ScientificWritingGuideSettingsCard = ({ settings, onSaved }: ISettingsCardProps) => {
+  const save = useSaveSettings()
 
-const ScientificWritingGuideSettingsCard = ({
-  writingGuideSettings,
-  setWritingGuideSettings,
-}: ScientificWritingGuideSettingsCardProps) => {
-  const { researchGroupId } = useParams<{ researchGroupId: string }>()
-  const [saving, setSaving] = useState(false)
+  const form = useStoredForm(
+    { link: settings.writingGuideSettings.scientificWritingGuideLink ?? '' },
+    ({ link }) => ({
+      link:
+        link.trim() && !URL.canParse(link.trim())
+          ? 'Enter a complete address, such as https://example.com/guide.'
+          : undefined,
+    }),
+  )
 
-  const form = useForm({
-    initialValues: {
-      scientificWritingGuideLink: writingGuideSettings?.scientificWritingGuideLink ?? '',
-    },
-    validateInputOnChange: true,
-    validate: {
-      scientificWritingGuideLink: (value) => {
-        const trimmed = value.trim()
-        if (!trimmed) return null
-        try {
-          new URL(trimmed)
-          return null
-        } catch {
-          return 'Enter a valid URL'
-        }
-      },
-    },
-  })
-
-  useEffect(() => {
-    form.setValues({
-      scientificWritingGuideLink: writingGuideSettings?.scientificWritingGuideLink ?? '',
+  const submit = async ({ link }: { link: string }) => {
+    const saved = await save({
+      writingGuideSettings: { scientificWritingGuideLink: link.trim() || null },
     })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-sync when the server-provided link value changes
-  }, [writingGuideSettings?.scientificWritingGuideLink])
 
-  const hasChanges =
-    (writingGuideSettings?.scientificWritingGuideLink ?? '') !==
-    form.values.scientificWritingGuideLink
-
-  const updateWritingGuideSettings = () => {
-    setSaving(true)
-    doRequest<IResearchGroupSettings>(
-      `/v2/research-group-settings/${researchGroupId}`,
-      {
-        method: 'POST',
-        requiresAuth: true,
-        data: {
-          writingGuideSettings: {
-            scientificWritingGuideLink: form.values.scientificWritingGuideLink.trim() || null,
-          },
-        },
-      },
-      (res) => {
-        setSaving(false)
-        if (res.ok) {
-          if (
-            res.data.writingGuideSettings.scientificWritingGuideLink !==
-            writingGuideSettings?.scientificWritingGuideLink
-          ) {
-            setWritingGuideSettings(res.data.writingGuideSettings)
-          }
-          showSimpleSuccess('Scientific writing guide settings updated successfully.')
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-      },
-    )
+    if (saved) {
+      onSaved({ writingGuideSettings: saved.writingGuideSettings })
+      showSimpleSuccess('Writing guide saved.')
+    }
   }
 
   return (
-    <ResearchGroupSettingsCard
-      title='Scientific Writing Guide'
-      subtle='Link to a guide that explains scientific writing standards for this research group.'
-    >
-      <form onSubmit={form.onSubmit(updateWritingGuideSettings)}>
+    <ResearchGroupSettingsCard title='Scientific writing guide'>
+      <form noValidate onSubmit={(event) => void form.onSubmit(submit)(event)}>
         <Stack>
-          <TextInput
-            label='Scientific writing guide URL (optional)'
-            description='Students will see a dashboard task linking to this guide. Leave empty to disable.'
+          <TextField
+            label='Address of the writing guide'
+            type='url'
             placeholder='https://example.com/writing-guide'
-            value={form.values.scientificWritingGuideLink}
-            onChange={(event) =>
-              form.setFieldValue('scientificWritingGuideLink', event.currentTarget.value)
-            }
-            error={form.errors.scientificWritingGuideLink}
-            disabled={saving}
+            hint='Students get a task on their dashboard that links to it. Without an address there is no such task.'
+            {...form.field('link')}
           />
-          <Group justify='flex-end'>
+          <div className={groupClasses.actions}>
             <Button
               type='submit'
-              loading={saving}
-              disabled={!hasChanges || Object.keys(form.errors).length > 0}
+              variant='outlined'
+              severity='secondary'
+              disabled={!form.isDirty}
+              loading={form.submitting}
             >
-              Save
+              Save writing guide
             </Button>
-          </Group>
+          </div>
         </Stack>
       </form>
     </ResearchGroupSettingsCard>
