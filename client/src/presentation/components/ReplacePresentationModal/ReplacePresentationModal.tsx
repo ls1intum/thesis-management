@@ -182,7 +182,8 @@ const PresentationForm = (props: IReplacePresentationModalProps) => {
       />
       <TextField
         label='Stream link'
-        type='url'
+        // Not `type='url'`: the browser would refuse stored links without a protocol
+        inputMode='url'
         placeholder='https://'
         {...form.field('streamUrl')}
       />
