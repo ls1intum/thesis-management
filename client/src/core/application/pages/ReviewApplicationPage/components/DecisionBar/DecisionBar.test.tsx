@@ -11,7 +11,7 @@ vi.mock('@/core/hooks/authentication', () => ({ useLoggedInUser: () => ({ userId
 
 const onChange = vi.fn()
 
-const renderBar = (changes: Partial<IApplication>) => {
+const bar = (changes: Partial<IApplication>) => {
   const application = {
     applicationId: 'a1',
     user: { userId: 's1', firstName: 'Ada', lastName: 'Lovelace' },
@@ -20,8 +20,9 @@ const renderBar = (changes: Partial<IApplication>) => {
     ...changes,
   } as unknown as IApplication
 
-  render(<DecisionBar application={application} onChange={onChange} afterDecision={createRef()} />)
+  return <DecisionBar application={application} onChange={onChange} afterDecision={createRef()} />
 }
+const renderBar = (changes: Partial<IApplication>) => render(bar(changes))
 
 const buttons = () => screen.queryAllByRole('button').map((button) => button.textContent)
 
@@ -80,5 +81,45 @@ describe('DecisionBar', () => {
       requiresAuth: true,
       data: { reason, notifyUser: true },
     })
+  })
+
+  it.each(['Accept…', 'Reject…'])(
+    '"%s" names the student, and closes if another application takes the place',
+    async (button) => {
+      const { rerender } = renderBar({})
+      await userEvent.click(screen.getByRole('button', { name: button }))
+      expect(await screen.findByRole('dialog')).toHaveTextContent('Ada Lovelace')
+
+      rerender(bar({ applicationId: 'a2' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(doRequest).not.toHaveBeenCalled()
+    },
+  )
+
+  it('keeps a comment that was saved while the student was added to the interviews', async () => {
+    let answer: (response: unknown) => void = () => undefined
+    doRequest.mockReturnValue(new Promise((resolve) => (answer = resolve)))
+    const { rerender } = renderBar({ comment: '' })
+    await userEvent.click(screen.getByRole('button', { name: 'Add to interviews' }))
+
+    rerender(bar({ comment: 'Knows Java' }))
+    answer({ ok: true, status: 200, data: {} })
+    await waitFor(() =>
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining({ state: ApplicationState.INTERVIEWING, comment: 'Knows Java' }),
+      ),
+    )
+  })
+
+  it('does not wait for the previous application', async () => {
+    doRequest.mockReturnValue(new Promise(() => undefined))
+    const { rerender } = renderBar({})
+    await userEvent.click(screen.getByRole('button', { name: 'Add to interviews' }))
+    expect(screen.getByRole('button', { name: /Add to interviews/ })).toHaveAttribute('aria-busy')
+
+    rerender(bar({ applicationId: 'a2' }))
+    expect(screen.getByRole('button', { name: 'Add to interviews' })).not.toHaveAttribute(
+      'aria-busy',
+    )
   })
 })

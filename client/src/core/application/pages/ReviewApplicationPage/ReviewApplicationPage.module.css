@@ -4,6 +4,11 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* It only gets the focus so that the keyboard continues there */
+  .columns:focus {
+    outline: 0;
+  }
+
   .hint {
     margin: 0;
     padding: 4rem 1.375rem;

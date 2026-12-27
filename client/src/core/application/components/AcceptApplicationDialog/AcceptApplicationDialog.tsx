@@ -13,7 +13,7 @@ import { SelectField } from '@/core/ui/SelectField'
 import { TextField } from '@/core/ui/TextField'
 import uiClasses from '@/core/ui/ui.module.css'
 import { UsersField } from '@/core/user/components/PeopleField/UsersField'
-import { getDefaultLanguage } from '@/core/utils/format'
+import { formatUser, getDefaultLanguage } from '@/core/utils/format'
 import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 
 interface IAcceptApplicationDialogProps {
@@ -131,7 +131,10 @@ const AcceptForm = ({ application, onClose, onAccepted }: AcceptFormProps) => {
         </Button>
       }
     >
-      <p>This creates the thesis. You can still change these details there.</p>
+      <p>
+        This creates the thesis for {formatUser(application.user) || 'Unknown person'}. You can
+        still change these details there.
+      </p>
       <TextField label='Thesis title' required {...field('title')} />
       <div className={uiClasses.fields}>
         <SelectField

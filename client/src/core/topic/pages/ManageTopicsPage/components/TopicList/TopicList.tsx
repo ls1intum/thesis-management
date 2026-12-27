@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { EmptyState, Tag } from '@tumaet/ui-react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { useTopicsContext } from '@/core/topic/providers/TopicsProvider/hooks'
 import type { ITopicOverview } from '@/core/topic/requests/responses/topic'
 import { TopicState } from '@/core/topic/requests/responses/topic'
@@ -20,6 +20,7 @@ interface ITopicListProps {
 /** Topics of the surrounding `TopicsProvider` with the actions of the people who manage them. */
 export const TopicList = ({ onEdit }: ITopicListProps) => {
   const { topics, page, setPage, limit, isLoading } = useTopicsContext()
+  const navigate = useNavigate()
 
   const lastPage = Math.max((topics?.totalPages ?? 0) - 1, 0)
   const isBehindLastPage = topics !== undefined && !isLoading && page > lastPage
@@ -60,6 +61,7 @@ export const TopicList = ({ onEdit }: ITopicListProps) => {
         busy={isLoading}
         rows={content}
         rowKey={({ topicId }) => topicId}
+        onRowClick={({ topicId }) => void navigate(`/topics/${topicId}`)}
         columns={[
           { key: 'title', title: 'Topic', render: (topic) => <Title topic={topic} /> },
           {

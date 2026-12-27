@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useState } from 'react'
 import { FadersHorizontalIcon } from '@phosphor-icons/react'
 import {
   Button,
@@ -14,6 +15,9 @@ import { CheckboxField } from './CheckboxField'
 import classes from './SearchFilters.module.css'
 import type { IOption } from './SelectField'
 import { SelectField } from './SelectField'
+
+/** Longer lists get a field to find an option. */
+const MAX_LENGTH_WITHOUT_FIELD = 10
 
 export interface IFilter {
   label: string
@@ -101,11 +105,27 @@ const Active = ({ options, value, onChange, unknownLabel }: IFilter) =>
     )
   })
 
-const Options = ({ label, options = [], value, onChange }: IFilter) =>
-  options.length > 0 && (
+const Options = ({ label, options = [], value, onChange }: IFilter) => {
+  const [text, setText] = useState('')
+
+  if (options.length === 0) {
+    return null
+  }
+
+  const searched = text.trim().toLowerCase()
+  const found = options.filter((option) => option.label.toLowerCase().includes(searched))
+
+  return (
     <fieldset className={classes.options}>
       <legend>{label}</legend>
-      {options.map((option) => (
+      {options.length > MAX_LENGTH_WITHOUT_FIELD && (
+        <SearchField
+          value={text}
+          onValueChange={setText}
+          placeholder={`Find ${label.toLowerCase()}`}
+        />
+      )}
+      {found.map((option) => (
         <CheckboxField
           key={option.value}
           label={option.label}
@@ -117,5 +137,11 @@ const Options = ({ label, options = [], value, onChange }: IFilter) =>
           }
         />
       ))}
+      {found.length === 0 && (
+        <p role='status' className={classes.nothing}>
+          Nothing found
+        </p>
+      )}
     </fieldset>
   )
+}

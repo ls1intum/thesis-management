@@ -49,4 +49,9 @@
     font-weight: 650;
     color: var(--tumaet-ui-text-hover-color);
   }
+
+  .nothing {
+    margin: 0;
+    color: var(--tumaet-ui-muted-color);
+  }
 }

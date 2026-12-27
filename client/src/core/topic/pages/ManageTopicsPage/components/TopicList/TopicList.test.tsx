@@ -112,6 +112,12 @@ describe('TopicList', () => {
     expect(currentPath()).toBe('/topics/topic-1')
   })
 
+  it('opens a topic with a click anywhere in its row', async () => {
+    renderList([topic])
+    await userEvent.click(screen.getByRole('cell', { name: '2026-12-01' }))
+    expect(currentPath()).toBe('/topics/topic-1')
+  })
+
   it('accepts topics without people and thesis types', () => {
     const { thesisTypes: _types, ...bare } = topic
     renderList([

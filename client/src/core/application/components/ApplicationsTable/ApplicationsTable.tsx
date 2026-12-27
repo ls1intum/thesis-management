@@ -72,7 +72,7 @@ const ApplicationsTable = (props: IApplicationsTableProps) => {
   const { linkTo, onOpen, renderActions } = props
 
   const navigate = useNavigate()
-  const { applications, sort, setSort, page, setPage, limit } = useApplicationsContext()
+  const { applications, isLoading, sort, setSort, page, setPage, limit } = useApplicationsContext()
 
   if (!applications) {
     return <Loading>Loading applications</Loading>
@@ -111,6 +111,7 @@ const ApplicationsTable = (props: IApplicationsTableProps) => {
           ...others,
           ...(renderActions ? [{ key: 'actions', title: 'Actions', render: renderActions }] : []),
         ]}
+        busy={isLoading}
         sort={sort}
         onSortChange={(next) => setSort(next as IApplicationsSort)}
         onRowClick={(application) =>
