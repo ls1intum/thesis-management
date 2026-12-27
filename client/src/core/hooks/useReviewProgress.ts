@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { IReviewProgressEvent } from '@/core/ws/reviewProgressSocket'
 import { subscribeToReviewProgress } from '@/core/ws/reviewProgressSocket'
 
@@ -12,7 +12,8 @@ export interface IReviewProgressStep {
  * Tracks the live per-call progress of one AI review job at a time. `start(jobId)` resets the step
  * list, subscribes, and resolves once the subscription is confirmed (or a bounded wait elapses) —
  * await it before firing the request the job belongs to, since progress events are not replayed.
- * `stop()` (also called automatically on unmount) should be invoked once that request has settled.
+ * `stop()` has to be called once that request has settled, however it ended. Nothing else ends the
+ * subscription: a part of the page that is hidden for a while must not miss the events in between.
  */
 export function useReviewProgress() {
   const [steps, setSteps] = useState<IReviewProgressStep[]>([])
@@ -56,8 +57,6 @@ export function useReviewProgress() {
     },
     [stop],
   )
-
-  useEffect(() => stop, [stop])
 
   return { steps, total, start, stop }
 }
