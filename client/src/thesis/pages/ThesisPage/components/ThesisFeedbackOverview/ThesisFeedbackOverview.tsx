@@ -24,7 +24,11 @@ import {
 } from '@/thesis/providers/ThesisProvider/hooks'
 import type { IThesis } from '@/thesis/requests/responses/thesis'
 import type { FeedbackType } from '@/thesis/utils/feedbackLabels'
-import { countByCategory, FEEDBACK_CATEGORY_OPTIONS } from '@/thesis/utils/feedbackLabels'
+import {
+  countByCategory,
+  describeFeedback,
+  FEEDBACK_CATEGORY_OPTIONS,
+} from '@/thesis/utils/feedbackLabels'
 import classes from './ThesisFeedbackOverview.module.css'
 
 type Feedback = NonNullable<IThesis['feedback']>
@@ -180,7 +184,7 @@ const FeedbackList = ({ type, feedback, versions, allowEdit }: IFeedbackListProp
   const query = search.trim().toLowerCase()
   const found = feedback.filter(
     (item) =>
-      item.feedback.toLowerCase().includes(query) &&
+      describeFeedback(item).toLowerCase().includes(query) &&
       (categories.length === 0 || (item.category && categories.includes(item.category))) &&
       (state === 'ALL' || Boolean(item.completedAt) === (state === 'RESOLVED')),
   )

@@ -10,6 +10,7 @@ import type { IThesis } from '@/thesis/requests/responses/thesis'
 import { ThesisFeedbackSource } from '@/thesis/requests/responses/thesis'
 import {
   CATEGORY_DESCRIPTION,
+  describeFeedback,
   humanizeFeedbackCategory,
   SEVERITY_DESCRIPTION,
   SEVERITY_TAG,
@@ -50,7 +51,7 @@ const FeedbackItem = (props: IFeedbackItemProps) => {
       />
       <div className={classes.body}>
         <p id={textId} className={classes.text}>
-          {item.feedback}
+          {describeFeedback(item)}
         </p>
         <FollowUpNote {...item} feedback={feedback} />
         <div className={classes.tags}>

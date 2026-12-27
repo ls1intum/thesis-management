@@ -3,6 +3,7 @@ import { CheckboxField } from '@/core/ui/CheckboxField'
 import { Disclosure } from '@/core/ui/Disclosure'
 import type { IEditChange } from '@/thesis/pages/ThesisPage/components/ThesisFeedbackRequestButton/feedbackEntry'
 import type { IThesis } from '@/thesis/requests/responses/thesis'
+import { describeFeedback } from '@/thesis/utils/feedbackLabels'
 
 interface ISavedFeedbackProps {
   feedback: NonNullable<IThesis['feedback']>
@@ -29,7 +30,7 @@ const SavedFeedback = ({ feedback, editChanges, onChange }: ISavedFeedbackProps)
       {feedback.map((item) => (
         <CheckboxField
           key={item.feedbackId}
-          label={item.feedback}
+          label={describeFeedback(item)}
           checked={isCompleted(item)}
           onChange={(completed) =>
             onChange((prev) => {

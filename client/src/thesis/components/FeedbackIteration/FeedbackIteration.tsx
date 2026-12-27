@@ -1,9 +1,10 @@
 import { Tag } from '@tumaet/ui-react'
+import { describeFeedback } from '@/thesis/utils/feedbackLabels'
 import classes from './FeedbackIteration.module.css'
 
 interface IFeedbackTextLookup {
   feedbackId: string
-  feedback: string
+  feedback?: string
 }
 
 interface IFollowUp {
@@ -43,7 +44,7 @@ export const FollowUpNote = (props: IFollowUpNoteProps) => {
       {deferredToSupervisor
         ? 'This issue kept coming back after written feedback, so it is best to talk about it.'
         : 'This issue was marked as addressed earlier, but it is still there in a newer version.'}
-      {original && ` Earlier entry: “${original.feedback}”`}
+      {original?.feedback && ` Earlier entry: “${original.feedback}”`}
     </p>
   )
 }
@@ -74,7 +75,7 @@ export const ResolvedFeedbackList = (props: IResolvedFeedbackListProps) => {
       <p>Resolved since the last review</p>
       <ul>
         {resolved.map((item) => (
-          <li key={item.feedbackId}>{item.feedback}</li>
+          <li key={item.feedbackId}>{describeFeedback(item)}</li>
         ))}
       </ul>
     </div>

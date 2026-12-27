@@ -5,6 +5,10 @@ import {
   ThesisFeedbackSource,
 } from '@/thesis/requests/responses/thesis'
 
+/** The requested change. Entries without a text exist, so that they need some words too. */
+export const describeFeedback = ({ feedback }: { feedback?: string }) =>
+  feedback?.trim() ? feedback : 'No description'
+
 /** Document that feedback is about. */
 export type FeedbackType = 'PROPOSAL' | 'THESIS'
 

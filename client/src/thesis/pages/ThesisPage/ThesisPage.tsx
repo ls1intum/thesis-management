@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Activity, useState } from 'react'
 import { FileTextIcon } from '@phosphor-icons/react'
 import { EmptyState, Message } from '@tumaet/ui-react'
 import { useParams, useSearchParams } from 'react-router'
@@ -39,6 +40,12 @@ const ThesisPageContent = () => {
   // Without a phase in the address, the page follows the thesis to its next phase
   const phase = phases.find(({ key }) => key === searchParams.get('phase')) ?? currentPhase(phases)
 
+  // Phases that were open stay on the page, so that nothing is lost that is typed but not saved yet
+  const [opened, setOpened] = useState<PhaseKey[]>([])
+  if (phase && !opened.includes(phase.key)) {
+    setOpened([...opened, phase.key])
+  }
+
   return (
     <Stack className='tumaet-ui-root'>
       <ThesisHeader />
@@ -61,7 +68,15 @@ const ThesisPageContent = () => {
       )}
       <div className={classes.columns}>
         {phase ? (
-          <Stack>{PANELS[phase.key]}</Stack>
+          <div>
+            {phases
+              .filter(({ key }) => opened.includes(key))
+              .map(({ key }) => (
+                <Activity key={key} mode={key === phase.key ? 'visible' : 'hidden'}>
+                  <Stack>{PANELS[key]}</Stack>
+                </Activity>
+              ))}
+          </div>
         ) : (
           <Section>
             <EmptyState

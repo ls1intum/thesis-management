@@ -138,7 +138,8 @@ export interface IThesis extends IThesisOverview {
   feedback?: Array<{
     feedbackId: string
     type: string
-    feedback: string
+    /** Missing if nobody described the change. */
+    feedback?: string
     requestedBy: IMinimalUser
     requestedAt: string
     completedAt: string | null

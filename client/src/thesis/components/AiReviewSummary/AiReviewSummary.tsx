@@ -13,7 +13,7 @@ interface IAiReviewSummaryProps {
     resolvedFeedbackIds?: string[] | null
   }
   /** Existing feedback on the same document, to name the entries that are resolved. */
-  feedback: Array<{ feedbackId: string; feedback: string }>
+  feedback: Array<{ feedbackId: string; feedback?: string }>
   /** Shown below, such as where the review comes from. */
   children: ReactNode
 }

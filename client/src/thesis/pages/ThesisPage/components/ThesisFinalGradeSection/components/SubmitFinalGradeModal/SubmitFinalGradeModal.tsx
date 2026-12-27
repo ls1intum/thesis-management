@@ -4,9 +4,9 @@ import { useForm } from '@/core/hooks/form'
 import { ApiError } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import { Modal, ModalBody } from '@/core/ui/Modal'
-import { SelectField } from '@/core/ui/SelectField'
 import { TextField } from '@/core/ui/TextField'
 import { RichTextField } from '@/core/ui/rich-text/RichTextField'
+import ThesisVisibilitySelect from '@/thesis/pages/ThesisPage/components/ThesisVisibilitySelect/ThesisVisibilitySelect'
 import {
   useLoadedThesisContext,
   useThesisUpdateAction,
@@ -20,21 +20,6 @@ interface ISubmitFinalGradeModalProps {
 }
 
 const MAX_GRADE_LENGTH = 10
-
-const VISIBILITY_OPTIONS = [
-  { value: 'PUBLIC', label: 'Public' },
-  { value: 'STUDENT', label: 'Students' },
-  { value: 'INTERNAL', label: 'Internal' },
-  { value: 'PRIVATE', label: 'Private' },
-]
-
-const VISIBILITY_EXPLANATIONS: Record<string, string> = {
-  PUBLIC:
-    'Everyone who is logged in can see the thesis. Once it is finished, it is also shown on the landing page.',
-  STUDENT: 'All students can see the thesis, and supervisors and examiners of the research group.',
-  INTERNAL: 'Supervisors and examiners of the research group can see the thesis.',
-  PRIVATE: 'Only the people who take part in the thesis can see it.',
-}
 
 const valuesOf = (thesis: IThesis) => ({
   finalGrade: thesis.grade?.finalGrade ?? '',
@@ -128,13 +113,7 @@ const SubmitFinalGradeModal = ({ opened, onClose }: ISubmitFinalGradeModalProps)
           hint='The student sees it on this page and in the email about the grade.'
           {...form.field('feedback')}
         />
-        <SelectField
-          label='Visibility of the thesis'
-          required
-          hint={VISIBILITY_EXPLANATIONS[visibility]}
-          options={VISIBILITY_OPTIONS}
-          {...form.field('visibility')}
-        />
+        <ThesisVisibilitySelect label='Visibility of the thesis' {...form.field('visibility')} />
       </ModalBody>
     </Modal>
   )

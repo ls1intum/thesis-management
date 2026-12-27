@@ -30,7 +30,7 @@ interface IFeedbackEntryFieldsProps {
   entry: IFeedbackEntry
   error?: string
   /** The existing feedback of the thesis, to show what the entry follows up. */
-  feedback: Array<{ feedbackId: string; feedback: string }>
+  feedback: Array<{ feedbackId: string; feedback?: string }>
   onChange: (patch: Partial<IFeedbackEntry>) => void
   onRemove: () => void
   classifying: boolean
