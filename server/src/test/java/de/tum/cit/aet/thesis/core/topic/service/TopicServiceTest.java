@@ -95,6 +95,7 @@ class TopicServiceTest {
 				any(),
 				any(),
 				any(),
+				any(),
 				any(PageRequest.class)
 		)).thenReturn(expectedPage);
 
@@ -119,6 +120,7 @@ class TopicServiceTest {
 				eq(new String[] { TopicState.OPEN.name()}),
 				eq(null),
 				eq(null),
+				eq(Instant.parse("2026-12-15T23:00:00Z")),
 				eq(PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "title")))
 		);
 	}
@@ -505,6 +507,17 @@ class TopicServiceTest {
 
 		testTopic.setClosedAt(NOW);
 		assertEquals(TopicState.CLOSED, testTopic.getTopicState(NOW));
+	}
+
+	/** The web app sends the start of the day, in the time zone of the university or in UTC. */
+	@Test
+	void getTopicState_OnTheDayOfTheDeadline_IsOpenUntilTheDayEnds() {
+		for (String deadline : List.of("2026-12-15T23:00:00Z", "2026-12-16T00:00:00Z")) {
+			testTopic.setApplicationDeadline(Instant.parse(deadline));
+
+			assertEquals(TopicState.OPEN, testTopic.getTopicState(Instant.parse("2026-12-16T22:59:59Z")), deadline);
+			assertEquals(TopicState.EXPIRED, testTopic.getTopicState(Instant.parse("2026-12-16T23:00:00Z")), deadline);
+		}
 	}
 
 	@Test

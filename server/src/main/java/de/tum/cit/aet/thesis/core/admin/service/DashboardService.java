@@ -5,6 +5,7 @@ import de.tum.cit.aet.thesis.core.dto.TaskDto;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroupSettings;
 import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
+import de.tum.cit.aet.thesis.core.topic.entity.Topic;
 import de.tum.cit.aet.thesis.core.topic.repository.TopicRepository;
 import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisRoleName;
@@ -205,7 +206,7 @@ public class DashboardService {
 			}
 
 			// no open topic task
-			long openTopics = topicRepository.countOpenTopics(researchGroupId);
+			long openTopics = topicRepository.countOpenTopics(researchGroupId, Topic.earliestOpenDeadline(Instant.now()));
 
 			if (openTopics == 0) {
 				tasks.add(new TaskDto(

@@ -268,8 +268,7 @@ public class ApplicationService {
 			throw new ResourceInvalidParametersException("This topic is already closed. You cannot submit new applications for it.");
 		}
 
-		// Reject when now >= deadline so the cutoff itself is treated as "closed".
-		if (topic.getApplicationDeadline() != null && !now.isBefore(topic.getApplicationDeadline())) {
+		if (topic.isApplicationDeadlinePassed(now)) {
 			throw new ResourceInvalidParametersException("The application deadline for this topic has passed. You cannot submit new applications for it.");
 		}
 

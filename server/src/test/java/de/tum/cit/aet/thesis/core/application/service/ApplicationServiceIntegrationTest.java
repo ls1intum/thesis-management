@@ -25,6 +25,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -33,6 +34,8 @@ import jakarta.persistence.EntityManager;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
@@ -440,35 +443,32 @@ class ApplicationServiceIntegrationTest extends BaseIntegrationTest {
 		}
 
 		@Test
-		void createApplication_DeadlineExactlyNow_Rejected() throws Exception {
+		void createApplication_OnTheDayOfTheDeadline_Succeeds() throws Exception {
+			UUID topicId = createTopicWithDeadline(startOfToday());
+
+			applyForTopicWithDeadline(topicId).andExpect(status().isOk());
+		}
+
+		@Test
+		void createApplication_OnTheDayAfterTheDeadline_RejectsWith400() throws Exception {
+			UUID topicId = createTopicWithDeadline(startOfToday().minusMillis(1));
+
+			applyForTopicWithDeadline(topicId).andExpect(status().isBadRequest());
+		}
+
+		private Instant startOfToday() {
+			ZoneId berlin = ZoneId.of("Europe/Berlin");
+			return LocalDate.ofInstant(clock.instant(), berlin).atStartOfDay(berlin).toInstant();
+		}
+
+		private ResultActions applyForTopicWithDeadline(UUID topicId) throws Exception {
 			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
 			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");
 
-			// Pin the clock so the deadline-equality boundary is tested deterministically.
-			// Truncate to millis because Postgres' timestamp column rounds nanos away,
-			// which would otherwise make the clock and the persisted deadline differ
-			// by sub-millisecond noise.
-			Instant pinned = Instant.now().truncatedTo(ChronoUnit.MILLIS);
-			((MutableClock) clock).setInstant(pinned);
-
-			UUID topicId = createTopicWithDeadline(pinned.plus(7, ChronoUnit.DAYS));
-			transactionTemplate.executeWithoutResult(status -> {
-				entityManager.createNativeQuery("UPDATE topics SET application_deadline = :deadline WHERE topic_id = :id")
-						.setParameter("deadline", pinned)
-						.setParameter("id", topicId)
-						.executeUpdate();
-				entityManager.clear();
-			});
-
-			String studentAuth = createRandomAuthentication("student");
-			mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
-							.header("Authorization", studentAuth)
-							.contentType(MediaType.APPLICATION_JSON)
-							.content(objectMapper.writeValueAsString(applyTo(topicId))))
-					.andExpect(status().isBadRequest());
-
-			Topic topic = topicRepository.findById(topicId).orElseThrow();
-			assertThat(applicationRepository.findAllByTopic(topic)).isEmpty();
+			return mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
+					.header("Authorization", createRandomAuthentication("student"))
+					.contentType(MediaType.APPLICATION_JSON)
+					.content(objectMapper.writeValueAsString(applyTo(topicId))));
 		}
 
 		@Test
