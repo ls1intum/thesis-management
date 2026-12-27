@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { authStatePath, choosePerson, navigateTo, selectOption } from '../helpers'
 import {
+  waitForNewMessageBySubject,
   snapshotMailbox,
-  waitForNewMessages,
-  getSubject,
   getBody,
   getToAddresses,
   assertSentFromApp,
@@ -48,17 +47,17 @@ test.describe('Thesis Workflow - Examiner creates a thesis', () => {
 
     // --- Email verification ---
     // THESIS_CREATED is sent to the thesis students (THESIS_CREATED template)
-    const newEmails = await waitForNewMessages('student4@test.local', beforeIds)
-    expect(newEmails.length).toBeGreaterThanOrEqual(1)
-
-    const creationEmail = newEmails.find((e) => getSubject(e) === 'Thesis Created')
-    expect(creationEmail, 'Thesis creation email should be sent').toBeDefined()
-    assertSentFromApp(creationEmail!)
-    assertEmailFooter(creationEmail!)
-    expect(getToAddresses(creationEmail!)).toContain('student4@test.local')
+    const creationEmail = await waitForNewMessageBySubject(
+      'student4@test.local',
+      beforeIds,
+      'Thesis Created',
+    )
+    assertSentFromApp(creationEmail)
+    assertEmailFooter(creationEmail)
+    expect(getToAddresses(creationEmail)).toContain('student4@test.local')
 
     // Body should contain: greeting, thesis title, examiner/supervisor/student names, and link
-    const body = getBody(creationEmail!)
+    const body = getBody(creationEmail)
     expect(body, 'Should greet the student by first name').toContain('Student4')
     expect(body, 'Should contain the thesis title').toContain(
       'E2E Test Thesis: Performance Analysis',

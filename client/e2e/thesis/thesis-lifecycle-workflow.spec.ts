@@ -1,9 +1,8 @@
 import { test, expect } from '@playwright/test'
 import { appears, authStatePath, createTestPdfBuffer, navigateTo, uploadInDialog } from '../helpers'
 import {
+  waitForNewMessageBySubject,
   snapshotMailbox,
-  waitForNewMessages,
-  getSubject,
   getBody,
   getToAddresses,
   assertSentFromApp,
@@ -78,13 +77,13 @@ test.describe('Thesis Lifecycle - Accept Proposal', () => {
       })
 
       // Verify email sent to student4
-      const newEmails = await waitForNewMessages('student4@test.local', beforeIds)
-      expect(newEmails.length).toBeGreaterThanOrEqual(1)
-
-      const email = newEmails[0]
+      const email = await waitForNewMessageBySubject(
+        'student4@test.local',
+        beforeIds,
+        'Thesis Proposal Accepted',
+      )
       assertSentFromApp(email)
       expect(getToAddresses(email)).toContain('student4@test.local')
-      expect(getSubject(email)).toBeTruthy()
 
       // Verify email body contains relevant content
       const body = getBody(email)

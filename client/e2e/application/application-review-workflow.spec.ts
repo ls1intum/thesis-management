@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import { appears, authStatePath, navigateToDetail, selectOption, toast } from '../helpers'
 import {
+  waitForNewMessageBySubject,
   snapshotMailbox,
   waitForNewMessages,
   getBody,
@@ -49,17 +50,17 @@ test.describe('Application Review Workflow', () => {
 
     // --- Email verification ---
     // Rejection with "Notify student" sends APPLICATION_REJECTED_TOPIC_REQUIREMENTS
-    const newEmails = await waitForNewMessages('student4@test.local', beforeIds)
-    expect(newEmails.length).toBeGreaterThanOrEqual(1)
-
-    const rejectionEmail = findBySubject(newEmails, 'Thesis Application Rejection')
-    expect(rejectionEmail, 'Rejection email with correct subject should be sent').toBeDefined()
-    assertSentFromApp(rejectionEmail!)
-    assertEmailFooter(rejectionEmail!)
-    expect(getToAddresses(rejectionEmail!)).toContain('student4@test.local')
+    const rejectionEmail = await waitForNewMessageBySubject(
+      'student4@test.local',
+      beforeIds,
+      'Thesis Application Rejection',
+    )
+    assertSentFromApp(rejectionEmail)
+    assertEmailFooter(rejectionEmail)
+    expect(getToAddresses(rejectionEmail)).toContain('student4@test.local')
 
     // Body should greet the student by first name and reference the topic title
-    const body = getBody(rejectionEmail!)
+    const body = getBody(rejectionEmail)
     expect(body, 'Rejection email should greet the student').toContain('Student4')
     expect(body, 'Rejection email should reference the topic title').toContain(
       'Automated Code Review Using Large Language Models',
