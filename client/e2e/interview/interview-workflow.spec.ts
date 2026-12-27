@@ -17,7 +17,7 @@ test.describe('Interview Workflow', () => {
     const assessment = page.getByRole('region', { name: 'Assessment' })
     await expect(assessment).toBeVisible()
 
-    const score = assessment.getByRole('radio', { name: 'Great Candidate' })
+    const score = assessment.getByRole('radio', { name: 'Great candidate' })
     await score.check()
     await expect(score).toBeChecked()
 

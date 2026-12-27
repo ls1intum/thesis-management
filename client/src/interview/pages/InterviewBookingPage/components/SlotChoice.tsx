@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button, EmptyState } from '@tumaet/ui-react'
 import type { ITopic } from '@/core/topic/requests/responses/topic'
 import { Loading } from '@/core/ui/Loading'
@@ -21,13 +21,8 @@ interface ISlotChoiceProps {
 
 /** Days with their free times. One of them can be chosen and booked. */
 export const SlotChoice = ({ topic, onBook }: ISlotChoiceProps) => {
-  const { interviewSlots, interviewSlotsLoading, fetchInterviewSlots } =
+  const { interviewSlots, interviewSlotsLoading, interviewSlotsFailed, fetchInterviewSlots } =
     useInterviewProcessContext()
-
-  // The provider starts loading only after the first rendering, which must not say that there are no slots
-  const [isFirstRendering, setIsFirstRendering] = useState(true)
-  useEffect(() => setIsFirstRendering(false), [])
-  const isLoading = isFirstRendering || interviewSlotsLoading
 
   const [selectedId, setSelectedId] = useState<string>()
   const [isMissing, setIsMissing] = useState(false)
@@ -59,8 +54,19 @@ export const SlotChoice = ({ topic, onBook }: ISlotChoiceProps) => {
   }
 
   const slotList = () => {
-    if (isLoading) {
+    if (interviewSlotsLoading) {
       return <Loading>Loading free slots</Loading>
+    }
+
+    if (interviewSlotsFailed) {
+      return (
+        <EmptyState
+          variant='plain'
+          headingLevel={3}
+          title='The free slots could not be loaded'
+          actions={<Button onClick={fetchInterviewSlots}>Try again</Button>}
+        />
+      )
     }
 
     if (days.length === 0) {

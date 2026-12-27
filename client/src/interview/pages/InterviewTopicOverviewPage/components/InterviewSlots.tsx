@@ -15,7 +15,8 @@ interface IInterviewSlotsProps {
 
 /** Slots of the interview process with the people who booked them. */
 export const InterviewSlots = ({ disabled = false }: IInterviewSlotsProps) => {
-  const { interviewSlots, interviewSlotsLoading } = useInterviewProcessContext()
+  const { interviewSlots, interviewSlotsLoading, interviewSlotsFailed, fetchInterviewSlots } =
+    useInterviewProcessContext()
   const [editing, setEditing] = useState(false)
 
   const isEmpty = Object.keys(interviewSlots).length === 0
@@ -29,8 +30,8 @@ export const InterviewSlots = ({ disabled = false }: IInterviewSlotsProps) => {
           <Button
             size='small'
             icon={<PlusIcon />}
-            // The dialog starts with the slots that are there
-            disabled={disabled || (isEmpty && interviewSlotsLoading)}
+            // Saving replaces all slots, so the dialog has to know the ones that are there
+            disabled={disabled || interviewSlotsFailed || (isEmpty && interviewSlotsLoading)}
             onClick={() => setEditing(true)}
           >
             Add or edit slots
@@ -38,7 +39,18 @@ export const InterviewSlots = ({ disabled = false }: IInterviewSlotsProps) => {
         </>
       }
     >
-      {!isEmpty ? (
+      {interviewSlotsFailed ? (
+        <EmptyState
+          variant='plain'
+          headingLevel={3}
+          title='The interview slots could not be loaded'
+          actions={
+            <Button loading={interviewSlotsLoading} onClick={fetchInterviewSlots}>
+              Try again
+            </Button>
+          }
+        />
+      ) : !isEmpty ? (
         <SlotDays days={interviewSlots} disabled={disabled} />
       ) : interviewSlotsLoading ? (
         <Loading>Loading interview slots</Loading>

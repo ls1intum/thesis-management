@@ -29,22 +29,20 @@ export const ComboboxFrame = (props: IComboboxFrameProps) => {
   return (
     <FormField label={label} hint={hint} required={required} invalid={Boolean(error)} error={error}>
       {(control) => {
-        const controls = (
-          <>
-            <ComboboxInput
-              {...control}
-              aria-required={required}
-              placeholder={placeholder}
-              onBlur={onBlur}
-            />
-            {clearable && <ComboboxClear />}
-            <ComboboxTrigger />
-          </>
+        const input = (
+          <ComboboxInput
+            {...control}
+            aria-required={required}
+            placeholder={placeholder}
+            onBlur={onBlur}
+          />
         )
         return (
           <>
             <ComboboxInputGroup>
-              {multiple ? <ComboboxChips>{controls}</ComboboxChips> : controls}
+              {multiple ? <ComboboxChips>{input}</ComboboxChips> : input}
+              {clearable && <ComboboxClear />}
+              <ComboboxTrigger />
             </ComboboxInputGroup>
             <ComboboxPortal>
               <ComboboxPositioner>

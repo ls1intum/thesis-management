@@ -11,6 +11,8 @@ export interface IInterviewProcessContext {
   /** Per day in the time zone of the user, such as `2026-12-27`. */
   interviewSlots: Record<string, IInterviewSlot[]>
   interviewSlotsLoading: boolean
+  /** The slots could not be loaded, so nobody knows which ones there are. */
+  interviewSlotsFailed: boolean
   fetchInterviewSlots: () => void
 
   // booking

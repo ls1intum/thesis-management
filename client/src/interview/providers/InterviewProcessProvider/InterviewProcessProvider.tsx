@@ -40,7 +40,8 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
   const { processId } = useParams<{ processId: string }>()
 
   const [interviewSlots, setInterviewSlots] = useState<Record<string, IInterviewSlot[]>>({})
-  const [interviewSlotsLoading, setInterviewSlotsLoading] = useState(false)
+  const [interviewSlotsLoading, setInterviewSlotsLoading] = useState(true)
+  const [interviewSlotsFailed, setInterviewSlotsFailed] = useState(false)
 
   const [bookingLoading, setBookingLoading] = useState(false)
 
@@ -70,6 +71,7 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
         } else {
           showSimpleError(getApiResponseErrorMessage(res))
         }
+        setInterviewSlotsFailed(!res.ok)
         setInterviewSlotsLoading(false)
       },
     )
@@ -227,6 +229,7 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
 
       interviewSlots,
       interviewSlotsLoading,
+      interviewSlotsFailed,
       fetchInterviewSlots,
 
       bookingLoading,
@@ -249,6 +252,7 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
     processId,
     interviewSlots,
     interviewSlotsLoading,
+    interviewSlotsFailed,
     fetchInterviewSlots,
     bookingLoading,
     bookSlot,

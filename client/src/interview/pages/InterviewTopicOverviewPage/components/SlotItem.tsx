@@ -6,17 +6,11 @@ import classes from './SlotItem.module.css'
 
 interface ISlotItemProps {
   slot: IInterviewSlot
-  withTimeSpan?: boolean
   withDate?: boolean
   withLocation?: boolean
   isPast?: boolean
   /** What is wrong with the slot. */
   warning?: string
-  /** Turns the slot into a button. */
-  onClick?: () => void
-  /** Chosen, if the slot is a button. */
-  selected?: boolean
-  disabled?: boolean
   /** Shown below the time, such as who booked the slot. */
   children?: ReactNode
 }
@@ -25,11 +19,10 @@ export const formatSlotTime = ({ startDate, endDate }: IInterviewSlot) =>
   `${formatTime(startDate)} - ${formatTime(endDate)}`
 
 const SlotItem = (props: ISlotItemProps) => {
-  const { slot, withTimeSpan, withDate, withLocation, isPast = false, warning } = props
-  const { onClick, selected = false, disabled, children } = props
+  const { slot, withDate, withLocation, isPast = false, warning, children } = props
 
-  const content = (
-    <>
+  return (
+    <div className={classes.slot} data-past={isPast || undefined}>
       <span className={classes.head}>
         <span className={classes.time}>{formatSlotTime(slot)}</span>
         {warning && (
@@ -39,11 +32,6 @@ const SlotItem = (props: ISlotItemProps) => {
         )}
       </span>
       {withDate && <span className={classes.detail}>{formatDate(slot.startDate)}</span>}
-      {withTimeSpan && (
-        <span className={classes.detail}>
-          {`${Math.round((slot.endDate.getTime() - slot.startDate.getTime()) / 60_000)} min`}
-        </span>
-      )}
       {withLocation && slot.location && <span className={classes.detail}>{slot.location}</span>}
       {withLocation && slot.streamUrl && (
         <span className={classes.detail}>
@@ -53,22 +41,6 @@ const SlotItem = (props: ISlotItemProps) => {
         </span>
       )}
       {children}
-    </>
-  )
-
-  return onClick ? (
-    <button
-      type='button'
-      className={classes.slot}
-      aria-pressed={selected}
-      disabled={disabled}
-      onClick={onClick}
-    >
-      {content}
-    </button>
-  ) : (
-    <div className={classes.slot} data-past={isPast || undefined}>
-      {content}
     </div>
   )
 }
