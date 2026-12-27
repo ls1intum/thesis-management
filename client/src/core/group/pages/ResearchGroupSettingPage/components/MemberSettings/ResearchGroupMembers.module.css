@@ -4,6 +4,11 @@
     border-bottom: 1px solid var(--tumaet-ui-border-color);
   }
 
+  /* The longer of the two roles fits next to the arrow */
+  .role {
+    min-width: 9rem;
+  }
+
   .member {
     display: flex;
     align-items: flex-start;

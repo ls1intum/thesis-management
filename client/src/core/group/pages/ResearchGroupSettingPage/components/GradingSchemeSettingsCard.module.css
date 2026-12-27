@@ -1,4 +1,9 @@
 @layer app {
+  .name {
+    width: 100%;
+    min-width: 10rem;
+  }
+
   .weight {
     min-width: 7rem;
     max-width: 9rem;
@@ -22,12 +27,5 @@
   .footer {
     padding: 1rem 1.125rem;
     border-top: 1px solid var(--tumaet-ui-border-color);
-  }
-
-  /* A row is a block on a phone and has to use the whole width */
-  @media (max-width: 700px) {
-    .name {
-      width: 100%;
-    }
   }
 }

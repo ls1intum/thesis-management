@@ -7,11 +7,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@tumaet/ui-react'
+import classes from './ResearchGroupMembers.module.css'
 
 /** The groups of the server have the names of the former roles. */
 export type MemberRole = 'advisor' | 'supervisor'
 
-export const MEMBER_ROLES = [
+const MEMBER_ROLES = [
   { key: 'advisor', value: 'advisor', label: 'Supervisor' },
   { key: 'supervisor', value: 'supervisor', label: 'Examiner' },
 ] as const
@@ -31,7 +32,7 @@ export const MemberRoleSelect = ({ name, value, onChange }: IMemberRoleSelectPro
       value={value}
       onValueChange={(next) => next !== null && next !== value && onChange(next)}
     >
-      <SelectTrigger size='small' aria-label={label}>
+      <SelectTrigger size='small' className={classes.role} aria-label={label}>
         <SelectValue placeholder='Choose a role' />
       </SelectTrigger>
       <SelectPortal>
