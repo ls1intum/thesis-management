@@ -9,17 +9,17 @@ import {
   assertEmailFooter,
 } from '../mailpit'
 
-// Thesis d000-0001 is in WRITING state and has an abstract. No other test finishes it, after which
-// nobody could create a draft any more.
-// Roles: examiner (EXAMINER), supervisor (SUPERVISOR), student (STUDENT)
-const THESIS_ID = '00000000-0000-4000-d000-000000000001'
+// Thesis d000-0018 is in WRITING state and has an abstract. No other test finishes it, after which
+// nobody could create a draft any more. presentation-management.spec.ts uses its seeded presentations.
+// Roles: examiner (EXAMINER), supervisor (SUPERVISOR), student5 (STUDENT)
+const THESIS_ID = '00000000-0000-4000-d000-000000000018'
 const THESIS_URL = `/theses/${THESIS_ID}?phase=presentation`
-const THESIS_TITLE = 'Automated Code Review Using Large Language Models'
+const THESIS_TITLE = 'E2E Gap9: Presentation Management Test Thesis'
 const LOCATION = 'Room 01.07.014, Garching Campus'
 
 test.describe.serial('Presentation Workflow', () => {
   test('student can create a presentation draft for their thesis', async ({ browser }) => {
-    const context = await browser.newContext({ storageState: authStatePath('student') })
+    const context = await browser.newContext({ storageState: authStatePath('student5') })
     const page = await context.newPage()
 
     await navigateTo(page, THESIS_URL)
@@ -84,7 +84,7 @@ test.describe.serial('Presentation Workflow', () => {
     }
 
     // Snapshot mailbox BEFORE scheduling the presentation
-    const beforeIds = await snapshotMailbox('student@test.local')
+    const beforeIds = await snapshotMailbox('student5@test.local')
 
     await openDialogButton.click()
     const scheduleDialog = page.getByRole('dialog', { name: 'Schedule presentation' })
@@ -113,16 +113,16 @@ test.describe.serial('Presentation Workflow', () => {
     // THESIS_PRESENTATION_INVITATION (student is primary recipient). Wait
     // specifically for the private one rather than the first arrival.
     const privateEmail = await waitForNewMessageBySubject(
-      'student@test.local',
+      'student5@test.local',
       beforeIds,
       'New Presentation scheduled',
     )
     assertSentFromApp(privateEmail)
     assertEmailFooter(privateEmail)
-    expect(getToAddresses(privateEmail)).toContain('student@test.local')
+    expect(getToAddresses(privateEmail)).toContain('student5@test.local')
 
     const body = getBody(privateEmail)
-    expect(body, 'Should greet the student by first name').toContain('Student')
+    expect(body, 'Should greet the student by first name').toContain('Student5')
     expect(body, 'Should contain the thesis title').toContain(THESIS_TITLE)
     expect(body, 'Should contain the presentation location').toContain('Room 01.07.014')
     expect(body, 'Should contain the presentation language').toContain('English')

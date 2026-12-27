@@ -1,6 +1,14 @@
 import type { Locator, Page } from '@playwright/test'
 import type { Scene } from '../types'
-import { dismissPasskeyPrompt, expectVisible, goto, gotoPhase, section, settle } from '../helpers'
+import {
+  dismissPasskeyPrompt,
+  expectVisible,
+  goto,
+  gotoPhase,
+  hideMessages,
+  section,
+  settle,
+} from '../helpers'
 import {
   earlierIterationThesis,
   mockGuidelines,
@@ -8,6 +16,7 @@ import {
   rewriteThesis,
   SECOND_REVIEW_PREVIEW,
 } from '../aiFixtures'
+import { showSampleDocument, withDraftedPresentation, withRequestedChange } from '../pageFixtures'
 
 /**
  * Seed thesis IDs used by staff scenes. See
@@ -16,9 +25,9 @@ import {
  */
 const SEED_THESIS_WRITING = '00000000-0000-4000-d000-000000000001'
 const SEED_THESIS_PROPOSAL = '00000000-0000-4000-d000-000000000002'
+const THESIS_PROPOSAL_TITLE = 'CI Pipeline Optimization Through Intelligent Test Selection'
 const SEED_THESIS_ASSESSED = '00000000-0000-4000-d000-000000000003' // examiner2 assigned
 const SEED_THESIS_FINISHED = '00000000-0000-4000-d000-000000000004' // examiner assigned; has final grade
-const SEED_THESIS_DROPPED = '00000000-0000-4000-d000-000000000005' // examiner2 assigned; has DRAFTED presentation
 
 const SEED_INTERVIEW_PROCESS = '00000000-0000-4000-e600-000000000001' // topic 3, active
 const SEED_INTERVIEWEE = '00000000-0000-4000-e700-000000000005' // student3, assessed
@@ -118,7 +127,7 @@ export const staffScenes: Scene[] = [
       await goto(page, '/applications')
       await dismissPasskeyPrompt(page)
       await page.getByRole('list', { name: 'Applications' }).getByRole('button').first().click()
-      await expectVisible(page.getByRole('button', { name: 'Accept', exact: true }))
+      await expectVisible(page.getByRole('button', { name: 'Accept…', exact: true }))
       await settle(page)
     },
   },
@@ -176,6 +185,8 @@ export const staffScenes: Scene[] = [
     role: 'examiner',
     fullPage: true,
     run: async (page) => {
+      await rewriteThesis(page, SEED_THESIS_PROPOSAL, withRequestedChange)
+      await showSampleDocument(page, 'Proposal', THESIS_PROPOSAL_TITLE)
       await gotoPhase(page, SEED_THESIS_PROPOSAL, 'proposal')
       await expectVisible(page.getByRole('button', { name: 'Request changes' }))
       await settle(page)
@@ -186,7 +197,8 @@ export const staffScenes: Scene[] = [
     description: 'Presentation phase with a drafted presentation',
     role: 'examiner2',
     run: async (page) => {
-      await gotoPhase(page, SEED_THESIS_DROPPED, 'presentation')
+      await rewriteThesis(page, SEED_THESIS_ASSESSED, withDraftedPresentation)
+      await gotoPhase(page, SEED_THESIS_ASSESSED, 'presentation')
       await expectVisible(page.getByRole('main').getByText('Draft').first())
       await settle(page)
     },
@@ -226,7 +238,8 @@ export const staffScenes: Scene[] = [
   {
     filename: 'staff-14-presentations-overview',
     description: 'Presentations by day with the calendar',
-    role: 'examiner',
+    // The only public presentation of the seeded data is in this examiner's group
+    role: 'examiner2',
     run: async (page) => {
       await goto(page, '/presentations')
       await dismissPasskeyPrompt(page)
@@ -239,6 +252,7 @@ export const staffScenes: Scene[] = [
     description: 'Feedback on a proposal (staff view)',
     role: 'examiner',
     run: async (page) => {
+      await rewriteThesis(page, SEED_THESIS_PROPOSAL, withRequestedChange)
       await gotoPhase(page, SEED_THESIS_PROPOSAL, 'proposal')
       await expectVisible(section(page, 'Feedback'))
       await settle(page)
@@ -262,6 +276,8 @@ export const staffScenes: Scene[] = [
     description: 'Dialog to request changes with one empty entry',
     role: 'supervisor',
     run: async (page) => {
+      await rewriteThesis(page, SEED_THESIS_PROPOSAL, withRequestedChange)
+      await showSampleDocument(page, 'Proposal', THESIS_PROPOSAL_TITLE)
       const dialog = await openRequestChangesDialog(page)
       await expectVisible(dialog.getByRole('textbox', { name: 'What should change?' }).first())
       await settle(page)
@@ -323,8 +339,7 @@ export const staffScenes: Scene[] = [
       await dialog.getByRole('button', { name: 'Import', exact: true }).click()
       await expectVisible(dialog.getByText('Entry 5'))
       // The "Added 5 entries" message would sit on top of the dialog's corner
-      const messages = page.getByRole('region', { name: 'Notifications' })
-      await messages.evaluate((element) => element.setAttribute('hidden', ''))
+      await hideMessages(page)
       await settle(page)
       return dialog
     },

@@ -29,7 +29,7 @@ const FEEDBACK_ID = {
 const daysAgo = (days: number) => new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString()
 
 // The thesis payload is plain JSON; a loose record keeps the fixtures free of client imports.
-type Json = Record<string, any>
+export type Json = Record<string, any>
 
 interface IFeedbackSpec {
   id: string

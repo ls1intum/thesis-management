@@ -1,5 +1,13 @@
 import type { Scene } from '../types'
-import { dismissPasskeyPrompt, expectVisible, goto, gotoPhase, section, settle } from '../helpers'
+import {
+  dismissPasskeyPrompt,
+  expectVisible,
+  goto,
+  gotoPhase,
+  hideMessages,
+  section,
+  settle,
+} from '../helpers'
 import { chooseFile, createTestPdfBuffer } from '../../e2e/helpers'
 import {
   firstReviewFeedback,
@@ -8,6 +16,7 @@ import {
   rewriteThesis,
   secondReviewThesis,
 } from '../aiFixtures'
+import { showSampleDocument, withAbstract, withRequestedChange } from '../pageFixtures'
 
 /**
  * Known seed IDs (see server/src/main/resources/db/changelog/manual/
@@ -16,6 +25,7 @@ import {
  */
 const SEED_THESIS_WRITING = '00000000-0000-4000-d000-000000000001' // 'student' assigned
 const SEED_THESIS_PROPOSAL = '00000000-0000-4000-d000-000000000002' // 'student2' assigned, PROPOSAL state
+const THESIS_WRITING_TITLE = 'Automated Code Review Using Large Language Models'
 const SEED_OPEN_TOPIC = '00000000-0000-4000-b000-000000000002' // CI Pipeline Optimization
 const SEED_INTERVIEW_PROCESS = '00000000-0000-4000-e600-000000000001'
 
@@ -73,7 +83,7 @@ export const studentScenes: Scene[] = [
       await dismissPasskeyPrompt(page)
       await expectVisible(section(page, 'About you'))
 
-      for (const label of ['Examination report', 'CV']) {
+      for (const label of ['Examination report', 'CV', 'Bachelor report']) {
         await chooseFile(page, label, {
           name: `${label.toLowerCase().replace(/ /g, '-')}.pdf`,
           mimeType: 'application/pdf',
@@ -118,6 +128,8 @@ export const studentScenes: Scene[] = [
     description: 'Thesis page — title, phases and the current phase',
     role: 'student',
     run: async (page) => {
+      await rewriteThesis(page, SEED_THESIS_WRITING, withAbstract)
+      await showSampleDocument(page, 'Thesis', THESIS_WRITING_TITLE)
       await goto(page, `/theses/${SEED_THESIS_WRITING}`)
       await dismissPasskeyPrompt(page)
       await expectVisible(page.getByRole('navigation', { name: 'Phases' }))
@@ -130,6 +142,8 @@ export const studentScenes: Scene[] = [
     role: 'student',
     fullPage: true,
     run: async (page) => {
+      await rewriteThesis(page, SEED_THESIS_WRITING, withAbstract)
+      await showSampleDocument(page, 'Proposal', THESIS_WRITING_TITLE)
       await gotoPhase(page, SEED_THESIS_WRITING, 'proposal')
       await expectVisible(section(page, 'Feedback'))
       await settle(page)
@@ -141,6 +155,8 @@ export const studentScenes: Scene[] = [
     role: 'student',
     fullPage: true,
     run: async (page) => {
+      await rewriteThesis(page, SEED_THESIS_WRITING, withAbstract)
+      await showSampleDocument(page, 'Thesis', THESIS_WRITING_TITLE)
       await gotoPhase(page, SEED_THESIS_WRITING, 'thesis')
       await expectVisible(page.getByText('Before the final submission'))
       await settle(page)
@@ -177,6 +193,7 @@ export const studentScenes: Scene[] = [
       await gotoPhase(page, SEED_THESIS_PROPOSAL, 'proposal')
       await page.getByRole('button', { name: 'Get AI feedback' }).click()
       await expectVisible(page.getByText('Missing AI transparency statement').first())
+      await hideMessages(page)
       await settle(page)
       return section(page, 'Feedback')
     },
@@ -186,6 +203,7 @@ export const studentScenes: Scene[] = [
     description: 'Live progress in the feedback section while the AI review is running',
     role: 'student2',
     run: async (page) => {
+      await rewriteThesis(page, SEED_THESIS_PROPOSAL, withRequestedChange)
       await mockReviewProgress(page)
       await mockAutoReview(page, SEED_THESIS_PROPOSAL, (thesis) => thesis, { hold: true })
 
@@ -219,6 +237,7 @@ export const studentScenes: Scene[] = [
     description: 'Dialog for a new presentation draft, opened from the thesis page',
     role: 'student',
     run: async (page) => {
+      await rewriteThesis(page, SEED_THESIS_WRITING, withAbstract)
       await gotoPhase(page, SEED_THESIS_WRITING, 'presentation')
       await page.getByRole('button', { name: /create presentation draft/i }).click()
       await expectVisible(page.getByRole('dialog'))

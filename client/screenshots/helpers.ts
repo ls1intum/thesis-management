@@ -47,6 +47,26 @@ export async function settle(page: Page, timeoutMs = 3_000): Promise<void> {
   await page.waitForTimeout(300)
 }
 
+/**
+ * Makes the window as high as the page. Otherwise the header, which stays at the top while scrolling, would
+ * cover a part of a high picture, and the navigation would end in the middle of it.
+ */
+export async function showWholePage(page: Page): Promise<void> {
+  const size = page.viewportSize()
+  const height = await page.evaluate(() => document.documentElement.scrollHeight)
+  if (size && height > size.height) {
+    await page.setViewportSize({ width: size.width, height })
+    await settle(page)
+  }
+}
+
+/** Hides the messages about finished actions, which would cover a corner of the picture. */
+export async function hideMessages(page: Page): Promise<void> {
+  await page
+    .getByRole('region', { name: 'Notifications' })
+    .evaluate((element) => element.setAttribute('hidden', ''))
+}
+
 /** Assert that a locator is visible with the shared screenshot timeout. */
 export async function expectVisible(locator: Locator, timeout = 15_000): Promise<void> {
   await expect(locator).toBeVisible({ timeout })
