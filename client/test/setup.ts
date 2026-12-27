@@ -41,6 +41,12 @@ if (typeof Element !== 'undefined' && typeof Element.prototype.scrollIntoView !=
   Element.prototype.scrollIntoView = () => {}
 }
 
+// Size of a piece of text: the editor looks for it to scroll to the cursor
+if (typeof Range !== 'undefined' && typeof Range.prototype.getClientRects !== 'function') {
+  Range.prototype.getClientRects = () => document.createElement('div').getClientRects()
+  Range.prototype.getBoundingClientRect = () => new DOMRect()
+}
+
 // React Testing Library auto-cleanup between tests.
 afterEach(() => {
   cleanup()
