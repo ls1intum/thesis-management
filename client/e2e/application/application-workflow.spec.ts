@@ -9,12 +9,11 @@ import {
 } from '../helpers'
 import {
   snapshotMailbox,
-  waitForNewMessages,
+  waitForNewMessageBySubject,
   getBody,
   getToAddresses,
   assertSentFromApp,
   assertEmailFooter,
-  findBySubject,
 } from '../mailpit'
 
 test.describe('Application Workflow - Student submits application', () => {
@@ -37,11 +36,11 @@ test.describe('Application Workflow - Student submits application', () => {
     })
 
     // Check for already-submitted state first
-    const alreadyDone = await appears(successText, 2_000)
-    if (alreadyDone) return
+    await appears(successText.or(firstNameLabel).or(topicButton).first(), 5_000)
+    if (await successText.isVisible()) return
 
     // Determine if we're on step 1 or step 2
-    const onStep2 = await appears(firstNameLabel, 3_000)
+    const onStep2 = await firstNameLabel.isVisible()
 
     if (!onStep2) {
       // Step 1: Select Topic - topic might not be visible if student already applied to all
@@ -125,14 +124,16 @@ test.describe('Application Workflow - Student submits application', () => {
     //    (filtered by notification preferences; default "own" keeps topic role members)
 
     // Verify student confirmation email (APPLICATION_CREATED_STUDENT template)
-    const newStudentEmails = await waitForNewMessages('student@test.local', beforeStudentIds)
-    const studentEmail = findBySubject(newStudentEmails, 'Thesis Application Confirmation')
-    expect(studentEmail, 'Student confirmation email should be sent').toBeDefined()
-    assertSentFromApp(studentEmail!)
-    assertEmailFooter(studentEmail!)
-    expect(getToAddresses(studentEmail!)).toContain('student@test.local')
+    const studentEmail = await waitForNewMessageBySubject(
+      'student@test.local',
+      beforeStudentIds,
+      'Thesis Application Confirmation',
+    )
+    assertSentFromApp(studentEmail)
+    assertEmailFooter(studentEmail)
+    expect(getToAddresses(studentEmail)).toContain('student@test.local')
 
-    const studentBody = getBody(studentEmail!)
+    const studentBody = getBody(studentEmail)
     expect(studentBody, 'Body should greet the student by first name').toContain('Student')
     expect(studentBody, 'Body should contain the topic/thesis title').toContain(
       'Continuous Integration Pipeline Optimization',
@@ -143,27 +144,25 @@ test.describe('Application Workflow - Student submits application', () => {
     // Verify examiner notification email
     // Topic 2 roles: examiner=examiner (EXAMINER), supervisor+supervisor2=supervisors (SUPERVISOR)
     // All are in ASE group, so all should receive the chair notification.
-    const examinerEmails = await waitForNewMessages('examiner@test.local', beforeExaminerIds)
-    const examinerChairEmail = findBySubject(examinerEmails, 'New Thesis Application')
-    expect(
-      examinerChairEmail,
-      'Examiner (examiner@test.local) should receive "New Thesis Application" email',
-    ).toBeDefined()
-    assertSentFromApp(examinerChairEmail!)
-    assertEmailFooter(examinerChairEmail!)
+    const examinerChairEmail = await waitForNewMessageBySubject(
+      'examiner@test.local',
+      beforeExaminerIds,
+      'New Thesis Application',
+    )
+    assertSentFromApp(examinerChairEmail)
+    assertEmailFooter(examinerChairEmail)
 
-    const examinerBody = getBody(examinerChairEmail!)
+    const examinerBody = getBody(examinerChairEmail)
     expect(examinerBody, 'Examiner email should mention the applicant').toContain('Student')
     expect(examinerBody, 'Examiner email should reference the topic').toContain(
       'Continuous Integration Pipeline Optimization',
     )
 
     // Verify supervisor (supervisor user) also receives the notification
-    const supervisorEmails = await waitForNewMessages('supervisor@test.local', beforeSupervisorIds)
-    const supervisorChairEmail = findBySubject(supervisorEmails, 'New Thesis Application')
-    expect(
-      supervisorChairEmail,
-      'Supervisor (supervisor@test.local) should receive "New Thesis Application" email',
-    ).toBeDefined()
+    await waitForNewMessageBySubject(
+      'supervisor@test.local',
+      beforeSupervisorIds,
+      'New Thesis Application',
+    )
   })
 })

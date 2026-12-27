@@ -228,8 +228,9 @@ test.describe.serial('Assessment with Grade Components', () => {
     // rather than skipping the test.
     const editButton = page.getByRole('button', { name: 'Edit Assessment' })
     const addButton = page.getByRole('button', { name: 'Add Assessment' })
-    const hasEdit = await appears(editButton, 5_000)
-    const hasAdd = await appears(addButton, 2_000)
+    await appears(editButton.or(addButton).first(), 5_000)
+    const hasEdit = await editButton.isVisible()
+    const hasAdd = await addButton.isVisible()
 
     if (hasEdit || hasAdd) {
       await (hasEdit ? editButton : addButton).click({ force: true })
@@ -289,8 +290,9 @@ test.describe.serial('Assessment with Grade Components', () => {
 
     const editButton = page.getByRole('button', { name: 'Edit Assessment' })
     const addButton = page.getByRole('button', { name: 'Add Assessment' })
-    const hasEdit = await appears(editButton, 5_000)
-    const hasAdd = await appears(addButton, 2_000)
+    await appears(editButton.or(addButton).first(), 5_000)
+    const hasEdit = await editButton.isVisible()
+    const hasAdd = await addButton.isVisible()
 
     // No buttons + no read-only components shouldn't happen — assert and let the
     // test fail loudly so a real regression is investigated rather than silently skipped.
@@ -384,8 +386,9 @@ test.describe.serial('Assessment with Grade Components', () => {
     // silently skipping.
     const addGradeButton = page.getByRole('button', { name: 'Add Final Grade' })
     const editGradeButton = page.getByRole('button', { name: 'Edit Final Grade' })
-    const hasAdd = await appears(addGradeButton, 5_000)
-    const hasEdit = await appears(editGradeButton, 2_000)
+    await appears(addGradeButton.or(editGradeButton).first(), 5_000)
+    const hasAdd = await addGradeButton.isVisible()
+    const hasEdit = await editGradeButton.isVisible()
 
     if (!hasAdd && !hasEdit) {
       const finalGrade = page.getByText(/Final Grade/i).first()

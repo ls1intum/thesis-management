@@ -28,8 +28,9 @@ test.describe.serial('Thesis Grading Workflow', () => {
     // Check if the assessment section is actionable (thesis may already be FINISHED from a prior run)
     const editButton = page.getByRole('button', { name: 'Edit Assessment' })
     const addButton = page.getByRole('button', { name: 'Add Assessment' })
-    const hasEdit = await appears(editButton, 5_000)
-    const hasAdd = await appears(addButton, 2_000)
+    await appears(editButton.or(addButton).first(), 5_000)
+    const hasEdit = await editButton.isVisible()
+    const hasAdd = await addButton.isVisible()
 
     if (!hasEdit && !hasAdd) {
       await expect(page.getByText('Assessment')).toBeVisible()
@@ -131,8 +132,9 @@ test.describe.serial('Thesis Grading Workflow', () => {
     // Check if "Add Final Grade" button is available
     const addGradeButton = page.getByRole('button', { name: 'Add Final Grade' })
     const editGradeButton = page.getByRole('button', { name: 'Edit Final Grade' })
-    const hasAdd = await appears(addGradeButton, 5_000)
-    const hasEdit = await appears(editGradeButton, 2_000)
+    await appears(addGradeButton.or(editGradeButton).first(), 5_000)
+    const hasAdd = await addGradeButton.isVisible()
+    const hasEdit = await editGradeButton.isVisible()
 
     if (!hasAdd && !hasEdit) {
       // Thesis already past GRADED in a parallel run — verify the read-only final grade is shown.
