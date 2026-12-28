@@ -5,7 +5,7 @@
 
   .prose h2 {
     margin-top: 2rem;
-    font-size: var(--tumaet-ui-font-size-xl);
+    font-size: var(--tumaet-ui-font-size-lg);
   }
 
   .prose h3 {

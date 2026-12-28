@@ -26,7 +26,7 @@
     background: none;
     font: inherit;
     text-align: start;
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
     cursor: pointer;
   }
 
@@ -35,7 +35,7 @@
   }
 
   .trigger:focus-visible {
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
     outline-offset: -2px;
   }
 

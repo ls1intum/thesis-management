@@ -46,7 +46,7 @@
   }
 
   .steps button:focus-visible {
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
     outline-offset: -2px;
   }
 
@@ -69,7 +69,7 @@
 
   .steps li[aria-current] .marker {
     background: var(--tumaet-ui-primary-color);
-    color: var(--tumaet-ui-primary-contrast-color);
+    color: var(--tumaet-ui-content-background);
   }
 
   .title {

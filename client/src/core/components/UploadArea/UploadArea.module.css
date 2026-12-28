@@ -49,12 +49,12 @@
   }
 
   .dropArea:has(:focus-visible) {
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
     outline-offset: 2px;
   }
 
   .icon {
-    font-size: var(--app-font-size-2xl);
+    font-size: var(--app-font-size-title);
     color: var(--tumaet-ui-muted-color);
   }
 

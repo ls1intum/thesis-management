@@ -3,11 +3,11 @@
     /* The focus ring of the text would be cut off by its own box, so the field shows it */
     border: 1px solid var(--tumaet-ui-control-border-color);
     border-radius: var(--tumaet-ui-radius-md);
-    background: var(--tumaet-ui-control-background);
+    background: var(--tumaet-ui-content-background);
   }
 
   .field:hover {
-    border-color: var(--tumaet-ui-control-border-hover-color);
+    border-color: var(--tumaet-ui-muted-color);
   }
 
   .field[data-invalid] {
@@ -15,13 +15,13 @@
   }
 
   .field:has(.input > :focus-visible) {
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
     outline-offset: 2px;
   }
 
   .field[data-disabled] {
-    color: var(--tumaet-ui-disabled-color);
-    background: var(--tumaet-ui-disabled-background);
+    color: var(--tumaet-ui-muted-color);
+    background: var(--tumaet-ui-hover-background);
   }
 
   .toolbar {
@@ -42,7 +42,7 @@
   }
 
   .toolbar button[aria-pressed='true'] {
-    color: var(--tumaet-ui-highlight-color);
+    color: var(--tumaet-ui-accent-color);
     background: var(--tumaet-ui-highlight-background);
   }
 
@@ -86,7 +86,7 @@
   }
 
   .count[data-exceeded] {
-    color: var(--tumaet-ui-state-danger-foreground);
+    color: var(--tumaet-ui-state-danger);
   }
 
   /* The text itself, the same while writing and reading */
@@ -114,7 +114,7 @@
     font-size: var(--tumaet-ui-font-size-base);
     font-weight: 650;
     line-height: 1.35;
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
   }
 
   :is(.text, .input) :is(ul, ol) {
@@ -161,8 +161,9 @@
   }
 
   :is(.text, .input) mark {
-    color: var(--tumaet-ui-state-warning-contrast);
-    background: var(--tumaet-ui-state-warning);
+    border-bottom: 2px solid var(--tumaet-ui-state-warning);
+    color: inherit;
+    background: var(--tumaet-ui-highlight-background);
   }
 
   :is(.text, .input) hr {
@@ -177,7 +178,7 @@
   }
 
   .text a:focus-visible {
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
     outline-offset: 2px;
   }
 }

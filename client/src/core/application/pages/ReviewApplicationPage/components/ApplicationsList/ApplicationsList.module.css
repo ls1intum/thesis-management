@@ -42,14 +42,14 @@
   }
 
   .item:focus-visible {
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
     outline-offset: -2px;
   }
 
   .name {
     font-size: var(--tumaet-ui-font-size-base);
     font-weight: 650;
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
     overflow-wrap: anywhere;
   }
 

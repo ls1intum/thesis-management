@@ -40,6 +40,6 @@
   .benefits svg {
     flex: none;
     margin-top: 0.125rem;
-    color: var(--tumaet-ui-state-success-foreground);
+    color: var(--tumaet-ui-state-success);
   }
 }
