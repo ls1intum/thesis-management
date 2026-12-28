@@ -48,11 +48,11 @@
 
   .result[aria-pressed='true'] {
     background: var(--tumaet-ui-highlight-background);
-    color: var(--tumaet-ui-highlight-color);
+    color: var(--tumaet-ui-accent-color);
   }
 
   .result:focus-visible {
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
     outline-offset: -2px;
   }
 

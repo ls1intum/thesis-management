@@ -26,7 +26,7 @@
   }
 
   .links a:focus-visible {
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
     outline-offset: 2px;
   }
 }

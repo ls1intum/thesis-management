@@ -13,7 +13,7 @@
     gap: 0.625rem;
     min-width: 0;
     font-weight: 650;
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
     text-decoration: none;
   }
 
@@ -45,7 +45,7 @@
 
   .brand:focus-visible,
   .account:focus-visible {
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
     outline-offset: 2px;
   }
 

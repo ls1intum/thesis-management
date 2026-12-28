@@ -60,10 +60,10 @@
 
   .pageTitle h1 {
     margin: 0;
-    font-size: var(--app-font-size-2xl);
+    font-size: var(--app-font-size-title);
     font-weight: 650;
     line-height: 1.25;
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
     overflow-wrap: anywhere;
     text-wrap: balance;
   }
@@ -115,7 +115,7 @@
     font-size: var(--tumaet-ui-font-size-lg);
     font-weight: 650;
     line-height: 1.4;
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
     overflow-wrap: anywhere;
   }
 
@@ -280,11 +280,5 @@
 
   .dangerItem {
     color: var(--tumaet-ui-state-danger);
-  }
-
-  @media (max-width: 700px) {
-    .pageTitle h1 {
-      font-size: var(--tumaet-ui-font-size-xl);
-    }
   }
 }

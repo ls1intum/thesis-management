@@ -9,6 +9,6 @@
   }
 
   .info .reached {
-    color: var(--tumaet-ui-state-danger-foreground);
+    color: var(--tumaet-ui-state-danger);
   }
 }

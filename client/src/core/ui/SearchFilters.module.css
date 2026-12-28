@@ -47,7 +47,7 @@
     margin-bottom: 0.625rem;
     padding: 0;
     font-weight: 650;
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
   }
 
   .nothing {

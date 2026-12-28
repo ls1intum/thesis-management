@@ -8,7 +8,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
   }
 
   .calendar table {
@@ -49,7 +49,7 @@
   }
 
   .day:focus-visible {
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
     outline-offset: 1px;
   }
 
@@ -76,7 +76,7 @@
 
   .day[aria-pressed='true'] {
     background: var(--tumaet-ui-primary-color);
-    color: var(--tumaet-ui-primary-contrast-color);
+    color: var(--tumaet-ui-content-background);
   }
 
   .day[aria-pressed='true']::after {
