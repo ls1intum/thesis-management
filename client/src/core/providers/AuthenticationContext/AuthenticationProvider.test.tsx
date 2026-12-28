@@ -508,6 +508,27 @@ describe('AuthenticationProvider startup', () => {
     vi.unstubAllGlobals()
   })
 
+  it('asks for a new login when the one of Keycloak has expired', async () => {
+    vi.mocked(session.fetchSession).mockResolvedValue({ csrfToken: 'c', expiresAt: 'x' })
+    const client = {
+      authenticated: true,
+      // keycloak-js forgets the login when Keycloak refuses to renew it
+      updateToken: vi.fn(() => {
+        client.authenticated = false
+        return Promise.reject(new Error('Failed to refresh token: 400'))
+      }),
+    }
+    vi.mocked(keycloakClient.getKeycloak).mockReturnValue(client as never)
+
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('ab12cde'))
+    fireEvent.click(screen.getByRole('button', { name: 'list credentials' }))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('credentials').textContent).toBe('Log in again to continue.'),
+    )
+  })
+
   it('compares the Keycloak login with the user as soon as the user is shown', async () => {
     const fetchMock = vi.fn().mockResolvedValue(new Response('[]', { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)

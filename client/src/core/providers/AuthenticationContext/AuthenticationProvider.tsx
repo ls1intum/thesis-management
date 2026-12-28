@@ -15,6 +15,7 @@ import { showSimpleError } from '@/core/utils/notification'
 import { ApiError, getApiResponseErrorMessage } from '@/core/requests/handler'
 import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import { getDeviceName, getPasskeyErrorMessage } from '@/core/utils/passkey'
+import { KeycloakLoginRequiredError } from '@/core/auth/KeycloakLoginRequiredError'
 import {
   ensureKeycloak,
   ensureSsoChecked,
@@ -329,15 +330,24 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
       client = getKeycloak()
     }
 
+    if (client?.authenticated) {
+      try {
+        await client.updateToken(60)
+      } catch (error) {
+        // keycloak-js forgets a login that has expired, but keeps it if Keycloak could not be reached
+        if (client.authenticated) {
+          throw error
+        }
+      }
+    }
+
     if (!client?.authenticated) {
       if (allowLoginRedirect) {
         await client?.login({ redirectUri: window.location.href })
       }
 
-      throw new Error('Please sign in again to continue')
+      throw new KeycloakLoginRequiredError()
     }
-
-    await client.updateToken(60)
 
     if (!client.token) {
       throw new Error('Keycloak did not return an access token')
@@ -807,6 +817,18 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
             )
           }
         }),
+      renewLogin: () =>
+        readySignal.then(async () => {
+          if (!(await isKeycloakReachable())) {
+            showLoginUnavailableNotice(
+              'The login service is currently unavailable. Please try again in a few minutes.',
+            )
+            return
+          }
+
+          const client = await ensureKeycloak()
+          await client.login({ redirectUri: window.location.href })
+        }),
       listCredentials: () =>
         readySignal.then(async () => {
           if (!hasSessionRef.current) {
@@ -817,11 +839,14 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
           try {
             accessToken = await getKeycloakAccessToken(false)
           } catch (error) {
-            if (error instanceof KeycloakIdentityMismatchError) {
+            if (
+              error instanceof KeycloakIdentityMismatchError ||
+              error instanceof KeycloakLoginRequiredError
+            ) {
               throw error
             }
 
-            throw new Error('Failed to refresh the access token for credential listing', {
+            throw new Error('Your passkeys could not be loaded. Please try again later.', {
               cause: error,
             })
           }

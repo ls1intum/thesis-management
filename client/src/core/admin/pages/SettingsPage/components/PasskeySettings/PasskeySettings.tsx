@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '@tumaet/ui-react'
+import { KeycloakLoginRequiredError } from '@/core/auth/KeycloakLoginRequiredError'
 import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
 import { useAuthenticationContext } from '@/core/hooks/authentication'
 import type { IKeycloakCredential } from '@/core/providers/AuthenticationContext/context'
@@ -23,6 +24,7 @@ const PasskeySettings = () => {
   const auth = useAuthenticationContext()
   const [isRegistering, setIsRegistering] = useState(false)
   const [credentials, setCredentials] = useState<IKeycloakCredential[]>([])
+  const [isLoginRequired, setIsLoginRequired] = useState(false)
   const [isLoadingCredentials, setIsLoadingCredentials] = useState(true)
   const [deletingCredentialId, setDeletingCredentialId] = useState<string>()
 
@@ -33,6 +35,7 @@ const PasskeySettings = () => {
       .sort((a, b) => (b.createdDate ?? 0) - (a.createdDate ?? 0))
 
     setCredentials(passkeys)
+    setIsLoginRequired(false)
   }, [auth])
 
   useEffect(() => {
@@ -47,6 +50,10 @@ const PasskeySettings = () => {
       try {
         await loadPasskeyCredentials()
       } catch (error) {
+        if (error instanceof KeycloakLoginRequiredError) {
+          setIsLoginRequired(true)
+          return
+        }
         showSimpleError(await getPasskeyErrorMessage(error, undefined, 'list'))
       } finally {
         setIsLoadingCredentials(false)
@@ -87,6 +94,21 @@ const PasskeySettings = () => {
 
   if (!auth.isPasskeySupported) {
     return null
+  }
+
+  if (isLoginRequired && !isLoadingCredentials) {
+    return (
+      <Section title='Passkeys'>
+        <Stack>
+          <p>Log in again to manage your passkeys.</p>
+          <Row>
+            <Button variant='outlined' severity='secondary' onClick={() => void auth.renewLogin()}>
+              Log in again
+            </Button>
+          </Row>
+        </Stack>
+      </Section>
+    )
   }
 
   return (
