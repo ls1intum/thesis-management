@@ -115,6 +115,32 @@ test.describe('Unsaved changes: back button of the browser', () => {
   })
 })
 
+test.describe('Unsaved changes: Enter key', () => {
+  test.use({ storageState: authStatePath('supervisor') })
+
+  test('saves them, like the button of the bar', async ({ page }) => {
+    const thesis = '/theses/00000000-0000-4000-d000-000000000016'
+    let requests = 0
+    await page.route(`**/api/v2${thesis}*`, async (route) => {
+      if (route.request().method() !== 'PUT') {
+        await route.continue()
+        return
+      }
+      // Other specs use this thesis, so it stays as it is
+      requests++
+      await route.fulfill({ status: 500, json: {} })
+    })
+    await navigateTo(page, `${thesis}/configuration`)
+    const title = page.getByRole('textbox', { name: 'Title' })
+    await title.fill('Saved with the Enter key', { timeout: 30_000 })
+    await expect(saveBar(page)).toBeVisible()
+
+    await title.press('Enter')
+    await expect.poll(() => requests).toBe(1)
+    await expect(title).toHaveValue('Saved with the Enter key')
+  })
+})
+
 test.describe('Unsaved changes in a dialog', () => {
   test.use({ storageState: authStatePath('supervisor') })
 
