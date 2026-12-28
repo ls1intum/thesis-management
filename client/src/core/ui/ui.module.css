@@ -60,7 +60,7 @@
 
   .pageTitle h1 {
     margin: 0;
-    font-size: 1.625rem;
+    font-size: var(--app-font-size-2xl);
     font-weight: 650;
     line-height: 1.25;
     color: var(--tumaet-ui-text-hover-color);
@@ -112,7 +112,7 @@
 
   .sectionHeader h2 {
     margin: 0;
-    font-size: 1.0625rem;
+    font-size: var(--tumaet-ui-font-size-lg);
     font-weight: 650;
     line-height: 1.4;
     color: var(--tumaet-ui-text-hover-color);
@@ -193,7 +193,7 @@
     margin: 0;
     padding: 0.75rem;
     color: var(--tumaet-ui-muted-color);
-    font-size: 0.875rem;
+    font-size: var(--tumaet-ui-font-size-sm);
     text-align: center;
   }
 
@@ -206,7 +206,7 @@
 
   .optionDescription {
     display: block;
-    font-size: 0.8125rem;
+    font-size: var(--tumaet-ui-font-size-sm);
     color: var(--tumaet-ui-muted-color);
   }
 
@@ -284,7 +284,7 @@
 
   @media (max-width: 700px) {
     .pageTitle h1 {
-      font-size: 1.375rem;
+      font-size: var(--tumaet-ui-font-size-xl);
     }
   }
 }

@@ -1,21 +1,7 @@
 @layer app {
-  .title {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-  }
-
   .text {
     overflow: hidden;
     text-overflow: ellipsis;
-  }
-
-  .type {
-    flex: none;
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: 50%;
   }
 
   .state {

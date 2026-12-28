@@ -28,16 +28,12 @@
     height: 2rem;
     border-radius: 50%;
     background: var(--tumaet-ui-hover-background);
-    font-size: 1.0625rem;
+    font-size: var(--tumaet-ui-font-size-lg);
     color: var(--tumaet-ui-muted-color);
   }
 
   .icon[data-uploaded] {
-    background: color-mix(
-      in srgb,
-      var(--tumaet-ui-state-success) 20%,
-      var(--tumaet-ui-content-background)
-    );
+    background: var(--app-success-background);
     color: var(--tumaet-ui-state-success-foreground);
   }
 

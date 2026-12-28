@@ -49,7 +49,7 @@
 
   .variableButton:hover,
   .variableButton[data-selected] {
-    background: var(--tumaet-ui-highlight-focus-background);
+    background: var(--tumaet-ui-hover-background);
   }
 
   .variableButton[data-selected] {

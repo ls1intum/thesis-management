@@ -1,7 +1,7 @@
 @layer app {
   .title {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--tumaet-ui-font-size-base);
     font-weight: 650;
     color: var(--tumaet-ui-text-hover-color);
   }

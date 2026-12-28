@@ -6,6 +6,6 @@
     height: auto;
     padding: 1rem;
     border-radius: var(--tumaet-ui-radius-md);
-    background: #fff;
+    background: var(--app-paper-background);
   }
 }
