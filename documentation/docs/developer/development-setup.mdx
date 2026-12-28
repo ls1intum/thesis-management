@@ -540,6 +540,7 @@ Tests are located in `client/e2e/` and authenticate via the Keycloak login form 
 | `auth.setup.ts` | Authenticates all test users (student, student2, student3, student4, student5, supervisor, supervisor2, examiner, examiner2, admin, delete_old_thesis, delete_recent_thesis, delete_rejected_app) via Keycloak and caches their session state |
 | `auth.spec.ts` | Keycloak redirect for unauthenticated users, role-based navigation item visibility for all 5 access levels |
 | `navigation.spec.ts` | Public page rendering (landing page, about, footer, privacy, imprint), sidebar navigation flow, route access per role |
+| `save-bar.spec.ts` | Bar for unsaved changes on five pages with forms, on a wide and a narrow window: hidden at first, covers no control that has the focus, keeps somebody on the page who wants to leave, discards changes; back button |
 | `dashboard.spec.ts` | Dashboard sections per role (My theses, My applications), seed data verification, task links, timeline with preview |
 | `topics.spec.ts` | Public topic browsing with search and filters that survive a reload, published theses with preview and download, cards that open the topic on a phone; examiner management view with seed data; student apply button |
 | `applications.spec.ts` | Student application stepper form, pre-selected topic flow, supervisor and examiner review page access, NOT_ASSESSED application detail with state assertion |

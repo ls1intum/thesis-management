@@ -114,3 +114,37 @@ test.describe('Unsaved changes: back button of the browser', () => {
     await expect(page).toHaveURL(/000000000001$/)
   })
 })
+
+test.describe('Unsaved changes in a dialog', () => {
+  test.use({ storageState: authStatePath('supervisor') })
+
+  test('keep it open until they are discarded', async ({ page }) => {
+    await navigateTo(page, '/theses')
+    await page.getByRole('link', { name: 'Manage topics' }).click({ timeout: 30_000 })
+    await page
+      .getByRole('button', { name: 'Edit Automated Code Review' })
+      .click({ timeout: 30_000 })
+    const dialog = page.getByRole('dialog', { name: 'Edit topic' })
+    const status = dialog.getByRole('status')
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
+    await dialog.getByRole('textbox', { name: 'Title' }).fill('Not saved')
+    await expect(status).toHaveText('You have unsaved changes.')
+
+    for (const close of [
+      () => page.keyboard.press('Escape'),
+      () => dialog.getByRole('button', { name: 'Close' }).click(),
+      () => page.goBack(),
+    ]) {
+      await close()
+      await expect(status).toHaveText('Save or discard your changes first.')
+      await expect(dialog.getByRole('textbox', { name: 'Title' })).toHaveValue('Not saved')
+      // The next attempt is noticed on its own
+      await expect(status).toHaveText('You have unsaved changes.')
+    }
+
+    await dialog.getByRole('button', { name: 'Discard' }).click()
+    await expect(dialog).toBeHidden()
+    await page.goBack()
+    await expect(page).toHaveURL('/theses')
+  })
+})

@@ -57,7 +57,7 @@ const EditDetailsForm = ({ onClose }: { onClose: () => void }) => {
   // Another change of the thesis while the dialog is open must not replace what somebody is writing
   const [initialValues] = useState(() => valuesOf(thesis))
 
-  const { values, field, setValue, submitting, onSubmit } = useForm({
+  const { values, field, setValue, isDirty, submitting, onSubmit } = useForm({
     initialValues,
     validate: ({ titles, abstractText, infoText }) => ({
       titles: titles[thesis.language]?.trim() ? undefined : 'Enter a title',
@@ -96,12 +96,11 @@ const EditDetailsForm = ({ onClose }: { onClose: () => void }) => {
 
   return (
     <ModalBody
+      unsaved={isDirty}
+      submitting={submitting}
       onSubmit={onSubmit(save)}
       actions={
         <>
-          <Button severity='secondary' variant='outlined' disabled={submitting} onClick={onClose}>
-            Cancel
-          </Button>
           <Button type='submit' loading={submitting}>
             Save details
           </Button>

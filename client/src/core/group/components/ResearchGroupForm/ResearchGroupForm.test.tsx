@@ -39,7 +39,15 @@ const Page = (props: ComponentProps<typeof ResearchGroupForm>) => (
 )
 
 const renderForm = (onSubmit: (values: unknown) => void = () => undefined) =>
-  render(<Page group={initial} onSubmit={onSubmit} />)
+  render(
+    <Page
+      group={initial}
+      onSubmit={async (values) => {
+        onSubmit(values)
+        return undefined
+      }}
+    />,
+  )
 
 const saveButton = () => screen.queryByRole('button', { name: 'Save changes' })
 const save = () => userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -171,7 +179,7 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
       },
     }
 
-    rerender(<Page group={updated} onSubmit={() => undefined} />)
+    rerender(<Page group={updated} onSubmit={vi.fn()} />)
 
     // Description input reflects the server value, head label follows the new
     // head, and there is nothing to save any more.

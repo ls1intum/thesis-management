@@ -39,6 +39,7 @@ async function setLimitEnabled(page: Page, enabled: boolean) {
 
   const savePromise = page.waitForResponse(isLimitSave, { timeout: 30_000 })
   await limitSwitch(page).click()
+  await saveChanges(page)
   expect((await savePromise).ok()).toBe(true)
   await expect(limitSwitch(page)).toBeChecked({ checked: enabled })
 }

@@ -64,11 +64,13 @@ const SlotsForm = ({ savedSlots, onClose }: ISlotsFormProps) => {
   const { processId, fetchInterviewSlots } = useInterviewProcessContext()
 
   // Days in the past are kept as well: the server deletes free slots that are not sent
-  const [days, setDays] = useState<Record<string, ISlotRange[]>>(() =>
+  const [savedDays] = useState<Record<string, ISlotRange[]>>(() =>
     Object.fromEntries(
       Object.entries(savedSlots).map(([day, slots]) => [day, buildSlotRanges(slots)]),
     ),
   )
+  const [days, setDays] = useState(savedDays)
+  const hasChanges = JSON.stringify(days) !== JSON.stringify(savedDays)
   const today = formatDate(new Date())
   const [openDays, setOpenDays] = useState(() => Object.keys(savedSlots).filter((d) => d >= today))
 
@@ -165,6 +167,8 @@ const SlotsForm = ({ savedSlots, onClose }: ISlotsFormProps) => {
 
   return (
     <ModalBody
+      unsaved={hasChanges}
+      submitting={saving}
       onSubmit={save}
       actions={
         <>
@@ -173,9 +177,6 @@ const SlotsForm = ({ savedSlots, onClose }: ISlotsFormProps) => {
               {problem}
             </p>
           )}
-          <Button variant='outlined' severity='secondary' disabled={saving} onClick={onClose}>
-            Cancel
-          </Button>
           <Button type='submit' loading={saving}>
             Save slots
           </Button>

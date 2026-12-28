@@ -55,12 +55,11 @@ const DepartmentForm = ({ school, department, onClose, onSaved }: IDepartmentFor
 
   return (
     <ModalBody
+      unsaved={form.isDirty}
+      submitting={form.submitting}
       onSubmit={onSubmit}
       actions={
         <>
-          <Button variant='outlined' severity='secondary' onClick={onClose}>
-            Cancel
-          </Button>
           <Button type='submit' loading={form.submitting}>
             {department ? 'Save' : 'Create'}
           </Button>

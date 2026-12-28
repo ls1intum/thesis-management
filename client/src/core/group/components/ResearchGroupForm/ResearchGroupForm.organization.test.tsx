@@ -56,7 +56,13 @@ const renderForm = (
 ) =>
   render(
     <>
-      <ResearchGroupForm group={group} onSubmit={onSubmit} />
+      <ResearchGroupForm
+        group={group}
+        onSubmit={async (values) => {
+          onSubmit(values)
+          return undefined
+        }}
+      />
       <SaveBar />
     </>,
   )

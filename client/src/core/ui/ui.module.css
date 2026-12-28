@@ -186,6 +186,53 @@
     min-height: 0;
   }
 
+  /* Looks like the bar for unsaved changes of a page */
+  .saveFooter {
+    flex-wrap: wrap;
+    align-items: center;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+    padding-block: 0.75rem;
+    transition:
+      border-color 200ms,
+      background-color 200ms;
+  }
+
+  .saveFooter[data-unsaved] {
+    border-color: var(--tumaet-ui-primary-color);
+    background: var(--tumaet-ui-highlight-focus-background);
+  }
+
+  .saveFooter[data-warning] {
+    border-color: var(--tumaet-ui-state-danger);
+    background: color-mix(
+      in srgb,
+      var(--tumaet-ui-state-danger) 35%,
+      var(--tumaet-ui-content-background)
+    );
+  }
+
+  /* "Cancel" and "Discard" take the same space */
+  .saveFooter > button:first-of-type {
+    min-width: 5.5rem;
+  }
+
+  .saveFooter > [role='status'] {
+    flex: 1;
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--tumaet-ui-text-hover-color);
+  }
+
+  @media (max-width: 48em) {
+    /* The text has its own line, also while it is empty: nothing moves when it appears */
+    .saveFooter > [role='status'] {
+      flex-basis: 100%;
+      min-height: 1.25em;
+    }
+  }
+
   .modalContent {
     display: flex;
     flex-direction: column;

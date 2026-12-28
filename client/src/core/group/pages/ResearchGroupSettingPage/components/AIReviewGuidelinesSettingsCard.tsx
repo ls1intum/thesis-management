@@ -124,7 +124,10 @@ const TextForm = ({ guidelines, onSaved }: IGuidelinesFormProps) => {
       return
     }
 
-    onSaved({ ...response.data, rawGuidelines: response.data.rawGuidelines ?? text.trim() })
+    const rawGuidelines = response.data.rawGuidelines ?? text.trim()
+    onSaved({ ...response.data, rawGuidelines })
+    // Also removes spaces around the text, which leave the stored one as it was
+    form.reset({ text: rawGuidelines })
     if (response.data.status === 'ready') {
       showSimpleSuccess('Guidelines processed. The AI features are on for your group.')
     } else {

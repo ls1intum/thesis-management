@@ -3,7 +3,7 @@ import ConfirmationButton from '@/core/components/ConfirmationButton/Confirmatio
 import { languageOptions, thesisTypeOptions } from '@/core/config/options'
 import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import { useHasGroupAccess } from '@/core/hooks/authentication'
-import { useForm } from '@/core/hooks/form'
+import { changesSince, useForm } from '@/core/hooks/form'
 import { useSaveBar } from '@/core/hooks/save-bar'
 import StudyProgramSelect from '@/core/organization/components/StudyProgramSelect'
 import { useOrganization } from '@/core/organization/hooks/useOrganization'
@@ -50,7 +50,10 @@ const valuesOf = (thesis: IThesis) => ({
   supervisorIds: (thesis.supervisors ?? []).map(({ userId }) => userId),
   examinerIds: (thesis.examiners ?? []).map(({ userId }) => userId),
   /** Per student, `null` while the field is empty. */
-  credits: (thesis.metadata?.credits ?? {}) as Record<string, number | null>,
+  credits: {
+    ...Object.fromEntries((thesis.students ?? []).map(({ userId }) => [userId, null])),
+    ...thesis.metadata?.credits,
+  } as Record<string, number | null>,
   researchGroupId: (thesis.researchGroup?.id ?? null) as string | null,
   states: (thesis.states ?? []).map(({ state, startedAt }): IStateChange => ({
     state,
@@ -91,18 +94,16 @@ const ThesisConfigSection = () => {
 
   const [initialValues] = useState(() => valuesOf(thesis))
   const form = useForm({ initialValues, validate })
-  const { values, field, setValue, reset, isDirty } = form
+  const { values, field, setValue, setValues, reset, isDirty } = form
 
-  // Study program and credits have their own requests, whose answers must not reset the form
-  const keepUnsavedEdits = useRef(false)
+  /** What is not saved yet when a part of the form is. */
+  const remaining = useRef<Partial<ConfigValues>>({})
 
   useEffect(() => {
-    if (keepUnsavedEdits.current) {
-      keepUnsavedEdits.current = false
-    } else {
-      reset(valuesOf(thesis))
-    }
-  }, [thesis, reset])
+    reset(valuesOf(thesis))
+    setValues(remaining.current)
+    remaining.current = {}
+  }, [thesis, reset, setValues])
 
   // Somebody who was just added gets a field for the credits after saving
   const students = (thesis.students ?? []).filter(({ userId }) =>
@@ -122,32 +123,42 @@ const ThesisConfigSection = () => {
     return response.data
   }
 
-  /** Saves a part of the form on its own. If another part fails, the form keeps what is not saved yet. */
-  const putPart = async (path: string, data: object) => {
-    const updated = await put(path, data)
-    keepUnsavedEdits.current = true
-    updateThesis(updated)
-  }
-
   const [, save] = useThesisUpdateAction(async (edited: ConfigValues) => {
-    const { title, type, credits, studyProgramId, ...others } = edited
-    const saved = valuesOf(thesis)
+    const unsaved = changesSince(valuesOf(thesis), edited)
+    let saved = thesis
 
-    if (studyProgramId !== saved.studyProgramId) {
-      await putPart('/study-program', { studyProgramId })
+    /** Study program and credits have their own requests. If a later one fails, the form keeps what is not saved. */
+    const putPart = async (part: 'studyProgramId' | 'credits', path: string, data: object) => {
+      saved = await put(path, data)
+      delete unsaved[part]
+      remaining.current = { ...unsaved }
+      updateThesis(saved)
     }
-    if (
-      students.some(({ userId }) => (credits[userId] ?? null) !== (saved.credits[userId] ?? null))
-    ) {
-      await putPart('/credits', {
-        credits: Object.fromEntries(Object.entries(credits).filter(([, value]) => value)),
+
+    if ('studyProgramId' in unsaved) {
+      await putPart('studyProgramId', '/study-program', { studyProgramId: edited.studyProgramId })
+    }
+    if ('credits' in unsaved) {
+      await putPart('credits', '/credits', {
+        credits: Object.fromEntries(Object.entries(edited.credits).filter(([, value]) => value)),
       })
     }
+    // The last request replaces all other fields, also with what somebody else has changed in the meantime
+    if (Object.keys(unsaved).length === 0) {
+      return saved
+    }
 
+    const {
+      title,
+      type,
+      studyProgramId: _program,
+      credits: _credits,
+      ...others
+    } = { ...valuesOf(saved), ...unsaved }
     return put('', { thesisTitle: title, thesisType: type, ...others })
   }, 'Thesis updated successfully')
 
-  const formProps = useSaveBar({ ...form, reset: () => reset(valuesOf(thesis)) }, save)
+  const formProps = useSaveBar(form, save)
 
   // Every entry of the history shows its own message, as soon as the form shows messages for it
   const statesField = field('states')

@@ -85,7 +85,7 @@ const AcceptForm = ({ application, onClose, onAccepted }: AcceptFormProps) => {
 
   const updateApplicationContext = useApplicationsContextUpdater()
 
-  const { field, values, setValue, submitting, onSubmit } = useForm({
+  const { field, values, setValue, isDirty, submitting, onSubmit } = useForm({
     initialValues: initialValues(application),
     validate: ({ title, type, language, supervisorIds, examinerIds }) => ({
       title: title.trim() ? undefined : 'Enter a title',
@@ -124,6 +124,8 @@ const AcceptForm = ({ application, onClose, onAccepted }: AcceptFormProps) => {
 
   return (
     <ModalBody
+      unsaved={isDirty}
+      submitting={submitting}
       onSubmit={onSubmit(accept)}
       actions={
         <Button type='submit' loading={submitting}>

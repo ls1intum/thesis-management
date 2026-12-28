@@ -1,10 +1,9 @@
 import type { FormEvent } from 'react'
-import { useEffect, useId, useRef, useSyncExternalStore } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 
 interface IChangedForm {
   element: HTMLFormElement | null
   isValid: boolean
-  isSaving: boolean
   /** Submits the form. Resolves when that is done. */
   save: () => Promise<unknown>
   discard: () => void
@@ -13,12 +12,20 @@ interface IChangedForm {
 interface ISaveBarState {
   /** Forms of the page with changes that are not saved. */
   forms: ReadonlyMap<string, IChangedForm>
+  /** Opened dialogs with changes that are not saved. They have their own buttons. */
+  dialogs: ReadonlySet<string>
+  isSaving: boolean
   /** How often somebody tried to leave the page in spite of them. */
   attemptsToLeave: number
 }
 
 // The bar belongs to the layout, the forms belong to the pages
-let state: ISaveBarState = { forms: new Map(), attemptsToLeave: 0 }
+let state: ISaveBarState = {
+  forms: new Map(),
+  dialogs: new Set(),
+  isSaving: false,
+  attemptsToLeave: 0,
+}
 const listeners = new Set<() => void>()
 
 const isBefore = (a: Node | null, b: Node | null) =>
@@ -38,13 +45,19 @@ const subscribe = (listener: () => void) => {
 
 export const useSaveBarState = () => useSyncExternalStore(subscribe, () => state)
 
-export const hasUnsavedChanges = () => state.forms.size > 0
+export const hasUnsavedChanges = () => state.forms.size > 0 || state.dialogs.size > 0
+
+export const useHasUnsavedChanges = () => useSyncExternalStore(subscribe, hasUnsavedChanges)
 
 export const reportAttemptToLeave = () => setState({ attemptsToLeave: state.attemptsToLeave + 1 })
 
 export const discardChanges = () => state.forms.forEach((form) => form.discard())
 
 export const saveChanges = async () => {
+  if (state.isSaving) {
+    return
+  }
+
   const forms = [...state.forms.values()].sort((a, b) => (isBefore(a.element, b.element) ? -1 : 1))
   const invalid = forms.find((form) => !form.isValid)
 
@@ -55,15 +68,19 @@ export const saveChanges = async () => {
   }
   // One after the other, because some of them change the same data on the server. The last one comes
   // first: the guidelines of a group replace the rules below them.
-  for (const form of forms.reverse()) {
-    await form.save()
+  setState({ isSaving: true })
+  try {
+    for (const form of forms.reverse()) {
+      await form.save()
+    }
+  } finally {
+    setState({ isSaving: false })
   }
 }
 
 interface ISavedForm<Values> {
   isDirty: boolean
   isValid: boolean
-  submitting: boolean
   reset: () => void
   onSubmit: (
     handler: (values: Values) => unknown,
@@ -73,16 +90,20 @@ interface ISavedForm<Values> {
 /**
  * Lets the `SaveBar` save or discard the changes of a form, and keeps the user on the page until then.
  * The form does not need any buttons for that. Pass the result to the `<form>`.
+ *
+ * Nobody can change a form of the page while the bar is saving: what is saved is what was on the screen, and the
+ * answer of the server cannot replace anything that was entered in the meantime.
  */
 export const useSaveBar = <Values>(
   form: ISavedForm<Values>,
   onSave: (values: Values) => unknown,
 ) => {
-  const { isDirty, isValid, submitting, reset } = form
+  const { isDirty, isValid, reset } = form
 
   const id = useId()
   const element = useRef<HTMLFormElement>(null)
   const submission = useRef<Promise<unknown>>(undefined)
+  const isAskedByBar = useRef(false)
   const discard = useRef(reset)
 
   useEffect(() => {
@@ -97,9 +118,10 @@ export const useSaveBar = <Values>(
     const changedForm: IChangedForm = {
       element: element.current,
       isValid,
-      isSaving: submitting,
       save: async () => {
+        isAskedByBar.current = true
         element.current?.requestSubmit()
+        isAskedByBar.current = false
         await submission.current
       },
       discard: () => discard.current(),
@@ -111,12 +133,75 @@ export const useSaveBar = <Values>(
       forms.delete(id)
       setState({ forms })
     }
-  }, [id, isDirty, isValid, submitting])
+  }, [id, isDirty, isValid])
+
+  const isSaving = useSyncExternalStore(subscribe, () => state.isSaving)
 
   return {
     ref: element,
+    inert: isSaving,
     onSubmit: (event: FormEvent<HTMLFormElement>) => {
+      // The Enter key saves everything, like the button of the bar
+      if (state.forms.has(id) && !isAskedByBar.current) {
+        event.preventDefault()
+        event.stopPropagation()
+        void saveChanges()
+        return
+      }
       submission.current = form.onSubmit(onSave)(event)
     },
+  }
+}
+
+/** Keeps the user on the page while an opened dialog has unsaved changes. */
+export const useUnsavedDialog = (isUnsaved: boolean) => {
+  const id = useId()
+
+  useEffect(() => {
+    if (!isUnsaved) {
+      return undefined
+    }
+    setState({ dialogs: new Set(state.dialogs).add(id) })
+    return () => setState({ dialogs: new Set([...state.dialogs].filter((other) => other !== id)) })
+  }, [id, isUnsaved])
+}
+
+const WARNING_DURATION = 2500
+
+/** Shakes an element and says for a moment that it needs attention when somebody tries to leave unsaved changes. */
+export const useLeaveWarning = <Shaken extends HTMLElement>(isActive: boolean) => {
+  const { attemptsToLeave } = useSaveBarState()
+
+  const element = useRef<Shaken>(null)
+  const [seenAttempts, setSeenAttempts] = useState(attemptsToLeave)
+  const isWarning = isActive && attemptsToLeave !== seenAttempts
+
+  // An attempt has nothing to do with changes that somebody makes later
+  if (!isActive && attemptsToLeave !== seenAttempts) {
+    setSeenAttempts(attemptsToLeave)
+  }
+
+  useEffect(() => {
+    if (!isWarning) {
+      return undefined
+    }
+
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      element.current?.animate(
+        [0, -10, 10, -8, 8, -4, 0].map((x, index) => ({
+          transform: `translateX(${x}px) scale(${index % 6 === 0 ? 1 : 1.015})`,
+        })),
+        { duration: 450, easing: 'ease-in-out' },
+      )
+    }
+
+    const timer = window.setTimeout(() => setSeenAttempts(attemptsToLeave), WARNING_DURATION)
+    return () => window.clearTimeout(timer)
+  }, [isWarning, attemptsToLeave])
+
+  return {
+    element,
+    isWarning,
+    text: isWarning ? 'Save or discard your changes first.' : 'You have unsaved changes.',
   }
 }

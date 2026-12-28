@@ -39,6 +39,17 @@ const isSame = (a: unknown, b: unknown) =>
   // Two files are never the same, and JSON could not tell them apart
   (!(a instanceof File) && !(b instanceof File) && JSON.stringify(a) === JSON.stringify(b))
 
+/** Values that are not the same as before. */
+export const changesSince = <Values extends object>(before: Values, now: Values) => {
+  const changes: Partial<Values> = {}
+  for (const key of Object.keys(now) as Array<keyof Values>) {
+    if (!isSame(now[key], before[key])) {
+      changes[key] = now[key]
+    }
+  }
+  return changes
+}
+
 /**
  * Calls `takeOver` when the values that are stored on the server have changed. An effect that depends on
  * them is not enough: it also runs when a hidden part of the page is shown again, and after every answer

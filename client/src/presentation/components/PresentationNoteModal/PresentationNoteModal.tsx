@@ -50,6 +50,8 @@ const NoteForm = ({ presentation, note, onClose, onChange }: IPresentationNoteMo
 
   return (
     <ModalBody
+      unsaved={text !== note}
+      submitting={saving}
       onSubmit={() => save()}
       actions={
         <Button type='submit' loading={saving}>

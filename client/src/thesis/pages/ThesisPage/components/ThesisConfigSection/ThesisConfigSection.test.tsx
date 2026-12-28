@@ -66,6 +66,7 @@ const THESIS = 'PUT /v2/theses/t1'
 
 const field = (name: string) => screen.getByRole('textbox', { name })
 const save = () => userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+const bar = () => screen.queryByRole('region', { name: 'Unsaved changes' })
 const requests = () => request.mock.calls.map(([name]) => name)
 
 let stored: IThesis
@@ -83,17 +84,18 @@ beforeEach(() => {
   request.mockImplementation(respond)
 })
 
-test('Credits are saved together with the thesis, for all students at once', async () => {
+test('Credits are saved for all students at once, without the other fields', async () => {
   render(<Page />)
   expect(field('Credits for Ada User')).toHaveValue('30')
   await userEvent.clear(field('Credits for Ada User'))
   await userEvent.type(field('Credits for Alan User'), '15')
   await save()
 
-  await waitFor(() => expect(requests()).toEqual([CREDITS, THESIS]))
+  // The other fields can have been changed by somebody else in the meantime
+  await waitFor(() => expect(requests()).toEqual([CREDITS]))
   // Without a number, there is no entry
   expect(request).toHaveBeenCalledWith(CREDITS, { credits: { Alan: 15 } })
-  expect(request.mock.lastCall?.[1]).not.toHaveProperty('credits')
+  await waitFor(() => expect(bar()).not.toBeInTheDocument())
 })
 
 test('The study program is saved with the form, not when it is chosen', async () => {
@@ -104,7 +106,7 @@ test('The study program is saved with the form, not when it is chosen', async ()
   expect(request).not.toHaveBeenCalled()
   await save()
 
-  await waitFor(() => expect(requests()).toEqual([STUDY_PROGRAM, THESIS]))
+  await waitFor(() => expect(requests()).toEqual([STUDY_PROGRAM]))
   expect(request).toHaveBeenCalledWith(STUDY_PROGRAM, { studyProgramId: 'mgt' })
 })
 
@@ -127,9 +129,11 @@ test('Nothing that was typed is lost if only the credits can be saved', async ()
   await waitFor(() => expect(requests()).toEqual([CREDITS, THESIS]))
   expect(field('Title')).toHaveValue('Compilers for everyone!')
 
-  // Going back to the old credits is a change again
+  // Going back to the old credits is a change again, also without any other
+  await userEvent.type(field('Title'), '{Backspace}')
+  expect(bar()).not.toBeInTheDocument()
   await userEvent.clear(field('Credits for Alan User'))
   await save()
-  await waitFor(() => expect(requests()).toEqual([CREDITS, THESIS, CREDITS, THESIS]))
+  await waitFor(() => expect(requests()).toEqual([CREDITS, THESIS, CREDITS]))
   expect(request).toHaveBeenCalledWith(CREDITS, { credits: { Ada: 30 } })
 })

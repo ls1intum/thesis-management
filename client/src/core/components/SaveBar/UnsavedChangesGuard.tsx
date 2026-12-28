@@ -1,8 +1,20 @@
 import { useEffect } from 'react'
+import type { Location } from 'react-router'
 import { useBlocker } from 'react-router'
-import { hasUnsavedChanges, reportAttemptToLeave, useSaveBarState } from '@/core/hooks/save-bar'
+import {
+  hasUnsavedChanges,
+  reportAttemptToLeave,
+  useHasUnsavedChanges,
+} from '@/core/hooks/save-bar'
 
 const askBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
+
+/** Tabs can be a part of the query. What somebody looks for in a list does not lead away from the page. */
+const placeOf = ({ pathname, search }: Location) => {
+  const query = new URLSearchParams(search)
+  query.delete('search')
+  return `${pathname}?${query}`
+}
 
 /**
  * Keeps the user on a page with unsaved changes. The router supports a single blocker, so there is one
@@ -11,10 +23,7 @@ const askBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault()
 const UnsavedChangesGuard = () => {
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
-      hasUnsavedChanges() &&
-      // Tabs can be a part of the query
-      `${currentLocation.pathname}${currentLocation.search}` !==
-        `${nextLocation.pathname}${nextLocation.search}`,
+      hasUnsavedChanges() && placeOf(currentLocation) !== placeOf(nextLocation),
   )
 
   useEffect(() => {
@@ -25,7 +34,7 @@ const UnsavedChangesGuard = () => {
   }, [blocker])
 
   // The browser asks when the window is closed or loads another website
-  const isChanged = useSaveBarState().forms.size > 0
+  const isChanged = useHasUnsavedChanges()
 
   useEffect(() => {
     if (!isChanged) {

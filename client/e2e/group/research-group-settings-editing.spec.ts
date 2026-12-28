@@ -1,5 +1,12 @@
 import { test, expect, Page, Response } from '@playwright/test'
-import { authStatePath, hideDevServerOverlay, navigateTo, saveBar, toast } from '../helpers'
+import {
+  authStatePath,
+  hideDevServerOverlay,
+  navigateTo,
+  saveBar,
+  saveChanges,
+  toast,
+} from '../helpers'
 
 const ASE_GROUP_ID = '00000000-0000-4000-a000-000000000001'
 const ASE_SETTINGS_URL = `/research-groups/${ASE_GROUP_ID}`
@@ -27,19 +34,22 @@ test.describe('Research Group Settings Editing - Admin', () => {
     // A previous run may have stopped half-way
     if (!(await toggle.isChecked())) {
       await toggle.click()
+      await saveChanges(page)
     }
-    await expect(period).toBeVisible({ timeout: 10_000 })
-    await expect(toggle).toBeChecked()
+    await expect(period).toBeVisible()
     await expect(warning).toBeHidden()
 
     await toggle.click()
-    await expect(warning).toBeVisible({ timeout: 10_000 })
-    await expect(toggle).not.toBeChecked()
     await expect(period).toBeHidden()
+    await saveChanges(page)
+    await expect(warning).toBeVisible()
+    await expect(toggle).not.toBeChecked()
 
-    // Restore
+    // Restore. The warning can be read until the setting is saved.
     await toggle.click()
-    await expect(period).toBeVisible({ timeout: 10_000 })
+    await expect(period).toBeVisible()
+    await expect(warning).toBeVisible()
+    await saveChanges(page)
     await expect(toggle).toBeChecked()
     await expect(warning).toBeHidden()
 
@@ -72,6 +82,7 @@ test.describe('Research Group Settings Editing - Admin', () => {
 
     const savePromise = page.waitForResponse(isDurationSave(target), { timeout: 30_000 })
     await duration.fill(target)
+    await saveChanges(page)
     expect((await savePromise).ok(), 'Save POST should return 2xx').toBe(true)
     await expect(toast(page, 'Length of presentations saved.')).toBeVisible()
 
@@ -82,6 +93,7 @@ test.describe('Research Group Settings Editing - Admin', () => {
     // Restore to 30
     const restorePromise = page.waitForResponse(isDurationSave('30'), { timeout: 30_000 })
     await duration.fill('30')
+    await saveChanges(page)
     await restorePromise
   })
 
@@ -102,6 +114,7 @@ test.describe('Research Group Settings Editing - Admin', () => {
     const setProposalPhase = async (active: boolean) => {
       const savePromise = page.waitForResponse(isPhaseSave, { timeout: 30_000 })
       await toggle.click()
+      await saveChanges(page)
       expect((await savePromise).ok()).toBe(true)
       await expect(toggle).toBeChecked({ checked: active })
     }

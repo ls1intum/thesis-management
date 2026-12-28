@@ -33,6 +33,8 @@ const open = () => {
           <>
             <UnsavedChangesGuard />
             <Link to='/other'>Other page</Link>
+            <Link to='?setting=email'>Other tab</Link>
+            <Link to='?search=text'>Search</Link>
             <Outlet />
             <SaveBar />
           </>
@@ -101,6 +103,23 @@ test('Whoever wants to leave has to save or discard the changes first', async ()
   expect(browserAsks()).toBe(false)
 })
 
+test('Another tab in the address counts as leaving, a search does not', async () => {
+  open()
+  await userEvent.type(field('First'), 'text')
+  await userEvent.click(screen.getByRole('link', { name: 'Search' }))
+  expect(screen.getByRole('status')).toHaveTextContent('You have unsaved changes.')
+
+  await userEvent.click(screen.getByRole('link', { name: 'Other tab' }))
+  await waitFor(() =>
+    expect(screen.getByRole('status')).toHaveTextContent('Save or discard your changes first.'),
+  )
+
+  // It is not about changes that somebody makes afterwards
+  await press('Discard')
+  await userEvent.type(field('First'), 'text')
+  expect(screen.getByRole('status')).toHaveTextContent('You have unsaved changes.')
+})
+
 test('All forms of a page are saved one after the other', async () => {
   let finish = () => undefined as void
   onSave.mockImplementation(() => new Promise<void>((resolve) => (finish = resolve)))
@@ -111,6 +130,8 @@ test('All forms of a page are saved one after the other', async () => {
   await press('Save changes')
   expect(onSave.mock.calls).toEqual([['Second', 'b']])
   expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled()
+  // What is saved is what was on the screen
+  expect(field('First').closest('form')).toHaveAttribute('inert')
 
   finish()
   await waitFor(() =>
@@ -128,7 +149,8 @@ test('Nothing is saved while a form has a mistake, which is shown', async () => 
   await userEvent.type(field('First'), 'a')
   await userEvent.type(field('Second'), 'wrong')
 
-  await press('Save changes')
+  // Also with the Enter key in a form without a mistake
+  await userEvent.type(field('First'), '{Enter}')
   expect(await screen.findByText('Enter something else')).toBeVisible()
   expect(field('Second')).toHaveFocus()
   expect(onSave).not.toHaveBeenCalled()

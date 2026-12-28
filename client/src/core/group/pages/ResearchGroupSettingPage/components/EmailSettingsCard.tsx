@@ -68,12 +68,15 @@ const EmailSettingsCard = ({ settings, onSaved }: ISettingsCardProps) => {
     })
 
     if (saved) {
-      onSaved({
+      const changes = {
         emailSettings: saved.emailSettings,
         ...(saved.applicationDigestSettings && {
           applicationDigestSettings: saved.applicationDigestSettings,
         }),
-      })
+      }
+      onSaved(changes)
+      // Also removes spaces around a text, which leave the stored one as it was
+      form.reset(valuesOf({ ...settings, ...changes }))
       showSimpleSuccess('Email settings saved.')
     }
   }

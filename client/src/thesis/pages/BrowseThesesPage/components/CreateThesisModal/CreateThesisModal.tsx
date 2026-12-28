@@ -62,7 +62,7 @@ const CreateThesisForm = () => {
   /** `undefined` while they are loading. */
   const [researchGroups, setResearchGroups] = useState<ILightResearchGroup[]>()
 
-  const { field, setValues, submitting, onSubmit } = useForm({
+  const { field, setLoadedValue, isDirty, submitting, onSubmit } = useForm({
     initialValues,
     validate: (values) => ({
       title: values.title.trim() ? undefined : 'Enter a title',
@@ -94,11 +94,12 @@ const CreateThesisForm = () => {
           setResearchGroups(groups)
           if (groups.length === 1) {
             const [{ id, head }] = groups
-            setValues({ researchGroupId: id, examinerIds: head?.userId ? [head.userId] : [] })
+            setLoadedValue('researchGroupId', id)
+            setLoadedValue('examinerIds', head?.userId ? [head.userId] : [])
           }
         },
       ),
-    [setValues],
+    [setLoadedValue],
   )
 
   const create = async (values: IThesisForm) => {
@@ -127,6 +128,8 @@ const CreateThesisForm = () => {
 
   return (
     <ModalBody
+      unsaved={isDirty}
+      submitting={submitting}
       onSubmit={onSubmit(create)}
       actions={
         <Button type='submit' loading={submitting}>

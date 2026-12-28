@@ -147,7 +147,7 @@ const EmailTemplateEditPage = () => {
     if (response.ok) {
       setTemplates({ defaultTemplate, groupTemplate: response.data })
       setSource(response.data)
-      form.showStored(valuesOf(response.data))
+      form.reset(valuesOf(response.data))
       showSimpleSuccess('Email template saved')
     } else {
       showSimpleError(getApiResponseErrorMessage(response))
