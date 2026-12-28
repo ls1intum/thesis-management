@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { GLOBAL_CONFIG } from '@/core/config/global'
-import { getThesisSubmissionPortalUrl } from '@/thesis/utils/thesis'
+import type { IUser } from '@/core/user/requests/responses/user'
+import type { IThesis } from '@/thesis/requests/responses/thesis'
+import { canReadThesisComments, getThesisSubmissionPortalUrl } from '@/thesis/utils/thesis'
 
 describe('getThesisSubmissionPortalUrl', () => {
   test('uses the portal of the thesis school when there is one', () => {
@@ -12,5 +14,26 @@ describe('getThesisSubmissionPortalUrl', () => {
   test('falls back to the instance default', () => {
     expect(getThesisSubmissionPortalUrl({})).toBe(GLOBAL_CONFIG.thesis_portal_url)
     expect(GLOBAL_CONFIG.thesis_portal_url).toMatch(/^https?:\/\//)
+  })
+})
+
+describe('canReadThesisComments', () => {
+  const thesis = { researchGroup: { id: 'group-1' } } as IThesis
+  const reader = (groups: string[], researchGroupId: string | null) =>
+    ({ userId: 'reader', groups, researchGroupId }) as IUser
+
+  test('staff of the research group of the thesis can', () => {
+    expect(canReadThesisComments(thesis, reader(['advisor'], 'group-1'))).toBe(true)
+    expect(canReadThesisComments(thesis, reader(['supervisor'], 'group-1'))).toBe(true)
+  })
+
+  test('staff of another research group or without one cannot', () => {
+    expect(canReadThesisComments(thesis, reader(['supervisor'], 'group-2'))).toBe(false)
+    expect(canReadThesisComments(thesis, reader(['advisor'], null))).toBe(false)
+  })
+
+  test('students and administrators can', () => {
+    expect(canReadThesisComments(thesis, reader(['student'], null))).toBe(true)
+    expect(canReadThesisComments(thesis, reader(['admin'], null))).toBe(true)
   })
 })

@@ -3,6 +3,7 @@ package de.tum.cit.aet.thesis.interview.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -19,6 +20,7 @@ import de.tum.cit.aet.thesis.core.admin.service.MailingService;
 import de.tum.cit.aet.thesis.core.application.constants.ApplicationState;
 import de.tum.cit.aet.thesis.core.application.entity.Application;
 import de.tum.cit.aet.thesis.core.application.service.ApplicationService;
+import de.tum.cit.aet.thesis.core.exception.request.ResourceInvalidParametersException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
@@ -623,6 +625,37 @@ class InterviewProcessServiceTest {
 		assertThrows(IllegalStateException.class, () ->
 				interviewProcessService.bookInterviewSlot(UUID.randomUUID(), UUID.randomUUID(), null)
 		);
+	}
+
+	@Test
+	void bookInterviewSlot_WhenProcessIsCompleted_Throws() {
+		UUID processId = UUID.randomUUID();
+		UUID slotId = UUID.randomUUID();
+		User intervieweeUser = createUser("Student");
+		intervieweeUser.setId(UUID.randomUUID());
+		when(currentUserProvider.isAdmin()).thenReturn(true);
+		when(currentUserProvider.getUser()).thenReturn(createUser("Admin"));
+
+		Application application = new Application();
+		application.setUser(intervieweeUser);
+		Interviewee interviewee = new Interviewee();
+		interviewee.setApplication(application);
+		InterviewSlot slot = new InterviewSlot();
+		slot.setId(slotId);
+
+		InterviewProcess process = new InterviewProcess();
+		process.setTopic(new Topic());
+		process.setSlots(List.of(slot));
+		process.setInterviewees(List.of(interviewee));
+		process.setCompleted(true);
+		when(interviewProcessRepository.findById(processId)).thenReturn(Optional.of(process));
+
+		assertThrows(ResourceInvalidParametersException.class, () ->
+				interviewProcessService.bookInterviewSlot(processId, slotId, intervieweeUser.getId())
+		);
+
+		assertNull(slot.getInterviewee());
+		verify(mailingService, never()).sendInterviewSlotConfirmationEmail(any(), any());
 	}
 
 	@Test

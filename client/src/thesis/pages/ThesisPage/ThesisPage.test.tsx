@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, render, screen, userEvent, waitFor, within } from '@/../test/render'
 import type { IThesis } from '@/thesis/requests/responses/thesis'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
@@ -22,7 +22,10 @@ vi.mock('@/core/requests/request', () => ({
   },
 }))
 
-const user = vi.hoisted(() => ({ userId: 'examiner', groups: ['supervisor'] }))
+const user = vi.hoisted((): { userId: string; groups: string[]; researchGroupId?: string } => ({
+  userId: 'examiner',
+  groups: ['supervisor'],
+}))
 vi.mock('@/core/hooks/authentication', () => ({
   useUser: () => user,
   useLoggedInUser: () => user,
@@ -196,5 +199,34 @@ describe('The phase in the address', () => {
     )
     expect(screen.getByRole('button', { name: 'Upload proposal' })).toBeVisible()
     expect(phases().queryByRole('link', { name: /Presentation/ })).not.toBeInTheDocument()
+  })
+})
+
+describe('The comments of a finished public thesis', () => {
+  const publicThesis = () =>
+    thesisIn([PROPOSAL, WRITING, SUBMITTED, ASSESSED, GRADED, ThesisState.FINISHED], {
+      visibility: 'PUBLIC',
+      examiners: [person('somebody', 'Alan')],
+    } as Partial<IThesis>)
+
+  afterEach(() => {
+    delete user.researchGroupId
+  })
+
+  test('are not requested for staff of another research group, who may not read them', () => {
+    user.researchGroupId = 'g2'
+    open(publicThesis(), '?phase=thesis')
+
+    expect(phases().getByRole('link', { name: /Thesis/ })).toHaveAttribute('aria-current')
+    expect(screen.queryByRole('region', { name: 'Comments' })).not.toBeInTheDocument()
+    expect(server.respond).not.toHaveBeenCalledWith('GET /v2/theses/t1/comments', undefined)
+  })
+
+  test('are shown to staff of the same research group', () => {
+    user.researchGroupId = 'g1'
+    open(publicThesis(), '?phase=thesis')
+
+    expect(screen.getByRole('region', { name: 'Comments' })).toBeInTheDocument()
+    expect(server.respond).toHaveBeenCalledWith('GET /v2/theses/t1/comments', undefined)
   })
 })

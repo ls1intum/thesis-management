@@ -51,7 +51,7 @@ public interface InterviewProcessRepository extends JpaRepository<InterviewProce
 			FROM TopicRole r
 			WHERE r.topic = t
 			AND r.id.userId = :userId
-			AND (r.id.role = 'SUPERVISOR')
+			AND (r.id.role = 'SUPERVISOR' OR r.id.role = 'EXAMINER')
 		)
 	""")
 	List<InterviewSlot> findAllMyInterviewSlots(@Param("userId") UUID userId);

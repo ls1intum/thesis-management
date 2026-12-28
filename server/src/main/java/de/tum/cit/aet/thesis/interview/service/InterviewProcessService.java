@@ -5,6 +5,7 @@ import de.tum.cit.aet.thesis.core.admin.service.MailingService;
 import de.tum.cit.aet.thesis.core.application.constants.ApplicationState;
 import de.tum.cit.aet.thesis.core.application.entity.Application;
 import de.tum.cit.aet.thesis.core.application.service.ApplicationService;
+import de.tum.cit.aet.thesis.core.exception.request.ResourceInvalidParametersException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
 import de.tum.cit.aet.thesis.core.topic.entity.Topic;
@@ -553,6 +554,10 @@ public class InterviewProcessService {
 
 		if (currentUserProvider().getUser().getResearchGroup() == null && !currentUserProvider().isAdmin() && !userIsInvitedToInterviewee(interviewProcess)) {
 			throw new IllegalStateException("Current user is not allowed to access the interview slots of this interview process.");
+		}
+
+		if (interviewProcess.isCompleted()) {
+			throw new ResourceInvalidParametersException("This interview process is completed. Slots cannot be booked any more.");
 		}
 
 		if (!interviewProcess.getSlots().stream().map(InterviewSlot::getId).toList().contains(slotId)) {

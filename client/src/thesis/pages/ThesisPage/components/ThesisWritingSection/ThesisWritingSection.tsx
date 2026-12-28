@@ -1,5 +1,6 @@
 import { Message } from '@tumaet/ui-react'
 import { AuthenticatedFilePreview } from '@/core/components/AuthenticatedFilePreview/AuthenticatedFilePreview'
+import { useUser } from '@/core/hooks/authentication'
 import { ApiError, getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import { Section } from '@/core/ui/Section'
@@ -20,6 +21,7 @@ import {
 import type { IThesis } from '@/thesis/requests/responses/thesis'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
 import {
+  canReadThesisComments,
   checkMinimumThesisState,
   getThesisSubmissionPortalUrl,
   isThesisClosed,
@@ -28,6 +30,7 @@ import {
 /** Panel of the writing phase, up to the submission. */
 const ThesisWritingSection = () => {
   const { thesis, access, updateThesis } = useLoadedThesisContext()
+  const user = useUser()
 
   const [submitting, onFinalSubmission] = useThesisUpdateAction(async () => {
     const response = await doRequest<IThesis>(
@@ -144,14 +147,16 @@ const ThesisWritingSection = () => {
         </Section>
       )}
       <ThesisFeedbackOverview type='THESIS' allowEdit={isWriting} />
-      <Section title='Comments'>
-        <Stack>
-          <ThesisCommentsProvider limit={10} thesis={thesis} commentType='THESIS'>
-            <ThesisCommentsList />
-            {access.student && <ThesisCommentsForm />}
-          </ThesisCommentsProvider>
-        </Stack>
-      </Section>
+      {(access.student || canReadThesisComments(thesis, user)) && (
+        <Section title='Comments'>
+          <Stack>
+            <ThesisCommentsProvider limit={10} thesis={thesis} commentType='THESIS'>
+              <ThesisCommentsList />
+              {access.student && <ThesisCommentsForm />}
+            </ThesisCommentsProvider>
+          </Stack>
+        </Section>
+      )}
     </Stack>
   )
 }
