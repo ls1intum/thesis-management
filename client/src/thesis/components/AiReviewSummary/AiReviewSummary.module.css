@@ -26,7 +26,7 @@
     margin: 0;
     font-size: var(--tumaet-ui-font-size-base);
     font-weight: 650;
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
   }
 
   .summary {

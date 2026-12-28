@@ -134,7 +134,7 @@
 
   .groupButton:focus-visible,
   .item:focus-visible {
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
     outline-offset: -2px;
   }
 
@@ -166,6 +166,6 @@
     display: flex;
     align-items: center;
     transform: translateX(-50%);
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
   }
 }

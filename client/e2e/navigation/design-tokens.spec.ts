@@ -38,12 +38,10 @@ for (const [role, paths] of Object.entries(PAGES)) {
             page.evaluate(() => {
               const root = getComputedStyle(document.documentElement)
               const allowed = [
-                '--tumaet-ui-font-size-xs',
                 '--tumaet-ui-font-size-sm',
                 '--tumaet-ui-font-size-base',
                 '--tumaet-ui-font-size-lg',
-                '--tumaet-ui-font-size-xl',
-                '--app-font-size-2xl',
+                '--app-font-size-title',
               ].map((name) => `${parseFloat(root.getPropertyValue(name)) * 16}px`)
 
               return [...document.querySelectorAll('body *')]

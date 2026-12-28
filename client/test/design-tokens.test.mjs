@@ -7,49 +7,26 @@ import { fileURLToPath } from 'node:url'
 // Pages look alike only if they share few colors and font sizes. This is the complete list of what styles may use.
 // The values are in src/app/styles/tokens.css (--app-*) and in @tumaet/ui-react (--tumaet-ui-*).
 const FONT_SIZES = [
-  '--tumaet-ui-font-size-xs',
   '--tumaet-ui-font-size-sm',
   '--tumaet-ui-font-size-base',
   '--tumaet-ui-font-size-lg',
-  '--tumaet-ui-font-size-xl',
-  '--app-font-size-2xl',
+  '--app-font-size-title',
 ]
 
 const COLORS = [
-  // Texts
   '--tumaet-ui-text-color',
-  '--tumaet-ui-text-hover-color',
   '--tumaet-ui-muted-color',
-  // Links, buttons and what is selected
-  '--tumaet-ui-accent-color',
   '--tumaet-ui-primary-color',
-  '--tumaet-ui-primary-contrast-color',
-  '--tumaet-ui-focus-color',
-  '--tumaet-ui-highlight-color',
-  '--tumaet-ui-highlight-background',
-  // Surfaces and lines
+  '--tumaet-ui-accent-color',
   '--app-page-background',
-  '--app-paper-background',
   '--tumaet-ui-content-background',
   '--tumaet-ui-hover-background',
+  '--tumaet-ui-highlight-background',
   '--tumaet-ui-border-color',
-  '--tumaet-ui-control-background',
   '--tumaet-ui-control-border-color',
-  '--tumaet-ui-control-border-hover-color',
-  '--tumaet-ui-disabled-color',
-  '--tumaet-ui-disabled-background',
-  // States
-  '--tumaet-ui-state-info',
   '--tumaet-ui-state-success',
-  '--tumaet-ui-state-success-foreground',
   '--tumaet-ui-state-warning',
-  '--tumaet-ui-state-warning-contrast',
   '--tumaet-ui-state-danger',
-  '--tumaet-ui-state-danger-foreground',
-  '--app-info-background',
-  '--app-success-background',
-  '--app-warning-background',
-  '--app-danger-background',
 ]
 
 const client = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')

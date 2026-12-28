@@ -21,7 +21,7 @@
   }
 
   .progress [data-state='Scheduled'] {
-    --state-color: var(--tumaet-ui-state-info);
+    --state-color: var(--tumaet-ui-primary-color);
   }
 
   .progress [data-state='Completed'] {

@@ -75,7 +75,7 @@
 
   .title :is(a, button):focus-visible::after {
     border-radius: var(--tumaet-ui-radius-xl);
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
     outline-offset: 2px;
   }
 

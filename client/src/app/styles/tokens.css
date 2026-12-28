@@ -1,43 +1,49 @@
 /*
- * The only place for colors and font sizes of our own. Everything else uses these variables or the ones of
- * @tumaet/ui-react, which test/design-tokens.test.mjs checks. Look for a fitting variable before you add one.
+ * All colors and font sizes of the application. test/design-tokens.test.mjs fails for any other one.
  *
- * Font sizes: --tumaet-ui-font-size-xs (12px), -sm (14px), -base (16px), -lg (18px), -xl (20px) and
- * --app-font-size-2xl (24px).
+ * Font sizes
+ *   --tumaet-ui-font-size-sm    14px  tables, labels, secondary texts
+ *   --tumaet-ui-font-size-base  16px  texts, titles in lists
+ *   --tumaet-ui-font-size-lg    18px  titles of sections and dialogs
+ *   --app-font-size-title       24px  titles of pages, large icons
+ *
+ * Colors
+ *   Text      --tumaet-ui-text-color, --tumaet-ui-muted-color
+ *   Blue      --tumaet-ui-primary-color (areas and lines), --tumaet-ui-accent-color (texts)
+ *   Surfaces  --app-page-background, --tumaet-ui-content-background, --tumaet-ui-hover-background,
+ *             --tumaet-ui-highlight-background (what is selected)
+ *   Lines     --tumaet-ui-border-color, --tumaet-ui-control-border-color (fields)
+ *   States    --tumaet-ui-state-success, --tumaet-ui-state-warning, --tumaet-ui-state-danger
  */
 @layer app {
   :root {
-    /* Titles of pages and large icons */
-    --app-font-size-2xl: 1.5rem;
-
+    --app-font-size-title: 1.5rem;
     --app-page-background: #f8fafc;
-    /* Below pictures with black lines, also in dark mode */
-    --app-paper-background: #fff;
-
-    /* Backgrounds in the color of a state, like the ones of the labels in the library */
-    --app-info-background: color-mix(
-      in srgb,
-      var(--tumaet-ui-state-info) 20%,
-      var(--tumaet-ui-content-background)
-    );
-    --app-success-background: color-mix(
-      in srgb,
-      var(--tumaet-ui-state-success) 20%,
-      var(--tumaet-ui-content-background)
-    );
-    --app-warning-background: color-mix(
-      in srgb,
-      var(--tumaet-ui-state-warning) 20%,
-      var(--tumaet-ui-content-background)
-    );
-    --app-danger-background: color-mix(
-      in srgb,
-      var(--tumaet-ui-state-danger) 20%,
-      var(--tumaet-ui-content-background)
-    );
   }
 
   [data-theme='dark'] {
     --app-page-background: #0f1114;
+  }
+
+  /* The library has more nuances. Its components use the ones from above instead. */
+  :root,
+  [data-theme] {
+    --tumaet-ui-font-size-xs: var(--tumaet-ui-font-size-sm);
+    --tumaet-ui-line-height-xs: var(--tumaet-ui-line-height-sm);
+    --tumaet-ui-font-size-xl: var(--tumaet-ui-font-size-lg);
+    --tumaet-ui-line-height-xl: var(--tumaet-ui-line-height-lg);
+
+    --tumaet-ui-text-hover-color: var(--tumaet-ui-text-color);
+    --tumaet-ui-disabled-color: var(--tumaet-ui-muted-color);
+    --tumaet-ui-primary-contrast-color: var(--tumaet-ui-content-background);
+    --tumaet-ui-focus-color: var(--tumaet-ui-primary-color);
+    --tumaet-ui-highlight-color: var(--tumaet-ui-accent-color);
+    --tumaet-ui-control-background: var(--tumaet-ui-content-background);
+    --tumaet-ui-disabled-background: var(--tumaet-ui-hover-background);
+    --tumaet-ui-table-striped-background: var(--tumaet-ui-hover-background);
+    --tumaet-ui-control-border-hover-color: var(--tumaet-ui-muted-color);
+    --tumaet-ui-state-info: var(--tumaet-ui-primary-color);
+    --tumaet-ui-state-info-contrast: var(--tumaet-ui-content-background);
+    --tumaet-ui-state-info-foreground: var(--tumaet-ui-accent-color);
   }
 }

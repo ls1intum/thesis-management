@@ -1,11 +1,12 @@
 @layer app {
-  /* Black lines without a background of their own */
   .flowchart {
     display: block;
     width: min(100%, 37.5rem);
     height: auto;
-    padding: 1rem;
-    border-radius: var(--tumaet-ui-radius-md);
-    background: var(--app-paper-background);
+  }
+
+  /* The picture has black lines and no background */
+  :global([data-theme='dark']) .flowchart {
+    filter: invert(1);
   }
 }

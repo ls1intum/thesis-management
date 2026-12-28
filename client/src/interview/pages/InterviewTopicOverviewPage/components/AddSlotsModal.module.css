@@ -34,7 +34,7 @@
     margin: 0;
     font-size: var(--tumaet-ui-font-size-base);
     font-weight: 650;
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
   }
 
   .range {
@@ -61,7 +61,7 @@
     margin: 0;
     font-size: var(--tumaet-ui-font-size-sm);
     line-height: var(--tumaet-ui-line-height-sm);
-    color: var(--tumaet-ui-state-danger-foreground);
+    color: var(--tumaet-ui-state-danger);
   }
 
   @media (max-width: 900px) {

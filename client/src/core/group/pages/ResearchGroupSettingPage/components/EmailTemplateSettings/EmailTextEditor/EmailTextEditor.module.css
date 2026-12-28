@@ -6,7 +6,7 @@
   .toolbar {
     align-items: center;
     border-radius: var(--tumaet-ui-radius-md) var(--tumaet-ui-radius-md) 0 0;
-    background: var(--tumaet-ui-control-background);
+    background: var(--tumaet-ui-content-background);
   }
 
   .toolbar .fontSize {
@@ -26,7 +26,7 @@
   }
 
   .toolbar .addVariable:hover {
-    border-color: var(--tumaet-ui-control-border-hover-color);
+    border-color: var(--tumaet-ui-muted-color);
     background: var(--tumaet-ui-hover-background);
   }
 
@@ -43,7 +43,7 @@
     padding: 0 0.375rem;
     border-radius: var(--tumaet-ui-radius-sm);
     text-align: start;
-    color: var(--tumaet-ui-highlight-color);
+    color: var(--tumaet-ui-accent-color);
     background: var(--tumaet-ui-highlight-background);
   }
 
@@ -53,7 +53,7 @@
   }
 
   .variableButton[data-selected] {
-    outline: 2px solid var(--tumaet-ui-focus-color);
+    outline: 2px solid var(--tumaet-ui-primary-color);
   }
 
   .variableList {
