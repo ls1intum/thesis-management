@@ -50,8 +50,8 @@ const initialThesis = {
 
 const access = { student: true, supervisor: true, examiner: true }
 
-const Page = () => {
-  const [thesis, updateThesis] = useState(initialThesis)
+const Page = ({ thesis: loaded = initialThesis }: { thesis?: IThesis }) => {
+  const [thesis, updateThesis] = useState(loaded)
   return (
     <ThesisContext value={{ thesis, access, updateThesis }}>
       <ThesisConfigSection />
@@ -136,4 +136,26 @@ test('Nothing that was typed is lost if only the credits can be saved', async ()
   await save()
   await waitFor(() => expect(requests()).toEqual([CREDITS, THESIS, CREDITS]))
   expect(request).toHaveBeenCalledWith(CREDITS, { credits: { Ada: 30 } })
+})
+
+test('Credits can be saved although an old thesis has too many keywords', async () => {
+  stored = { ...initialThesis, keywords: ['a', 'b', 'c'] }
+  render(<Page thesis={stored} />)
+  await userEvent.type(field('Credits for Alan User'), '15')
+  await save()
+  await waitFor(() => expect(requests()).toEqual([CREDITS]))
+
+  // Everything else is sent together, so the server would refuse the keywords
+  await userEvent.type(field('Title'), '!')
+  await save()
+  expect(await screen.findByText('Use at most 2 keywords')).toBeVisible()
+  expect(requests()).toEqual([CREDITS])
+})
+
+test('Says at the field what is wrong with the credits', async () => {
+  render(<Page />)
+  await userEvent.type(field('Credits for Alan User'), '1.5')
+  await save()
+  expect(await screen.findByText('Enter a whole number, at least 1.')).toBeVisible()
+  expect(request).not.toHaveBeenCalled()
 })

@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
 import { languageOptions, thesisTypeOptions } from '@/core/config/options'
 import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
+import { findNumberProblem } from '@/core/group/utils/validation'
 import { useHasGroupAccess } from '@/core/hooks/authentication'
+import type { FormErrors } from '@/core/hooks/form'
 import { changesSince, useForm } from '@/core/hooks/form'
 import { useSaveBar } from '@/core/hooks/save-bar'
 import StudyProgramSelect from '@/core/organization/components/StudyProgramSelect'
@@ -72,7 +74,15 @@ const findEndDateProblem = ({ startDate, endDate }: ConfigValues) => {
     : undefined
 }
 
-const validate = (values: ConfigValues) => ({
+const findCreditsProblem = (credits: number | null) =>
+  credits === null ? undefined : findNumberProblem(credits, 1)
+
+const validateCredits = ({ credits }: ConfigValues) => ({
+  credits: Object.values(credits).map(findCreditsProblem).find(Boolean),
+})
+
+const validateAll = (values: ConfigValues) => ({
+  ...validateCredits(values),
   title: values.title.trim() ? undefined : 'Enter a title',
   type: values.type ? undefined : 'Choose a thesis type',
   language: values.language ? undefined : 'Choose a language',
@@ -88,12 +98,22 @@ const validate = (values: ConfigValues) => ({
   states: findStateProblems(values.states).find(Boolean),
 })
 
+/** Study program and credits are saved on their own, also if something else in an old thesis is not valid any more. */
+const needsOnlyOwnRequests = (thesis: IThesis, values: ConfigValues) =>
+  Object.keys(changesSince(valuesOf(thesis), values)).every(
+    (key) => key === 'studyProgramId' || key === 'credits',
+  )
+
 /** Everything about a thesis that only supervisors and examiners change. */
 const ThesisConfigSection = () => {
   const { thesis, updateThesis } = useLoadedThesisContext()
 
   const [initialValues] = useState(() => valuesOf(thesis))
-  const form = useForm({ initialValues, validate })
+  const form = useForm({
+    initialValues,
+    validate: (edited: ConfigValues): FormErrors<ConfigValues> =>
+      needsOnlyOwnRequests(thesis, edited) ? validateCredits(edited) : validateAll(edited),
+  })
   const { values, field, setValue, setValues, reset, isDirty } = form
 
   /** What is not saved yet when a part of the form is. */
@@ -161,12 +181,13 @@ const ThesisConfigSection = () => {
   const formProps = useSaveBar(form, save)
 
   // Every entry of the history shows its own message, as soon as the form shows messages for it
+  const creditsField = field('credits')
   const statesField = field('states')
   const stateProblems = statesField.error ? findStateProblems(values.states) : []
 
   return (
     <Stack>
-      <form className={classes.form} {...formProps}>
+      <form noValidate className={classes.form} {...formProps}>
         <Section title='Thesis'>
           <Stack>
             <TextField label='Title' required maxLength={500} {...field('title')} />
@@ -219,6 +240,11 @@ const ThesisConfigSection = () => {
                     }
                     min={1}
                     value={values.credits[student.userId] ?? null}
+                    onBlur={creditsField.onBlur}
+                    error={
+                      creditsField.error &&
+                      findCreditsProblem(values.credits[student.userId] ?? null)
+                    }
                     onChange={(credits) =>
                       setValue('credits', { ...values.credits, [student.userId]: credits })
                     }
