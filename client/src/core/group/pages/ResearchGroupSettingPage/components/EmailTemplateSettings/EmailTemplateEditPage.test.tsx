@@ -1,6 +1,7 @@
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, test, vi } from 'vitest'
 import { act, render, screen, userEvent } from '@/../test/render'
+import SaveBar from '@/core/components/SaveBar/SaveBar'
 import EmailTemplateEditPage from './EmailTemplateEditPage'
 
 const doRequest = vi.hoisted(() => vi.fn())
@@ -38,6 +39,7 @@ describe('EmailTemplateEditPage', () => {
         <Routes>
           <Route path='/:researchGroupId/:templateCase' element={<EmailTemplateEditPage />} />
         </Routes>
+        <SaveBar />
       </MemoryRouter>,
     )
     const subject = screen.getByRole('textbox', { name: 'Subject' })
@@ -48,7 +50,7 @@ describe('EmailTemplateEditPage', () => {
     await act(async () => finish({ ok: true, data: { ...template, subject: 'Accepted today' } }))
     expect(subject).toHaveValue('Accepted today or tomorrow')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
     expect(subject).toHaveValue('Accepted today')
   })
 })

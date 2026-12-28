@@ -36,7 +36,6 @@ const ApplicationLimitSettingsCard = ({ settings, onSaved }: ISettingsCardProps)
           hint='Applications count as open until they are accepted or rejected, also during interviews. A lower maximum does not change existing applications.'
           min={1}
           value={applicationLimitSettings.maxOpenApplications}
-          saveLabel='Save maximum'
           onSave={async (maxOpenApplications) => {
             if (await saveChanges({ maxOpenApplications })) {
               showSimpleSuccess('Maximum of open applications saved.')

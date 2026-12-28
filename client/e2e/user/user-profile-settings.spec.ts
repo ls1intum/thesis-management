@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo, createTestPdfBuffer, chooseFile } from '../helpers'
+import {
+  authStatePath,
+  chooseFile,
+  createTestPdfBuffer,
+  navigateTo,
+  saveBar,
+  saveChanges,
+} from '../helpers'
 
 test.describe('User Profile Settings - Read Only Fields', () => {
   test.use({ storageState: authStatePath('student') })
@@ -27,7 +34,8 @@ test.describe('User Profile Settings - Read Only Fields', () => {
     // Verify the privacy consent checkbox exists
     await expect(page.getByRole('checkbox', { name: /privacy/i })).toBeVisible()
 
-    await expect(page.getByRole('button', { name: 'Save', exact: true })).toBeVisible()
+    // There is nothing to save yet, also after the documents were loaded
+    await expect(saveBar(page)).toBeHidden()
 
     for (const name of ['Examination report', 'CV']) {
       await expect(page.getByRole('group', { name, exact: true })).toBeVisible()
@@ -59,10 +67,12 @@ test.describe('User Profile Settings - Update Profile', () => {
 
       // Change Semester
       const semesterInput = page.getByLabel('Semester in this program')
+      // Another number than before, so that a retry has something to save as well
+      const semester = (await semesterInput.inputValue()) === '3' ? '4' : '3'
       await semesterInput.click()
       const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
       await page.keyboard.press(`${modifier}+a`)
-      await page.keyboard.type('3')
+      await page.keyboard.type(semester)
 
       // Accept privacy notice
       const privacyCheckbox = page.getByRole('checkbox', { name: /privacy/i })
@@ -72,9 +82,7 @@ test.describe('User Profile Settings - Update Profile', () => {
       await expect(privacyCheckbox).toBeChecked()
 
       // Submit form
-      const updateButton = page.getByRole('button', { name: 'Save', exact: true })
-      await expect(updateButton).toBeEnabled({ timeout: 10_000 })
-      await updateButton.click()
+      await saveChanges(page)
 
       // Verify success notification with exact text from source code
       await expect(page.getByText('Profile saved')).toBeVisible({
@@ -115,9 +123,7 @@ test.describe('User Profile Settings - Document Upload', () => {
       await expect(privacyCheckbox).toBeChecked()
 
       // Submit form
-      const updateButton = page.getByRole('button', { name: 'Save', exact: true })
-      await expect(updateButton).toBeEnabled({ timeout: 10_000 })
-      await updateButton.click()
+      await saveChanges(page)
 
       // Verify success notification
       await expect(page.getByText('Profile saved')).toBeVisible({

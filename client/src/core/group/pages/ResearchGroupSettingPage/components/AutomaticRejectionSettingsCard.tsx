@@ -43,7 +43,6 @@ const AutomaticRejectionSettingsCard = ({ settings, onSaved }: ISettingsCardProp
           hint='The period starts after the application deadline of the topic. Without a deadline it starts at the intended start date, otherwise when the application was sent. Nobody is rejected earlier than two weeks after applying.'
           min={MIN_WEEKS}
           value={weeks}
-          saveLabel='Save rejection period'
           onSave={async (rejectDuration) => {
             if (await saveChanges({ rejectDuration })) {
               showSimpleSuccess('Rejection period saved.')

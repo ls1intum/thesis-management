@@ -1,9 +1,7 @@
-import { Button } from '@tumaet/ui-react'
-import groupClasses from '@/core/group/group.module.css'
 import type { ISettingsCardProps } from '@/core/group/hooks/useSaveSettings'
 import { useSaveSettings } from '@/core/group/hooks/useSaveSettings'
 import { useStoredForm } from '@/core/group/hooks/useStoredForm'
-import { Stack } from '@/core/ui/Stack'
+import { useSaveBar } from '@/core/hooks/save-bar'
 import { TextField } from '@/core/ui/TextField'
 import { showSimpleSuccess } from '@/core/utils/notification'
 import { ResearchGroupSettingsCard } from './ResearchGroupSettingsCard'
@@ -32,29 +30,18 @@ const ScientificWritingGuideSettingsCard = ({ settings, onSaved }: ISettingsCard
     }
   }
 
+  const formProps = useSaveBar(form, submit)
+
   return (
     <ResearchGroupSettingsCard title='Scientific writing guide'>
-      <form noValidate onSubmit={(event) => void form.onSubmit(submit)(event)}>
-        <Stack>
-          <TextField
-            label='Address of the writing guide'
-            type='url'
-            placeholder='https://example.com/writing-guide'
-            hint='Students get a task on their dashboard that links to it. Without an address there is no such task.'
-            {...form.field('link')}
-          />
-          <div className={groupClasses.actions}>
-            <Button
-              type='submit'
-              variant='outlined'
-              severity='secondary'
-              disabled={!form.isDirty}
-              loading={form.submitting}
-            >
-              Save writing guide
-            </Button>
-          </div>
-        </Stack>
+      <form noValidate {...formProps}>
+        <TextField
+          label='Address of the writing guide'
+          type='url'
+          placeholder='https://example.com/writing-guide'
+          hint='Students get a task on their dashboard that links to it. Without an address there is no such task.'
+          {...form.field('link')}
+        />
       </form>
     </ResearchGroupSettingsCard>
   )

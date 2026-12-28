@@ -88,6 +88,17 @@ export const useForm = <Values extends object>(options: IFormOptions<Values>) =>
     [],
   )
 
+  /** For a value that was still loading when the form started. It is not a change of the user. */
+  const setLoadedValue = useCallback(
+    <Key extends keyof Values>(key: Key, value: Values[Key]) =>
+      setState((prev) => ({
+        ...prev,
+        initial: { ...prev.initial, [key]: value },
+        values: { ...prev.values, [key]: value },
+      })),
+    [],
+  )
+
   /** Starts anew, with other values if they are given. */
   const reset = useCallback((next?: Values) => setState((prev) => start(next ?? prev.initial)), [])
 
@@ -140,6 +151,7 @@ export const useForm = <Values extends object>(options: IFormOptions<Values>) =>
     field,
     setValue,
     setValues,
+    setLoadedValue,
     reset,
     onSubmit,
   }

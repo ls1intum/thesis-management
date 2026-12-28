@@ -9,6 +9,7 @@ import { useAuthenticationContext, useLoggedInUser } from '@/core/hooks/authenti
 import type { StoredFile } from '@/core/hooks/fetcher'
 import { useStoredPdf } from '@/core/hooks/fetcher'
 import { useForm } from '@/core/hooks/form'
+import { useSaveBar } from '@/core/hooks/save-bar'
 import StudyProgramSelect from '@/core/organization/components/StudyProgramSelect'
 import { useOrganization } from '@/core/organization/hooks/useOrganization'
 import { CheckboxField } from '@/core/ui/CheckboxField'
@@ -32,7 +33,8 @@ interface IUserInformationFormProps {
   /** Everything has to be there, as for an application. */
   requireCompletion: boolean
   includeAvatar?: boolean
-  submitLabel: string
+  /** Text of the button for the next step. Without it, the save bar saves the form. */
+  submitLabel?: string
   onComplete?: () => unknown
 }
 
@@ -149,7 +151,7 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
     if (file === 'failed') {
       notLoaded.current.add(key)
     }
-    form.setValue(key, file)
+    form.setLoadedValue(key, file)
   }
 
   const base = `/v2/users/${user.userId}`
@@ -197,11 +199,13 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
       return
     }
 
-    form.setValue('avatar', undefined)
+    form.reset({ ...values, avatar: undefined })
     // From now on, the server has exactly the documents of the form
     notLoaded.current.clear()
     onComplete?.()
   }
+
+  const formProps = useSaveBar({ ...form, isDirty: form.isDirty && !submitLabel }, save)
 
   const documentField = (key: DocumentKey) => {
     const { value, onChange, error } = form.field(key)
@@ -236,7 +240,7 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
   const { value: consent, ...consentField } = form.field('consent')
 
   return (
-    <form noValidate onSubmit={(event) => void form.onSubmit(save)(event)}>
+    <form noValidate {...formProps}>
       <Stack gap='md'>
         {includeAvatar && (
           <Section title='Profile picture'>
@@ -373,9 +377,11 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
             checked={consent}
             {...consentField}
           />
-          <Button type='submit' loading={form.submitting}>
-            {submitLabel}
-          </Button>
+          {submitLabel && (
+            <Button type='submit' loading={form.submitting}>
+              {submitLabel}
+            </Button>
+          )}
         </div>
       </Stack>
     </form>

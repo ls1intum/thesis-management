@@ -13,6 +13,7 @@ import {
 import { useParams } from 'react-router'
 import groupClasses from '@/core/group/group.module.css'
 import { useStoredForm } from '@/core/group/hooks/useStoredForm'
+import { useSaveBar } from '@/core/hooks/save-bar'
 import type { IResearchGroupGuidelines } from '@/core/group/requests/responses/researchGroupGuidelines'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
@@ -92,18 +93,15 @@ export const GuidelineRulesForm = ({ guidelines, onSaved }: IGuidelineRulesFormP
     }
   }
 
+  const formProps = useSaveBar(form, submit)
+
   return (
-    <form
-      noValidate
-      className={classes.form}
-      onSubmit={(event) => void form.onSubmit(submit)(event)}
-    >
+    <form noValidate className={classes.form} {...formProps}>
       <Stack>
         <div>
           <h3>Rules by category</h3>
           <p className={groupClasses.hint}>
-            Change, add or remove rules. When you save and process the guidelines again, new rules
-            replace them.
+            Change, add or remove rules. When you save other guidelines, new rules replace them.
           </p>
         </div>
         <TextareaField
@@ -137,25 +135,6 @@ export const GuidelineRulesForm = ({ guidelines, onSaved }: IGuidelineRulesFormP
           </TabPanels>
         </Tabs>
         {error && <Message severity='error'>{error}</Message>}
-        <div className={groupClasses.actions}>
-          <Button
-            variant='text'
-            severity='secondary'
-            disabled={!form.isDirty || form.submitting}
-            onClick={() => form.reset()}
-          >
-            Discard changes
-          </Button>
-          <Button
-            type='submit'
-            variant='outlined'
-            severity='secondary'
-            disabled={!form.isDirty}
-            loading={form.submitting}
-          >
-            Save rules
-          </Button>
-        </div>
       </Stack>
     </form>
   )

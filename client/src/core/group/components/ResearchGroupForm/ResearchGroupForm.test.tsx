@@ -1,15 +1,15 @@
+import type { ComponentProps } from 'react'
 import { describe, expect, test, vi, beforeEach } from 'vitest'
 import { render, screen, userEvent } from '@/../test/render'
+import SaveBar from '@/core/components/SaveBar/SaveBar'
 import ResearchGroupForm from '@/core/group/components/ResearchGroupForm/ResearchGroupForm'
 import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
 
 // Behavioral test for issue #521.
 //
 // The form must:
-//   - Disable both Submit and "Discard changes" when no edits are pending
-//   - Enable both buttons once the user edits a field
-//   - Restore the original values when "Discard changes" is clicked, and
-//     return both buttons to the disabled state
+//   - Offer to save and to discard only while there are edits
+//   - Restore the original values when "Discard" is clicked
 //   - Submit the current values via the onSubmit prop
 
 // The form loads the schools and searches for people. Neither matters here.
@@ -31,38 +31,39 @@ const initial: Partial<IResearchGroup> = {
   },
 }
 
-const renderForm = (onSubmit: (values: unknown) => void = () => undefined) =>
-  render(<ResearchGroupForm group={initial} onSubmit={onSubmit} />)
+const Page = (props: ComponentProps<typeof ResearchGroupForm>) => (
+  <>
+    <ResearchGroupForm {...props} />
+    <SaveBar />
+  </>
+)
 
-const saveButton = () => screen.getByRole('button', { name: 'Save group information' })
+const renderForm = (onSubmit: (values: unknown) => void = () => undefined) =>
+  render(<Page group={initial} onSubmit={onSubmit} />)
+
+const saveButton = () => screen.queryByRole('button', { name: 'Save changes' })
+const save = () => userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+const discard = () => userEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
 describe('ResearchGroupForm — issue #521 (discardable form)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
-  test('renders both Submit and Discard buttons in a disabled state when pristine', () => {
-    renderForm()
-
-    const discard = screen.getByRole('button', { name: /discard changes/i })
-
-    expect(discard).toBeDisabled()
-    expect(saveButton()).toBeDisabled()
-  })
-
-  test('editing a field enables both buttons', async () => {
+  test('offers to save only while there are changes', async () => {
     const user = userEvent.setup()
     renderForm()
+    expect(saveButton()).not.toBeInTheDocument()
 
     const description = screen.getByLabelText(/description/i)
-    await user.clear(description)
-    await user.type(description, 'A different description')
-
-    expect(screen.getByRole('button', { name: /discard changes/i })).toBeEnabled()
+    await user.type(description, '!')
     expect(saveButton()).toBeEnabled()
+
+    await user.type(description, '{Backspace}')
+    expect(saveButton()).not.toBeInTheDocument()
   })
 
-  test('clicking Discard restores the original value and re-disables both buttons', async () => {
+  test('clicking Discard restores the original values', async () => {
     const user = userEvent.setup()
     renderForm()
 
@@ -80,12 +81,11 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
     // The open list hides the buttons from screen readers
     await user.keyboard('{Escape}')
 
-    await user.click(screen.getByRole('button', { name: /discard changes/i }))
+    await discard()
 
     expect(description).toHaveValue('Original description')
     expect(screen.getByRole('combobox', { name: /group head/i })).toHaveValue('Ada Lovelace')
-    expect(screen.getByRole('button', { name: /discard changes/i })).toBeDisabled()
-    expect(saveButton()).toBeDisabled()
+    expect(saveButton()).not.toBeInTheDocument()
   })
 
   test('Discard clears stale validation errors', async () => {
@@ -95,10 +95,10 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
     const name = screen.getByRole('textbox', { name: 'Name' })
     await user.clear(name)
     await user.type(name, 'a')
-    await user.click(saveButton())
+    await save()
     expect(await screen.findByText(/enter a name/i)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: /discard changes/i }))
+    await discard()
 
     // Error message must be gone and the original valid value restored.
     expect(screen.queryByText(/enter a name/i)).not.toBeInTheDocument()
@@ -114,7 +114,7 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
     await user.clear(description)
     await user.type(description, 'New description')
 
-    await user.click(saveButton())
+    await save()
 
     expect(onSubmit).toHaveBeenCalledTimes(1)
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
@@ -133,17 +133,17 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
 
     const headInput = screen.getByRole('combobox', { name: /group head/i })
     await user.clear(headInput)
-    await user.click(saveButton())
+    await save()
 
     expect(await screen.findByText(/choose the head of the group/i)).toBeInTheDocument()
     expect(onSubmit).not.toHaveBeenCalled()
 
     // Discard restores the current head and clears the error.
-    await user.click(screen.getByRole('button', { name: /discard changes/i }))
+    await discard()
 
     expect(headInput).toHaveValue('Ada Lovelace')
     expect(screen.queryByText(/choose the head of the group/i)).not.toBeInTheDocument()
-    expect(saveButton()).toBeDisabled()
+    expect(saveButton()).not.toBeInTheDocument()
   })
 
   test('resyncs form state and head label when the parent hands over new group data', async () => {
@@ -171,13 +171,12 @@ describe('ResearchGroupForm — issue #521 (discardable form)', () => {
       },
     }
 
-    rerender(<ResearchGroupForm group={updated} onSubmit={() => undefined} />)
+    rerender(<Page group={updated} onSubmit={() => undefined} />)
 
     // Description input reflects the server value, head label follows the new
-    // head, and both action buttons return to the disabled/pristine state.
+    // head, and there is nothing to save any more.
     expect(screen.getByLabelText(/description/i)).toHaveValue('Server-persisted description')
     expect(screen.getByRole('combobox', { name: /group head/i })).toHaveValue('Grace Hopper')
-    expect(screen.getByRole('button', { name: /discard changes/i })).toBeDisabled()
-    expect(saveButton()).toBeDisabled()
+    expect(saveButton()).not.toBeInTheDocument()
   })
 })

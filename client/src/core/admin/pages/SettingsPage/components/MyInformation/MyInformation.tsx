@@ -5,7 +5,6 @@ const MyInformation = () => (
   <UserInformationForm
     requireCompletion={false}
     includeAvatar={true}
-    submitLabel='Save'
     onComplete={() => showSimpleSuccess('Profile saved')}
   />
 )

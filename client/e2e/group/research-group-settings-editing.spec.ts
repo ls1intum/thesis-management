@@ -1,5 +1,5 @@
 import { test, expect, Page, Response } from '@playwright/test'
-import { authStatePath, hideDevServerOverlay, navigateTo, toast } from '../helpers'
+import { authStatePath, hideDevServerOverlay, navigateTo, saveBar, toast } from '../helpers'
 
 const ASE_GROUP_ID = '00000000-0000-4000-a000-000000000001'
 const ASE_SETTINGS_URL = `/research-groups/${ASE_GROUP_ID}`
@@ -46,10 +46,10 @@ test.describe('Research Group Settings Editing - Admin', () => {
     // Too short periods are refused before anything is sent
     const weeks = await period.inputValue()
     await period.fill('1')
-    await section.getByRole('button', { name: 'Save rejection period' }).click()
+    await saveBar(page).getByRole('button', { name: 'Save changes' }).click()
     await expect(section.getByText('Enter a whole number, at least 2.')).toBeVisible()
     await period.fill(weeks)
-    await expect(section.getByRole('button', { name: 'Save rejection period' })).toBeDisabled()
+    await expect(saveBar(page)).toBeHidden()
   })
 
   test('admin changes the length of presentations', async ({ page }) => {

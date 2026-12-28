@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, render, screen, userEvent } from '@/../test/render'
+import SaveBar from '@/core/components/SaveBar/SaveBar'
 import type { IResearchGroupGuidelines } from '@/core/group/requests/responses/researchGroupGuidelines'
 import AIReviewGuidelinesSettingsCard from './AIReviewGuidelinesSettingsCard'
 
@@ -38,13 +39,18 @@ describe('AIReviewGuidelinesSettingsCard', () => {
         return () => undefined
       },
     )
-    render(<AIReviewGuidelinesSettingsCard />)
+    render(
+      <>
+        <AIReviewGuidelinesSettingsCard />
+        <SaveBar />
+      </>,
+    )
   })
 
   // The server needs a while to turn the text into rules
   test('keeps what is added to the guidelines while they are processed', async () => {
     await userEvent.type(field('Guidelines'), ' Use figures.')
-    await press('Save and process guidelines')
+    await press('Save changes')
     await userEvent.type(field('Guidelines'), ' Number them.')
     await answer({
       ...guidelines(['At least 8 sources']),
@@ -53,22 +59,22 @@ describe('AIReviewGuidelinesSettingsCard', () => {
 
     expect(field('Guidelines')).toHaveValue('Cite sources. Use figures. Number them.')
     expect(field('Rule 1')).toHaveValue('At least 8 sources')
-    expect(screen.getByRole('button', { name: 'Save and process guidelines' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled()
   })
 
   test('keeps a rule that is changed while the rules are saved', async () => {
     await press('Add rule')
-    await press('Save rules')
+    await press('Save changes')
     await userEvent.type(field('Rule 2'), 'No blogs')
     await answer(guidelines(['At least 6 sources']))
 
     expect(field('Rule 2')).toHaveValue('No blogs')
-    expect(screen.getByRole('button', { name: 'Save rules' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled()
   })
 
   test('removes blank rules after saving', async () => {
     await press('Add rule')
-    await press('Save rules')
+    await press('Save changes')
     await answer(guidelines(['At least 6 sources']))
 
     expect(screen.queryByRole('textbox', { name: 'Rule 2' })).not.toBeInTheDocument()

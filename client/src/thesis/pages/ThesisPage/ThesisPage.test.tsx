@@ -82,13 +82,13 @@ const open = (thesis: IThesis, search = '') => {
 
 beforeEach(() => {
   server.respond.mockReset()
-  server.respond.mockImplementation((request: string, data: Partial<IThesis['metadata']>) => {
+  server.respond.mockImplementation((request: string, data: { primaryTitle: string }) => {
     switch (request) {
       case 'GET /v2/theses/t1':
         return stored
-      case 'PUT /v2/theses/t1/credits':
+      case 'PUT /v2/theses/t1/info':
         // Every answer of the server consists of new objects, also where nothing has changed
-        stored = structuredClone({ ...stored, metadata: { ...stored.metadata, ...data } })
+        stored = structuredClone({ ...stored, title: data.primaryTitle })
         return stored
       case 'GET /v2/research-group-settings/g1/grading-scheme':
         return { components: [{ name: 'Written work', weight: 100, isBonus: false }] }
@@ -114,11 +114,13 @@ const closeDialog = async () => {
   await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 }
 
-const saveCredits = async (credits: string) => {
-  await userEvent.click(screen.getByRole('button', { name: /Ada User/ }))
-  await userEvent.type(field('Credits for the thesis'), credits)
-  await press('Save credits')
-  await waitFor(() => expect(stored.metadata.credits).toEqual({ student: Number(credits) }))
+/** Changes the thesis in the column next to the phase. */
+const saveTitle = async (title: string) => {
+  await press('Edit details')
+  await userEvent.clear(field('English title'))
+  await userEvent.type(field('English title'), title)
+  await press('Save details')
+  expect(await screen.findByRole('heading', { level: 1, name: title })).toBeVisible()
 }
 
 describe('What is typed but not submitted', () => {
@@ -131,7 +133,7 @@ describe('What is typed but not submitted', () => {
 
     await openPhase(/Thesis/)
     expect(screen.queryByRole('button', { name: 'Add assessment' })).not.toBeInTheDocument()
-    await saveCredits('30')
+    await saveTitle('Parsers')
     await openPhase(/Assessment/)
 
     await press('Add assessment')
@@ -149,7 +151,7 @@ describe('What is typed but not submitted', () => {
 
     await openPhase(/Assessment/)
     expect(screen.queryByRole('button', { name: 'Add final grade' })).not.toBeInTheDocument()
-    await saveCredits('30')
+    await saveTitle('Parsers')
     await openPhase(/Grade/)
 
     await press('Add final grade')

@@ -1,0 +1,138 @@
+@layer app {
+  /* What gets the focus or is typed does not hide behind the bar, which has two lines on phones */
+  :root:has(.dock:not([hidden])) {
+    scroll-padding-bottom: 9rem;
+  }
+
+  .dock {
+    position: sticky;
+    bottom: 1rem;
+
+    /* Above the page, below the header and the dialogs */
+    z-index: 50;
+    margin-top: 2rem;
+  }
+
+  /* The page fades out behind the bar */
+  .dock::before {
+    position: absolute;
+    inset: -2rem calc(-1 * var(--page-padding)) -1rem;
+    background: linear-gradient(transparent, var(--page-background) 2.5rem);
+    content: '';
+    pointer-events: none;
+  }
+
+  .bar {
+    display: flex;
+    position: relative;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 1rem;
+    border: 1px solid var(--tumaet-ui-primary-color);
+    border-radius: var(--tumaet-ui-radius-xl);
+    padding: 0.75rem 0.75rem 0.75rem 1.125rem;
+    background: var(--tumaet-ui-highlight-focus-background);
+    box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 30%);
+    transition:
+      border-color 200ms,
+      background-color 200ms;
+  }
+
+  .bar[data-warning] {
+    border-color: var(--tumaet-ui-state-danger);
+    background: color-mix(
+      in srgb,
+      var(--tumaet-ui-state-danger) 35%,
+      var(--tumaet-ui-content-background)
+    );
+  }
+
+  .bar p {
+    margin: 0;
+    font-weight: 600;
+    color: var(--tumaet-ui-text-hover-color);
+  }
+
+  .actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+  }
+
+  .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    margin: 0;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    /* A spring: the bar shoots a little past its place and swings back */
+    .bar {
+      animation: spring-in 900ms
+        linear(
+          0,
+          0.067,
+          0.23,
+          0.437,
+          0.648,
+          0.834,
+          0.981,
+          1.083,
+          1.141,
+          1.162,
+          1.156,
+          1.133,
+          1.1,
+          1.065,
+          1.034,
+          1.008,
+          0.99,
+          0.979,
+          0.974,
+          0.974,
+          0.977,
+          0.982,
+          0.988,
+          0.993,
+          0.998,
+          1.001,
+          1.003,
+          1.004,
+          1
+        );
+    }
+
+    .dock::before {
+      animation: fade-in 200ms;
+    }
+
+    .dock {
+      transition:
+        display 200ms allow-discrete,
+        opacity 200ms,
+        transform 200ms ease-in;
+    }
+
+    .dock[hidden] {
+      opacity: 0;
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes spring-in {
+    from {
+      transform: translateY(calc(100% + 1.5rem));
+    }
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}

@@ -190,10 +190,9 @@ test.describe('Thesis Delete (Anonymize) - Student Restrictions', () => {
     await navigateTo(page, `/theses/${EXAMINER_THESIS_ID}/configuration`)
     await expect(page).toHaveURL(new RegExp(`${EXAMINER_THESIS_ID}$`), { timeout: 15_000 })
 
-    // Students do not find the configuration in the menu either
-    await page.getByRole('button', { name: 'More actions for this thesis' }).click()
-    await expect(page.getByRole('menuitem', { name: 'Download all files' })).toBeVisible()
-    await expect(page.getByRole('menuitem', { name: 'Configuration' })).toHaveCount(0)
+    // Students do not find a link to the configuration either
+    await expect(page.getByRole('button', { name: 'More actions for this thesis' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Configuration' })).toHaveCount(0)
 
     // Anonymize thesis button must not exist anywhere on the page
     await expect(page.getByRole('button', { name: 'Anonymize thesis' })).toBeHidden()
