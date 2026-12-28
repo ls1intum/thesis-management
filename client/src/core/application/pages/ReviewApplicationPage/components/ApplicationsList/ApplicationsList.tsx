@@ -74,6 +74,7 @@ const ApplicationsList = (props: IApplicationsListProps) => {
               type='button'
               ref={application.applicationId === focusedId ? focused : undefined}
               className={classes.item}
+              data-application={application.applicationId}
               aria-current={application.applicationId === selected?.applicationId || undefined}
               onClick={(event) => {
                 // Safari does not focus a button that is clicked

@@ -84,6 +84,24 @@ describe('DecisionBar', () => {
     expect(screen.getByRole('combobox', { name: 'Your review' })).toHaveAttribute('data-disabled')
   })
 
+  it('knows the interviews that it has just added the student to', async () => {
+    // They are missing in the list of somebody who has no role in the topic
+    doRequest.mockImplementation((_url, _options, callback?: (response: unknown) => void) => {
+      callback?.({ ok: true, status: 200, data: {} })
+      const data = { interviewProcessId: 'p2' }
+      return callback ? () => undefined : Promise.resolve({ ok: true, status: 200, data })
+    })
+    const { rerender } = renderBar({})
+    await userEvent.click(screen.getByRole('button', { name: 'Add to interviews' }))
+    await waitFor(() => expect(onChange).toHaveBeenCalled())
+
+    rerender(bar({ state: ApplicationState.INTERVIEWING }))
+    expect(screen.getByRole('link', { name: 'Open interviews' })).toHaveAttribute(
+      'href',
+      '/interviews/p2',
+    )
+  })
+
   it('leads to all interviews if it does not know which ones belong to the topic', () => {
     doRequest.mockImplementation((_url, _options, callback?: (response: unknown) => void) => {
       callback?.({ ok: false, status: 500 })

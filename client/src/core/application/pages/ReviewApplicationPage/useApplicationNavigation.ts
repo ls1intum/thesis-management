@@ -36,12 +36,12 @@ export const useApplicationNavigation = (
     setPage(nextPage)
   }
 
-  const goTo = (step: 1 | -1) => {
+  const goTo = (step: 1 | -1, from = index) => {
     if (!isLoaded) {
       return
     }
 
-    const neighbour = content[index + step]
+    const neighbour = content[from + step]
     if (neighbour) {
       onSelect(neighbour)
     } else if (step === 1 && !applications.last) {
@@ -80,6 +80,13 @@ export const useApplicationNavigation = (
         return
       }
       event.preventDefault()
+
+      // Somebody can have gone on with the Tab key: the neighbours are those of the entry with the focus
+      const { application } =
+        (event.target as Element).closest<HTMLElement>('[data-application]')?.dataset ?? {}
+      const focused = content.findIndex((x) => x.applicationId === application)
+      goTo(step, focused >= 0 ? focused : index)
+      return
     }
 
     goTo(step)

@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 
 interface IChangedForm {
@@ -140,12 +140,31 @@ export const useSaveBar = <Values>(
   return {
     ref: element,
     inert: isSaving,
+    // The forms have no button of their own. Without one, browsers ignore the Enter key as soon as there are two fields
+    onKeyDown: (event: KeyboardEvent<HTMLFormElement>) => {
+      const { target, currentTarget, nativeEvent } = event
+      if (
+        event.key === 'Enter' &&
+        // Such as to add a keyword or to choose an option
+        !event.defaultPrevented &&
+        !nativeEvent.isComposing &&
+        target instanceof HTMLInputElement &&
+        !['checkbox', 'radio', 'file'].includes(target.type) &&
+        // React passes events on from portals, such as from a dialog
+        target.form === currentTarget &&
+        state.forms.has(id)
+      ) {
+        event.preventDefault()
+        void saveChanges()
+      }
+    },
     onSubmit: (event: FormEvent<HTMLFormElement>) => {
-      // The Enter key saves everything, like the button of the bar
+      // Other ways to submit it save everything as well, like the button of the bar
       if (state.forms.has(id) && !isAskedByBar.current) {
         event.preventDefault()
         event.stopPropagation()
-        void saveChanges()
+        // Browsers ignore a form that is submitted while its own submit event is still running
+        window.setTimeout(() => void saveChanges())
         return
       }
       submission.current = form.onSubmit(onSave)(event)

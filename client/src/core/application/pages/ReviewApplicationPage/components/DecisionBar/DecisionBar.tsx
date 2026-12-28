@@ -53,7 +53,11 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
   const isUndecided = isNew || state === ApplicationState.INTERVIEWING
   const size = isSmallScreen ? 'small' : 'default'
 
-  const interviewsPath = useInterviewsPath(application)
+  const [added, setAdded] = useState<{ applicationId: string; interviewProcessId: string }>()
+  const interviewsPath = useInterviewsPath(
+    application,
+    added?.applicationId === applicationId ? added.interviewProcessId : undefined,
+  )
   const interviewsLink = useRef<HTMLAnchorElement>(null)
   /** Application whose link takes the place of the button that had the focus. */
   const addedId = useRef<string>(undefined)
@@ -115,6 +119,7 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
 
       if (response.ok) {
         showSimpleSuccess('The student is added to the interviews of the topic')
+        setAdded({ applicationId, interviewProcessId: response.data.interviewProcessId })
         // The comment may have been saved in the meantime
         const { current } = latestApplication
         // Only if nobody has gone on to something else in the meantime

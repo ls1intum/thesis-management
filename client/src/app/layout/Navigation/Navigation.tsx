@@ -75,7 +75,7 @@ const useNavigationItems = (): INavigationItem[][] => {
       link: '/interviews',
       label: 'Interviews',
       icon: ChatsCircleIcon,
-      visible: isIn('advisor', 'supervisor'),
+      visible: isIn(...MANAGEMENT),
     },
   ]
   const administration: typeof pages = [
