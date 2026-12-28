@@ -159,3 +159,16 @@ test('Says at the field what is wrong with the credits', async () => {
   expect(await screen.findByText('Enter a whole number, at least 1.')).toBeVisible()
   expect(request).not.toHaveBeenCalled()
 })
+
+test('Nothing is saved while a date cannot be read', async () => {
+  render(<Page />)
+  await userEvent.type(screen.getByLabelText('End date'), 'soon')
+  await userEvent.type(field('Title'), '!')
+  await save()
+  expect(screen.getByLabelText('End date')).toBeInvalid()
+  expect(request).not.toHaveBeenCalled()
+
+  await userEvent.clear(screen.getByLabelText('End date'))
+  await save()
+  await waitFor(() => expect(requests()).toEqual([THESIS]))
+})

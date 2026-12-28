@@ -53,6 +53,12 @@ export const reportAttemptToLeave = () => setState({ attemptsToLeave: state.atte
 
 export const discardChanges = () => state.forms.forEach((form) => form.discard())
 
+const findUnreadableField = (form: HTMLFormElement | null) =>
+  [...(form?.elements ?? [])].find(
+    (field): field is HTMLInputElement =>
+      field instanceof HTMLInputElement && field.validity.customError,
+  )
+
 export const saveChanges = async () => {
   if (state.isSaving) {
     return
@@ -64,6 +70,12 @@ export const saveChanges = async () => {
   // Submitting it shows what is wrong. Nothing is saved until everything is right.
   if (invalid) {
     await invalid.save()
+    return
+  }
+  // The form does not know about text that is not a date, see `DateField`
+  const unreadable = forms.map(({ element }) => findUnreadableField(element)).find(Boolean)
+  if (unreadable) {
+    unreadable.reportValidity()
     return
   }
   // One after the other, because some of them change the same data on the server. The last one comes
