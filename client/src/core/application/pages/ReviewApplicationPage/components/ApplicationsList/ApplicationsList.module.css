@@ -47,14 +47,14 @@
   }
 
   .name {
-    font-size: 0.9375rem;
+    font-size: var(--tumaet-ui-font-size-base);
     font-weight: 650;
     color: var(--tumaet-ui-text-hover-color);
     overflow-wrap: anywhere;
   }
 
   .age {
-    font-size: 0.8125rem;
+    font-size: var(--tumaet-ui-font-size-sm);
     color: var(--tumaet-ui-muted-color);
     white-space: nowrap;
   }
@@ -72,7 +72,7 @@
   .tip {
     margin: 0;
     padding: 0.625rem 1.125rem;
-    font-size: 0.8125rem;
+    font-size: var(--tumaet-ui-font-size-sm);
     text-align: center;
     color: var(--tumaet-ui-muted-color);
   }

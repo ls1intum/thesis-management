@@ -111,7 +111,7 @@
 
   :is(.text, .input) :is(h1, h2, h3, h4, h5, h6) {
     margin: 1.25em 0 0.5em;
-    font-size: 1.0625em;
+    font-size: var(--tumaet-ui-font-size-base);
     font-weight: 650;
     line-height: 1.35;
     color: var(--tumaet-ui-text-hover-color);
@@ -142,7 +142,7 @@
   :is(.text, .input) :is(code, pre) {
     border-radius: var(--tumaet-ui-radius-sm);
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.875em;
+    font-size: var(--tumaet-ui-font-size-sm);
     background: var(--tumaet-ui-hover-background);
   }
 
@@ -161,8 +161,8 @@
   }
 
   :is(.text, .input) mark {
-    color: #1f2933;
-    background: #fff3a3;
+    color: var(--tumaet-ui-state-warning-contrast);
+    background: var(--tumaet-ui-state-warning);
   }
 
   :is(.text, .input) hr {

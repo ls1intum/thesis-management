@@ -71,6 +71,6 @@
   .text > [data-shortened] {
     overflow: hidden;
     max-height: 12rem;
-    mask-image: linear-gradient(to bottom, black 70%, transparent);
+    mask-image: linear-gradient(to bottom, var(--tumaet-ui-text-color) 70%, transparent);
   }
 }

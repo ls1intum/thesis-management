@@ -33,7 +33,7 @@
   .note {
     flex-basis: 100%;
     margin: 0;
-    font-size: 0.8125rem;
+    font-size: var(--tumaet-ui-font-size-sm);
     color: var(--tumaet-ui-muted-color);
   }
 

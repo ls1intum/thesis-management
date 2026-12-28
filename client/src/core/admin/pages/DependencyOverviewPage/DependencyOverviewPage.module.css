@@ -26,7 +26,7 @@
   }
 
   .number {
-    font-size: 1.25rem;
+    font-size: var(--tumaet-ui-font-size-xl);
     font-weight: 650;
     color: var(--tumaet-ui-text-hover-color);
   }
@@ -54,7 +54,7 @@
 
   .description,
   .muted {
-    font-size: 0.8125rem;
+    font-size: var(--tumaet-ui-font-size-sm);
     color: var(--tumaet-ui-muted-color);
   }
 
@@ -66,14 +66,14 @@
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    font-size: 0.8125rem;
+    font-size: var(--tumaet-ui-font-size-sm);
   }
 
   .safe {
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
-    font-size: 0.8125rem;
+    font-size: var(--tumaet-ui-font-size-sm);
     color: var(--tumaet-ui-muted-color);
   }
 

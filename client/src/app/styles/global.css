@@ -23,18 +23,10 @@
 }
 
 @layer app {
-  :root {
-    --page-background: #f8fafc;
-  }
-
-  [data-theme='dark'] {
-    --page-background: #0f1114;
-  }
-
   body {
     font-family: var(--tumaet-ui-font-family);
     color: var(--tumaet-ui-text-color);
-    background: var(--page-background);
+    background: var(--app-page-background);
   }
 
   /* Links in running text. Everything else brings its own class. */

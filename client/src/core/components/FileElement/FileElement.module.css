@@ -13,7 +13,7 @@
 
   .icon {
     flex: none;
-    font-size: 1.5rem;
+    font-size: var(--app-font-size-2xl);
     color: var(--tumaet-ui-muted-color);
   }
 

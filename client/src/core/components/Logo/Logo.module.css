@@ -1,11 +1,7 @@
 @layer app {
   .logo {
-    color: #1864ab;
+    color: var(--tumaet-ui-accent-color);
     fill: currentColor;
     stroke: currentColor;
-  }
-
-  :global([data-theme='dark']) .logo {
-    color: #b8b8b8;
   }
 }

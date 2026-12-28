@@ -5,6 +5,7 @@ import { useColorScheme } from '@/core/hooks/color-scheme'
 import AuthenticationProvider from '@/core/providers/AuthenticationContext/AuthenticationProvider'
 
 import '@tumaet/ui-react/styles.css'
+import '@/app/styles/tokens.css'
 import '@/app/styles/global.css'
 
 const App = () => {

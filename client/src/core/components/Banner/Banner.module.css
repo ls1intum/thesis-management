@@ -1,6 +1,7 @@
 @layer app {
   .banner {
     --_tone: var(--tumaet-ui-state-info);
+    --_background: var(--app-info-background);
 
     display: flex;
     align-items: center;
@@ -14,15 +15,17 @@
     font-weight: 600;
     line-height: var(--tumaet-ui-line-height-sm);
     color: var(--tumaet-ui-text-hover-color);
-    background: color-mix(in srgb, var(--_tone) 18%, var(--tumaet-ui-content-background));
+    background: var(--_background);
   }
 
   .banner[data-tone='warning'] {
     --_tone: var(--tumaet-ui-state-warning);
+    --_background: var(--app-warning-background);
   }
 
   .banner[data-tone='danger'] {
     --_tone: var(--tumaet-ui-state-danger);
+    --_background: var(--app-danger-background);
   }
 
   .banner > svg {

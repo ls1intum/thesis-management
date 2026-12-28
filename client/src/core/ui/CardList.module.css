@@ -40,7 +40,7 @@
 
   .title {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--tumaet-ui-font-size-base);
     font-weight: 650;
     line-height: 1.4;
     overflow-wrap: anywhere;

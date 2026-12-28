@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { PresentationIcon } from '@phosphor-icons/react'
 import { EmptyState } from '@tumaet/ui-react'
-import { ThesisStateColor, ThesisTypeColor } from '@/core/config/colors'
+import { ThesisStateColor } from '@/core/config/colors'
 import { ListPaginator } from '@/core/ui/ListPaginator'
 import { Loading } from '@/core/ui/Loading'
 import { Person } from '@/core/ui/Person'
@@ -84,12 +84,11 @@ const ThesesGanttChart = () => {
         groupNode: <Person user={supervisor} />,
         columns: [
           student && <Person key='student' user={student} />,
-          <span key='title' className={classes.title}>
-            <span
-              className={classes.type}
-              style={{ backgroundColor: ThesisTypeColor[thesis.type] }}
-            />
-            <span className={classes.text}>{thesis.title}</span>
+          <span key='title' className={classes.text}>
+            {thesis.title}
+          </span>,
+          <span key='type' className={classes.text}>
+            {formatThesisType(thesis.type, true)}
           </span>,
           <span key='keywords' className={classes.text}>
             {(thesis.keywords ?? []).join(', ')}
@@ -126,7 +125,6 @@ const ThesesGanttChart = () => {
     return <EmptyState variant='plain' title='No theses to show' />
   }
 
-  const visibleTypes = arrayUnique(content.map(({ type }) => type))
   const visibleStates = arrayUnique(
     content.flatMap(({ states = [] }) =>
       states.filter(({ startedAt, endedAt }) => startedAt !== endedAt).map(({ state }) => state),
@@ -140,6 +138,7 @@ const ThesesGanttChart = () => {
         columns={[
           { label: 'Student', width: '11rem' },
           { label: 'Thesis', width: '14rem' },
+          { label: 'Type', width: '6rem' },
           ...(hasKeywords ? [{ label: 'Keywords', width: '10rem' }] : []),
         ]}
         data={data}
@@ -154,6 +153,7 @@ const ThesesGanttChart = () => {
           return (
             <div className={classes.preview}>
               <strong>{thesis?.title}</strong>
+              <span>{formatThesisType(thesis?.type)}</span>
               {part && (
                 <span>
                   {formatThesisState(part.id as ThesisState)}: {formatDate(part.startDate)} to{' '}
@@ -172,12 +172,6 @@ const ThesesGanttChart = () => {
         onItemClick={(item) => setOpenedThesisId(item.id)}
       />
       <ul className={classes.legend} aria-label='Legend'>
-        {visibleTypes.map((type) => (
-          <li key={type}>
-            <span className={classes.type} style={{ backgroundColor: ThesisTypeColor[type] }} />
-            {formatThesisType(type)}
-          </li>
-        ))}
         {visibleStates.map((state) => (
           <li key={state}>
             <span className={classes.state} style={{ backgroundColor: ThesisStateColor[state] }} />
