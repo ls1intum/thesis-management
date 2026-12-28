@@ -19,12 +19,9 @@
     gap: 0.75rem 1rem;
   }
 
-  .wide {
-    grid-column: span 2;
-    min-width: 0;
-  }
-
+  .wide,
   .email {
+    grid-column: span 2;
     min-width: 0;
   }
 
@@ -36,6 +33,9 @@
   }
 
   .topic {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
     padding: 0;
     border: 0;
     background: none;
@@ -56,8 +56,7 @@
   }
 
   .topic > svg {
-    margin-inline-start: 0.25rem;
-    vertical-align: middle;
+    flex: none;
   }
 
   .topic[aria-expanded='true'] > svg {
@@ -90,6 +89,18 @@
     font-size: var(--tumaet-ui-font-size-base);
     font-weight: 650;
     color: var(--tumaet-ui-text-color);
+  }
+
+  .documentHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .documentHeader h3 {
+    margin: 0;
   }
 
   .documents {

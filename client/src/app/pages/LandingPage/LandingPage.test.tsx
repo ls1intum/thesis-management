@@ -235,7 +235,8 @@ describe('Published theses', () => {
     await userEvent.click(screen.getByRole('button', { name: /next/i }))
     expect(requests('/v2/published-theses').at(-1)).toMatchObject({ page: 1 })
 
-    await userEvent.click(screen.getByRole('button', { name: 'Remove Master Thesis' }))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Thesis type' }))
+    await userEvent.click(await screen.findByRole('option', { name: 'All' }))
     expect(requests('/v2/published-theses').at(-1)).toMatchObject({ page: 0, types: '' })
   })
 })
@@ -283,8 +284,8 @@ describe('Grid and list', () => {
     expect(within(row).queryByRole('link', { name: /^Apply/ })).not.toBeInTheDocument()
   })
 
-  test('are not offered on phones, which always show the cards', () => {
-    localStorage.setItem('landing_page_layout', JSON.stringify('list'))
+  test('are not offered on phones, which always show the cards', async () => {
+    localStorage.setItem('landing_page_layout', 'list')
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query) =>
         ({
@@ -298,6 +299,10 @@ describe('Grid and list', () => {
     expect(screen.getByRole('list', { name: 'Topics' })).toBeVisible()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Grid' })).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Published theses' }))
+    expect(screen.getByRole('list', { name: 'Published theses' })).toBeVisible()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
     vi.restoreAllMocks()
   })
 })

@@ -1,0 +1,118 @@
+@layer app {
+  /* The two kinds of triggers of the library look the same */
+  .trigger {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    flex: 1 1 10rem;
+    width: auto;
+    min-width: 0;
+    min-height: 2.5rem;
+    padding: 0 0.75rem;
+    border: 1px solid var(--tumaet-ui-control-border-color);
+    border-radius: var(--tumaet-ui-radius-md);
+    background: var(--tumaet-ui-control-background);
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-text-hover-color);
+  }
+
+  .trigger:hover:not(:disabled) {
+    border-color: var(--tumaet-ui-control-border-hover-color);
+  }
+
+  .trigger[data-active] {
+    border-color: var(--tumaet-ui-primary-color);
+    background: var(--tumaet-ui-highlight-background);
+  }
+
+  .text {
+    flex: 1;
+    overflow: hidden;
+    min-width: 0;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .label,
+  .caret {
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .caret {
+    flex: none;
+  }
+
+  .popup {
+    display: flex;
+    flex-direction: column;
+    width: 26rem;
+    max-width: var(--available-width);
+  }
+
+  .finder {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--tumaet-ui-border-color);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .finder input {
+    flex: 1;
+    min-width: 0;
+    color: var(--tumaet-ui-text-color);
+  }
+
+  /* The place of the message "Nothing found", which is always there */
+  .finder + :empty {
+    padding: 0;
+  }
+
+  .list {
+    max-height: 22rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+  }
+
+  /* Names of topics and research groups are longer than states */
+  @media (min-width: 36.0625em) {
+    .trigger[data-long] {
+      flex-grow: 3;
+    }
+  }
+
+  @media (max-width: 36em) {
+    .trigger {
+      gap: 0.25rem;
+      padding-inline: 0.5rem;
+    }
+  }
+
+  /* Titles of topics are long, and often differ at the end */
+  .option {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .option small {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  /* A line between what is always there and the options below it */
+  .list > :has([data-last]):not(:last-child) {
+    position: relative;
+    margin-bottom: 0.5625rem;
+  }
+
+  .list > :has([data-last]):not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -0.375rem;
+    border-bottom: 1px solid var(--tumaet-ui-border-color);
+  }
+}

@@ -67,6 +67,7 @@ const ReviewApplications = () => {
   const [missingId, setMissingId] = useState<string>()
   const lastOpenedId = useRef<string>(undefined)
   const columns = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!applicationId) {
@@ -129,7 +130,7 @@ const ReviewApplications = () => {
   const update = (next: IApplication) =>
     setApplication((current) => (current?.applicationId === next.applicationId ? next : current))
 
-  const navigation = useApplicationNavigation(application, open)
+  const navigation = useApplicationNavigation(application, open, list)
 
   const isLoading = !application && applicationId !== undefined && applicationId !== missingId
   const isOpen = Boolean(application) || isLoading
@@ -137,7 +138,7 @@ const ReviewApplications = () => {
   const total = applications?.totalElements
 
   return (
-    <Stack className='tumaet-ui-root'>
+    <Stack className={`tumaet-ui-root ${classes.page}`}>
       <PageHeader
         title='Review applications'
         meta={
@@ -161,10 +162,10 @@ const ReviewApplications = () => {
           </Button>
         </div>
       )}
-      <Section flush>
+      <Section flush fill>
         <div ref={columns} tabIndex={-1} className={classes.columns}>
           {listVisible && (
-            <div className={classes.list}>
+            <div ref={list} className={classes.list}>
               <div className={classes.listContent}>
                 <ApplicationsList
                   selected={application}

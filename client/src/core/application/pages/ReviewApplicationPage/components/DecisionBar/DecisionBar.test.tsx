@@ -1,4 +1,5 @@
 import { createRef } from 'react'
+import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, userEvent, waitFor } from '@/../test/render'
 import type { IApplication } from '@/core/application/requests/responses/application'
@@ -20,7 +21,11 @@ const bar = (changes: Partial<IApplication>) => {
     ...changes,
   } as unknown as IApplication
 
-  return <DecisionBar application={application} onChange={onChange} afterDecision={createRef()} />
+  return (
+    <MemoryRouter>
+      <DecisionBar application={application} onChange={onChange} afterDecision={createRef()} />
+    </MemoryRouter>
+  )
 }
 const renderBar = (changes: Partial<IApplication>) => render(bar(changes))
 
@@ -56,10 +61,39 @@ describe('DecisionBar', () => {
     expect(screen.getByText(/not available for suggested topics/)).toBeInTheDocument()
   })
 
-  it('only leaves the decision to somebody who was interviewed, and nothing afterwards', () => {
-    renderBar({ state: ApplicationState.INTERVIEWING })
+  it('leads to the interviews of the topic once the student is added, and keeps its shape', async () => {
+    const answers: Record<string, unknown> = {
+      content: [
+        { interviewProcessId: 'p0', topicTitle: 'Code review with language models' },
+        { interviewProcessId: 'p1', topicTitle: 'Code review' },
+      ],
+    }
+    doRequest.mockImplementation((_url, _options, callback?: (response: unknown) => void) => {
+      callback?.({ ok: true, status: 200, data: answers })
+      return callback ? () => undefined : Promise.resolve({ ok: true, status: 200, data: {} })
+    })
+    const { rerender } = renderBar({})
+    await userEvent.click(screen.getByRole('button', { name: 'Add to interviews' }))
+    await waitFor(() => expect(onChange).toHaveBeenCalled())
+
+    rerender(bar({ state: ApplicationState.INTERVIEWING }))
+    const link = screen.getByRole('link', { name: 'Open interviews' })
+    await waitFor(() => expect(link).toHaveAttribute('href', '/interviews/p1'))
+    expect(link).toHaveFocus()
     expect(buttons()).toEqual(['Accept…', 'Reject…'])
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Your review' })).toHaveAttribute('data-disabled')
+  })
+
+  it('leads to all interviews if it does not know which ones belong to the topic', () => {
+    doRequest.mockImplementation((_url, _options, callback?: (response: unknown) => void) => {
+      callback?.({ ok: false, status: 500 })
+      return () => undefined
+    })
+    renderBar({ state: ApplicationState.INTERVIEWING })
+    expect(screen.getByRole('link', { name: 'Open interviews' })).toHaveAttribute(
+      'href',
+      '/interviews',
+    )
   })
 
   it.each([ApplicationState.ACCEPTED, ApplicationState.REJECTED])('is gone for %s', (state) => {

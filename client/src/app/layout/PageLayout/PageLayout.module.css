@@ -1,6 +1,7 @@
 @layer app {
   .layout {
     --page-padding: 1rem;
+    --page-padding-block: 1rem;
   }
 
   .header {
@@ -37,7 +38,7 @@
   .main {
     box-sizing: border-box;
     min-width: 0;
-    padding: 1rem var(--page-padding);
+    padding: var(--page-padding-block) var(--page-padding);
   }
 
   .footer {
@@ -54,10 +55,7 @@
   @media (min-width: 48em) {
     .layout {
       --page-padding: 2rem;
-    }
-
-    .main {
-      padding-block: 1.5rem;
+      --page-padding-block: 1.5rem;
     }
 
     .headerBar {

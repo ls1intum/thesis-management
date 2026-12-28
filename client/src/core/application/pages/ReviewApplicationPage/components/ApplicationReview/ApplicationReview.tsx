@@ -86,7 +86,7 @@ const ApplicationReview = (props: IApplicationReviewProps) => {
         />
       </div>
       <ApplicationData key={applicationId} application={application} />
-      <div className={classes.block}>
+      <div className={`${classes.block} ${classes.comment}`}>
         <Reviews application={application} />
         <ReviewComment key={applicationId} application={application} onChange={onChange} />
       </div>

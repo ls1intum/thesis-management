@@ -1,3 +1,4 @@
+import type { RefObject } from 'react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useApplicationsContext } from '@/core/application/providers/ApplicationsProvider/hooks'
 import type { IApplication } from '@/core/application/requests/responses/application'
@@ -9,10 +10,18 @@ interface IOpening {
   leaving: string | undefined
 }
 
+const STEPS: Partial<Record<string, 1 | -1>> = {
+  ArrowLeft: -1,
+  ArrowUp: -1,
+  ArrowRight: 1,
+  ArrowDown: 1,
+}
+
 /** Ways from the selected application to its neighbours in the list, also over the borders of a page. */
 export const useApplicationNavigation = (
   selected: IApplication | undefined,
   onSelect: (application: IApplication) => void,
+  list: RefObject<HTMLElement | null>,
 ) => {
   const { applications, isLoading, page, setPage, limit } = useApplicationsContext()
   /** Application that opens as soon as another page of the list is loaded. */
@@ -60,9 +69,20 @@ export const useApplicationNavigation = (
   }, [applications, isLoading])
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && !shouldIgnoreArrowKey(event)) {
-      goTo(event.key === 'ArrowRight' ? 1 : -1)
+    const step = STEPS[event.key]
+    if (!step || shouldIgnoreArrowKey(event)) {
+      return
     }
+
+    if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      // Outside of the list, they scroll through the application that somebody reads
+      if (selected && !list.current?.contains(event.target as Node)) {
+        return
+      }
+      event.preventDefault()
+    }
+
+    goTo(step)
   })
 
   useEffect(() => {

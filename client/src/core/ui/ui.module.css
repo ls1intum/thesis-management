@@ -119,12 +119,26 @@
     overflow-wrap: anywhere;
   }
 
+  .sectionHeader p {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
   .sectionContent {
     padding: 1rem 1.125rem;
   }
 
   .sectionContent[data-flush] {
     padding: 0;
+  }
+
+  .section[data-fill],
+  .section[data-fill] > .sectionContent {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
   }
 
   .personList {
@@ -147,6 +161,10 @@
     white-space: normal;
     /* Not `anywhere`: a table column would shrink until the name breaks inside a word */
     overflow-wrap: break-word;
+  }
+
+  .person > :last-child {
+    min-width: 0;
   }
 
   .person[data-muted] {

@@ -42,24 +42,32 @@ beforeEach(() => {
   studentFilter = undefined
 })
 
-describe('ApplicationsFilters — issue #948 suggested-topics toggle', () => {
-  const toggle = () => screen.getByRole('switch', { name: /include suggested topics/i })
+const topicFilter = () => screen.getByRole('combobox', { name: 'Topic' })
+const choose = async (name: string | RegExp) => {
+  await userEvent.click(topicFilter())
+  await userEvent.click(await screen.findByRole('option', { name }))
+}
 
-  it('is on unless it is switched off', async () => {
+describe('ApplicationsFilters — issue #948 suggested topics', () => {
+  it('are included until they are switched off', async () => {
     render(<ApplicationsFilters />)
-    expect(toggle()).toBeChecked()
+    expect(topicFilter()).toHaveTextContent('Topic: All')
 
-    await userEvent.click(toggle())
-    expect(filters.includeSuggestedTopics).toBe(false)
+    await choose(/^Suggested topics/)
+    expect(filters).toEqual({ includeSuggestedTopics: false })
+  })
+
+  it('do not depend on the chosen topics', async () => {
+    filters = { topics: ['topic-1'], includeSuggestedTopics: false }
+    render(<ApplicationsFilters />)
+    expect(topicFilter()).toHaveTextContent('Topic: Code review')
+
+    await choose(/^Suggested topics/)
+    expect(filters).toEqual({ topics: ['topic-1'], includeSuggestedTopics: true })
   })
 })
 
 describe('ApplicationsFilters — own topics', () => {
-  const choose = async (name: string) => {
-    await userEvent.click(screen.getByRole('button', { name: /filter and sort/i }))
-    await userEvent.click(await screen.findByRole('checkbox', { name }))
-  }
-
   beforeEach(() => {
     // The provider fills in the ids of the own topics
     filters = { topics: ['topic-1'], states: [ApplicationState.NOT_ASSESSED] }
@@ -68,10 +76,10 @@ describe('ApplicationsFilters — own topics', () => {
 
   it('shows them as one filter, which can be removed', async () => {
     render(<ApplicationsFilters />)
-    expect(screen.getByText('Not assessed')).toBeInTheDocument()
-    expect(screen.queryByText('Code review')).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'State' })).toHaveTextContent('Not assessed')
+    expect(topicFilter()).toHaveTextContent('Topic: My topics + suggested')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Remove My topics' }))
+    await choose('All topics')
     expect(filters.topics).toEqual([])
   })
 
@@ -96,7 +104,7 @@ describe('ApplicationsFilters — student filter', () => {
 
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
     expect(screen.queryByPlaceholderText(/search applications/i)).not.toBeInTheDocument()
-    expect(screen.queryByRole('switch')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Topic' })).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear student filter' }))
     expect(clearStudentFilter).toHaveBeenCalledTimes(1)
