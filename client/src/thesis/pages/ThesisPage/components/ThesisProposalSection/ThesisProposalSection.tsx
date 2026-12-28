@@ -98,42 +98,42 @@ const ThesisProposalSection = () => {
   return (
     <Stack>
       {proposal ? (
-        <Section
-          title={`Proposal, version ${proposal.version}`}
-          actions={
-            <>
-              {canUpload && (
-                <UploadFileButton
-                  variant='outlined'
-                  severity='secondary'
-                  onUpload={onUpload}
-                  maxSize={MAX_FILE_SIZE}
-                  accept='pdf'
-                >
-                  Upload new version
-                </UploadFileButton>
-              )}
-              {access.supervisor && isProposalPhase && (
-                <ConfirmationButton
-                  confirmationTitle='Accept proposal?'
-                  confirmationText='The student is informed and can start writing.'
-                  severity='success'
-                  loading={accepting}
-                  onClick={onAccept}
-                >
-                  Accept proposal
-                </ConfirmationButton>
-              )}
-            </>
-          }
-        >
-          <AuthenticatedFilePreview
-            key={proposal.proposalId}
-            url={proposal.url}
-            filename={proposal.downloadName}
-            type='pdf'
-          />
-        </Section>
+        <AuthenticatedFilePreview url={proposal.url} filename={proposal.downloadName} type='pdf'>
+          {(document, documentActions) => (
+            <Section
+              title={`Proposal, version ${proposal.version}`}
+              actions={
+                <>
+                  {canUpload && (
+                    <UploadFileButton
+                      variant='outlined'
+                      severity='secondary'
+                      onUpload={onUpload}
+                      maxSize={MAX_FILE_SIZE}
+                      accept='pdf'
+                    >
+                      Upload new version
+                    </UploadFileButton>
+                  )}
+                  {access.supervisor && isProposalPhase && (
+                    <ConfirmationButton
+                      confirmationTitle='Accept proposal?'
+                      confirmationText='The student is informed and can start writing.'
+                      severity='success'
+                      loading={accepting}
+                      onClick={onAccept}
+                    >
+                      Accept proposal
+                    </ConfirmationButton>
+                  )}
+                  {documentActions}
+                </>
+              }
+            >
+              {document}
+            </Section>
+          )}
+        </AuthenticatedFilePreview>
       ) : (
         <Section title='Proposal'>
           <EmptyState

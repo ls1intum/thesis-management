@@ -21,8 +21,9 @@ test.describe('Topics - Public landing page', () => {
     await expect(topics.getByRole('link', { name: /^Real-Time Anomaly Detection/ })).toBeVisible()
 
     // Only the CI topic is offered as a bachelor thesis
-    await page.getByRole('button', { name: 'Filter' }).click()
-    await page.getByRole('checkbox', { name: 'Bachelor Thesis' }).check()
+    const typeFilter = page.getByRole('combobox', { name: 'Thesis type' })
+    await typeFilter.click()
+    await page.getByRole('option', { name: 'Bachelor Thesis' }).click()
     await page.keyboard.press('Escape')
     await expect(topics.getByRole('link', { name: /^Automated Code Review/ })).toBeHidden()
     await expect(topics.getByRole('link', { name: /^Continuous Integration/ })).toBeVisible()
@@ -30,7 +31,10 @@ test.describe('Topics - Public landing page', () => {
 
     // The filter survives a reload and can be removed again
     await page.reload()
-    await page.getByRole('button', { name: 'Remove Bachelor Thesis' }).click()
+    await expect(typeFilter).toContainText('Bachelor Thesis')
+    await typeFilter.click()
+    await page.getByRole('option', { name: 'All', exact: true }).click()
+    await page.keyboard.press('Escape')
     await expect(topics.getByRole('link', { name: /^Automated Code Review/ })).toBeVisible()
   })
 

@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { Button } from '@tumaet/ui-react'
+import { Button, buttonAttributes } from '@tumaet/ui-react'
+import { Link } from 'react-router'
 import { AcceptApplicationDialog } from '@/core/application/components/AcceptApplicationDialog/AcceptApplicationDialog'
 import { RejectApplicationDialog } from '@/core/application/components/RejectApplicationDialog/RejectApplicationDialog'
 import { moveApplicationCount } from '@/core/application/components/StudentApplicationCountBadge/studentApplicationCounts'
@@ -19,6 +20,7 @@ import { SelectField } from '@/core/ui/SelectField'
 import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import type { IInterviewProcess } from '@/interview/requests/responses/interview'
 import classes from './DecisionBar.module.css'
+import { useInterviewsPath } from './useInterviewsPath'
 
 interface IDecisionBarProps {
   application: IApplication
@@ -50,6 +52,17 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
   const isNew = state === ApplicationState.NOT_ASSESSED
   const isUndecided = isNew || state === ApplicationState.INTERVIEWING
   const size = isSmallScreen ? 'small' : 'default'
+
+  const interviewsPath = useInterviewsPath(application)
+  const interviewsLink = useRef<HTMLAnchorElement>(null)
+  /** Application whose link takes the place of the button that had the focus. */
+  const addedId = useRef<string>(undefined)
+  useEffect(() => {
+    if (state === ApplicationState.INTERVIEWING && addedId.current === applicationId) {
+      addedId.current = undefined
+      interviewsLink.current?.focus({ preventScroll: true })
+    }
+  }, [applicationId, state])
 
   const update = (next: IApplication) => {
     updateApplicationContext(next)
@@ -90,7 +103,7 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
     }
   }
 
-  const addToInterviews = async (topicId: string) => {
+  const addToInterviews = async (topicId: string, button: HTMLElement) => {
     setSaving({ action: 'interview', applicationId })
 
     try {
@@ -104,6 +117,10 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
         showSimpleSuccess('The student is added to the interviews of the topic')
         // The comment may have been saved in the meantime
         const { current } = latestApplication
+        // Only if nobody has gone on to something else in the meantime
+        if (document.activeElement === document.body || document.activeElement === button) {
+          addedId.current = applicationId
+        }
         update({
           ...(current.applicationId === applicationId ? current : application),
           state: ApplicationState.INTERVIEWING,
@@ -130,16 +147,27 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
           <Button size={size} onClick={(event) => openDialog('accept', event.currentTarget)}>
             Accept…
           </Button>
-          {isNew && (
+          {isNew ? (
             <Button
               size={size}
               variant='outlined'
+              className={classes.interviews}
               disabled={!topic}
               loading={savingAction === 'interview'}
-              onClick={() => topic && void addToInterviews(topic.topicId)}
+              onClick={(event) => topic && void addToInterviews(topic.topicId, event.currentTarget)}
             >
               Add to interviews
             </Button>
+          ) : (
+            <div className={classes.interviewsLink}>
+              <Link
+                ref={interviewsLink}
+                to={interviewsPath}
+                {...buttonAttributes({ size, variant: 'outlined' })}
+              >
+                Open interviews
+              </Link>
+            </div>
           )}
           <Button
             size={size}
@@ -149,22 +177,19 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
           >
             Reject…
           </Button>
-          {isNew && (
-            <div className={classes.review}>
-              <SelectField
-                label='Your review'
-                options={REVIEW_REASONS}
-                value={ownReview?.reason ?? NOT_REVIEWED}
-                disabled={savingAction === 'review'}
-                onChange={(reason) => void review(reason)}
-              />
-            </div>
-          )}
           {isNew && !topic && (
-            <p className={classes.note}>
-              Interviews belong to a topic, so they are not available for suggested topics.
-            </p>
+            <p className={classes.note}>Interviews are not available for suggested topics.</p>
           )}
+          <div className={classes.review}>
+            <SelectField
+              label='Your review'
+              options={REVIEW_REASONS}
+              value={ownReview?.reason ?? NOT_REVIEWED}
+              // During the interviews it can only be read, but stays so that the bar keeps its shape
+              disabled={!isNew || savingAction === 'review'}
+              onChange={(reason) => void review(reason)}
+            />
+          </div>
         </div>
       )}
       <AcceptApplicationDialog

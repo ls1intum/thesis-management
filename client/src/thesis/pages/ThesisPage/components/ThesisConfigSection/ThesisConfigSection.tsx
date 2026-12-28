@@ -1,17 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { Button } from '@tumaet/ui-react'
-import { useNavigate } from 'react-router'
 import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
 import { languageOptions, thesisTypeOptions } from '@/core/config/options'
 import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import { useHasGroupAccess } from '@/core/hooks/authentication'
-import { useForm } from '@/core/hooks/form'
+import { changesSince, useForm } from '@/core/hooks/form'
+import { useSaveBar } from '@/core/hooks/save-bar'
 import StudyProgramSelect from '@/core/organization/components/StudyProgramSelect'
 import { useOrganization } from '@/core/organization/hooks/useOrganization'
 import { ApiError, getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
 import { DateField } from '@/core/ui/DateField'
+import { NumberField } from '@/core/ui/NumberField'
 import { SearchSelectField } from '@/core/ui/SearchSelectField'
 import { Section } from '@/core/ui/Section'
 import { SelectField } from '@/core/ui/SelectField'
@@ -20,7 +20,7 @@ import { TagsField } from '@/core/ui/TagsField'
 import { TextField } from '@/core/ui/TextField'
 import uiClasses from '@/core/ui/ui.module.css'
 import { UsersField } from '@/core/user/components/PeopleField/UsersField'
-import { formatThesisState } from '@/core/utils/format'
+import { formatThesisState, formatUser } from '@/core/utils/format'
 import { showSimpleError } from '@/core/utils/notification'
 import CloseThesisButton from '@/thesis/pages/ThesisPage/components/CloseThesisButton/CloseThesisButton'
 import ThesisVisibilitySelect from '@/thesis/pages/ThesisPage/components/ThesisVisibilitySelect/ThesisVisibilitySelect'
@@ -41,6 +41,7 @@ const valuesOf = (thesis: IThesis) => ({
   title: thesis.title,
   type: thesis.type,
   language: thesis.language,
+  studyProgramId: thesis.studyProgram?.id ?? null,
   visibility: thesis.visibility,
   keywords: thesis.keywords ?? [],
   startDate: thesis.startDate ? new Date(thesis.startDate) : null,
@@ -48,6 +49,11 @@ const valuesOf = (thesis: IThesis) => ({
   studentIds: (thesis.students ?? []).map(({ userId }) => userId),
   supervisorIds: (thesis.supervisors ?? []).map(({ userId }) => userId),
   examinerIds: (thesis.examiners ?? []).map(({ userId }) => userId),
+  /** Per student, `null` while the field is empty. */
+  credits: {
+    ...Object.fromEntries((thesis.students ?? []).map(({ userId }) => [userId, null])),
+    ...thesis.metadata?.credits,
+  } as Record<string, number | null>,
   researchGroupId: (thesis.researchGroup?.id ?? null) as string | null,
   states: (thesis.states ?? []).map(({ state, startedAt }): IStateChange => ({
     state,
@@ -84,41 +90,75 @@ const validate = (values: ConfigValues) => ({
 
 /** Everything about a thesis that only supervisors and examiners change. */
 const ThesisConfigSection = () => {
-  const { thesis } = useLoadedThesisContext()
-  const navigate = useNavigate()
+  const { thesis, updateThesis } = useLoadedThesisContext()
 
   const [initialValues] = useState(() => valuesOf(thesis))
-  const { values, field, setValue, reset, submitting, onSubmit } = useForm({
-    initialValues,
-    validate,
-  })
+  const form = useForm({ initialValues, validate })
+  const { values, field, setValue, setValues, reset, isDirty } = form
 
-  // The study program is saved on its own; its response must not throw away unsaved edits of the form
-  const keepUnsavedEdits = useRef(false)
+  /** What is not saved yet when a part of the form is. */
+  const remaining = useRef<Partial<ConfigValues>>({})
 
   useEffect(() => {
-    if (keepUnsavedEdits.current) {
-      keepUnsavedEdits.current = false
-    } else {
-      reset(valuesOf(thesis))
-    }
-  }, [thesis, reset])
+    reset(valuesOf(thesis))
+    setValues(remaining.current)
+    remaining.current = {}
+  }, [thesis, reset, setValues])
 
-  const [, save] = useThesisUpdateAction(async (saved: ConfigValues) => {
-    const { title, type, ...others } = saved
+  // Somebody who was just added gets a field for the credits after saving
+  const students = (thesis.students ?? []).filter(({ userId }) =>
+    values.studentIds.includes(userId),
+  )
 
-    const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}`, {
+  const put = async (path: string, data: object) => {
+    const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}${path}`, {
       method: 'PUT',
       requiresAuth: true,
-      data: { thesisTitle: title, thesisType: type, ...others },
+      data,
     })
 
     if (!response.ok) {
       throw new ApiError(response)
     }
-    void navigate(`/theses/${thesis.thesisId}`)
     return response.data
+  }
+
+  const [, save] = useThesisUpdateAction(async (edited: ConfigValues) => {
+    const unsaved = changesSince(valuesOf(thesis), edited)
+    let saved = thesis
+
+    /** Study program and credits have their own requests. If a later one fails, the form keeps what is not saved. */
+    const putPart = async (part: 'studyProgramId' | 'credits', path: string, data: object) => {
+      saved = await put(path, data)
+      delete unsaved[part]
+      remaining.current = { ...unsaved }
+      updateThesis(saved)
+    }
+
+    if ('studyProgramId' in unsaved) {
+      await putPart('studyProgramId', '/study-program', { studyProgramId: edited.studyProgramId })
+    }
+    if ('credits' in unsaved) {
+      await putPart('credits', '/credits', {
+        credits: Object.fromEntries(Object.entries(edited.credits).filter(([, value]) => value)),
+      })
+    }
+    // The last request replaces all other fields, also with what somebody else has changed in the meantime
+    if (Object.keys(unsaved).length === 0) {
+      return saved
+    }
+
+    const {
+      title,
+      type,
+      studyProgramId: _program,
+      credits: _credits,
+      ...others
+    } = { ...valuesOf(saved), ...unsaved }
+    return put('', { thesisTitle: title, thesisType: type, ...others })
   }, 'Thesis updated successfully')
+
+  const formProps = useSaveBar(form, save)
 
   // Every entry of the history shows its own message, as soon as the form shows messages for it
   const statesField = field('states')
@@ -126,7 +166,7 @@ const ThesisConfigSection = () => {
 
   return (
     <Stack>
-      <form className={classes.form} onSubmit={(event) => void onSubmit(save)(event)}>
+      <form className={classes.form} {...formProps}>
         <Section title='Thesis'>
           <Stack>
             <TextField label='Title' required maxLength={500} {...field('title')} />
@@ -146,6 +186,10 @@ const ThesisConfigSection = () => {
               <DateField label='Start date' {...field('startDate')} />
               <DateField label='End date' {...field('endDate')} />
             </div>
+            <StudyProgramField
+              value={values.studyProgramId}
+              onChange={(studyProgramId) => setValue('studyProgramId', studyProgramId)}
+            />
             <ThesisVisibilitySelect label='Visibility' {...field('visibility')} />
             <TagsField
               label='Keywords'
@@ -163,6 +207,25 @@ const ThesisConfigSection = () => {
               knownUsers={thesis.students}
               {...field('studentIds')}
             />
+            {students.length > 0 && (
+              <div className={uiClasses.fields}>
+                {students.map((student) => (
+                  <NumberField
+                    key={student.userId}
+                    label={
+                      students.length > 1
+                        ? `Credits for ${formatUser(student)}`
+                        : 'Credits for the thesis'
+                    }
+                    min={1}
+                    value={values.credits[student.userId] ?? null}
+                    onChange={(credits) =>
+                      setValue('credits', { ...values.credits, [student.userId]: credits })
+                    }
+                  />
+                ))}
+              </div>
+            )}
             <UsersField
               label='Supervisors'
               required
@@ -207,16 +270,8 @@ const ThesisConfigSection = () => {
             ))}
           </div>
         </Section>
-        <Button type='submit' className={classes.submit} loading={submitting}>
-          Update thesis
-        </Button>
       </form>
-      <StudyProgramSection
-        onSaved={() => {
-          keepUnsavedEdits.current = true
-        }}
-      />
-      <OtherActions />
+      <OtherActions disabled={isDirty} />
     </Stack>
   )
 }
@@ -280,50 +335,50 @@ const ResearchGroupField = ({ group, ...field }: IResearchGroupFieldProps) => {
   )
 }
 
-const StudyProgramSection = ({ onSaved }: { onSaved: () => void }) => {
+interface IStudyProgramFieldProps {
+  value: string | null
+  onChange: (studyProgramId: string | null) => void
+}
+
+const StudyProgramField = ({ value, onChange }: IStudyProgramFieldProps) => {
   const { thesis } = useLoadedThesisContext()
   const { studyPrograms } = useOrganization()
   const portalUrl = getThesisSubmissionPortalUrl(thesis)
-
-  const [saving, save] = useThesisUpdateAction(async (studyProgramId: string | null) => {
-    const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}/study-program`, {
-      method: 'PUT',
-      requiresAuth: true,
-      data: { studyProgramId },
-    })
-
-    if (!response.ok) {
-      throw new ApiError(response)
-    }
-    onSaved()
-    return response.data
-  }, 'Study program updated successfully')
+  const isSaved = value === (thesis.studyProgram?.id ?? null)
 
   return (
-    <Section title='Submission portal'>
-      <p className={classes.note}>A new choice is saved at once.</p>
-      <StudyProgramSelect
-        label='Study program'
-        hint={
-          <>
-            Decides where the final thesis is submitted:{' '}
-            <a href={portalUrl} target='_blank' rel='noopener noreferrer'>
-              {portalUrl}
-            </a>
-          </>
-        }
-        studyPrograms={studyPrograms}
-        current={thesis.studyProgram}
-        value={thesis.studyProgram?.id ?? null}
-        onChange={(studyProgramId) => void save(studyProgramId)}
-        disabled={saving}
-      />
-    </Section>
+    <StudyProgramSelect
+      label='Study program'
+      hint={
+        <>
+          Decides where the final thesis is submitted
+          {isSaved ? (
+            <>
+              :{' '}
+              <a href={portalUrl} target='_blank' rel='noopener noreferrer'>
+                {portalUrl}
+              </a>
+            </>
+          ) : (
+            '. The new link is shown after saving.'
+          )}
+        </>
+      }
+      studyPrograms={studyPrograms}
+      current={thesis.studyProgram}
+      value={value}
+      onChange={onChange}
+    />
   )
 }
 
+interface IOtherActionsProps {
+  /** They load the thesis again, which would throw away unsaved changes. */
+  disabled: boolean
+}
+
 /** Actions that take effect without the form. */
-const OtherActions = () => {
+const OtherActions = ({ disabled }: IOtherActionsProps) => {
   const { thesis } = useLoadedThesisContext()
   const hasAdminAccess = useHasGroupAccess('admin')
 
@@ -352,44 +407,54 @@ const OtherActions = () => {
   }
 
   return (
-    <Section title='Other actions' flush>
-      <ul className={classes.actions}>
-        {canRevert && (
-          <li>
-            <p>
-              Go back from “{formatThesisState(thesis.state)}” to “
-              {formatThesisState(previous.state)}”, for example after a mistake.
-            </p>
-            <ConfirmationButton
-              confirmationTitle='Go back to the previous state?'
-              confirmationText={
-                `The thesis changes from "${formatThesisState(thesis.state)}" to "${formatThesisState(previous.state)}". ` +
-                'The assessment, the final grade and the approval of the proposal are kept.'
-              }
-              confirmLabel={`Change to "${formatThesisState(previous.state)}"`}
-              variant='outlined'
-              severity='secondary'
-              loading={reverting}
-              onClick={revert}
-            >
-              Revert to previous state
-            </ConfirmationButton>
-          </li>
-        )}
-        {canClose && (
-          <li>
-            <p>Close the thesis if it will not be completed.</p>
-            <CloseThesisButton />
-          </li>
-        )}
-        {canAnonymize && (
-          <li>
-            <p>Remove all personal data. Only the data for reports is kept.</p>
-            <AnonymizeThesisButton thesis={thesis} />
-          </li>
-        )}
-      </ul>
-    </Section>
+    <fieldset disabled={disabled} className={classes.otherActions}>
+      <Section
+        title='Other actions'
+        description={
+          disabled
+            ? 'Save or discard your changes first.'
+            : 'Each one takes effect as soon as you confirm it.'
+        }
+        flush
+      >
+        <ul className={classes.actions}>
+          {canRevert && (
+            <li>
+              <p>
+                Go back from “{formatThesisState(thesis.state)}” to “
+                {formatThesisState(previous.state)}”, for example after a mistake.
+              </p>
+              <ConfirmationButton
+                confirmationTitle='Go back to the previous state?'
+                confirmationText={
+                  `The thesis changes from "${formatThesisState(thesis.state)}" to "${formatThesisState(previous.state)}". ` +
+                  'The assessment, the final grade and the approval of the proposal are kept.'
+                }
+                confirmLabel={`Change to "${formatThesisState(previous.state)}"`}
+                variant='outlined'
+                severity='secondary'
+                loading={reverting}
+                onClick={revert}
+              >
+                Revert to previous state
+              </ConfirmationButton>
+            </li>
+          )}
+          {canClose && (
+            <li>
+              <p>Close the thesis if it will not be completed.</p>
+              <CloseThesisButton />
+            </li>
+          )}
+          {canAnonymize && (
+            <li>
+              <p>Remove all personal data. Only the data for reports is kept.</p>
+              <AnonymizeThesisButton thesis={thesis} />
+            </li>
+          )}
+        </ul>
+      </Section>
+    </fieldset>
   )
 }
 

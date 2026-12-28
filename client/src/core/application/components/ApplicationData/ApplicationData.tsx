@@ -179,14 +179,22 @@ const Documents = ({ application }: { application: IApplication }) => {
       <div className={classes.block}>
         <div className={classes.documents}>
           {existing.map(({ title, path, name }) => (
-            <section key={path} className={classes.answer}>
-              <h3>{title}</h3>
-              <AuthenticatedFilePreview
-                url={`/v2/users/${user.userId}/${path}`}
-                filename={formatApplicationFilename(application, name, 'file.pdf')}
-                type='pdf'
-              />
-            </section>
+            <AuthenticatedFilePreview
+              key={path}
+              url={`/v2/users/${user.userId}/${path}`}
+              filename={formatApplicationFilename(application, name, 'file.pdf')}
+              type='pdf'
+            >
+              {(document, actions) => (
+                <section className={classes.answer}>
+                  <div className={classes.documentHeader}>
+                    <h3>{title}</h3>
+                    {actions}
+                  </div>
+                  {document}
+                </section>
+              )}
+            </AuthenticatedFilePreview>
           ))}
         </div>
       </div>

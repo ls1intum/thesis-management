@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo } from '../helpers'
+import { authStatePath, navigateTo, saveChanges } from '../helpers'
 
 test.describe('Research Groups - Admin', () => {
   test.use({ storageState: authStatePath('admin') })
@@ -118,11 +118,13 @@ test.describe('Research Group Settings - Email settings tab', () => {
     await expect(template.getByRole('button', { name: 'Edit' })).toBeDisabled()
 
     await toggle.click()
+    await saveChanges(page)
     await expect(disabled).toBeHidden()
     await expect(template.getByRole('button', { name: 'Preview' })).toBeEnabled()
 
     // Toggle it back off for a clean state
     await toggle.click()
+    await saveChanges(page)
     await expect(disabled).toBeVisible()
   })
 })

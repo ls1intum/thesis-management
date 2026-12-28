@@ -27,13 +27,17 @@ export const ApplicantHeader = ({ application, nameRef, actions }: IApplicantHea
     <div className={classes.header}>
       <CustomAvatar user={user} size='large' />
       <div className={classes.person}>
-        <h2 ref={nameRef} tabIndex={-1}>
-          {formatUser(user) || 'Unknown person'}
-        </h2>
-        {studies.length > 0 && <p>{studies.join(', ')}</p>}
+        <div className={classes.line}>
+          <h2 ref={nameRef} tabIndex={-1}>
+            {formatUser(user) || 'Unknown person'}
+          </h2>
+          <ApplicationStateTag state={application.state} />
+        </div>
+        <div className={classes.line}>
+          {studies.length > 0 && <p>{studies.join(', ')}</p>}
+          <StudentApplicationCountBadge application={application} />
+        </div>
       </div>
-      <ApplicationStateTag state={application.state} />
-      <StudentApplicationCountBadge application={application} />
       {actions && <div className={classes.actions}>{actions}</div>}
     </div>
   )

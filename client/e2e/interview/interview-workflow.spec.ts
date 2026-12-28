@@ -73,7 +73,7 @@ test.describe('Interview Workflow', () => {
     await expect(dialog.getByRole('button', { name: 'Save slots' })).toBeEnabled()
 
     // Nothing is saved without the button
-    await dialog.getByRole('button', { name: 'Cancel', exact: true }).click()
+    await dialog.getByRole('button', { name: 'Discard', exact: true }).click()
     await expect(dialog).toBeHidden({ timeout: 3_000 })
   })
 

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { authStatePath, navigateTo } from '../helpers'
+import { authStatePath, navigateTo, saveChanges } from '../helpers'
 
 const openNotificationSettings = async (page: Page) => {
   await navigateTo(page, '/settings/notifications')
@@ -35,11 +35,13 @@ test.describe('Notification settings - Examiner toggle preferences', () => {
     const presentationSwitch = notificationSwitch(page, 'Presentation invitations')
     const wasChecked = await presentationSwitch.isChecked()
     await presentationSwitch.click()
-    await expect(presentationSwitch).toBeChecked({ checked: !wasChecked, timeout: 10_000 })
+    await saveChanges(page)
+    await expect(presentationSwitch).toBeChecked({ checked: !wasChecked })
 
     // Restore the original state
     await presentationSwitch.click()
-    await expect(presentationSwitch).toBeChecked({ checked: wasChecked, timeout: 10_000 })
+    await saveChanges(page)
+    await expect(presentationSwitch).toBeChecked({ checked: wasChecked })
   })
 
   test('examiner can turn off the automatic rejection reminder (#752)', async ({ page }) => {
@@ -50,7 +52,7 @@ test.describe('Notification settings - Examiner toggle preferences', () => {
     await expect(reminderSwitch).toBeChecked()
 
     await reminderSwitch.click()
-    await expect(reminderSwitch).not.toBeChecked({ timeout: 10_000 })
+    await saveChanges(page)
 
     // The choice is stored
     await page.reload()
@@ -58,7 +60,8 @@ test.describe('Notification settings - Examiner toggle preferences', () => {
 
     // Restore the default for other tests
     await reminderSwitch.click()
-    await expect(reminderSwitch).toBeChecked({ timeout: 10_000 })
+    await saveChanges(page)
+    await expect(reminderSwitch).toBeChecked()
   })
 
   test('examiner notification settings show per-thesis notification toggles', async ({ page }) => {

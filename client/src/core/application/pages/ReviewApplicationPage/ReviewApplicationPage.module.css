@@ -1,6 +1,15 @@
 @layer app {
+  /*
+   * The applications reach the bottom of the window, however short they are. So the buttons for the decision
+   * stay in the same place from one application to the next, and the footer comes after scrolling.
+   */
+  .page {
+    min-height: calc(100dvh - var(--header-height, 0px) - var(--page-padding-block, 0px));
+  }
+
   .columns {
     display: grid;
+    flex: 1;
     grid-template-columns: minmax(0, 1fr);
   }
 

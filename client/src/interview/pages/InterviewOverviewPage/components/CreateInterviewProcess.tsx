@@ -69,12 +69,11 @@ const CreateForm = ({ onClose, onCreated }: Omit<ICreateInterviewProcessProps, '
 
   return (
     <ModalBody
+      unsaved={form.isDirty}
+      submitting={form.submitting}
       onSubmit={form.onSubmit(create)}
       actions={
         <>
-          <Button severity='secondary' variant='outlined' onClick={onClose}>
-            Cancel
-          </Button>
           <Button type='submit' disabled={failed} loading={form.submitting}>
             Create interview process
           </Button>

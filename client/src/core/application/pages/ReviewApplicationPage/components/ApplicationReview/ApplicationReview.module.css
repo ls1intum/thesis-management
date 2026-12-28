@@ -2,6 +2,8 @@
   .review {
     --application-padding: 1.375rem;
 
+    display: flex;
+    flex-direction: column;
     min-width: 0;
   }
 
@@ -19,6 +21,11 @@
 
   * + .block {
     border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  /* Stays at the bottom together with the decision when the application is short */
+  .comment {
+    margin-top: auto;
   }
 
   .position {

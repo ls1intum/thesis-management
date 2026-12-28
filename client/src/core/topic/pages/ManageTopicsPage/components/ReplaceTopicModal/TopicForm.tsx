@@ -86,7 +86,7 @@ export const TopicForm = ({ topic, onClose }: ITopicFormProps) => {
   }
   const groupOf = (values: ITopicForm) => (isAdmin ? values.researchGroupId : ownGroup.id)
 
-  const { field, setValues, submitting, onSubmit } = useForm({
+  const { field, setLoadedValue, isDirty, submitting, onSubmit } = useForm({
     initialValues,
     validate: (values) => ({
       title: values.title.trim() ? undefined : 'Enter a title',
@@ -129,11 +129,12 @@ export const TopicForm = ({ topic, onClose }: ITopicFormProps) => {
         if (isNew && groups.length === 1) {
           const [{ id, head }] = groups
           setGroupHeads(head ? [head] : [])
-          setValues({ researchGroupId: id, examinerIds: head?.userId ? [head.userId] : [] })
+          setLoadedValue('researchGroupId', id)
+          setLoadedValue('examinerIds', head?.userId ? [head.userId] : [])
         }
       },
     )
-  }, [isAdmin, isNew, setValues])
+  }, [isAdmin, isNew, setLoadedValue])
 
   const save = async (values: ITopicForm, isDraft: boolean) => {
     const response = await doRequest<ITopic>(topic ? `/v2/topics/${topic.topicId}` : '/v2/topics', {
@@ -185,6 +186,8 @@ export const TopicForm = ({ topic, onClose }: ITopicFormProps) => {
 
   return (
     <ModalBody
+      unsaved={isDirty}
+      submitting={submitting}
       onSubmit={submit}
       actions={
         <>

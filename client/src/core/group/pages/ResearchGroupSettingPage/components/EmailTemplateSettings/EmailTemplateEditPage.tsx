@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router'
 import NotFound from '@/core/components/NotFound/NotFound'
 import PageLoader from '@/core/components/PageLoader/PageLoader'
 import { useStoredForm } from '@/core/group/hooks/useStoredForm'
+import { useSaveBar } from '@/core/hooks/save-bar'
 import type { IEmailTemplate } from '@/core/group/requests/responses/emailtemplate'
 import { usePageTitle } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
@@ -94,25 +95,6 @@ const EmailTemplateEditPage = () => {
   // Both versions have the same variables. The default one stays when the other one is created or deleted.
   const variables = useTemplateVariables((defaultTemplate ?? groupTemplate)?.id)
 
-  if (failed) {
-    return (
-      <div className={uiClasses.pageState}>
-        <LoadingFailed
-          title='The email template could not be loaded'
-          onRetry={() => setAttempts((count) => count + 1)}
-        />
-      </div>
-    )
-  }
-
-  if (!templates) {
-    return <PageLoader />
-  }
-
-  if (!source) {
-    return <NotFound />
-  }
-
   const showTemplate = (template: IEmailTemplate | undefined) => {
     setSource(template)
     reset(valuesOf(template))
@@ -136,11 +118,12 @@ const EmailTemplateEditPage = () => {
   }
 
   const save = async ({ subject, bodyHtml }: { subject: string; bodyHtml: string }) => {
+    if (!source) {
+      return
+    }
     if (showsDefault) {
       if (groupTemplate) {
         await deleteGroupTemplate(groupTemplate)
-      } else {
-        showSimpleSuccess('Your research group already uses the default template.')
       }
       return
     }
@@ -164,11 +147,40 @@ const EmailTemplateEditPage = () => {
     if (response.ok) {
       setTemplates({ defaultTemplate, groupTemplate: response.data })
       setSource(response.data)
-      form.showStored(valuesOf(response.data))
+      form.reset(valuesOf(response.data))
       showSimpleSuccess('Email template saved')
     } else {
       showSimpleError(getApiResponseErrorMessage(response))
     }
+  }
+
+  // Going back to the default template is a change as well, although nobody typed anything
+  const formProps = useSaveBar(
+    {
+      ...form,
+      isDirty: Boolean(source) && !showsSaved,
+      reset: () => showTemplate(groupTemplate ?? defaultTemplate),
+    },
+    save,
+  )
+
+  if (failed) {
+    return (
+      <div className={uiClasses.pageState}>
+        <LoadingFailed
+          title='The email template could not be loaded'
+          onRetry={() => setAttempts((count) => count + 1)}
+        />
+      </div>
+    )
+  }
+
+  if (!templates) {
+    return <PageLoader />
+  }
+
+  if (!source) {
+    return <NotFound />
   }
 
   return (
@@ -185,7 +197,7 @@ const EmailTemplateEditPage = () => {
           </Link>
         }
       />
-      <form onSubmit={(event) => void form.onSubmit(save)(event)} noValidate>
+      <form noValidate {...formProps}>
         <Stack>
           {groupTemplate && showsDefault && (
             <Message severity='info'>
@@ -219,7 +231,7 @@ const EmailTemplateEditPage = () => {
               </Stack>
             </Section>
           </div>
-          <Row spread wrap>
+          <Row>
             <Button
               variant='outlined'
               severity='secondary'
@@ -228,19 +240,6 @@ const EmailTemplateEditPage = () => {
             >
               Reset to default
             </Button>
-            <Row wrap>
-              <Button
-                variant='outlined'
-                severity='secondary'
-                disabled={showsSaved}
-                onClick={() => showTemplate(groupTemplate ?? defaultTemplate)}
-              >
-                Discard changes
-              </Button>
-              <Button type='submit' loading={form.submitting}>
-                Save changes
-              </Button>
-            </Row>
           </Row>
         </Stack>
       </form>

@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 import { useEffect, useMemo, useState } from 'react'
+import { InfoIcon } from '@phosphor-icons/react'
+import { Message } from '@tumaet/ui-react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import PublishedTheses from '@/app/pages/LandingPage/components/PublishedTheses/PublishedTheses'
 import { GLOBAL_CONFIG } from '@/core/config/global'
@@ -30,8 +32,8 @@ const VIEWS = Object.entries(GLOBAL_CONFIG.topic_views_options).map(([value, lab
 }))
 
 const LAYOUTS: { value: CardLayout; label: string }[] = [
-  { value: 'list', label: 'List' },
   { value: 'grid', label: 'Grid' },
+  { value: 'list', label: 'List' },
 ]
 
 const LandingPage = () => {
@@ -51,7 +53,7 @@ const LandingPage = () => {
   )
 
   const [storedLayout, setLayout] = useLocalStorage('landing_page_layout')
-  const layout = storedLayout === 'grid' ? 'grid' : 'list'
+  const layout = storedLayout === 'list' ? 'list' : 'grid'
   // On phones there is one card per row in any case
   const hasLayouts = !useIsSmallerBreakpoint('sm')
 
@@ -77,6 +79,9 @@ const LandingPage = () => {
   return (
     <Stack gap='md'>
       <Introduction groupId={groupId} supervisor={supervisor} />
+      <Message severity='info' icon={<InfoIcon />}>
+        {CHECK_FIRST}
+      </Message>
       <TopicSearch search={search} researchGroups={researchGroups} withGroupFilter={!group}>
         <div className={classes.switches}>
           {VIEWS.length > 1 && (
@@ -133,21 +138,11 @@ const Introduction = ({ groupId, supervisor }: IIntroductionProps) => {
   }, [groupId])
 
   if (supervisor) {
-    return <PageHeader title={`Topics supervised by ${supervisor}`} meta={CHECK_FIRST} />
+    return <PageHeader title={`Topics supervised by ${supervisor}`} />
   }
 
   if (group) {
-    return (
-      <PageHeader
-        title={group.name}
-        meta={
-          <>
-            {group.description && <p>{group.description}</p>}
-            <p>{CHECK_FIRST}</p>
-          </>
-        }
-      />
-    )
+    return <PageHeader title={group.name} meta={group.description} />
   }
 
   const choice: ReactNode = GLOBAL_CONFIG.allow_suggested_topics ? (
@@ -158,16 +153,7 @@ const Introduction = ({ groupId, supervisor }: IIntroductionProps) => {
     'Pick an open topic.'
   )
 
-  return (
-    <PageHeader
-      title='Find a thesis topic'
-      meta={
-        <>
-          {choice} {CHECK_FIRST}
-        </>
-      }
-    />
-  )
+  return <PageHeader title='Find a thesis topic' meta={choice} />
 }
 
 export default LandingPage

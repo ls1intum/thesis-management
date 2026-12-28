@@ -38,14 +38,6 @@ const FileItem = ({ thesis, file, onUpload }: IFileItemProps) => {
         </div>
       </div>
       <div className={classes.actions}>
-        {current && (
-          <FileButton
-            url={`/v2/theses/${thesis.thesisId}/files/${current.fileId}`}
-            filename={formatThesisFilename(thesis, label, current.filename, 0)}
-            type={accept}
-            label={label}
-          />
-        )}
         {onUpload && (
           <UploadFileButton
             size='small'
@@ -60,6 +52,14 @@ const FileItem = ({ thesis, file, onUpload }: IFileItemProps) => {
             {/* The dialog takes its title from the name of the button, which says which file it is */}
             <>{current ? 'New version' : 'Upload'}</>
           </UploadFileButton>
+        )}
+        {current && (
+          <FileButton
+            url={`/v2/theses/${thesis.thesisId}/files/${current.fileId}`}
+            filename={formatThesisFilename(thesis, label, current.filename, 0)}
+            type={accept}
+            label={label}
+          />
         )}
       </div>
     </li>

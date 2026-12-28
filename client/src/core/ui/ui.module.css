@@ -119,12 +119,26 @@
     overflow-wrap: anywhere;
   }
 
+  .sectionHeader p {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
   .sectionContent {
     padding: 1rem 1.125rem;
   }
 
   .sectionContent[data-flush] {
     padding: 0;
+  }
+
+  .section[data-fill],
+  .section[data-fill] > .sectionContent {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
   }
 
   .personList {
@@ -145,7 +159,12 @@
     font-size: var(--tumaet-ui-font-size-sm);
     line-height: var(--tumaet-ui-line-height-sm);
     white-space: normal;
-    overflow-wrap: anywhere;
+    /* Not `anywhere`: a table column would shrink until the name breaks inside a word */
+    overflow-wrap: break-word;
+  }
+
+  .person > :last-child {
+    min-width: 0;
   }
 
   .person[data-muted] {
@@ -165,6 +184,61 @@
     display: flex;
     flex-direction: column;
     min-height: 0;
+  }
+
+  /* Looks like the bar for unsaved changes of a page */
+  .saveFooter {
+    position: relative;
+    isolation: isolate;
+    flex-wrap: wrap;
+    align-items: center;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+    padding-block: 0.75rem;
+    transition:
+      border-color 200ms,
+      background-color 200ms;
+  }
+
+  .saveFooter[data-unsaved] {
+    border-color: var(--tumaet-ui-primary-color);
+    background: var(--tumaet-ui-highlight-background);
+  }
+
+  .saveFooter[data-warning] {
+    border-color: var(--tumaet-ui-state-danger);
+    background: var(--tumaet-ui-content-background);
+  }
+
+  .saveFooter[data-warning]::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--tumaet-ui-state-danger);
+    content: '';
+    opacity: 0.35;
+  }
+
+  /* "Cancel" and "Discard" take the same space */
+  .saveFooter > button:first-of-type {
+    min-width: 5.5rem;
+  }
+
+  .saveFooter > [role='status'] {
+    flex: 1;
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--tumaet-ui-text-color);
+  }
+
+  @media (max-width: 48em) {
+    /* The text has its own line, also while it is empty: nothing moves when it appears */
+    .saveFooter > [role='status'] {
+      flex-basis: 100%;
+      min-height: 1.25em;
+    }
   }
 
   .modalContent {

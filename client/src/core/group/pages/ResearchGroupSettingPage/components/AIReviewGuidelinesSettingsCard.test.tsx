@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { act, render, screen, userEvent } from '@/../test/render'
+import SaveBar from '@/core/components/SaveBar/SaveBar'
 import type { IResearchGroupGuidelines } from '@/core/group/requests/responses/researchGroupGuidelines'
 import AIReviewGuidelinesSettingsCard from './AIReviewGuidelinesSettingsCard'
 
@@ -38,37 +39,44 @@ describe('AIReviewGuidelinesSettingsCard', () => {
         return () => undefined
       },
     )
-    render(<AIReviewGuidelinesSettingsCard />)
+    render(
+      <>
+        <AIReviewGuidelinesSettingsCard />
+        <SaveBar />
+      </>,
+    )
   })
 
-  // The server needs a while to turn the text into rules
-  test('keeps what is added to the guidelines while they are processed', async () => {
-    await userEvent.type(field('Guidelines'), ' Use figures.')
-    await press('Save and process guidelines')
-    await userEvent.type(field('Guidelines'), ' Number them.')
+  // The server needs a while to turn the text into rules, and then replaces the rules
+  test('cannot be changed while the guidelines are processed', async () => {
+    const isLocked = (name: string) => field(name).closest('form')?.hasAttribute('inert')
+
+    await userEvent.type(field('Guidelines'), ' Use figures. ')
+    expect(isLocked('Rule 1')).toBe(false)
+    await press('Save changes')
+    expect(isLocked('Guidelines')).toBe(true)
+    expect(isLocked('Rule 1')).toBe(true)
+
     await answer({
       ...guidelines(['At least 8 sources']),
       rawGuidelines: 'Cite sources. Use figures.',
     })
-
-    expect(field('Guidelines')).toHaveValue('Cite sources. Use figures. Number them.')
+    expect(field('Guidelines')).toHaveValue('Cite sources. Use figures.')
     expect(field('Rule 1')).toHaveValue('At least 8 sources')
-    expect(screen.getByRole('button', { name: 'Save and process guidelines' })).toBeEnabled()
+    expect(isLocked('Rule 1')).toBe(false)
   })
 
-  test('keeps a rule that is changed while the rules are saved', async () => {
-    await press('Add rule')
-    await press('Save rules')
-    await userEvent.type(field('Rule 2'), 'No blogs')
+  test('are saved although only spaces were added, which the server removes', async () => {
+    await userEvent.type(field('Guidelines'), '  ')
+    await press('Save changes')
     await answer(guidelines(['At least 6 sources']))
-
-    expect(field('Rule 2')).toHaveValue('No blogs')
-    expect(screen.getByRole('button', { name: 'Save rules' })).toBeEnabled()
+    expect(field('Guidelines')).toHaveValue('Cite sources.')
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
   })
 
   test('removes blank rules after saving', async () => {
     await press('Add rule')
-    await press('Save rules')
+    await press('Save changes')
     await answer(guidelines(['At least 6 sources']))
 
     expect(screen.queryByRole('textbox', { name: 'Rule 2' })).not.toBeInTheDocument()

@@ -87,10 +87,15 @@ test.describe('Applications - Supervisor review', () => {
     await expect(searchInput).toBeVisible({ timeout: 15_000 })
 
     // The supervisor lands on the page with their own topics and applications that are not assessed
-    for (const name of ['Remove Not assessed', 'Remove My topics']) {
-      const removeButton = page.getByRole('button', { name })
-      await removeButton.click()
-      await expect(removeButton).toHaveCount(0)
+    for (const [name, all] of [
+      ['State', 'All'],
+      ['Topic', 'All topics'],
+    ]) {
+      const filter = page.getByRole('combobox', { name, exact: true })
+      await filter.click()
+      await page.getByRole('option', { name: all, exact: true }).click()
+      await page.keyboard.press('Escape')
+      await expect(filter).toHaveText(`${name}: All`)
     }
 
     // Type into the search input — this is what crashed the app pre-fix.

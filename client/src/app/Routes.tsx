@@ -1,10 +1,12 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { lazy, Suspense, useState } from 'react'
+import { createBrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 import AuthenticatedArea from '@/app/layout/AuthenticatedArea/AuthenticatedArea'
 import PageLoader from '@/core/components/PageLoader/PageLoader'
 import PublicArea from '@/app/layout/PublicArea/PublicArea'
 import { useAuthenticationContext } from '@/core/hooks/authentication'
 import PasskeyRegistrationPrompt from '@/core/components/PasskeyRegistrationPrompt/PasskeyRegistrationPrompt'
+import UnsavedChangesGuard from '@/core/components/SaveBar/UnsavedChangesGuard'
 
 const NotFoundPage = lazy(() => import('@/app/pages/NotFoundPage/NotFoundPage'))
 const PrivacyPage = lazy(() => import('@/app/pages/PrivacyPage/PrivacyPage'))
@@ -69,278 +71,288 @@ const InterviewBookingPage = lazy(
 )
 const DataExportPage = lazy(() => import('@/core/admin/pages/DataExportPage/DataExportPage'))
 
-const AppRoutes = () => {
+const Pages = () => {
   const auth = useAuthenticationContext()
 
   return (
+    <>
+      <PasskeyRegistrationPrompt />
+      <UnsavedChangesGuard />
+      <Routes>
+        <Route
+          path='/management/thesis-applications/:applicationId?'
+          element={<Navigate to='/applications' replace />}
+        />
+        <Route path='/applications/thesis' element={<Navigate to='/' replace />} />
+        <Route
+          path='/dashboard'
+          element={
+            <AuthenticatedArea>
+              <DashboardPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/settings/:tab?'
+          element={
+            <AuthenticatedArea>
+              <SettingsPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/submit-application/:topicId?'
+          element={
+            <AuthenticatedArea>
+              <ReplaceApplicationPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/edit-application/:applicationId'
+          element={
+            <AuthenticatedArea>
+              <ReplaceApplicationPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/presentations'
+          element={
+            <AuthenticatedArea>
+              <PresentationOverviewPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/presentations/:presentationId'
+          element={
+            auth.isAuthenticated ? (
+              <AuthenticatedArea>
+                <PresentationPage />
+              </AuthenticatedArea>
+            ) : (
+              <PublicArea hideUnauthenticatedActions={true}>
+                <PresentationPage />
+              </PublicArea>
+            )
+          }
+        />
+        <Route
+          path='/topics'
+          element={
+            <AuthenticatedArea requiredGroups={['admin', 'advisor', 'supervisor']}>
+              <ManageTopicsPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/topics/:topicId'
+          element={
+            auth.isAuthenticated ? (
+              <AuthenticatedArea>
+                <TopicPage />
+              </AuthenticatedArea>
+            ) : (
+              <PublicArea>
+                <TopicPage />
+              </PublicArea>
+            )
+          }
+        />
+        <Route
+          path='/applications/:applicationId?'
+          element={
+            <AuthenticatedArea
+              collapseNavigation={true}
+              requiredGroups={['admin', 'advisor', 'supervisor']}
+            >
+              <ReviewApplicationPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/theses'
+          element={
+            <AuthenticatedArea>
+              <BrowseThesesPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/theses/:thesisId'
+          element={
+            <AuthenticatedArea>
+              <ThesisPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/theses/:thesisId/configuration'
+          element={
+            <AuthenticatedArea>
+              <ThesisConfigPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/overview'
+          element={
+            <AuthenticatedArea>
+              <ThesisOverviewPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/research-groups'
+          element={
+            <AuthenticatedArea requiredGroups={['admin']}>
+              <ResearchGroupAdminPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/research-groups/:researchGroupId'
+          element={
+            <AuthenticatedArea requiredGroups={['admin', 'group-admin']}>
+              <ResearchGroupSettingPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/research-groups/:researchGroupId/email-templates/:templateCase/edit'
+          element={
+            <AuthenticatedArea requiredGroups={['admin', 'group-admin']}>
+              <EmailTemplateEditPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/admin'
+          element={
+            <AuthenticatedArea requiredGroups={['admin']}>
+              <AdminPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/admin/organization'
+          element={
+            <AuthenticatedArea requiredGroups={['admin']}>
+              <OrganizationPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/admin/dependencies'
+          element={
+            <AuthenticatedArea requiredGroups={['admin']}>
+              <DependencyOverviewPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/interviews'
+          element={
+            <AuthenticatedArea requiredGroups={['admin', 'advisor', 'supervisor']}>
+              <InterviewOverviewPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/interviews/:processId'
+          element={
+            <AuthenticatedArea requiredGroups={['admin', 'advisor', 'supervisor']}>
+              <InterviewTopicOverviewPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/interviews/:processId/interviewee/:intervieweeId'
+          element={
+            <AuthenticatedArea requiredGroups={['admin', 'advisor', 'supervisor']}>
+              <IntervieweeAssesmentPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/interview_booking/:processId'
+          element={
+            <PublicArea>
+              <InterviewBookingPage />
+            </PublicArea>
+          }
+        />
+        <Route
+          path='/data-export'
+          element={
+            <AuthenticatedArea>
+              <DataExportPage />
+            </AuthenticatedArea>
+          }
+        />
+        <Route
+          path='/about'
+          element={
+            <PublicArea>
+              <AboutPage />
+            </PublicArea>
+          }
+        />
+        <Route
+          path='/imprint'
+          element={
+            <PublicArea>
+              <ImprintPage />
+            </PublicArea>
+          }
+        />
+        <Route
+          path='/privacy'
+          element={
+            <PublicArea>
+              <PrivacyPage />
+            </PublicArea>
+          }
+        />
+        <Route path='/logout' element={<LogoutPage />} />
+        <Route
+          path='/'
+          element={
+            <PublicArea>
+              <LandingPage />
+            </PublicArea>
+          }
+        />
+        <Route
+          path='/supervisor/:supervisorName'
+          element={
+            <PublicArea>
+              <LandingPage />
+            </PublicArea>
+          }
+        />
+        <Route
+          path='/:researchGroupAbbreviation'
+          element={
+            <PublicArea>
+              <LandingPage />
+            </PublicArea>
+          }
+        />
+        <Route path='*' element={<NotFoundPage />} />
+      </Routes>
+    </>
+  )
+}
+
+const AppRoutes = () => {
+  // Only this kind of router can stop somebody who leaves a page with unsaved changes
+  const [router] = useState(() => createBrowserRouter([{ path: '*', element: <Pages /> }]))
+
+  return (
     <Suspense fallback={<PageLoader />}>
-      <BrowserRouter>
-        <PasskeyRegistrationPrompt />
-        <Routes>
-          <Route
-            path='/management/thesis-applications/:applicationId?'
-            element={<Navigate to='/applications' replace />}
-          />
-          <Route path='/applications/thesis' element={<Navigate to='/' replace />} />
-          <Route
-            path='/dashboard'
-            element={
-              <AuthenticatedArea>
-                <DashboardPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/settings/:tab?'
-            element={
-              <AuthenticatedArea>
-                <SettingsPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/submit-application/:topicId?'
-            element={
-              <AuthenticatedArea>
-                <ReplaceApplicationPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/edit-application/:applicationId'
-            element={
-              <AuthenticatedArea>
-                <ReplaceApplicationPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/presentations'
-            element={
-              <AuthenticatedArea>
-                <PresentationOverviewPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/presentations/:presentationId'
-            element={
-              auth.isAuthenticated ? (
-                <AuthenticatedArea>
-                  <PresentationPage />
-                </AuthenticatedArea>
-              ) : (
-                <PublicArea hideUnauthenticatedActions={true}>
-                  <PresentationPage />
-                </PublicArea>
-              )
-            }
-          />
-          <Route
-            path='/topics'
-            element={
-              <AuthenticatedArea requiredGroups={['admin', 'advisor', 'supervisor']}>
-                <ManageTopicsPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/topics/:topicId'
-            element={
-              auth.isAuthenticated ? (
-                <AuthenticatedArea>
-                  <TopicPage />
-                </AuthenticatedArea>
-              ) : (
-                <PublicArea>
-                  <TopicPage />
-                </PublicArea>
-              )
-            }
-          />
-          <Route
-            path='/applications/:applicationId?'
-            element={
-              <AuthenticatedArea
-                collapseNavigation={true}
-                requiredGroups={['admin', 'advisor', 'supervisor']}
-              >
-                <ReviewApplicationPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/theses'
-            element={
-              <AuthenticatedArea>
-                <BrowseThesesPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/theses/:thesisId'
-            element={
-              <AuthenticatedArea>
-                <ThesisPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/theses/:thesisId/configuration'
-            element={
-              <AuthenticatedArea>
-                <ThesisConfigPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/overview'
-            element={
-              <AuthenticatedArea>
-                <ThesisOverviewPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/research-groups'
-            element={
-              <AuthenticatedArea requiredGroups={['admin']}>
-                <ResearchGroupAdminPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/research-groups/:researchGroupId'
-            element={
-              <AuthenticatedArea requiredGroups={['admin', 'group-admin']}>
-                <ResearchGroupSettingPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/research-groups/:researchGroupId/email-templates/:templateCase/edit'
-            element={
-              <AuthenticatedArea requiredGroups={['admin', 'group-admin']}>
-                <EmailTemplateEditPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/admin'
-            element={
-              <AuthenticatedArea requiredGroups={['admin']}>
-                <AdminPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/admin/organization'
-            element={
-              <AuthenticatedArea requiredGroups={['admin']}>
-                <OrganizationPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/admin/dependencies'
-            element={
-              <AuthenticatedArea requiredGroups={['admin']}>
-                <DependencyOverviewPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/interviews'
-            element={
-              <AuthenticatedArea requiredGroups={['advisor', 'supervisor']}>
-                <InterviewOverviewPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/interviews/:processId'
-            element={
-              <AuthenticatedArea requiredGroups={['admin', 'advisor', 'supervisor']}>
-                <InterviewTopicOverviewPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/interviews/:processId/interviewee/:intervieweeId'
-            element={
-              <AuthenticatedArea requiredGroups={['admin', 'advisor', 'supervisor']}>
-                <IntervieweeAssesmentPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/interview_booking/:processId'
-            element={
-              <PublicArea>
-                <InterviewBookingPage />
-              </PublicArea>
-            }
-          />
-          <Route
-            path='/data-export'
-            element={
-              <AuthenticatedArea>
-                <DataExportPage />
-              </AuthenticatedArea>
-            }
-          />
-          <Route
-            path='/about'
-            element={
-              <PublicArea>
-                <AboutPage />
-              </PublicArea>
-            }
-          />
-          <Route
-            path='/imprint'
-            element={
-              <PublicArea>
-                <ImprintPage />
-              </PublicArea>
-            }
-          />
-          <Route
-            path='/privacy'
-            element={
-              <PublicArea>
-                <PrivacyPage />
-              </PublicArea>
-            }
-          />
-          <Route path='/logout' element={<LogoutPage />} />
-          <Route
-            path='/'
-            element={
-              <PublicArea>
-                <LandingPage />
-              </PublicArea>
-            }
-          />
-          <Route
-            path='/supervisor/:supervisorName'
-            element={
-              <PublicArea>
-                <LandingPage />
-              </PublicArea>
-            }
-          />
-          <Route
-            path='/:researchGroupAbbreviation'
-            element={
-              <PublicArea>
-                <LandingPage />
-              </PublicArea>
-            }
-          />
-          <Route path='*' element={<NotFoundPage />} />
-        </Routes>
-      </BrowserRouter>
+      <RouterProvider router={router} />
     </Suspense>
   )
 }

@@ -25,6 +25,7 @@ const GeneralResearchGroupSettings = ({ group, onSaved }: IGeneralResearchGroupS
     } else {
       showSimpleError(getApiResponseErrorMessage(response))
     }
+    return response.data
   }
 
   return (

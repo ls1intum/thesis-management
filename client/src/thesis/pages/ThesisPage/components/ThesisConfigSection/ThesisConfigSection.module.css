@@ -11,8 +11,13 @@
     color: var(--tumaet-ui-muted-color);
   }
 
-  .submit {
-    align-self: flex-end;
+  /* Not a part of the form above */
+  .otherActions {
+    min-width: 0;
+    margin: 1.5rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+    padding: 2.5rem 0 0;
   }
 
   .actions {

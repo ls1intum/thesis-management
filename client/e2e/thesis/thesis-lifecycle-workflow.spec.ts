@@ -216,8 +216,8 @@ test.describe('Thesis Lifecycle - Close Thesis', () => {
 
     // The page says so, and the action is gone
     await expect(page.getByText('This thesis is closed')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('link', { name: 'Configuration' })).toBeVisible()
     await menuButton.click()
-    await expect(page.getByRole('menuitem', { name: 'Configuration' })).toBeVisible()
     await expect(page.getByRole('menuitem', { name: 'Close thesis' })).toHaveCount(0)
   })
 })

@@ -1,6 +1,7 @@
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { describe, expect, test, vi } from 'vitest'
 import { act, render, screen, userEvent } from '@/../test/render'
+import SaveBar from '@/core/components/SaveBar/SaveBar'
 import EmailTemplateEditPage from './EmailTemplateEditPage'
 
 const doRequest = vi.hoisted(() => vi.fn())
@@ -22,7 +23,7 @@ const template = {
 }
 
 describe('EmailTemplateEditPage', () => {
-  test('keeps what is typed while the template is saved', async () => {
+  test('shows what the server stored after saving', async () => {
     let finish: (response: object) => void = () => undefined
     doRequest.mockImplementation(
       (url: string, _options: object, done?: (response: object) => void) => {
@@ -38,17 +39,15 @@ describe('EmailTemplateEditPage', () => {
         <Routes>
           <Route path='/:researchGroupId/:templateCase' element={<EmailTemplateEditPage />} />
         </Routes>
+        <SaveBar />
       </MemoryRouter>,
     )
     const subject = screen.getByRole('textbox', { name: 'Subject' })
 
-    await userEvent.type(subject, ' today')
+    await userEvent.type(subject, ' today ')
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-    await userEvent.type(subject, ' or tomorrow')
     await act(async () => finish({ ok: true, data: { ...template, subject: 'Accepted today' } }))
-    expect(subject).toHaveValue('Accepted today or tomorrow')
-
-    await userEvent.click(screen.getByRole('button', { name: 'Discard changes' }))
     expect(subject).toHaveValue('Accepted today')
+    expect(screen.queryByRole('button', { name: 'Discard' })).not.toBeInTheDocument()
   })
 })

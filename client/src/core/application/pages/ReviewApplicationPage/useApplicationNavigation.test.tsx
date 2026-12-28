@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { expect, it } from 'vitest'
-import { render, userEvent } from '@/../test/render'
+import { render, screen, userEvent } from '@/../test/render'
 import type { IApplicationsContext } from '@/core/application/providers/ApplicationsProvider/context'
 import { ApplicationsContext } from '@/core/application/providers/ApplicationsProvider/context'
 import type { IApplication } from '@/core/application/requests/responses/application'
@@ -15,13 +15,21 @@ const pages = [['a', 'b'], ['c', 'd'], ['e']].map((ids, page, all) => ({
 
 const Neighbours = () => {
   const [selected, setSelected] = useState<IApplication>()
-  const { position, total, hasPrevious, hasNext } = useApplicationNavigation(selected, setSelected)
+  const list = useRef<HTMLButtonElement>(null)
+  const { position, total, hasPrevious, hasNext } = useApplicationNavigation(
+    selected,
+    setSelected,
+    list,
+  )
 
   return (
-    <p>
-      {hasPrevious && '<'} {selected?.applicationId ?? '-'} {position ?? '-'} of {total}{' '}
-      {hasNext && '>'}
-    </p>
+    <>
+      <p>
+        {hasPrevious && '<'} {selected?.applicationId ?? '-'} {position ?? '-'} of {total}{' '}
+        {hasNext && '>'}
+      </p>
+      <button ref={list} aria-label='List' />
+    </>
   )
 }
 
@@ -62,4 +70,18 @@ it('goes to the neighbours with the arrow keys, also over the borders of a page'
     await userEvent.keyboard('{ArrowLeft}')
     expectText(text)
   }
+})
+
+it('also goes up and down in the list, but lets them scroll through everything else', async () => {
+  const { container } = render(<Page />)
+  const expectText = (text: string) => expect(container).toHaveTextContent(text)
+
+  await userEvent.keyboard('{ArrowDown}')
+  expectText('- - of 5 >')
+
+  screen.getByRole('button', { name: 'List' }).focus()
+  await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
+  expectText('< c 3 of 5 >')
+  await userEvent.keyboard('{ArrowUp}')
+  expectText('< b 2 of 5 >')
 })

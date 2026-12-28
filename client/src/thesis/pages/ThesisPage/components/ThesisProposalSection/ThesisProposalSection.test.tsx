@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { describe, expect, test, vi } from 'vitest'
 import { render, screen } from '@/../test/render'
 import ThesisProposalSection from '@/thesis/pages/ThesisPage/components/ThesisProposalSection/ThesisProposalSection'
@@ -11,7 +12,11 @@ const context = vi.hoisted(() => ({
 
 vi.mock('@/core/hooks/authentication', () => ({ useLoggedInUser: () => ({ userId: 'user-1' }) }))
 vi.mock('@/core/components/AuthenticatedFilePreview/AuthenticatedFilePreview', () => ({
-  AuthenticatedFilePreview: () => null,
+  AuthenticatedFilePreview: ({
+    children,
+  }: {
+    children: (document: null, actions: null) => ReactNode
+  }) => children(null, null),
 }))
 vi.mock('@/thesis/providers/ThesisProvider/hooks', () => ({
   useLoadedThesisContext: () => ({ ...context, updateThesis: vi.fn() }),

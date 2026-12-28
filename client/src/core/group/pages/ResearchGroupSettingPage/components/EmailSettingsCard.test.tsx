@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { render, screen, userEvent, waitFor } from '@/../test/render'
+import SaveBar from '@/core/components/SaveBar/SaveBar'
 import type { IResearchGroupSettings } from '@/core/group/requests/responses/researchGroupSettings'
 import { doRequest } from '@/core/requests/request'
 import EmailSettingsCard from './EmailSettingsCard'
@@ -17,11 +18,16 @@ const WEEKLY = { applicationDigestEnabled: true, applicationDigestInterval: 'WEE
 const onSaved = vi.fn()
 
 const renderCard = (changes: Partial<IResearchGroupSettings> = {}) => {
-  render(<EmailSettingsCard settings={testSettings(changes)} onSaved={onSaved} />)
+  render(
+    <>
+      <EmailSettingsCard settings={testSettings(changes)} onSaved={onSaved} />
+      <SaveBar />
+    </>,
+  )
   return userEvent.setup()
 }
 
-const saveButton = () => screen.getByRole('button', { name: 'Save email settings' })
+const saveButton = () => screen.getByRole('button', { name: 'Save changes' })
 const signature = () => screen.getByRole('textbox', { name: 'Email signature' })
 const digest = () => screen.getByRole('checkbox', { name: 'Send application digest' })
 
@@ -69,7 +75,7 @@ describe('EmailSettingsCard', () => {
   test('saves an edited signature, trimmed, with its line breaks', async () => {
     const user = renderCard()
 
-    expect(saveButton()).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
     await user.type(signature(), '  Kind regards,{Enter}Chair of Example Studies  ')
     await user.click(saveButton())
 

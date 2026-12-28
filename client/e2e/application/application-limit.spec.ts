@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Response } from '@playwright/test'
-import { authStatePath, hideDevServerOverlay, navigateTo } from '../helpers'
+import { authStatePath, hideDevServerOverlay, navigateTo, saveChanges } from '../helpers'
 
 // The DSA group and its open topic 3 (Anomaly Detection). No e2e test submits applications to DSA, and the
 // maximum used here is far above any seeded student's count, so tests running in parallel are not blocked.
@@ -39,6 +39,7 @@ async function setLimitEnabled(page: Page, enabled: boolean) {
 
   const savePromise = page.waitForResponse(isLimitSave, { timeout: 30_000 })
   await limitSwitch(page).click()
+  await saveChanges(page)
   expect((await savePromise).ok()).toBe(true)
   await expect(limitSwitch(page)).toBeChecked({ checked: enabled })
 }
@@ -60,7 +61,7 @@ test.describe('Application limit', () => {
     if ((await maximumInput.inputValue()) !== `${MAX_OPEN_APPLICATIONS}`) {
       const savePromise = page.waitForResponse(isLimitSave, { timeout: 30_000 })
       await maximumInput.fill(`${MAX_OPEN_APPLICATIONS}`)
-      await page.getByRole('button', { name: 'Save maximum' }).click()
+      await saveChanges(page)
       expect((await savePromise).ok()).toBe(true)
     }
 

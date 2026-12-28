@@ -1,6 +1,6 @@
 import { Link, MemoryRouter, useLocation } from 'react-router'
 import { afterEach, expect, test, vi } from 'vitest'
-import { render, screen, userEvent, waitFor, within } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import { useTopicSearch } from '@/core/topic/hooks/useTopicSearch'
 import { TopicSearch } from './TopicSearch'
@@ -43,10 +43,9 @@ const open = (address: string, researchGroups: ILightResearchGroup[] | undefined
 const address = () => decodeURIComponent(screen.getByLabelText('Address').textContent)
 const field = () => screen.getByRole('searchbox', { name: 'Search topics' })
 
-const openFilter = async () => {
-  await userEvent.click(screen.getByRole('button', { name: /^Filter/ }))
-  return screen.findByRole('dialog', { name: 'Filter' })
-}
+const typeFilter = () => screen.getByRole('combobox', { name: 'Thesis type' })
+const groupFilter = () => screen.getByRole('combobox', { name: 'Research group' })
+const option = (name: string) => screen.findByRole('option', { name })
 
 test('searches for what was typed and keeps it in the address', async () => {
   open('/')
@@ -68,7 +67,7 @@ test('is empty again when the address has no search anymore', async () => {
   await userEvent.click(screen.getByRole('link', { name: 'Home' }))
 
   expect(field()).toHaveValue('')
-  expect(screen.queryByRole('button', { name: 'Remove Master Thesis' })).not.toBeInTheDocument()
+  expect(typeFilter()).toHaveTextContent('Thesis type: All')
   // The text that was there before must not come back with the delay of the search
   await new Promise((resolve) => setTimeout(resolve, 400))
   expect(address()).toBe('')
@@ -76,52 +75,40 @@ test('is empty again when the address has no search anymore', async () => {
 
 test('filters by thesis type and research group and shows what is filtered', async () => {
   open('/')
-  const filter = await openFilter()
-  await userEvent.click(
-    within(within(filter).getByRole('group', { name: 'Thesis type' })).getByRole('checkbox', {
-      name: 'Master Thesis',
-    }),
-  )
-  await userEvent.click(
-    within(within(filter).getByRole('group', { name: 'Research group' })).getByRole('checkbox', {
-      name: 'Data Science',
-    }),
-  )
-  expect(address()).toBe('?types=MASTER&groups=g2')
-
+  await userEvent.click(typeFilter())
+  await userEvent.click(await option('Master Thesis'))
   await userEvent.keyboard('{Escape}')
-  expect(screen.getByRole('button', { name: 'Filter, 2 active' })).toBeVisible()
-  await userEvent.click(screen.getByRole('button', { name: 'Remove Master Thesis' }))
+  await userEvent.click(groupFilter())
+  await userEvent.click(await option('Data Science'))
+  await userEvent.keyboard('{Escape}')
+  expect(address()).toBe('?types=MASTER&groups=g2')
+  expect(typeFilter()).toHaveTextContent('Thesis type: Master Thesis')
+  expect(groupFilter()).toHaveTextContent('Research group: Data Science')
+
+  await userEvent.click(typeFilter())
+  await userEvent.click(await option('All'))
   expect(address()).toBe('?groups=g2')
-  await userEvent.click(screen.getByRole('button', { name: 'Remove Data Science' }))
-  expect(address()).toBe('')
-  expect(screen.getByRole('button', { name: 'Filter' })).toBeVisible()
 })
 
-test('ticks filters at once, although the address follows a little later', async () => {
+test('chooses filters at once, although the address follows a little later', async () => {
   open('/')
-  const filter = await openFilter()
-  const master = within(filter).getByRole<HTMLInputElement>('checkbox', { name: 'Master Thesis' })
-  const bachelor = within(filter).getByRole<HTMLInputElement>('checkbox', {
-    name: 'Bachelor Thesis',
-  })
+  await userEvent.click(typeFilter())
+  const master = await option('Master Thesis')
+  const bachelor = await option('Bachelor Thesis')
 
   // Clicks like in a browser: nothing waits until React is done
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', false)
   master.click()
-  expect(master.checked).toBe(true)
+  await waitFor(() => expect(master).toHaveAttribute('aria-selected', 'true'))
   bachelor.click()
-  expect(bachelor.checked).toBe(true)
   await waitFor(() => expect(address()).toBe('?types=MASTER,BACHELOR'))
 })
 
 test('keeps a text that is still being typed when a filter is chosen', async () => {
-  open('/')
-  const filter = await openFilter()
-  await userEvent.click(within(filter).getByRole('checkbox', { name: 'Bachelor Thesis' }))
-  await userEvent.keyboard('{Escape}')
+  open('/?types=BACHELOR')
   await userEvent.type(field(), 'code')
-  await userEvent.click(screen.getByRole('button', { name: 'Remove Bachelor Thesis' }))
+  await userEvent.click(typeFilter())
+  await userEvent.click(await option('All'))
 
   expect(field()).toHaveValue('code')
   await waitFor(() => expect(address()).toBe('?search=code'))
@@ -129,7 +116,8 @@ test('keeps a text that is still being typed when a filter is chosen', async () 
 
 test('lets you remove a research group that no longer exists', async () => {
   open('/?groups=gone')
-  await userEvent.click(screen.getByRole('button', { name: 'Remove Unknown research group' }))
+  await userEvent.click(groupFilter())
+  await userEvent.click(await option('Unknown research group'))
   expect(address()).toBe('')
 })
 

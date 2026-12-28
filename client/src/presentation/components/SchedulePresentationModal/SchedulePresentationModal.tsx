@@ -74,6 +74,8 @@ const ScheduleForm = ({ presentation, onClose, onChange }: IPresentationDialogPr
 
   return (
     <ModalBody
+      unsaved={form.isDirty}
+      submitting={scheduling}
       onSubmit={form.onSubmit(() => schedulePresentation())}
       actions={
         <Button type='submit' loading={scheduling}>

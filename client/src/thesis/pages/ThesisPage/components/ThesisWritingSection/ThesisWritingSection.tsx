@@ -129,26 +129,30 @@ const ThesisWritingSection = () => {
         onUpload={canUpload ? onUpload : undefined}
         onSubmit={access.student && isWriting ? onFinalSubmission : undefined}
         submitting={submitting}
-        // Supervisors request changes in the first place
-        submitVariant={access.supervisor ? 'outlined' : undefined}
         reminder={reminder}
       >
         {access.student && <FileHistoryTable data={history} />}
       </SubmissionChecklist>
       {access.student && reminder}
       {thesisFile && (
-        <Section title={`Thesis, version ${thesisFile.version}`}>
-          <AuthenticatedFilePreview
-            key={thesisFile.fileId}
-            url={`/v2/theses/${thesis.thesisId}/files/${thesisFile.fileId}`}
-            filename={formatThesisFilename(thesis, 'Thesis', thesisFile.filename, 0)}
-            type='pdf'
-          />
-        </Section>
+        <AuthenticatedFilePreview
+          url={`/v2/theses/${thesis.thesisId}/files/${thesisFile.fileId}`}
+          filename={formatThesisFilename(thesis, 'Thesis', thesisFile.filename, 0)}
+          type='pdf'
+        >
+          {(document, actions) => (
+            <Section title={`Thesis, version ${thesisFile.version}`} actions={actions}>
+              {document}
+            </Section>
+          )}
+        </AuthenticatedFilePreview>
       )}
       <ThesisFeedbackOverview type='THESIS' allowEdit={isWriting} />
       {(access.student || canReadThesisComments(thesis, user)) && (
-        <Section title='Comments'>
+        <Section
+          title='Comments'
+          description={access.supervisor ? 'Visible to students.' : undefined}
+        >
           <Stack>
             <ThesisCommentsProvider limit={10} thesis={thesis} commentType='THESIS'>
               <ThesisCommentsList />

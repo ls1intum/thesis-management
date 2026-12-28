@@ -10,7 +10,7 @@ test.describe('Navigation - Public pages', () => {
     await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible({ timeout: 15_000 })
     // Topic search and filter controls
     await expect(page.getByRole('searchbox', { name: 'Search topics' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Filter' })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Thesis type' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Open topics' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Published theses' })).toBeVisible()
 

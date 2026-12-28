@@ -1,5 +1,7 @@
 import { useRef, useState } from 'react'
 import { DownloadSimpleIcon, FileTextIcon, GearSixIcon, XCircleIcon } from '@phosphor-icons/react'
+import { buttonAttributes } from '@tumaet/ui-react'
+import { Link } from 'react-router'
 import { ActionMenu } from '@/core/ui/ActionMenu'
 import { CopyButton } from '@/core/ui/CopyButton'
 import { PageHeader } from '@/core/ui/PageHeader'
@@ -14,7 +16,7 @@ import BackLink from './BackLink'
 import classes from './ThesisHeader.module.css'
 import { useDownloadAllFiles } from './useDownloadAllFiles'
 
-/** What the page is about, and the actions that are rarely needed. */
+/** What the page is about, and the actions for the thesis as a whole. */
 const ThesisHeader = () => {
   const { thesis, access } = useLoadedThesisContext()
   const [downloading, downloadAllFiles] = useDownloadAllFiles()
@@ -38,17 +40,21 @@ const ThesisHeader = () => {
         }
         actions={
           <>
+            {access.supervisor && (
+              <Link
+                to={`/theses/${thesis.thesisId}/configuration`}
+                {...buttonAttributes({ size: 'small', variant: 'outlined', severity: 'secondary' })}
+              >
+                <GearSixIcon aria-hidden />
+                Configuration
+              </Link>
+            )}
             <CopyButton value={thesis.title} label='Copy title' />
             <ActionMenu
               label='More actions for this thesis'
               buttonRef={menuButton}
               loading={downloading}
               actions={[
-                access.supervisor && {
-                  label: 'Configuration',
-                  icon: <GearSixIcon />,
-                  to: `/theses/${thesis.thesisId}/configuration`,
-                },
                 access.supervisor &&
                   Boolean(thesis.applicationId) && {
                     label: 'Student application',

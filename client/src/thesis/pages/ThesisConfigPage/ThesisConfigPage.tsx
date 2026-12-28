@@ -30,7 +30,7 @@ const ThesisConfigPageContent = () => {
     <Stack className='tumaet-ui-root'>
       <Stack gap='sm'>
         <BackLink to={`/theses/${thesis.thesisId}`}>Back to the thesis</BackLink>
-        <PageHeader title='Configuration' meta={thesis.title} />
+        <PageHeader title='Configuration' />
       </Stack>
       {thesis.anonymizedAt && (
         <Message severity='warn'>

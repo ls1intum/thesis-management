@@ -1,8 +1,7 @@
-import { Button } from '@tumaet/ui-react'
-import groupClasses from '@/core/group/group.module.css'
 import type { ISettingsCardProps } from '@/core/group/hooks/useSaveSettings'
 import { useSaveSettings } from '@/core/group/hooks/useSaveSettings'
 import { useStoredForm } from '@/core/group/hooks/useStoredForm'
+import { useSaveBar } from '@/core/hooks/save-bar'
 import { CheckboxField } from '@/core/ui/CheckboxField'
 import { RadioField } from '@/core/ui/RadioField'
 import { Stack } from '@/core/ui/Stack'
@@ -69,21 +68,25 @@ const EmailSettingsCard = ({ settings, onSaved }: ISettingsCardProps) => {
     })
 
     if (saved) {
-      onSaved({
+      const changes = {
         emailSettings: saved.emailSettings,
         ...(saved.applicationDigestSettings && {
           applicationDigestSettings: saved.applicationDigestSettings,
         }),
-      })
+      }
+      onSaved(changes)
+      // Also removes spaces around a text, which leave the stored one as it was
+      form.reset(valuesOf({ ...settings, ...changes }))
       showSimpleSuccess('Email settings saved.')
     }
   }
 
+  const formProps = useSaveBar(form, submit)
   const { value: digestEnabled, ...digestField } = form.field('digestEnabled')
 
   return (
     <ResearchGroupSettingsCard title='Email settings'>
-      <form noValidate onSubmit={(event) => void form.onSubmit(submit)(event)}>
+      <form noValidate {...formProps}>
         <Stack gap='lg'>
           <TextField
             label='Additional address for new applications'
@@ -111,11 +114,6 @@ const EmailSettingsCard = ({ settings, onSaved }: ISettingsCardProps) => {
             hint='Ends every email that is sent for your group, instead of "Regards, The Thesis Management Team." It is plain text; line breaks are kept.'
             {...form.field('signature')}
           />
-          <div className={groupClasses.actions}>
-            <Button type='submit' disabled={!form.isDirty} loading={form.submitting}>
-              Save email settings
-            </Button>
-          </div>
         </Stack>
       </form>
     </ResearchGroupSettingsCard>

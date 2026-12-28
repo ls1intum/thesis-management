@@ -13,6 +13,7 @@ import {
   MAX_COMPONENTS,
   sumWeights,
 } from '@/core/group/utils/gradingScheme'
+import { useSaveBar } from '@/core/hooks/save-bar'
 import { IconButton } from '@/core/ui/IconButton'
 import { ListTable } from '@/core/ui/ListTable'
 import { NumberInput } from '@/core/ui/NumberInput'
@@ -58,6 +59,8 @@ const GradingSchemeSettingsCard = ({ settings, onSaved }: ISettingsCardProps) =>
     }
   }
 
+  const formProps = useSaveBar(form, submit)
+
   const change = (changed: IDraftComponent, changes: Partial<IDraftComponent>) =>
     setComponents(
       components.map((component) =>
@@ -89,7 +92,7 @@ const GradingSchemeSettingsCard = ({ settings, onSaved }: ISettingsCardProps) =>
 
   return (
     <Section title='Grading scheme' flush>
-      <form noValidate onSubmit={(event) => void form.onSubmit(submit)(event)}>
+      <form noValidate {...formProps}>
         <div className={classes.text}>
           <p className={groupClasses.hint}>
             Supervisors can grade each of these components in the assessment of a thesis, and the
@@ -196,7 +199,7 @@ const GradingSchemeSettingsCard = ({ settings, onSaved }: ISettingsCardProps) =>
             ) : (
               sumProblem && <Message severity='warn'>{sumProblem}</Message>
             )}
-            <Row wrap spread>
+            <Row>
               <Button
                 variant='outlined'
                 severity='secondary'
@@ -205,15 +208,6 @@ const GradingSchemeSettingsCard = ({ settings, onSaved }: ISettingsCardProps) =>
                 onClick={add}
               >
                 Add component
-              </Button>
-              <Button
-                type='submit'
-                variant='outlined'
-                severity='secondary'
-                disabled={!form.isDirty}
-                loading={form.submitting}
-              >
-                Save grading scheme
               </Button>
             </Row>
           </Stack>

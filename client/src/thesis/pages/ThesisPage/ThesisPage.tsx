@@ -7,6 +7,7 @@ import { usePageTitle } from '@/core/hooks/theme'
 import { Section } from '@/core/ui/Section'
 import { Stack } from '@/core/ui/Stack'
 import { formatDate } from '@/core/utils/format'
+import InternalCommentsSection from '@/thesis/pages/ThesisPage/components/InternalCommentsSection/InternalCommentsSection'
 import PhaseBar from '@/thesis/pages/ThesisPage/components/PhaseBar/PhaseBar'
 import ThesisAssessmentSection from '@/thesis/pages/ThesisPage/components/ThesisAssessmentSection/ThesisAssessmentSection'
 import ThesisFinalGradeSection from '@/thesis/pages/ThesisPage/components/ThesisFinalGradeSection/ThesisFinalGradeSection'
@@ -67,26 +68,27 @@ const ThesisPageContent = () => {
         />
       )}
       <div className={classes.columns}>
-        {phase ? (
-          <div>
-            {phases
+        <Stack>
+          {phase ? (
+            phases
               .filter(({ key }) => opened.includes(key))
               .map(({ key }) => (
                 <Activity key={key} mode={key === phase.key ? 'visible' : 'hidden'}>
                   <Stack>{PANELS[key]}</Stack>
                 </Activity>
-              ))}
-          </div>
-        ) : (
-          <Section>
-            <EmptyState
-              variant='plain'
-              icon={<FileTextIcon />}
-              title='No documents'
-              description='Nothing was uploaded for this thesis.'
-            />
-          </Section>
-        )}
+              ))
+          ) : (
+            <Section>
+              <EmptyState
+                variant='plain'
+                icon={<FileTextIcon />}
+                title='No documents'
+                description='Nothing was uploaded for this thesis.'
+              />
+            </Section>
+          )}
+          {access.supervisor && <InternalCommentsSection />}
+        </Stack>
         <aside aria-label='About this thesis'>
           <ThesisOverviewSection />
         </aside>

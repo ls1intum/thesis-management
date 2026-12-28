@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { CheckCircleIcon, InfoIcon, RobotIcon, WarningIcon } from '@phosphor-icons/react'
-import { Button, Message } from '@tumaet/ui-react'
+import { CheckCircleIcon, InfoIcon, WarningIcon } from '@phosphor-icons/react'
+import { Message } from '@tumaet/ui-react'
 import { useParams } from 'react-router'
-import groupClasses from '@/core/group/group.module.css'
 import { useStoredForm } from '@/core/group/hooks/useStoredForm'
+import { useSaveBar } from '@/core/hooks/save-bar'
 import type { IResearchGroupGuidelines } from '@/core/group/requests/responses/researchGroupGuidelines'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
@@ -124,7 +124,10 @@ const TextForm = ({ guidelines, onSaved }: IGuidelinesFormProps) => {
       return
     }
 
-    onSaved({ ...response.data, rawGuidelines: response.data.rawGuidelines ?? text.trim() })
+    const rawGuidelines = response.data.rawGuidelines ?? text.trim()
+    onSaved({ ...response.data, rawGuidelines })
+    // Also removes spaces around the text, which leave the stored one as it was
+    form.reset({ text: rawGuidelines })
     if (response.data.status === 'ready') {
       showSimpleSuccess('Guidelines processed. The AI features are on for your group.')
     } else {
@@ -132,8 +135,10 @@ const TextForm = ({ guidelines, onSaved }: IGuidelinesFormProps) => {
     }
   }
 
+  const formProps = useSaveBar(form, submit)
+
   return (
-    <form noValidate onSubmit={(event) => void form.onSubmit(submit)(event)}>
+    <form noValidate {...formProps}>
       <Stack>
         <TextareaField
           label='Guidelines'
@@ -150,18 +155,6 @@ const TextForm = ({ guidelines, onSaved }: IGuidelinesFormProps) => {
           }
           {...form.field('text')}
         />
-        <div className={groupClasses.actions}>
-          <Button
-            type='submit'
-            variant='outlined'
-            severity='secondary'
-            icon={<RobotIcon />}
-            disabled={!form.isDirty}
-            loading={form.submitting}
-          >
-            Save and process guidelines
-          </Button>
-        </div>
       </Stack>
     </form>
   )

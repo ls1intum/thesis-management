@@ -9,7 +9,6 @@ import { ApplicationState } from '@/core/application/requests/responses/applicat
 import { thesisTypeOptions } from '@/core/config/options'
 import { SearchFilters } from '@/core/ui/SearchFilters'
 import { SelectField } from '@/core/ui/SelectField'
-import { SwitchField } from '@/core/ui/SwitchField'
 import { formatApplicationState, formatUser } from '@/core/utils/format'
 import classes from './ApplicationsFilters.module.css'
 
@@ -74,8 +73,20 @@ const ApplicationsFilters = () => {
         },
         {
           label: 'Topic',
+          searchable: true,
+          extra: {
+            label: 'Suggested topics',
+            hint: 'Students who suggest a topic of their own',
+            short: 'suggested',
+            allOthers: 'All topics',
+            checked: filters.includeSuggestedTopics !== false,
+            onChange: (includeSuggestedTopics) =>
+              setFilters((prev) => ({ ...prev, includeSuggestedTopics })),
+          },
           options: topics && [
-            ...(ownTopics.available ? [{ value: OWN_TOPICS, label: 'My topics' }] : []),
+            ...(ownTopics.available
+              ? [{ value: OWN_TOPICS, label: 'My topics', pinned: true }]
+              : []),
             ...topics.map(({ topicId, title }) => ({ value: topicId, label: title })),
           ],
           value: ownTopics.chosen ? [OWN_TOPICS] : (filters.topics ?? []),
@@ -83,16 +94,7 @@ const ApplicationsFilters = () => {
         },
       ]}
       sort={sortProps(context)}
-    >
-      <SwitchField
-        label='Include suggested topics'
-        hint='Applications of students who suggest a topic of their own.'
-        checked={filters.includeSuggestedTopics !== false}
-        onChange={(includeSuggestedTopics) =>
-          setFilters((prev) => ({ ...prev, includeSuggestedTopics }))
-        }
-      />
-    </SearchFilters>
+    />
   )
 }
 

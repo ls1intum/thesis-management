@@ -21,6 +21,21 @@ export const CardList = ({ label, layout = 'list', busy, children }: ICardListPr
   </ul>
 )
 
+interface ICardDetailProps {
+  icon: ReactNode
+  children: ReactNode
+}
+
+/** Line of the details of a `ListCard`, for cards that state several facts. */
+export const CardDetail = ({ icon, children }: ICardDetailProps) => (
+  <div className={classes.detail}>
+    <span aria-hidden className={classes.detailIcon}>
+      {icon}
+    </span>
+    <span>{children}</span>
+  </div>
+)
+
 interface IListCardProps {
   /** Link or button that opens the entry. A click anywhere on the card triggers it. */
   title: ReactNode

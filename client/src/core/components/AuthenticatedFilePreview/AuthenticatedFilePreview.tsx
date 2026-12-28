@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 import { useEffect, useState } from 'react'
-import { Button, Message, Skeleton } from '@tumaet/ui-react'
+import { Message, Skeleton } from '@tumaet/ui-react'
 import { ArrowSquareOutIcon, ArrowsOutIcon, DownloadSimpleIcon } from '@phosphor-icons/react'
 import { downloadFile } from '@/core/utils/blob'
 import FilePreview from '@/core/components/FilePreview/FilePreview'
 import { doRequest } from '@/core/requests/request'
+import { IconButton } from '@/core/ui/IconButton'
 import { Modal } from '@/core/ui/Modal'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import type { UploadFileType } from '@/core/config/types'
@@ -19,6 +20,8 @@ interface IAuthenticatedFilePreviewProps {
   aspectRatio?: number
   allowDownload?: boolean
   requiresAuth?: boolean
+  /** Puts the buttons next to a title. Without it, they are above the document. */
+  children?: (document: ReactNode, actions: ReactNode) => ReactNode
 }
 
 export const AuthenticatedFilePreview = (props: IAuthenticatedFilePreviewProps) => {
@@ -30,6 +33,7 @@ export const AuthenticatedFilePreview = (props: IAuthenticatedFilePreviewProps) 
     aspectRatio = 16 / 9,
     allowDownload = true,
     requiresAuth = true,
+    children,
   } = props
 
   const [preview, setPreview] = useState<{ file: File; viewType: UploadFileType }>()
@@ -101,8 +105,8 @@ export const AuthenticatedFilePreview = (props: IAuthenticatedFilePreviewProps) 
     setTimeout(() => URL.revokeObjectURL(objectUrl), 60_000)
   }
 
-  return (
-    <div className={classes.preview}>
+  const content = (
+    <>
       {preview && (
         <FilePreview
           aspectRatio={aspectRatio}
@@ -129,42 +133,39 @@ export const AuthenticatedFilePreview = (props: IAuthenticatedFilePreviewProps) 
           </div>
         </Modal>
       )}
-      {(allowDownload || actionButton || canEnlarge) && (
-        <div className={classes.actions}>
-          {actionButton}
-          {canEnlarge && (
-            <Button
-              severity='secondary'
-              variant='outlined'
-              icon={<ArrowsOutIcon />}
-              onClick={() => setFullScreen(true)}
-            >
-              Full screen
-            </Button>
-          )}
-          {canEnlarge && (
-            <Button
-              severity='secondary'
-              variant='outlined'
-              icon={<ArrowSquareOutIcon />}
-              onClick={openInNewTab}
-            >
-              Open in new tab
-            </Button>
-          )}
-          {allowDownload && (
-            <Button
-              severity='secondary'
-              variant='outlined'
-              icon={<DownloadSimpleIcon />}
-              disabled={!file}
-              onClick={() => file && downloadFile(file)}
-            >
-              Download
-            </Button>
-          )}
-        </div>
+    </>
+  )
+
+  const actions = (allowDownload || actionButton || canEnlarge) && (
+    <div className={classes.actions}>
+      {actionButton}
+      {canEnlarge && (
+        <IconButton
+          label='Full screen'
+          icon={<ArrowsOutIcon />}
+          onClick={() => setFullScreen(true)}
+        />
       )}
+      {canEnlarge && (
+        <IconButton label='Open in new tab' icon={<ArrowSquareOutIcon />} onClick={openInNewTab} />
+      )}
+      {allowDownload && (
+        <IconButton
+          label='Download'
+          icon={<DownloadSimpleIcon />}
+          disabled={!file}
+          onClick={() => file && downloadFile(file)}
+        />
+      )}
+    </div>
+  )
+
+  return children ? (
+    children(content, actions)
+  ) : (
+    <div className={classes.preview}>
+      {actions}
+      {content}
     </div>
   )
 }

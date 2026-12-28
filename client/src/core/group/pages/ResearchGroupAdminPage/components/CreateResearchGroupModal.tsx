@@ -34,6 +34,8 @@ const CreateForm = ({ onSubmit }: Pick<ICreateResearchGroupModalProps, 'onSubmit
 
   return (
     <ModalBody
+      unsaved={form.isDirty}
+      submitting={form.submitting}
       onSubmit={form.onSubmit((values) => onSubmit(toPayload(values)))}
       actions={
         <Button type='submit' loading={form.submitting}>

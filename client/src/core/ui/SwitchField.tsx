@@ -11,7 +11,7 @@ interface ISwitchFieldProps {
   disabled?: boolean
 }
 
-/** Setting that takes effect when it is switched. In a form with a save button, use `CheckboxField`. */
+/** Setting that is on or off. In a dialog with a save button, use `CheckboxField`. */
 export const SwitchField = ({ label, hint, checked, onChange, disabled }: ISwitchFieldProps) => {
   const id = useId()
   const hintId = `${id}-hint`

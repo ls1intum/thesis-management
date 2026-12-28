@@ -26,15 +26,25 @@ export async function navigateToDetail(
   await expect(expectedLocator).toBeVisible({ timeout })
 }
 
+/** The bar that appears while a form of the page has unsaved changes. */
+export const saveBar = (page: Page) => page.getByRole('region', { name: 'Unsaved changes' })
+
+/** Saves the changes of the page and waits until nothing is left to save. */
+export async function saveChanges(page: Page) {
+  await saveBar(page).getByRole('button', { name: 'Save changes' }).click()
+  await expect(saveBar(page)).toBeHidden({ timeout: 15_000 })
+}
+
 /**
  * Navigate to the standalone Configuration page for a thesis and wait for the
- * "Update" button to become visible so tests can start interacting with the
- * form. Only supervisors/examiners/admins reach this page; students are
+ * form, so tests can start interacting with it. Only supervisors/examiners/admins reach this page; students are
  * redirected to /theses/:id by the page component itself.
  */
 export async function navigateToThesisConfig(page: Page, thesisId: string) {
   await navigateTo(page, `/theses/${thesisId}/configuration`)
-  await expect(page.getByRole('button', { name: 'Update' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('textbox', { name: 'Title' })).not.toHaveValue('', {
+    timeout: 15_000,
+  })
 }
 
 /**
@@ -148,9 +158,12 @@ export { KEYCLOAK_ORIGIN, SERVER_ORIGIN }
 export async function loginWithApi(context: BrowserContext, username: string) {
   // A fresh context has none of the "do not ask again" flags that the shared login setup stores, so the passkey
   // and profile picture prompts would open modals that cover the page under test.
-  await context.addInitScript((keys: string[]) => {
-    keys.forEach((key) => localStorage.setItem(key, 'true'))
-  }, ['passkey_prompt_disabled', 'profile_picture_prompt_disabled'])
+  await context.addInitScript(
+    (keys: string[]) => {
+      keys.forEach((key) => localStorage.setItem(key, 'true'))
+    },
+    ['passkey_prompt_disabled', 'profile_picture_prompt_disabled'],
+  )
 
   const tokenResponse = await context.request.post(
     `${KEYCLOAK_ORIGIN}/realms/thesis-management/protocol/openid-connect/token`,
@@ -257,7 +270,12 @@ interface ITestFile {
 }
 
 /** Chooses a file in the open upload dialog and uploads it. */
-export async function uploadInDialog(page: Page, title: string, file: ITestFile, action = 'Upload') {
+export async function uploadInDialog(
+  page: Page,
+  title: string,
+  file: ITestFile,
+  action = 'Upload',
+) {
   const dialog = page.getByRole('dialog', { name: title })
   await expect(dialog).toBeVisible({ timeout: 10_000 })
   const upload = dialog.getByRole('button', { name: action, exact: true })
