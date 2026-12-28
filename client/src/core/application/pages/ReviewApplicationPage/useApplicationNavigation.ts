@@ -75,8 +75,8 @@ export const useApplicationNavigation = (
     }
 
     if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
-      // Outside of the list, they scroll through the application that somebody reads
-      if (selected && !list.current?.contains(event.target as Node)) {
+      // Outside of the list, they scroll through the page or the application
+      if (!list.current?.contains(event.target as Node)) {
         return
       }
       event.preventDefault()

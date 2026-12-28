@@ -157,12 +157,11 @@ const SearchableSelect = ({ label, root, trigger, text }: ISearchableSelectProps
     <Combobox
       {...root}
       items={items}
-      renderItem={({ value, label: name }) => (
-        <Option
-          name={name}
-          option={items.find((item) => item.value === value)}
-          last={lastPinned === value}
-        />
+      renderItem={({ value, label: name, hint }: IFilterOption) => (
+        <span className={classes.option} data-last={lastPinned === value || undefined}>
+          {name}
+          {hint && <small>{hint}</small>}
+        </span>
       )}
       open={opened}
       onOpenChange={(next) => {
@@ -198,20 +197,6 @@ const SearchableSelect = ({ label, root, trigger, text }: ISearchableSelectProps
     </Combobox>
   )
 }
-
-interface IOptionProps {
-  name: string
-  option: IFilterOption | undefined
-  /** The last one that always stays at the top. */
-  last: boolean
-}
-
-const Option = ({ name, option, last }: IOptionProps) => (
-  <span className={classes.option} data-last={last || undefined}>
-    {name}
-    {option?.hint && <small>{option.hint}</small>}
-  </span>
-)
 
 export interface ISort {
   options: readonly IOption[]

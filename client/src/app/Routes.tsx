@@ -254,7 +254,7 @@ const Pages = () => {
         <Route
           path='/interviews'
           element={
-            <AuthenticatedArea requiredGroups={['advisor', 'supervisor']}>
+            <AuthenticatedArea requiredGroups={['admin', 'advisor', 'supervisor']}>
               <InterviewOverviewPage />
             </AuthenticatedArea>
           }

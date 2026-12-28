@@ -72,19 +72,15 @@ it('goes to the neighbours with the arrow keys, also over the borders of a page'
   }
 })
 
-it('also goes up and down in the list, but lets them scroll through an open application', async () => {
+it('also goes up and down in the list, but lets them scroll through everything else', async () => {
   const { container } = render(<Page />)
   const expectText = (text: string) => expect(container).toHaveTextContent(text)
 
-  // Nothing is open, so there is nothing to scroll
   await userEvent.keyboard('{ArrowDown}')
-  expectText('a 1 of 5 >')
-
-  await userEvent.keyboard('{ArrowDown}')
-  expectText('a 1 of 5 >')
+  expectText('- - of 5 >')
 
   screen.getByRole('button', { name: 'List' }).focus()
-  await userEvent.keyboard('{ArrowDown}{ArrowDown}')
+  await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}')
   expectText('< c 3 of 5 >')
   await userEvent.keyboard('{ArrowUp}')
   expectText('< b 2 of 5 >')
