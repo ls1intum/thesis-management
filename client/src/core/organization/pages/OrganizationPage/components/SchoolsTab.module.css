@@ -41,7 +41,7 @@
 
   .departmentsTitle {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--tumaet-ui-font-size-base);
     font-weight: 600;
   }
 }

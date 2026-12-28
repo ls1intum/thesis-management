@@ -41,7 +41,7 @@
 
   .info h4 {
     margin: 0;
-    font-size: 1rem;
+    font-size: var(--tumaet-ui-font-size-base);
     font-weight: 600;
     line-height: 1.4;
     overflow-wrap: anywhere;

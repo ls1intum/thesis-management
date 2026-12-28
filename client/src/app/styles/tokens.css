@@ -1,0 +1,43 @@
+/*
+ * The only place for colors and font sizes of our own. Everything else uses these variables or the ones of
+ * @tumaet/ui-react, which test/design-tokens.test.mjs checks. Look for a fitting variable before you add one.
+ *
+ * Font sizes: --tumaet-ui-font-size-xs (12px), -sm (14px), -base (16px), -lg (18px), -xl (20px) and
+ * --app-font-size-2xl (24px).
+ */
+@layer app {
+  :root {
+    /* Titles of pages and large icons */
+    --app-font-size-2xl: 1.5rem;
+
+    --app-page-background: #f8fafc;
+    /* Below pictures with black lines, also in dark mode */
+    --app-paper-background: #fff;
+
+    /* Backgrounds in the color of a state, like the ones of the labels in the library */
+    --app-info-background: color-mix(
+      in srgb,
+      var(--tumaet-ui-state-info) 20%,
+      var(--tumaet-ui-content-background)
+    );
+    --app-success-background: color-mix(
+      in srgb,
+      var(--tumaet-ui-state-success) 20%,
+      var(--tumaet-ui-content-background)
+    );
+    --app-warning-background: color-mix(
+      in srgb,
+      var(--tumaet-ui-state-warning) 20%,
+      var(--tumaet-ui-content-background)
+    );
+    --app-danger-background: color-mix(
+      in srgb,
+      var(--tumaet-ui-state-danger) 20%,
+      var(--tumaet-ui-content-background)
+    );
+  }
+
+  [data-theme='dark'] {
+    --app-page-background: #0f1114;
+  }
+}

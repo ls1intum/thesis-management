@@ -22,7 +22,7 @@
   }
 
   .position {
-    font-size: 0.8125rem;
+    font-size: var(--tumaet-ui-font-size-sm);
     font-variant-numeric: tabular-nums;
     color: var(--tumaet-ui-muted-color);
     white-space: nowrap;
@@ -35,7 +35,7 @@
 
   .block h3 {
     margin: 0 0 0.5rem;
-    font-size: 0.9375rem;
+    font-size: var(--tumaet-ui-font-size-base);
     font-weight: 650;
     color: var(--tumaet-ui-text-hover-color);
   }
@@ -57,7 +57,7 @@
   }
 
   .date {
-    font-size: 0.8125rem;
+    font-size: var(--tumaet-ui-font-size-sm);
     font-variant-numeric: tabular-nums;
     color: var(--tumaet-ui-muted-color);
   }

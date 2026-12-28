@@ -53,7 +53,7 @@ All DTOs use `@JsonInclude(JsonInclude.Include.NON_EMPTY)`. `null`, empty string
 
 ### User Interface
 
-Use `@tumaet/ui-react` and the layouts, lists and fields in `client/src/core/ui`; do not add another component library. Put styles into `@layer app` with `--tumaet-ui-*` tokens. Tests select by role, label or text, never by library class names. Details: `documentation/docs/developer/development-setup.mdx`, "User Interface Library".
+Use `@tumaet/ui-react` and the layouts, lists and fields in `client/src/core/ui`; do not add another component library. Put styles into `@layer app`. Colors and font sizes are only defined centrally (`--tumaet-ui-*` tokens and `client/src/app/styles/tokens.css`); `client/test/design-tokens.test.mjs` fails for any other value. Tests select by role, label or text, never by library class names. Details: `documentation/docs/developer/development-setup.mdx`, "User Interface Library".
 
 ### Avoid `@Transactional` in Services
 

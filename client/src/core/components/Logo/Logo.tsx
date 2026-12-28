@@ -2,7 +2,7 @@ import classes from './Logo.module.css'
 
 interface ILogoProps {
   size?: number | string
-  /** Default: the blue of the logo, or light grey in dark mode. */
+  /** Default: the blue of the logo, or its light blue in dark mode. */
   color?: string
 }
 

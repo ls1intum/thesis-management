@@ -87,7 +87,7 @@
   }
 
   .length {
-    font-size: 0.8125rem;
+    font-size: var(--tumaet-ui-font-size-sm);
     color: var(--tumaet-ui-muted-color);
   }
 

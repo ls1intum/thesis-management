@@ -12,7 +12,7 @@
 
   .person h2 {
     margin: 0;
-    font-size: 1.25rem;
+    font-size: var(--tumaet-ui-font-size-xl);
     font-weight: 650;
     line-height: 1.3;
     color: var(--tumaet-ui-text-hover-color);
@@ -26,7 +26,7 @@
 
   .person p {
     margin: 0;
-    font-size: 0.8125rem;
+    font-size: var(--tumaet-ui-font-size-sm);
     color: var(--tumaet-ui-muted-color);
   }
 

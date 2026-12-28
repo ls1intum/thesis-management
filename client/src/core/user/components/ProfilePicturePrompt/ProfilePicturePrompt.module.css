@@ -11,7 +11,7 @@
   }
 
   .welcome h3 {
-    font-size: 1.125rem;
+    font-size: var(--tumaet-ui-font-size-lg);
     font-weight: 650;
   }
 
@@ -39,7 +39,7 @@
 
   .benefits svg {
     margin-top: 0.125rem;
-    font-size: 1.125rem;
+    font-size: var(--tumaet-ui-font-size-lg);
     color: var(--tumaet-ui-accent-color);
   }
 }

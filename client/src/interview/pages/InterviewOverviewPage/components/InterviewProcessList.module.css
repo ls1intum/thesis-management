@@ -11,33 +11,21 @@
     min-width: 0;
   }
 
-  /* From nothing done yet to done */
+  /* The colors of the labels that show the state of a person */
   .progress [data-state='Uncontacted'] {
-    --state-color: color-mix(
-      in srgb,
-      var(--tumaet-ui-accent-color) 20%,
-      var(--tumaet-ui-content-background)
-    );
+    --state-color: var(--tumaet-ui-control-border-color);
   }
 
   .progress [data-state='Invited'] {
-    --state-color: color-mix(
-      in srgb,
-      var(--tumaet-ui-accent-color) 45%,
-      var(--tumaet-ui-content-background)
-    );
+    --state-color: var(--tumaet-ui-state-warning);
   }
 
   .progress [data-state='Scheduled'] {
-    --state-color: color-mix(
-      in srgb,
-      var(--tumaet-ui-accent-color) 70%,
-      var(--tumaet-ui-content-background)
-    );
+    --state-color: var(--tumaet-ui-state-info);
   }
 
   .progress [data-state='Completed'] {
-    --state-color: var(--tumaet-ui-accent-color);
+    --state-color: var(--tumaet-ui-state-success);
   }
 
   .bar {
