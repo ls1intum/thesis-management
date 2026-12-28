@@ -61,17 +61,23 @@ export function useTopic(topicId: string | undefined) {
   return topic
 }
 
+/**
+ * Loads a stored PDF once. Returns whether it is still loading or could not be loaded, so that a form
+ * does not take it for removed.
+ */
 export function useApiPdfFile(
   url: string | undefined,
   filename: string,
-  onLoad: (data: File | undefined) => unknown,
-) {
-  useEffect(() => {
-    onLoad(undefined)
+  onLoad: (data: File) => unknown,
+): 'loading' | 'failed' | undefined {
+  // Saving the form changes what the server has, but the form knows that file already
+  const [initialUrl] = useState(url)
+  const [state, setState] = useState<'loading' | 'failed' | undefined>(url ? 'loading' : undefined)
 
-    if (url) {
+  useEffect(() => {
+    if (initialUrl) {
       return doRequest<Blob>(
-        url,
+        initialUrl,
         {
           method: 'GET',
           requiresAuth: true,
@@ -83,11 +89,15 @@ export function useApiPdfFile(
           } else {
             showSimpleError(getApiResponseErrorMessage(response))
           }
+          // Without the file on the server (404), there is nothing that could get lost
+          setState(response.ok || response.status === 404 ? undefined : 'failed')
         },
       )
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- onLoad is recreated by callers each render; refetching on its identity would loop
-  }, [url, filename])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the file is loaded once
+  }, [initialUrl])
+
+  return state
 }
 
 // Without states, the server returns the open topics.

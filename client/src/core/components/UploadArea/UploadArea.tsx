@@ -22,10 +22,12 @@ interface IUploadAreaProps {
   accept: UploadFileType
   label?: string
   required?: boolean
+  loading?: boolean
+  error?: string
 }
 
 const UploadArea = (props: IUploadAreaProps) => {
-  const { label, required, value, onChange, maxSize, accept } = props
+  const { label, required, loading, error, value, onChange, maxSize, accept } = props
 
   const theme = useMantineTheme()
 
@@ -44,7 +46,7 @@ const UploadArea = (props: IUploadAreaProps) => {
   const mimeTypes = getMimeTypes()
 
   return (
-    <Input.Wrapper label={label} required={required}>
+    <Input.Wrapper label={label} required={required} error={error}>
       {value ? (
         <Card shadow='sm' withBorder>
           <Center>
@@ -64,6 +66,7 @@ const UploadArea = (props: IUploadAreaProps) => {
       ) : (
         <Dropzone
           name={label}
+          loading={loading}
           onDrop={(files) => {
             onChange(files[0])
           }}
