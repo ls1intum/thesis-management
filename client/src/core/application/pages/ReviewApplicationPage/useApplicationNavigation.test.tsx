@@ -15,7 +15,7 @@ const pages = [['a', 'b'], ['c', 'd'], ['e']].map((ids, page, all) => ({
 
 const Neighbours = () => {
   const [selected, setSelected] = useState<IApplication>()
-  const list = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const { position, total, hasPrevious, hasNext } = useApplicationNavigation(
     selected,
     setSelected,
@@ -28,7 +28,10 @@ const Neighbours = () => {
         {hasPrevious && '<'} {selected?.applicationId ?? '-'} {position ?? '-'} of {total}{' '}
         {hasNext && '>'}
       </p>
-      <button ref={list} aria-label='List' />
+      <div ref={list}>
+        <button aria-label='List' />
+        <button aria-label='Entry b' data-application='b' />
+      </div>
     </>
   )
 }
@@ -84,4 +87,12 @@ it('also goes up and down in the list, but lets them scroll through everything e
   expectText('< c 3 of 5 >')
   await userEvent.keyboard('{ArrowUp}')
   expectText('< b 2 of 5 >')
+})
+
+it('starts from the entry of the list that has the focus', async () => {
+  const { container } = render(<Page />)
+
+  screen.getByRole('button', { name: 'Entry b' }).focus()
+  await userEvent.keyboard('{ArrowUp}')
+  expect(container).toHaveTextContent('a 1 of 5 >')
 })
