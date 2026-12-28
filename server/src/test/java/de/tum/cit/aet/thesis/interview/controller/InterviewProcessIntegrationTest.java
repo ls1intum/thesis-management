@@ -20,12 +20,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -364,6 +366,133 @@ class InterviewProcessIntegrationTest extends BaseIntegrationTest {
 							.header("Authorization", setup.advisorAuth))
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.bookedBy").isEmpty());
+		}
+	}
+
+	@Nested
+	class BookingPermissions {
+		private String authOf(TestUser user, String... groups) {
+			return generateTestAuthenticationHeader(user.universityId(), List.of(groups));
+		}
+
+		private void invite(InterviewSetup setup) throws Exception {
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/interview-process/{id}/invite", setup.processId)
+							.header("Authorization", setup.advisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(new InviteIntervieweesPayload(List.of(setup.intervieweeId)))))
+					.andExpect(status().isOk());
+		}
+
+		private ResultActions book(InterviewSetup setup, UUID slotId, String auth) throws Exception {
+			return mockMvc.perform(MockMvcRequestBuilders.put("/v2/interview-process/{id}/slot/{slotId}/book", setup.processId, slotId)
+					.header("Authorization", auth)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content(objectMapper.writeValueAsString(new BookInterviewSlotPayload(setup.student.userId()))));
+		}
+
+		private ResultActions cancel(InterviewSetup setup, UUID slotId, String auth) throws Exception {
+			return mockMvc.perform(MockMvcRequestBuilders.put("/v2/interview-process/{id}/slot/{slotId}/cancel", setup.processId, slotId)
+					.header("Authorization", auth));
+		}
+
+		private String staffOfAnotherGroup() throws Exception {
+			TestUser other = createRandomTestUser(List.of("supervisor", "advisor"));
+			createTestResearchGroup("Other RG", other.universityId());
+			return authOf(other, "supervisor", "advisor");
+		}
+
+		/** Applies for the topic of the interview process and is invited to it too. */
+		private String otherInvitedStudent(InterviewSetup setup) throws Exception {
+			TestUser other = createRandomTestUser(List.of("student"));
+			String auth = authOf(other, "student");
+			String application = mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
+							.header("Authorization", auth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(new CreateApplicationPayload(
+									setup.topicId, null, "MASTER", Instant.now(), "Motivation", null, true))))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			UUID applicationId = UUID.fromString(objectMapper.readTree(application).get("applicationId").asString());
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/interview-process/{id}/interviewees", setup.processId)
+							.header("Authorization", setup.advisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(new AddIntervieweesPayload(List.of(applicationId)))))
+					.andExpect(status().isOk());
+			String interviewees = mockMvc.perform(MockMvcRequestBuilders.get("/v2/interview-process/{id}/interviewees", setup.processId)
+							.header("Authorization", setup.advisorAuth))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			List<UUID> ids = new ArrayList<>();
+			objectMapper.readTree(interviewees).get("content")
+					.forEach(interviewee -> ids.add(UUID.fromString(interviewee.get("intervieweeId").asString())));
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/interview-process/{id}/invite", setup.processId)
+							.header("Authorization", setup.advisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(new InviteIntervieweesPayload(ids))))
+					.andExpect(status().isOk());
+			return auth;
+		}
+
+		@Test
+		void bookSlot_InvitedStudentForSomebodyElse_IsForbidden() throws Exception {
+			InterviewSetup setup = createInterviewProcess();
+			UUID slotId = addSlotsToProcess(setup);
+
+			book(setup, slotId, otherInvitedStudent(setup)).andExpect(status().isForbidden());
+		}
+
+		@Test
+		void bookSlot_StudentWithoutInvitation_IsForbidden() throws Exception {
+			InterviewSetup setup = createInterviewProcess();
+			UUID slotId = addSlotsToProcess(setup);
+
+			book(setup, slotId, authOf(setup.student, "student")).andExpect(status().isForbidden());
+		}
+
+		@Test
+		void bookAndCancelSlot_StaffOfAnotherGroup_IsForbidden() throws Exception {
+			InterviewSetup setup = createInterviewProcess();
+			UUID slotId = addSlotsToProcess(setup);
+			String otherStaff = staffOfAnotherGroup();
+
+			book(setup, slotId, otherStaff).andExpect(status().isForbidden());
+
+			invite(setup);
+			book(setup, slotId, authOf(setup.student, "student")).andExpect(status().isOk());
+			cancel(setup, slotId, otherStaff).andExpect(status().isForbidden());
+		}
+
+		@Test
+		void cancelSlot_StudentForSomebodyElse_IsForbidden() throws Exception {
+			InterviewSetup setup = createInterviewProcess();
+			UUID slotId = addSlotsToProcess(setup);
+			invite(setup);
+			book(setup, slotId, authOf(setup.student, "student")).andExpect(status().isOk());
+
+			String otherStudent = authOf(createRandomTestUser(List.of("student")), "student");
+			cancel(setup, slotId, otherStudent).andExpect(status().isForbidden());
+		}
+
+		@Test
+		void bookAndCancelSlot_StaffOfTheGroupAndAdmins_IsAllowed() throws Exception {
+			InterviewSetup setup = createInterviewProcess();
+			UUID slotId = addSlotsToProcess(setup);
+
+			for (String auth : List.of(setup.advisorAuth, createRandomAdminAuthentication())) {
+				book(setup, slotId, auth).andExpect(status().isOk());
+				cancel(setup, slotId, auth).andExpect(status().isOk());
+			}
+		}
+
+		@Test
+		void cancelSlot_OwnBooking_IsAllowed() throws Exception {
+			InterviewSetup setup = createInterviewProcess();
+			UUID slotId = addSlotsToProcess(setup);
+			invite(setup);
+			String studentAuth = authOf(setup.student, "student");
+
+			book(setup, slotId, studentAuth).andExpect(status().isOk());
+			cancel(setup, slotId, studentAuth).andExpect(status().isOk());
 		}
 	}
 

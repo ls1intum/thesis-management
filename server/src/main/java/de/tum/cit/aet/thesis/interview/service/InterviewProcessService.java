@@ -7,6 +7,7 @@ import de.tum.cit.aet.thesis.core.application.entity.Application;
 import de.tum.cit.aet.thesis.core.application.service.ApplicationService;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceInvalidParametersException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
+import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
 import de.tum.cit.aet.thesis.core.topic.entity.Topic;
 import de.tum.cit.aet.thesis.core.topic.service.TopicService;
@@ -28,6 +29,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import jakarta.mail.internet.InternetAddress;
@@ -552,8 +554,9 @@ public class InterviewProcessService {
 		}
 		InterviewProcess interviewProcess = findById(processID);
 
-		if (currentUserProvider().getUser().getResearchGroup() == null && !currentUserProvider().isAdmin() && !userIsInvitedToInterviewee(interviewProcess)) {
-			throw new IllegalStateException("Current user is not allowed to access the interview slots of this interview process.");
+		boolean isOwnBooking = intervieweeUserId.equals(currentUserProvider().getUser().getId());
+		if (!(isOwnBooking && userIsInvitedToInterviewee(interviewProcess))) {
+			assertCanManageBookings(interviewProcess);
 		}
 
 		if (interviewProcess.isCompleted()) {
@@ -592,6 +595,24 @@ public class InterviewProcessService {
 	}
 
 	/**
+	 * Only admins and the staff of the research group may book and cancel for other people. Access to the research
+	 * group alone is not enough, because students have access to all groups.
+	 */
+	private void assertCanManageBookings(InterviewProcess interviewProcess) {
+		CurrentUserProvider provider = currentUserProvider();
+		ResearchGroup researchGroup = interviewProcess.getTopic().getResearchGroup();
+		provider.assertCanAccessResearchGroup(researchGroup);
+
+		ResearchGroup own = provider.getUser().getResearchGroup();
+		boolean isStaffOfGroup = (provider.isSupervisor() || provider.isExaminer())
+				&& own != null && researchGroup != null && own.getId().equals(researchGroup.getId());
+
+		if (!provider.isAdmin() && !isStaffOfGroup) {
+			throw new AccessDeniedException("You can only book and cancel your own interview slot.");
+		}
+	}
+
+	/**
 	 * Cancels an interview slot booking and sends a cancellation notification email.
 	 *
 	 * @param interviewProcessId the ID of the interview process
@@ -610,8 +631,8 @@ public class InterviewProcessService {
 			throw new IllegalStateException("Slot is not booked.");
 		}
 
-		if (slot.getInterviewee().getApplication().getUser().getId() != currentUserProvider().getUser().getId()) {
-			currentUserProvider().assertCanAccessResearchGroup(interviewProcess.getTopic().getResearchGroup());
+		if (!slot.getInterviewee().getApplication().getUser().getId().equals(currentUserProvider().getUser().getId())) {
+			assertCanManageBookings(interviewProcess);
 		}
 
 		if (!interviewProcess.getSlots().stream().map(InterviewSlot::getId).toList().contains(slotId)) {
