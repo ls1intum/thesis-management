@@ -1,27 +1,11 @@
 import type { BrowserContext, Page } from '@playwright/test'
 
-/** The people and topics of the seed data have names for tests. The videos show these instead. */
-const NAMES: Array<[RegExp, string]> = [
-  [/"firstName":"Student4","lastName":"User"/g, '"firstName":"Lena","lastName":"Huber"'],
-  [/"firstName":"Supervisor","lastName":"User"/g, '"firstName":"Jonas","lastName":"Weber"'],
-  [/"firstName":"Supervisor2","lastName":"User"/g, '"firstName":"Mira","lastName":"Schmid"'],
-  [/"firstName":"Examiner2?","lastName":"User"/g, '"firstName":"Anna","lastName":"Berger"'],
-  [/student4@test\.local/g, 'lena.huber@example.org'],
-  [/"studyProgramId":"(0{8}-0{4}-4000-d300-0{11})5"/g, '"studyProgramId":"$11"'],
-  [/E2E Gap5: Interview Topic/g, 'Explainable Test Failure Analysis'],
-  [/E2E Gap4: Editable Open Topic/g, 'Energy Consumption of Build Systems'],
-  [/E2E Pause: Pausable Open Topic/g, 'Accessible User Interfaces for Learning Platforms'],
-]
-
 interface Entry {
   topic?: { title?: string }
 }
 
-/**
- * Shows the names above in this browser. Of the lists on the dashboard only the applications for the given topic
- * are left, because every student of the seed data has entries that exist only for tests.
- */
-export async function showDemoData(page: Page, topic: string) {
+/** Leaves only the applications for one topic on the dashboard, as for a student who applies for the first time. */
+export async function showOnlyTopic(page: Page, topic: string) {
   await page.route(/\/api\/v2\//, async (route) => {
     if (route.request().method() !== 'GET') {
       return route.fallback()
@@ -30,13 +14,9 @@ export async function showDemoData(page: Page, topic: string) {
     if (!response.headers()['content-type']?.includes('json')) {
       return route.fulfill({ response })
     }
-    const body = NAMES.reduce(
-      (text, [name, replacement]) => text.replace(name, replacement),
-      await response.text(),
-    )
     const { pathname } = new URL(route.request().url())
     if (/\/v2\/(theses|applications)$/.test(pathname)) {
-      const list = JSON.parse(body) as { content?: Entry[] }
+      const list = (await response.json()) as { content?: Entry[] }
       const content = (list.content ?? []).filter((entry) => entry.topic?.title === topic)
       return route.fulfill({
         response,
@@ -46,7 +26,7 @@ export async function showDemoData(page: Page, topic: string) {
     if (pathname.endsWith('/dashboard/tasks')) {
       return route.fulfill({ response, json: [] })
     }
-    return route.fulfill({ response, body })
+    return route.fulfill({ response })
   })
 }
 
@@ -72,4 +52,28 @@ export async function createDocument(context: BrowserContext, title: string, lin
     mimeType: 'application/pdf',
     buffer,
   }
+}
+
+/** Stores the documents in the profile that an application needs. */
+export async function storeDocuments(page: Page) {
+  await page.goto('/settings')
+  for (const [label, title] of [
+    ['Examination report', 'Transcript of Records'],
+    ['CV', 'Curriculum Vitae'],
+  ] as const) {
+    const field = page.getByRole('group', { name: label, exact: true })
+    await field.getByText(/^Choose a(nother)? file/).waitFor()
+    await field
+      .locator('input[type=file]')
+      .setInputFiles(await createDocument(page.context(), title, ['Lena Huber']))
+  }
+  const privacy = page.getByRole('checkbox', { name: /privacy/i })
+  if ((await privacy.count()) && !(await privacy.isChecked())) {
+    await privacy.click()
+  }
+  const saved = page.waitForResponse(
+    (response) => response.request().method() === 'PUT' && response.url().includes('/user-info'),
+  )
+  await page.getByRole('button', { name: /^Save/ }).first().click()
+  await saved
 }

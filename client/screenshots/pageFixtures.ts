@@ -74,6 +74,12 @@ export async function showSampleDocument(
       await route.continue()
       return
     }
-    await route.fulfill({ response: await route.fetch(), body })
+    // The seed data has entries without a stored file, for which the server answers with an error
+    await route.fulfill({
+      response: await route.fetch(),
+      status: 200,
+      contentType: 'application/pdf',
+      body,
+    })
   })
 }

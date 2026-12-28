@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import { authStatePath } from '../e2e/helpers'
-import { createDocument, showDemoData } from './demoData'
+import { createDocument, showOnlyTopic } from './demoData'
 import { Recorder } from './recorder'
 
 test.use({ storageState: authStatePath('student4') })
@@ -19,7 +19,7 @@ test('student-submit-application', async ({ context, page }) => {
   ])
   const topic = 'Continuous Integration Pipeline Optimization'
 
-  await showDemoData(page, topic)
+  await showOnlyTopic(page, topic)
   await page.goto('/')
   await expect(page.getByRole('link', { name: topic, exact: true })).toBeVisible()
   await page.waitForLoadState('networkidle')

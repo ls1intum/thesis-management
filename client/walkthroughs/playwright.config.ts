@@ -13,6 +13,7 @@ export default defineConfig({
   use: { baseURL: process.env.CLIENT_URL ?? 'http://localhost:3100' },
   projects: [
     { name: 'setup', testDir: path.join(__dirname, '..', 'e2e'), testMatch: /.*\.setup\.ts/ },
+    { name: 'demo-data', testMatch: 'demo-data.setup.ts', dependencies: ['setup'] },
     {
       name: 'record',
       testMatch: /.*\.video\.ts/,
@@ -29,7 +30,7 @@ export default defineConfig({
         launchOptions: { args: ['--force-device-scale-factor=1.5', '--window-size=1280,807'] },
         actionTimeout: 15_000,
       },
-      dependencies: ['setup'],
+      dependencies: ['demo-data'],
     },
   ],
 })

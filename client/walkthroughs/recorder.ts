@@ -9,6 +9,9 @@ const HEIGHT = 1080
 /** The captions have an own area below the page, so they never cover it. */
 const CAPTION_HEIGHT = 144
 
+/** Runs the steps without breaks and without a video, and takes a picture at the end of every caption. */
+const PREVIEW = !!process.env.WALKTHROUGH_PREVIEW
+
 interface Caption {
   text: string
   start: number
@@ -32,6 +35,11 @@ export class Recorder {
     return Date.now() - this.startedAt
   }
 
+  /** Gives people time to follow. */
+  private async pause(milliseconds: number) {
+    await this.page.waitForTimeout(PREVIEW ? Math.min(milliseconds, 250) : milliseconds)
+  }
+
   private get rawFile() {
     return path.join(__dirname, '..', '.walkthrough-artifacts', `${this.name}.webm`)
   }
@@ -44,6 +52,10 @@ export class Recorder {
       )
     }
     fs.mkdirSync(path.dirname(this.rawFile), { recursive: true })
+    this.startedAt = Date.now()
+    if (PREVIEW) {
+      return
+    }
     await this.page.screencast.showActions({
       cursor: 'pointer',
       duration: 700,
@@ -65,37 +77,58 @@ export class Recorder {
   async say(text: string) {
     await this.finishCaption()
     this.captions.push({ text, start: this.now, end: 0 })
-    await this.page.waitForTimeout(1300)
+    await this.pause(1300)
   }
 
   private async finishCaption() {
     const last = this.captions.at(-1)
-    if (last) {
+    if (last && PREVIEW) {
+      const number = String(this.captions.length).padStart(2, '0')
+      await this.pause(250)
+      await this.page.screenshot({ path: this.rawFile.replace('.webm', `-preview-${number}.png`) })
+    } else if (last) {
       const missing = last.start + readingTime(last.text) - this.now
-      await this.page.waitForTimeout(Math.max(0, missing))
+      await this.pause(Math.max(0, missing))
       last.end = this.now - 50
     }
   }
 
-  /** Scrolls slowly until the element is in the middle of the window. */
+  /** Scrolls slowly until the element is in the middle of the window, or of the dialog that contains it. */
   async show(target: Locator) {
     await target.evaluate((element) => {
-      const { top, height } = element.getBoundingClientRect()
-      const from = window.scrollY
-      const distance = Math.max(
-        -from,
-        Math.min(
-          top - (window.innerHeight - Math.min(height, window.innerHeight)) / 2,
-          document.documentElement.scrollHeight - window.innerHeight - from,
-        ),
-      )
+      let area = element.parentElement
+      while (
+        area &&
+        (area.scrollHeight <= area.clientHeight ||
+          !/auto|scroll/.test(getComputedStyle(area).overflowY))
+      ) {
+        area = area.parentElement
+      }
+      if (!area || area === document.body) {
+        area = document.documentElement
+      }
+      const isPage = area === document.documentElement
+      const { top, bottom, height } = element.getBoundingClientRect()
+      const visible = isPage ? { top: 0, bottom: innerHeight } : area.getBoundingClientRect()
+      const size = visible.bottom - visible.top
+      const from = area.scrollTop
+      const isVisible = !isPage && top >= visible.top && bottom <= visible.bottom
+      const distance = isVisible
+        ? 0
+        : Math.max(
+            -from,
+            Math.min(
+              top - visible.top - (size - Math.min(height, size)) / 2,
+              area.scrollHeight - area.clientHeight - from,
+            ),
+          )
       const duration = Math.min(1400, Math.abs(distance) * 1.6)
       return new Promise<void>((resolve) => {
         const begin = performance.now()
         const step = (time: number) => {
           const t = duration ? Math.min(1, Math.max(0, (time - begin) / duration)) : 1
           const eased = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2
-          window.scrollTo({ top: from + distance * eased, behavior: 'instant' })
+          area.scrollTo({ top: from + distance * eased, behavior: 'instant' })
           if (t < 1) {
             requestAnimationFrame(step)
           } else {
@@ -105,27 +138,60 @@ export class Recorder {
         requestAnimationFrame(step)
       })
     })
-    await this.page.waitForTimeout(500)
+    await this.pause(500)
   }
 
   async click(target: Locator) {
     await this.show(target)
     await target.click()
-    await this.page.waitForTimeout(700)
+    await this.pause(700)
   }
 
   async type(target: Locator, text: string) {
     await this.click(target)
-    await this.page.keyboard.type(text, { delay: 38 })
-    await this.page.waitForTimeout(500)
+    await this.page.keyboard.type(text, { delay: PREVIEW ? 0 : 38 })
+    await this.pause(500)
   }
 
-  /** Chooses a file. The dialog of the operating system is not part of the page. */
+  /** Replaces the text of a field. */
+  async replace(target: Locator, text: string) {
+    await this.click(target)
+    await target.press('ControlOrMeta+a')
+    await this.page.keyboard.type(text, { delay: PREVIEW ? 0 : 38 })
+    await this.pause(500)
+  }
+
+  /** Chooses an option of a list, after typing the given text if there is one. */
+  async choose(field: Locator, option: string | RegExp, search?: string) {
+    await this.click(field)
+    if (search) {
+      await this.page.keyboard.type(search, { delay: PREVIEW ? 0 : 60 })
+      await this.pause(600)
+    }
+    await this.click(this.page.getByRole('option', { name: option }).first())
+  }
+
+  /** Chooses a file. The dialog of the operating system is not visible. */
   async chooseFile(button: Locator, file: { name: string; mimeType: string; buffer: Buffer }) {
     const chooser = this.page.waitForEvent('filechooser')
     await this.click(button)
     await (await chooser).setFiles(file)
-    await this.page.waitForTimeout(900)
+    await this.pause(900)
+  }
+
+  /** Uploads a file with the dialog that the button opens. */
+  async upload(
+    button: Locator,
+    file: { name: string; mimeType: string; buffer: Buffer },
+    confirmLabel = 'Upload',
+  ) {
+    await this.click(button)
+    const dialog = this.page.getByRole('dialog')
+    await this.chooseFile(dialog.getByText('Choose a file or drop it here'), file)
+    await this.pause(600)
+    await this.click(dialog.getByRole('button', { name: confirmLabel, exact: true }))
+    await dialog.waitFor({ state: 'hidden' })
+    await this.pause(700)
   }
 
   /** Draws the captions with the browser, one picture for each. */
@@ -158,7 +224,10 @@ export class Recorder {
   /** Ends the recording and writes the video with its captions, and its first picture. */
   async finish() {
     await this.finishCaption()
-    await this.page.waitForTimeout(800)
+    if (PREVIEW) {
+      return
+    }
+    await this.pause(800)
     await this.page.screencast.stop()
 
     const pictures = await this.drawCaptions()
