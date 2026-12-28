@@ -544,6 +544,7 @@ class InterviewProcessServiceTest {
 		User currentUser = createUser("Advisor");
 		currentUser.setResearchGroup(new ResearchGroup());
 		when(currentUserProvider.getUser()).thenReturn(currentUser);
+		when(currentUserProvider.isAdmin()).thenReturn(true);
 
 		InterviewProcess process = new InterviewProcess();
 		Topic topic = new Topic();

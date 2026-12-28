@@ -428,7 +428,7 @@ public class InterviewProcessService {
 	 * Retrieves interview slots for a process, optionally filtering out booked and past slots.
 	 *
 	 * @param interviewProcessId the ID of the interview process
-	 * @param excludeBooked whether to exclude already booked and past slots
+	 * @param excludeBooked whether to exclude already booked and past slots. Interviewees only get free slots and their own
 	 * @return the list of interview slots
 	 */
 	public List<InterviewSlot> getInterviewProcessInterviewSlots(
@@ -436,21 +436,29 @@ public class InterviewProcessService {
 			boolean excludeBooked
 	) {
 		InterviewProcess interviewProcess = findById(interviewProcessId);
+		boolean canManageBookings = canManageBookings(interviewProcess);
+		UUID currentUserId = currentUserProvider().getUser().getId();
 
-		if (!userIsInvitedToInterviewee(interviewProcess)) {
-			currentUserProvider().assertCanAccessResearchGroup(interviewProcess.getTopic().getResearchGroup());
+		if (!canManageBookings && interviewProcess.getInterviewees().stream()
+				.noneMatch(interviewee -> interviewee.getApplication().getUser().getId().equals(currentUserId))) {
+			throw new AccessDeniedException("You can only see the slots of your own interviews.");
 		}
 
 		List<InterviewSlot> slots =  interviewProcess.getSlots() == null
 				? new ArrayList<>()
 				: interviewProcess.getSlots();
 
+		if (canManageBookings && !excludeBooked) {
+			return slots;
+		}
+
 		Instant now = Instant.now();
 
-		return excludeBooked ? slots.stream()
-				.filter(slot -> slot.getInterviewee() == null)
-				.filter(slot -> slot.getStartDate() != null && slot.getStartDate().isAfter(now))
-				.toList() : slots;
+		return slots.stream()
+				.filter(slot -> slot.getInterviewee() == null
+						? slot.getStartDate() != null && slot.getStartDate().isAfter(now)
+						: !excludeBooked && slot.getInterviewee().getApplication().getUser().getId().equals(currentUserId))
+				.toList();
 	}
 
 	private Boolean userIsInvitedToInterviewee(InterviewProcess interviewProcess) {
@@ -595,19 +603,23 @@ public class InterviewProcessService {
 	}
 
 	/**
-	 * Only admins and the staff of the research group may book and cancel for other people. Access to the research
-	 * group alone is not enough, because students have access to all groups.
+	 * Only admins and the staff of the research group may see, book and cancel the interviews of other people. Access to
+	 * the research group alone is not enough, because students have access to all groups.
 	 */
-	private void assertCanManageBookings(InterviewProcess interviewProcess) {
+	private boolean canManageBookings(InterviewProcess interviewProcess) {
 		CurrentUserProvider provider = currentUserProvider();
 		ResearchGroup researchGroup = interviewProcess.getTopic().getResearchGroup();
-		provider.assertCanAccessResearchGroup(researchGroup);
-
 		ResearchGroup own = provider.getUser().getResearchGroup();
 		boolean isStaffOfGroup = (provider.isSupervisor() || provider.isExaminer())
 				&& own != null && researchGroup != null && own.getId().equals(researchGroup.getId());
 
-		if (!provider.isAdmin() && !isStaffOfGroup) {
+		return provider.isAdmin() || isStaffOfGroup;
+	}
+
+	private void assertCanManageBookings(InterviewProcess interviewProcess) {
+		currentUserProvider().assertCanAccessResearchGroup(interviewProcess.getTopic().getResearchGroup());
+
+		if (!canManageBookings(interviewProcess)) {
 			throw new AccessDeniedException("You can only book and cancel your own interview slot.");
 		}
 	}

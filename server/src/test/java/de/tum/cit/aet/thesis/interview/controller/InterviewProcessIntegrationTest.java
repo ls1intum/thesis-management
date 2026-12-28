@@ -433,6 +433,35 @@ class InterviewProcessIntegrationTest extends BaseIntegrationTest {
 			return auth;
 		}
 
+		private ResultActions getAllSlots(InterviewSetup setup, String auth) throws Exception {
+			return mockMvc.perform(MockMvcRequestBuilders.get("/v2/interview-process/{id}/interview-slots", setup.processId)
+					.header("Authorization", auth));
+		}
+
+		@Test
+		void getSlots_OnlyStaffOfTheGroupAndTheStudentSeeWhoBooked() throws Exception {
+			InterviewSetup setup = createInterviewProcess();
+			UUID slotId = addSlotsToProcess(setup);
+			String otherStudent = otherInvitedStudent(setup);
+			String student = authOf(setup.student, "student");
+			book(setup, slotId, student).andExpect(status().isOk());
+
+			getAllSlots(setup, setup.advisorAuth).andExpect(status().isOk())
+					.andExpect(jsonPath("$[?(@.slotId == '%s')].bookedBy".formatted(slotId)).isNotEmpty());
+			getAllSlots(setup, student).andExpect(status().isOk())
+					.andExpect(jsonPath("$[?(@.slotId == '%s')].bookedBy".formatted(slotId)).isNotEmpty());
+			getAllSlots(setup, otherStudent).andExpect(status().isOk())
+					.andExpect(jsonPath("$[?(@.slotId == '%s')]".formatted(slotId)).isEmpty());
+		}
+
+		@Test
+		void getSlots_StudentWhoIsNoInterviewee_IsForbidden() throws Exception {
+			InterviewSetup setup = createInterviewProcess();
+			addSlotsToProcess(setup);
+
+			getAllSlots(setup, authOf(createRandomTestUser(List.of("student")), "student")).andExpect(status().isForbidden());
+		}
+
 		@Test
 		void bookSlot_InvitedStudentForSomebodyElse_IsForbidden() throws Exception {
 			InterviewSetup setup = createInterviewProcess();
