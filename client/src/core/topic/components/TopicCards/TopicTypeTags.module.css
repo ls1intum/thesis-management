@@ -25,13 +25,10 @@
     inset: -0.25rem -0.125rem;
   }
 
-  /* Looks like the tooltips */
+  /* As small as a tooltip */
   .popup {
     padding: 0.5rem 0.75rem;
-    border: 0;
     font-size: var(--tumaet-ui-font-size-sm);
     line-height: var(--tumaet-ui-line-height-sm);
-    color: var(--tumaet-ui-tooltip-color);
-    background: var(--tumaet-ui-tooltip-background);
   }
 }

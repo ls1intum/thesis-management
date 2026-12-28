@@ -17,7 +17,7 @@
   .dock::before {
     position: absolute;
     inset: -2rem calc(-1 * var(--page-padding)) -1rem;
-    background: linear-gradient(transparent, var(--page-background) 2.5rem);
+    background: linear-gradient(transparent, var(--app-page-background) 2.5rem);
     content: '';
     pointer-events: none;
   }
@@ -25,6 +25,7 @@
   .bar {
     display: flex;
     position: relative;
+    isolation: isolate;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
@@ -32,8 +33,8 @@
     border: 1px solid var(--tumaet-ui-primary-color);
     border-radius: var(--tumaet-ui-radius-xl);
     padding: 0.75rem 0.75rem 0.75rem 1.125rem;
-    background: var(--tumaet-ui-highlight-focus-background);
-    box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 30%);
+    background: var(--tumaet-ui-highlight-background);
+    box-shadow: var(--tumaet-ui-shadow-md);
     transition:
       border-color 200ms,
       background-color 200ms;
@@ -41,17 +42,24 @@
 
   .bar[data-warning] {
     border-color: var(--tumaet-ui-state-danger);
-    background: color-mix(
-      in srgb,
-      var(--tumaet-ui-state-danger) 35%,
-      var(--tumaet-ui-content-background)
-    );
+    background: var(--tumaet-ui-content-background);
+  }
+
+  /* A lighter red than the one of a message, so that the text and the buttons stay readable */
+  .bar[data-warning]::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--tumaet-ui-state-danger);
+    content: '';
+    opacity: 0.35;
   }
 
   .bar p {
     margin: 0;
     font-weight: 600;
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
   }
 
   .actions {

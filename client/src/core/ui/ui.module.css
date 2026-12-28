@@ -188,6 +188,8 @@
 
   /* Looks like the bar for unsaved changes of a page */
   .saveFooter {
+    position: relative;
+    isolation: isolate;
     flex-wrap: wrap;
     align-items: center;
     border-top: 1px solid var(--tumaet-ui-border-color);
@@ -199,16 +201,22 @@
 
   .saveFooter[data-unsaved] {
     border-color: var(--tumaet-ui-primary-color);
-    background: var(--tumaet-ui-highlight-focus-background);
+    background: var(--tumaet-ui-highlight-background);
   }
 
   .saveFooter[data-warning] {
     border-color: var(--tumaet-ui-state-danger);
-    background: color-mix(
-      in srgb,
-      var(--tumaet-ui-state-danger) 35%,
-      var(--tumaet-ui-content-background)
-    );
+    background: var(--tumaet-ui-content-background);
+  }
+
+  .saveFooter[data-warning]::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--tumaet-ui-state-danger);
+    content: '';
+    opacity: 0.35;
   }
 
   /* "Cancel" and "Discard" take the same space */
@@ -222,7 +230,7 @@
     font-size: var(--tumaet-ui-font-size-sm);
     font-weight: 600;
     line-height: 1.25;
-    color: var(--tumaet-ui-text-hover-color);
+    color: var(--tumaet-ui-text-color);
   }
 
   @media (max-width: 48em) {
