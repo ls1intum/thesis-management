@@ -359,6 +359,29 @@ describe('Stored documents', () => {
     await waitFor(() => expect(updateInformation).toHaveBeenCalled())
     expect((updateInformation.mock.calls[0] as unknown[])[3]).toBeUndefined()
   })
+
+  test('stay in the form when one is removed, saved and added again', async () => {
+    const { changeUser } = renderForm(completeUser, settings)
+    answerDocuments()
+    documents.clear()
+    const cv = await screen.findByRole('group', { name: 'CV' })
+    await userEvent.click(within(cv).getByRole('button', { name: 'Remove file' }))
+    await acceptPrivacy()
+    await save()
+    changeUser({ ...completeUser, hasCv: false })
+
+    await userEvent.upload(
+      cv.querySelector('input')!,
+      new File(['new'], 'new.pdf', { type: 'application/pdf' }),
+    )
+    await save()
+    changeUser(completeUser)
+    expect(documents.size).toBe(0)
+
+    await save()
+    await waitFor(() => expect(updateInformation).toHaveBeenCalledTimes(3))
+    expect((updateInformation.mock.calls[2] as unknown[])[3]).toMatchObject({ name: 'new.pdf' })
+  })
 })
 
 test('A bachelor student is not asked for a bachelor report', () => {
