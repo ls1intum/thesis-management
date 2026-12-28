@@ -114,13 +114,17 @@ Open `/applications` (or press **Review applications** under
 **Waiting for you** on the dashboard).
 
 The **list** on the left shows the applications to your own topics and the
-suggested topics that nobody has assessed yet. **Filter and sort** changes the
-states, thesis types, topics and the order; remove a filter below the search
-field to see more. Next to the list you see the **selected application**. On a
-phone it takes the place of the list, and **All applications** leads back.
+suggested topics that nobody has assessed yet. The buttons next to the search
+field show the chosen **state**, **thesis type**, **topic** and order, and
+change them. In the list of topics you can search, and those you have chosen
+come first. **All topics** removes them, and **Suggested topics** adds or leaves
+out the applications of students who suggest a topic of their own. Next to the
+list you see the **selected application**. On a phone it takes the place of the
+list, and **All applications** leads back.
 
 The arrow buttons next to a position such as **7 of 8** open the previous and
-the next application. The left and right arrow keys do the same.
+the next application. The left and right arrow keys do the same, and in the list
+also up and down.
 
 For each application you see:
 
@@ -156,6 +160,8 @@ The bar at the bottom of an application stays visible while you read:
 - **Add to interviews** creates or extends an interview process directly from
   the application (see [Interview Processes](#4-interview-processes)). It is
   not available for suggested topics, because interviews belong to a topic.
+  Afterwards, **Open interviews** in the same place leads to the interviews of
+  the topic.
 - **Reject…** asks for a **reason** ("Topic requirements not met" or, for a
   suggested topic, "Suggested topic is not interesting"; "No capacity at the
   moment"; "General requirements not met") and lets you **notify the student**
@@ -327,38 +333,43 @@ Select another phase to open it. The address contains the phase, so you can
 share a link to it.
 
 Next to the phase (on phones below it) you find what matters all the time: the
-submission deadline, the people, the details of the thesis, and the internal
-comments. Select a person to see their contact and study data. For students,
-you also enter the **credits** there.
+submission deadline, the people, and the details of the thesis. Select a person
+to see their contact and study data. The internal comments are below the phase.
 
-The menu with the three dots in the header contains **Configuration**,
-**Student application**, **Download all files** and **Close thesis**.
+The button **Configuration** is in the header. The menu with the three dots next
+to it contains **Student application**, **Download all files** and
+**Close thesis**.
 
 ### 5.1 Thesis Configuration
 
-Open **Configuration** in the menu of the thesis page. It holds the "master
+Open **Configuration** in the header of the thesis page. It holds the "master
 data" of the thesis:
 
 - Title, type, language, keywords, start / end date.
+- **Study program** — decides which submission portal the student is sent to.
 - **Visibility** — see [§5.8](#58-visibility).
 - **Students**, **Supervisors**, **Examiner** — user pickers with search.
+- **Credits** — for each student of the thesis.
 - **State history** — when the thesis entered each state. You can correct the
   dates, but they have to stay in the order of the states.
 
-Press **Update thesis** to save. The **study program** decides which submission
-portal the student is sent to. It is saved as soon as you choose it.
+As soon as you change something, a bar with **Save changes** and **Discard**
+appears at the bottom of the window. You cannot leave the page before you
+have chosen one of them. The settings of a research group, the email templates
+and your profile work the same way.
 
-Below the form, you can go back to the **previous state**, for example after a
+Under **Other actions**, you can go back to the **previous state**, for example after a
 mistake, or **close the thesis** if it will not be completed. Closing sets the
 state to _Dropped out_ and informs the students by email.
 
 Editing is limited to Supervisors, Examiners, and admins.
 
-![Configuration of a thesis: details, people, state history, submission portal and other actions](/img/screenshots/staff-08-thesis-config.png)
+![Configuration of a thesis: details, people, state history and other actions](/img/screenshots/staff-08-thesis-config.png)
 
 ### 5.2 Internal Comments
 
-A private thread only visible to Supervisors and Examiners. Use this for
+A private thread only visible to Supervisors and Examiners, at the end of the
+page in every phase. Use this for
 internal notes ("Ana's proposal needs another pass — the eval section is
 still missing"). Students **never** see this thread.
 
@@ -500,7 +511,7 @@ full permission matrix is on the [Permissions](./permissions) page.
 ## 6. Browse Theses and Overview
 
 - **`/theses`** — a searchable list of all theses you have access to. The
-  **Filter and sort** button limits it to states and types; a click on a
+  buttons next to the search field limit it to states and types; a click on a
   thesis opens its page. **Create thesis** starts a thesis that did not begin
   with an application.
 - **`/overview`** — the running theses on a timeline, grouped by supervisor.
@@ -596,7 +607,7 @@ requested each change and when, and the same classification the dialog captures:
   reassign feedback to a newer version.
 
 With **All**, **Open** and **Resolved** you see, for example, only what is still
-open. Search and **Filter** narrow the list by text and category.
+open. The search and **Category** narrow the list.
 
 ![Feedback on a proposal with a requested change and its checkbox](/img/screenshots/staff-15-feedback.png)
 
