@@ -186,6 +186,7 @@ const ThesesGanttChart = () => {
         ))}
       </ul>
       <ListPaginator
+        hideSingleTotal
         label='Pages of the theses'
         total={theses.totalElements}
         page={page}

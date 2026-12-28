@@ -165,6 +165,15 @@ describe('RichTextField', () => {
     expect(onChange).toHaveBeenLastCalledWith('<p>Paper</p>')
   })
 
+  test.each(['ctrlKey', 'metaKey'])('opens the form for a link with K and %s', async (key) => {
+    render(<Field initial='<p>Text</p>' />)
+    fireEvent.keyDown(screen.getByRole('textbox', { name: /Motivation/ }), {
+      key: 'k',
+      [key]: true,
+    })
+    expect(await screen.findByRole('textbox', { name: 'Address' })).toBeVisible()
+  })
+
   test('refuses an address that cannot be a link and says so', async () => {
     render(<Field initial='<p>Paper</p>' />)
     act(() => void editor().commands.selectAll())

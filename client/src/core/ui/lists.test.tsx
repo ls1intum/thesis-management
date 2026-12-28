@@ -10,11 +10,21 @@ test('Loading tells screen readers what is loading', () => {
   expect(screen.getByRole('status')).toHaveTextContent('Loading topics')
 })
 
-test('ListPaginator is only there for more than one page', async () => {
+test('ListPaginator has buttons only for more than one page, but always says how many entries there are', async () => {
   const onPageChange = vi.fn()
   const props = { label: 'Pages of the topics', page: 0, pageSize: 10, onPageChange }
-  const { rerender } = render(<ListPaginator {...props} total={10} />)
-  expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
+  const { rerender, container } = render(<ListPaginator {...props} total={0} />)
+  expect(container).toBeEmptyDOMElement()
+
+  rerender(<ListPaginator {...props} total={1} />)
+  expect(screen.getByText('1 entry')).toBeVisible()
+
+  rerender(<ListPaginator {...props} total={10} />)
+  expect(screen.getByText('10 entries')).toBeVisible()
+  expect(screen.queryByRole('button')).not.toBeInTheDocument()
+
+  rerender(<ListPaginator {...props} total={10} hideSingleTotal />)
+  expect(container).toBeEmptyDOMElement()
 
   rerender(<ListPaginator {...props} total={11} />)
   expect(screen.getByLabelText('Pages of the topics')).toBeVisible()

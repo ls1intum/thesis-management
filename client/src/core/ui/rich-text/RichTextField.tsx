@@ -1,4 +1,5 @@
-import { useEffect, useId, useMemo } from 'react'
+import type { KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@tumaet/ui-react'
 import type { Editor } from '@tiptap/react'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
@@ -21,6 +22,13 @@ interface IRichTextFieldProps extends IFieldProps {
 
 const usable = (editor: Editor | null) => (editor && !editor.isDestroyed ? editor : null)
 
+/** Ctrl+K or Cmd+K, as in other editors. */
+const isLinkShortcut = (event: KeyboardEvent) =>
+  (event.ctrlKey || event.metaKey) &&
+  !event.shiftKey &&
+  !event.altKey &&
+  event.key.toLowerCase() === 'k'
+
 /** Text with formats, lists and links. */
 export const RichTextField = (props: IRichTextFieldProps) => {
   const { label, hint, required, error, disabled = false, value, onChange, onBlur } = props
@@ -30,6 +38,7 @@ export const RichTextField = (props: IRichTextFieldProps) => {
   const labelId = `${id}-label`
   const messageId = `${id}-message`
   const hasMessage = Boolean(error ?? hint)
+  const [linkOpened, setLinkOpened] = useState(false)
 
   const editorProps = useMemo(
     () => ({
@@ -93,13 +102,27 @@ export const RichTextField = (props: IRichTextFieldProps) => {
         data-invalid={error ? true : undefined}
         data-disabled={disabled || undefined}
         style={{ ['--rich-text-min-height' as string]: minHeight }}
+        onKeyDown={(event) => {
+          if (!disabled && isLinkShortcut(event)) {
+            // Browsers would go to their search field
+            event.preventDefault()
+            setLinkOpened(true)
+          }
+        }}
         onBlur={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget)) {
             onBlur?.()
           }
         }}
       >
-        {editor && <Toolbar editor={editor} disabled={disabled} />}
+        {editor && (
+          <Toolbar
+            editor={editor}
+            disabled={disabled}
+            linkOpened={linkOpened}
+            onLinkOpenedChange={setLinkOpened}
+          />
+        )}
         <EditorContent editor={editor} className={classes.input} />
       </div>
       <div className={classes.footer}>

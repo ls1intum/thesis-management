@@ -3,7 +3,7 @@ import { AuthenticatedFileDownloadButton } from '@/core/components/Authenticated
 import { AuthenticatedFilePreviewButton } from '@/core/components/AuthenticatedFilePreviewButton/AuthenticatedFilePreviewButton'
 import { UploadFileButton } from '@/core/components/UploadFileButton/UploadFileButton'
 import { getAdjustedFileType } from '@/core/utils/file'
-import { formatDate, formatThesisFilename } from '@/core/utils/format'
+import { formatDateTime, formatThesisFilename } from '@/core/utils/format'
 import type { IThesisFile } from '@/thesis/pages/ThesisPage/components/ThesisWritingSection/thesisFiles'
 import type { IThesis } from '@/thesis/requests/responses/thesis'
 import classes from './SubmissionChecklist.module.css'
@@ -31,7 +31,7 @@ const FileItem = ({ thesis, file, onUpload }: IFileItemProps) => {
         <div className={classes.name}>{description}</div>
         <div className={classes.state}>
           {current
-            ? `Version ${current.version}, uploaded ${formatDate(current.uploadedAt)}`
+            ? `Version ${current.version}, uploaded ${formatDateTime(current.uploadedAt)}`
             : required
               ? 'Required, not uploaded yet'
               : 'Optional'}

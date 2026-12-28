@@ -53,9 +53,10 @@ const COLUMNS: Record<ApplicationColumn, IListColumn<IApplication>> = {
     render: (application) => formatThesisType(application.thesisType),
   },
   reviewed: {
-    key: 'reviewed',
+    key: 'reviewedAt',
     title: 'Reviewed',
     nowrap: true,
+    sortable: true,
     render: (application) => formatDateTime(application.reviewedAt),
   },
   created: {

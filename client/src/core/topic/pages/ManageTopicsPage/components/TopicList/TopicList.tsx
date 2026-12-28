@@ -9,7 +9,7 @@ import { ListTable, rowTitle } from '@/core/ui/ListTable'
 import { Loading } from '@/core/ui/Loading'
 import { PersonList } from '@/core/ui/PersonList'
 import { Section } from '@/core/ui/Section'
-import { formatDate, formatThesisType } from '@/core/utils/format'
+import { formatDate, formatDateTime, formatThesisType } from '@/core/utils/format'
 import { TopicActions } from './TopicActions'
 import classes from './TopicList.module.css'
 
@@ -78,7 +78,7 @@ export const TopicList = ({ onEdit }: ITopicListProps) => {
             key: 'created',
             title: 'Created',
             nowrap: true,
-            render: (topic) => formatDate(topic.createdAt),
+            render: (topic) => formatDateTime(topic.createdAt),
           },
           {
             key: 'actions',

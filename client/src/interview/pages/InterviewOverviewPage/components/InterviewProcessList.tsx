@@ -60,6 +60,7 @@ export const InterviewProcessList = (props: IInterviewProcessListProps) => {
         ))}
       </CardList>
       <ListPaginator
+        hideSingleTotal
         label='Pages of the interview processes'
         total={processes.totalElements}
         page={page}

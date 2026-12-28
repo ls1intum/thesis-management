@@ -9,6 +9,7 @@ vi.mock('@/core/requests/request', () => requestMock)
 vi.mock('@/core/utils/notification', () => notifyMock)
 
 import { render, screen, userEvent, waitFor, within } from '@/../test/render'
+import { formatDateTime } from '@/core/utils/format'
 import type { ITopicsContext } from '@/core/topic/providers/TopicsProvider/context'
 import { TopicsContext } from '@/core/topic/providers/TopicsProvider/context'
 import type { ITopicOverview } from '@/core/topic/requests/responses/topic'
@@ -103,7 +104,12 @@ describe('TopicList', () => {
   it('shows what identifies a topic and links to it', async () => {
     renderList([topic])
     const row = screen.getByRole('row', { name: /Automated Code Review/ })
-    for (const text of ['Ada Lovelace', 'Grace Hopper', 'Alan Turing', '2026-12-01']) {
+    for (const text of [
+      'Ada Lovelace',
+      'Grace Hopper',
+      'Alan Turing',
+      formatDateTime(topic.createdAt),
+    ]) {
       expect(within(row).getByText(text)).toBeVisible()
     }
     expect(within(row).queryByText('Open')).toBeNull()
@@ -114,7 +120,7 @@ describe('TopicList', () => {
 
   it('opens a topic with a click anywhere in its row', async () => {
     renderList([topic])
-    await userEvent.click(screen.getByRole('cell', { name: '2026-12-01' }))
+    await userEvent.click(screen.getByRole('cell', { name: formatDateTime(topic.createdAt) }))
     expect(currentPath()).toBe('/topics/topic-1')
   })
 

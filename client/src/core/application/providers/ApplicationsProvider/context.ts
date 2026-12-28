@@ -16,7 +16,7 @@ export interface IApplicationsFilters {
 }
 
 export interface IApplicationsSort {
-  column: 'createdAt' | 'updatedAt'
+  column: 'createdAt' | 'updatedAt' | 'reviewedAt'
   direction: 'asc' | 'desc'
 }
 

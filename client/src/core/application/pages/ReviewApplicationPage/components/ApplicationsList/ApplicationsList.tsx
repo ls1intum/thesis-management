@@ -78,6 +78,7 @@ const ApplicationsList = (props: IApplicationsListProps) => {
         ))}
       </ul>
       <ListPaginator
+        hideSingleTotal
         label='Pages of the applications'
         total={applications.totalElements}
         page={page}

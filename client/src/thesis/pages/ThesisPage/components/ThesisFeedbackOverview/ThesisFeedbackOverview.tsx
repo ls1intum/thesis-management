@@ -256,6 +256,7 @@ const FeedbackList = ({ type, feedback, versions, allowEdit }: IFeedbackListProp
         </ul>
       )}
       <ListPaginator
+        hideSingleTotal
         label='Pages of feedback'
         total={found.length}
         page={page}

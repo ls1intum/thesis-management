@@ -45,8 +45,9 @@ const valuesOf = (thesis: IThesis) => ({
   infoText: thesis.infoText ?? '',
 })
 
-const findTextProblem = (text: string) =>
-  getHtmlTextLength(text) > MAX_TEXT_LENGTH
+/** An abstract that was taken from the thesis can be too long already. It may stay, but not grow. */
+const findTextProblem = (text: string, stored: string) =>
+  getHtmlTextLength(text) > Math.max(MAX_TEXT_LENGTH, getHtmlTextLength(stored))
     ? `Use at most ${MAX_TEXT_LENGTH} characters.`
     : undefined
 
@@ -60,8 +61,8 @@ const EditDetailsForm = ({ onClose }: { onClose: () => void }) => {
     initialValues,
     validate: ({ titles, abstractText, infoText }) => ({
       titles: titles[thesis.language]?.trim() ? undefined : 'Enter a title',
-      abstractText: findTextProblem(abstractText),
-      infoText: findTextProblem(infoText),
+      abstractText: findTextProblem(abstractText, initialValues.abstractText),
+      infoText: findTextProblem(infoText, initialValues.infoText),
     }),
   })
   const titlesField = field('titles')

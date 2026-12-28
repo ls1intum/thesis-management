@@ -2,9 +2,9 @@ import { formatWeekday } from '@/core/utils/date'
 import { formatTime } from '@/core/utils/format'
 import type { IInterviewSlot } from '@/interview/requests/responses/interview'
 
-/** Such as "Monday, 28 December". */
+/** Such as "Monday, 28 December 2026". */
 export const formatSlotDay = ({ startDate }: IInterviewSlot) =>
-  `${formatWeekday(startDate)}, ${startDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`
+  `${formatWeekday(startDate)}, ${startDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}`
 
 /** Such as "10:00 – 10:45". */
 export const formatSlotTime = ({ startDate, endDate }: IInterviewSlot) =>

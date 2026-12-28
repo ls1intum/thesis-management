@@ -107,6 +107,7 @@ export const PlannedPresentations = () => {
         columns={COLUMNS}
       />
       <ListPaginator
+        hideSingleTotal
         label='Pages of the planned presentations'
         total={presentations.totalElements}
         page={page}

@@ -174,6 +174,7 @@ export const DependencyList = ({ dependencies, checked }: IDependencyListProps) 
         />
       )}
       <ListPaginator
+        hideSingleTotal
         label='Pages of the components'
         total={rows.length}
         page={shownPage}

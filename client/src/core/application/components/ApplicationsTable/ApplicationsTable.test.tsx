@@ -41,7 +41,10 @@ const renderTable = (
           } as unknown as IApplicationsContext
         }
       >
-        <ApplicationsTable columns={['title', 'student', 'state', 'type', 'created']} {...props} />
+        <ApplicationsTable
+          columns={['title', 'student', 'state', 'type', 'reviewed', 'created']}
+          {...props}
+        />
       </ApplicationsContext>
     </MemoryRouter>,
   )
@@ -78,6 +81,9 @@ test('sorts by date', async () => {
   )
   await userEvent.click(screen.getByRole('button', { name: 'Submitted' }))
   expect(setSort).toHaveBeenCalledWith({ column: 'createdAt', direction: 'asc' })
+
+  await userEvent.click(screen.getByRole('button', { name: 'Reviewed' }))
+  expect(setSort).toHaveBeenCalledWith(expect.objectContaining({ column: 'reviewedAt' }))
 })
 
 test('says that applications are loading and when there are none', () => {

@@ -1,5 +1,4 @@
 import type { ComponentProps } from 'react'
-import { useState } from 'react'
 import { LinkSimpleIcon } from '@phosphor-icons/react'
 import {
   Button,
@@ -23,18 +22,19 @@ interface ILinkButtonProps extends Pick<
   'tabIndex' | 'onFocus' | 'disabled'
 > {
   editor: Editor
+  opened: boolean
+  onOpenedChange: (opened: boolean) => void
 }
 
 /** Adds a link to the selection, or changes the one at the cursor. */
-export const LinkButton = ({ editor, ...props }: ILinkButtonProps) => {
-  const [opened, setOpened] = useState(false)
+export const LinkButton = ({ editor, opened, onOpenedChange, ...props }: ILinkButtonProps) => {
   const isActive = useEditorState({
     editor,
     selector: ({ editor: latest }) => latest.isActive('link'),
   })
 
   return (
-    <Popover open={opened} onOpenChange={setOpened}>
+    <Popover open={opened} onOpenChange={onOpenedChange}>
       <PopoverTrigger
         render={
           <Button
@@ -51,7 +51,7 @@ export const LinkButton = ({ editor, ...props }: ILinkButtonProps) => {
       <PopoverPortal>
         <PopoverPositioner>
           <PopoverPopup aria-label='Link' finalFocus={() => editor.view.dom}>
-            <LinkForm editor={editor} onDone={() => setOpened(false)} />
+            <LinkForm editor={editor} onDone={() => onOpenedChange(false)} />
           </PopoverPopup>
         </PopoverPositioner>
       </PopoverPortal>

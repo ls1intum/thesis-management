@@ -97,10 +97,15 @@ const COMMANDS = [...TEXT, ...BLOCKS, ...ALIGNMENT, ...HISTORY]
 interface IToolbarProps {
   editor: Editor
   disabled?: boolean
+  /** The form for a link is open. */
+  linkOpened: boolean
+  onLinkOpenedChange: (opened: boolean) => void
 }
 
 /** Formats of the text field. One stop for the Tab key: the arrow keys move between the buttons. */
-export const Toolbar = ({ editor, disabled }: IToolbarProps) => {
+export const Toolbar = (props: IToolbarProps) => {
+  const { editor, disabled, linkOpened, onLinkOpenedChange } = props
+
   const toolbar = useRef<HTMLDivElement>(null)
   const [current, setCurrent] = useState('Bold')
 
@@ -171,7 +176,12 @@ export const Toolbar = ({ editor, disabled }: IToolbarProps) => {
       <div className={classes.group}>{TEXT.map(renderCommand)}</div>
       <div className={classes.group}>
         {BLOCKS.map(renderCommand)}
-        <LinkButton editor={editor} {...buttonProps('Link')} />
+        <LinkButton
+          editor={editor}
+          opened={linkOpened}
+          onOpenedChange={onLinkOpenedChange}
+          {...buttonProps('Link')}
+        />
       </div>
       <div className={classes.group}>{ALIGNMENT.map(renderCommand)}</div>
       <div className={classes.group}>{HISTORY.map(renderCommand)}</div>
