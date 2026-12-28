@@ -164,4 +164,8 @@ FROM (VALUES
 ) AS d (number, start_date)
 WHERE s.slot_id = ('00000000-0000-4000-e800-00000000000' || d.number)::uuid;
 
+-- student-submit-application shows how to upload the documents, so there must not be any in the profile.
+UPDATE users SET cv_filename = NULL, degree_filename = NULL, examination_filename = NULL
+WHERE university_id = 'student4';
+
 COMMIT;

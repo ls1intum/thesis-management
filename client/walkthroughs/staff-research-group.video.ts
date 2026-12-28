@@ -96,18 +96,19 @@ walkthrough('staff-add-group-member', { ...GROUP, prepare: nameNewMember }, asyn
   await video.show(page.getByRole('row', { name: /Nina Hoffmann/ }))
 })
 
+// Changing the role of somebody renews their session. Only choose people who are not the user of another video.
 walkthrough('staff-group-admin', { ...GROUP, prepare: nameNewMember }, async (video, page) => {
   await video.say('Group admins can change the settings and the members of the group.')
   await video.click(page.getByRole('tab', { name: 'Members' }))
 
   await video.say('Open the menu next to the member and choose "Make group admin".')
-  await video.click(page.getByRole('button', { name: 'More actions for Jonas Weber' }))
+  await video.click(page.getByRole('button', { name: 'More actions for Mira Schmid' }))
   await video.click(page.getByRole('menuitem', { name: 'Make group admin' }))
-  await expect(page.getByRole('row', { name: /Jonas Weber.*Group admin/ })).toBeVisible()
+  await expect(page.getByRole('row', { name: /Mira Schmid.*Group admin/ })).toBeVisible()
 
   await video.say('The member keeps the role as supervisor or examiner.')
-  await video.show(page.getByRole('row', { name: /Jonas Weber/ }))
+  await video.show(page.getByRole('row', { name: /Mira Schmid/ }))
 
   await video.say('In the same menu, you can take the admin role away again.')
-  await video.click(page.getByRole('button', { name: 'More actions for Jonas Weber' }))
+  await video.click(page.getByRole('button', { name: 'More actions for Mira Schmid' }))
 })

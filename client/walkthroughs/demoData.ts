@@ -62,7 +62,10 @@ export async function storeDocuments(page: Page) {
     ['CV', 'Curriculum Vitae'],
   ] as const) {
     const field = page.getByRole('group', { name: label, exact: true })
-    await field.getByText(/^Choose a(nother)? file/).waitFor()
+    await field
+      .getByText(/^Choose a(nother)? file/)
+      .filter({ visible: true })
+      .waitFor()
     await field
       .locator('input[type=file]')
       .setInputFiles(await createDocument(page.context(), title, ['Lena Huber']))
