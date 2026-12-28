@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -20,6 +21,7 @@ import de.tum.cit.aet.thesis.core.admin.service.MailingService;
 import de.tum.cit.aet.thesis.core.application.constants.ApplicationState;
 import de.tum.cit.aet.thesis.core.application.entity.Application;
 import de.tum.cit.aet.thesis.core.application.service.ApplicationService;
+import de.tum.cit.aet.thesis.core.exception.request.AccessDeniedException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceInvalidParametersException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
@@ -562,6 +564,28 @@ class InterviewProcessServiceTest {
 		List<InterviewSlot> result = interviewProcessService.getInterviewProcessInterviewSlots(processId, true);
 		assertEquals(1, result.size());
 		assertEquals(futureUnbooked, result.getFirst());
+	}
+
+	@Test
+	void getInterviewProcessInterviewSlots_StaffOfAnArchivedGroup_IsForbidden() {
+		UUID processId = UUID.randomUUID();
+		ResearchGroup archived = new ResearchGroup();
+		archived.setId(UUID.randomUUID());
+		archived.setArchived(true);
+		User supervisor = createUser("Advisor");
+		supervisor.setResearchGroup(archived);
+		when(currentUserProvider.getUser()).thenReturn(supervisor);
+		when(currentUserProvider.isSupervisor()).thenReturn(true);
+		doCallRealMethod().when(currentUserProvider).assertCanAccessResearchGroup(archived);
+
+		InterviewProcess process = new InterviewProcess();
+		Topic topic = new Topic();
+		topic.setResearchGroup(archived);
+		process.setTopic(topic);
+		when(interviewProcessRepository.findById(processId)).thenReturn(Optional.of(process));
+
+		assertThrows(AccessDeniedException.class,
+				() -> interviewProcessService.getInterviewProcessInterviewSlots(processId, false));
 	}
 
 	@Test

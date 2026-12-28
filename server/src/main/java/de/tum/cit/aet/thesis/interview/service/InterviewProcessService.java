@@ -443,6 +443,10 @@ public class InterviewProcessService {
 				.noneMatch(interviewee -> interviewee.getApplication().getUser().getId().equals(currentUserId))) {
 			throw new AccessDeniedException("You can only see the slots of your own interviews.");
 		}
+		if (canManageBookings) {
+			// Also refuses groups that are archived
+			currentUserProvider().assertCanAccessResearchGroup(interviewProcess.getTopic().getResearchGroup());
+		}
 
 		List<InterviewSlot> slots =  interviewProcess.getSlots() == null
 				? new ArrayList<>()
