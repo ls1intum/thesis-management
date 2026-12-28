@@ -16,7 +16,7 @@ import classes from './AddSlotsModal.module.css'
 import segments from './Segments.module.css'
 import { SlotDayEditor } from './SlotDayEditor'
 import type { ISlotLength, ISlotRange } from './slotRanges'
-import { buildSlotRanges, changeTimes, findOverlaps } from './slotRanges'
+import { buildSlotRanges, changeTimes, findOverlaps, isBlocking } from './slotRanges'
 
 interface IAddSlotsModalProps {
   slotModalOpen: boolean
@@ -101,12 +101,11 @@ const SlotsForm = ({ savedSlots, onClose }: ISlotsFormProps) => {
     days[day].some((range) => range.slots.length === 0),
   )
 
-  const problem =
-    overlaps.size > 0
-      ? 'Some slots overlap. Change their times before you save.'
-      : showErrors && incompleteDays.length > 0
-        ? `Complete or remove the slots without a valid time on ${incompleteDays.join(', ')}.`
-        : undefined
+  const problem = isBlocking(overlaps)
+    ? 'Some slots overlap. Change their times before you save.'
+    : showErrors && incompleteDays.length > 0
+      ? `Complete or remove the slots without a valid time on ${incompleteDays.join(', ')}.`
+      : undefined
 
   const toggleDay = (date: Date) => {
     const day = formatDate(date)
@@ -138,7 +137,7 @@ const SlotsForm = ({ savedSlots, onClose }: ISlotsFormProps) => {
   const save = (event: FormEvent) => {
     event.preventDefault()
     setShowErrors(true)
-    if (overlaps.size > 0 || incompleteDays.length > 0) {
+    if (isBlocking(overlaps) || incompleteDays.length > 0) {
       setOpenDays((prev) => [...prev, ...incompleteDays])
       return
     }

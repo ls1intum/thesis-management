@@ -143,6 +143,10 @@ export const buildSlotRanges = (slots: IInterviewSlot[]): ISlotRange[] => {
   ].sort((a, b) => byStart(a.slots[0], b.slots[0]))
 }
 
+/** Booked slots keep their time, so an overlap of only booked ones cannot be solved and must not keep others from being saved. */
+export const isBlocking = (overlaps: ReadonlySet<IInterviewSlot>) =>
+  [...overlaps].some((slot) => !slot.bookedBy)
+
 /** Slots that take place at the same time as another one. */
 export const findOverlaps = (slots: IInterviewSlot[]): ReadonlySet<IInterviewSlot> => {
   const overlaps = new Set<IInterviewSlot>()

@@ -133,11 +133,14 @@ describe('Entries', () => {
       'Describe your skills.',
       'Choose your examination report.',
       'Choose your CV.',
-      'Choose your bachelor report.',
       'Read the privacy notice and agree to it.',
     ]) {
       expect(screen.getByText(message)).toBeInTheDocument()
     }
+    // Not everybody has one already, so nobody is kept from applying
+    expect(screen.getByRole('group', { name: 'Bachelor report' })).not.toHaveTextContent(
+      /choose your/i,
+    )
     expect(updateInformation).not.toHaveBeenCalled()
     expect(screen.getByRole('combobox', { name: /^Gender/ })).toHaveFocus()
   })

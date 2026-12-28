@@ -13,10 +13,12 @@ import { formatThesisType } from '@/core/utils/format'
 
 interface ITopicCardsProps {
   layout?: CardLayout
+  /** The address names the group, so nobody can remove it as a filter. */
+  isGroupFixed?: boolean
 }
 
 /** Topics of the surrounding `TopicsProvider` for people who look for one. */
-export const TopicCards = ({ layout }: ITopicCardsProps) => {
+export const TopicCards = ({ layout, isGroupFixed }: ITopicCardsProps) => {
   const { topics, filters, page, setPage, limit, isLoading } = useTopicsContext()
 
   if (!topics) {
@@ -26,9 +28,11 @@ export const TopicCards = ({ layout }: ITopicCardsProps) => {
   const content = topics.content ?? []
 
   if (content.length === 0) {
-    const isFiltered = [filters.search, filters.types, filters.researchGroupIds].some(
-      (filter) => filter && filter.length > 0,
-    )
+    const isFiltered = [
+      filters.search,
+      filters.types,
+      !isGroupFixed && filters.researchGroupIds,
+    ].some((filter) => filter && filter.length > 0)
     return (
       <EmptyState
         title='No topics found'

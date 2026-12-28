@@ -273,6 +273,11 @@ describe('An application', () => {
       thesisTitle: 'My own idea',
       thesisType: 'GUIDED_RESEARCH',
     })
+
+    // The menu leads to another application
+    await screen.findByRole('heading', { name: 'Application submitted' })
+    await userEvent.click(screen.getByRole('link', { name: 'Menu entry' }))
+    expect(currentStep()).toBe('1Topic')
   })
 
   test('for an own topic goes to the only research group there is', async () => {
@@ -288,10 +293,13 @@ describe('Nobody can apply', () => {
   test.each([
     ['is paused', { ...topic, state: 'PAUSED' }, 'This topic is not accepting applications'],
     ['does not exist', undefined, 'This topic does not exist'],
-  ])('for a topic that %s', (_, data, title) => {
+  ])('for a topic that %s', (state, data, title) => {
     answers['/v2/topics/t1'] = data
     open('/submit-application/t1')
     expect(screen.getByRole('heading', { name: title })).toBeVisible()
+    expect(screen.queryAllByText('Applications are paused at the moment.')).toHaveLength(
+      state === 'is paused' ? 1 : 0,
+    )
     expect(screen.queryByRole('button', { name: 'Save and continue' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Choose another topic' })).toHaveAttribute(
       'href',

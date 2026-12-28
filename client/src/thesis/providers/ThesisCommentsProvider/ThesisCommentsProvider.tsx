@@ -131,7 +131,10 @@ const ThesisCommentsProvider = (props: PropsWithChildren<IThesisCommentsProvider
           },
         )
 
-        if (response.ok) {
+        if (response.ok && page > 0 && comments?.content?.length === 1) {
+          // The page is empty now
+          setPage(page - 1)
+        } else if (response.ok) {
           setComments((prev) => {
             if (!prev) {
               return prev

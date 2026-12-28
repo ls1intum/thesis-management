@@ -149,6 +149,15 @@ describe('Open topics', () => {
     expect(screen.getByText('Change the search or remove a filter.')).toBeVisible()
   })
 
+  test('of a research group without any do not ask to remove a filter', async () => {
+    topics = { totalElements: 0, totalPages: 0 }
+    theses = { totalElements: 0, totalPages: 0 }
+    open('/ase')
+    expect(screen.getByText('There are no open topics at the moment.')).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'Published theses' }))
+    expect(screen.getByText('There are no published theses yet.')).toBeVisible()
+  })
+
   test('of a research group have its name and description', () => {
     open('/ase')
     expect(

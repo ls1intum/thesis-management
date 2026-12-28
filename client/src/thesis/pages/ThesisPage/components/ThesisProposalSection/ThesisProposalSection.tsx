@@ -142,7 +142,9 @@ const ThesisProposalSection = () => {
             description={
               access.supervisor
                 ? 'You can accept the proposal once it is uploaded.'
-                : 'Your supervisor reads the proposal, requests changes or accepts it. Then you can start writing.'
+                : access.student
+                  ? 'Your supervisor reads the proposal, requests changes or accepts it. Then you can start writing.'
+                  : undefined
             }
             actions={
               canUpload && (

@@ -1,7 +1,7 @@
 import type { ReactNode, RefObject } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Button, EmptyState, buttonAttributes } from '@tumaet/ui-react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import type { IApplication } from '@/core/application/requests/responses/application'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import { useTopic } from '@/core/hooks/fetcher'
@@ -41,6 +41,17 @@ export const ApplicationSteps = ({ topicId, application }: IApplicationStepsProp
 
   const hasTopic = Boolean(topicId ?? application) || suggestsTopic
   const step: StepKey = hasTopic ? progress : 'topic'
+
+  // Whoever chooses "Submit application" in the menu again after an application was sent wants to send another one
+  const { key: visit } = useLocation()
+  const [knownVisit, setKnownVisit] = useState(visit)
+  if (visit !== knownVisit) {
+    setKnownVisit(visit)
+    if (progress === 'done') {
+      setSuggestsTopic(false)
+      setProgress('information')
+    }
+  }
 
   // Another topic starts from the beginning, also after an application was submitted
   if (!hasTopic && progress !== 'information') {
@@ -92,7 +103,11 @@ export const ApplicationSteps = ({ topicId, application }: IApplicationStepsProp
       {view === 'unavailable' && (
         <EmptyState
           title={topic ? 'This topic is not accepting applications' : 'This topic does not exist'}
-          description='It may have been closed in the meantime.'
+          description={
+            topic && topic.state === TopicState.PAUSED
+              ? 'Applications are paused at the moment.'
+              : 'It may have been closed in the meantime.'
+          }
           actions={
             <Link to='/submit-application' {...buttonAttributes({ variant: 'outlined' })}>
               Choose another topic

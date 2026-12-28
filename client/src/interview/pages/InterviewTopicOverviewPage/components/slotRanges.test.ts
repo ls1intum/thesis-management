@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import type { IInterviewSlot } from '@/interview/requests/responses/interview'
 import type { ISlotRange } from './slotRanges'
-import { buildSlotRanges, changePlace, changeTimes, createRange, findOverlaps } from './slotRanges'
+import {
+  buildSlotRanges,
+  changePlace,
+  changeTimes,
+  createRange,
+  findOverlaps,
+  isBlocking,
+} from './slotRanges'
 
 const at = (hours: number, minutes = 0) => new Date(2027, 0, 11, hours, minutes)
 
@@ -118,6 +125,13 @@ describe('findOverlaps', () => {
     const later = slot(at(11), at(11, 30))
     const after = slot(at(12), at(13))
     expect([...findOverlaps([after, later, long, within])]).toEqual([long, within, later])
+  })
+
+  it('do not block saving when all of them are booked, because their times cannot be changed', () => {
+    const booked = [slot(at(9), at(10), { bookedBy }), slot(at(9, 30), at(11), { bookedBy })]
+    expect(findOverlaps(booked).size).toBe(2)
+    expect(isBlocking(findOverlaps(booked))).toBe(false)
+    expect(isBlocking(findOverlaps([...booked, slot(at(10, 30), at(11))]))).toBe(true)
   })
 
   it('allows slots right after each other', () => {

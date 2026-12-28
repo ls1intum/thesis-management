@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Message } from '@tumaet/ui-react'
 import { useParams } from 'react-router'
 import PageLoader from '@/core/components/PageLoader/PageLoader'
@@ -18,15 +18,20 @@ const InterviewTopicOverviewPage = () => {
   // `null` if it could not be loaded. The slots and interviewees report what is wrong.
   const [process, setProcess] = useState<IInterviewProcess | null>()
 
+  const loadProcess = useCallback(
+    () =>
+      doRequest<IInterviewProcess>(
+        `/v2/interview-process/${processId}`,
+        { method: 'GET', requiresAuth: true },
+        (res) => setProcess(res.ok ? res.data : null),
+      ),
+    [processId],
+  )
+
   useEffect(() => {
     setProcess(undefined)
-
-    return doRequest<IInterviewProcess>(
-      `/v2/interview-process/${processId}`,
-      { method: 'GET', requiresAuth: true },
-      (res) => setProcess(res.ok ? res.data : null),
-    )
-  }, [processId])
+    return loadProcess()
+  }, [loadProcess])
 
   if (process === undefined) {
     return <PageLoader />
@@ -44,7 +49,8 @@ const InterviewTopicOverviewPage = () => {
       )}
       <InterviewProcessProvider>
         <InterviewSlots disabled={isCompleted} />
-        <IntervieweesList disabled={isCompleted} />
+        {/* Accepting somebody can close the topic, which completes the process */}
+        <IntervieweesList disabled={isCompleted} onDecided={loadProcess} />
       </InterviewProcessProvider>
     </Stack>
   )

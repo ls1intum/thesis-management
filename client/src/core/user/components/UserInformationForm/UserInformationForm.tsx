@@ -138,10 +138,7 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
         required('Choose your examination report.'),
       ),
       cv: findFileProblem(values.cv, required('Choose your CV.')),
-      degreeReport: findFileProblem(
-        values.degreeReport,
-        values.studyDegree === 'BACHELOR' ? undefined : required('Choose your bachelor report.'),
-      ),
+      degreeReport: findFileProblem(values.degreeReport, undefined),
       consent: values.consent ? undefined : 'Read the privacy notice and agree to it.',
     }),
   })
@@ -357,11 +354,7 @@ const UserInformationForm = (props: IUserInformationFormProps) => {
             <UploadArea label='CV' required={requireCompletion} {...documentField('cv')} />
             {/* A stored report has to stay visible, otherwise nobody could see why saving has to wait for it */}
             {(form.values.studyDegree !== 'BACHELOR' || form.values.degreeReport) && (
-              <UploadArea
-                label='Bachelor report'
-                required={requireCompletion && form.values.studyDegree !== 'BACHELOR'}
-                {...documentField('degreeReport')}
-              />
+              <UploadArea label='Bachelor report' {...documentField('degreeReport')} />
             )}
           </div>
         </Section>

@@ -23,11 +23,13 @@ interface IPublishedThesesProps {
   supervisorName: string | undefined
   limit: number
   layout: CardLayout
+  /** The address names the group, so nobody can remove it as a filter. */
+  isGroupFixed: boolean
 }
 
 /** Finished theses that everybody may read. */
 const PublishedTheses = (props: IPublishedThesesProps) => {
-  const { search, supervisorName = '', limit, layout } = props
+  const { search, supervisorName = '', limit, layout, isGroupFixed } = props
 
   const types = props.types.join(',')
   const researchGroupIds = props.researchGroupIds.join(',')
@@ -81,7 +83,7 @@ const PublishedTheses = (props: IPublishedThesesProps) => {
         <EmptyState
           title='No theses found'
           description={
-            search || types || researchGroupIds
+            search || types || (researchGroupIds && !isGroupFixed)
               ? 'Change the search or remove a filter.'
               : 'There are no published theses yet.'
           }

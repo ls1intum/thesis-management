@@ -29,9 +29,11 @@ const STATES = [
 interface IIntervieweesListProps {
   /** The interview process is completed. */
   disabled?: boolean
+  /** Called after somebody was accepted or rejected. */
+  onDecided?: () => void
 }
 
-const IntervieweesList = ({ disabled = false }: IIntervieweesListProps) => {
+const IntervieweesList = ({ disabled = false, onDecided }: IIntervieweesListProps) => {
   const {
     processId,
     interviewees,
@@ -187,7 +189,10 @@ const IntervieweesList = ({ disabled = false }: IIntervieweesListProps) => {
                 }
                 onInvite={() => invite([interviewee])}
                 isSending={sending}
-                onAcceptedOrRejected={() => void fetchPossibleInterviewees(search, state)}
+                onAcceptedOrRejected={() => {
+                  void fetchPossibleInterviewees(search, state)
+                  onDecided?.()
+                }}
               />
             ))}
           </ul>

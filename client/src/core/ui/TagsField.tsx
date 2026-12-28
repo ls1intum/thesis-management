@@ -1,5 +1,5 @@
 import type { KeyboardEvent } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Chip, FormField, Input } from '@tumaet/ui-react'
 import type { IFieldProps } from './field-props'
 import classes from './ui.module.css'
@@ -15,12 +15,41 @@ export const TagsField = (props: ITagsFieldProps) => {
   const { label, hint, required, disabled, onBlur, error, placeholder, value, onChange } = props
 
   const [text, setText] = useState('')
+  // Tags that were added by leaving the field, but are still shown as text. A new row of chips would
+  // move the button that is being clicked away from the mouse pointer.
+  const [unshown, setUnshown] = useState<readonly string[]>([])
 
-  const add = (texts: string) => {
-    const added = texts
+  const showAll = () => {
+    if (unshown.length > 0) {
+      setUnshown([])
+      setText('')
+    }
+  }
+
+  useEffect(() => {
+    if (unshown.length === 0) {
+      return
+    }
+    const show = () => {
+      setUnshown([])
+      setText('')
+    }
+    // Not when the focus moves: that already happens while the mouse button is being pressed
+    const events = ['click', 'keyup', 'pointercancel']
+    events.forEach((event) => window.addEventListener(event, show, true))
+    return () => events.forEach((event) => window.removeEventListener(event, show, true))
+  }, [unshown])
+
+  const shown = value.filter((tag) => !unshown.includes(tag))
+
+  const findNew = (texts: string) =>
+    texts
       .split(',')
       .map((tag) => tag.trim())
       .filter((tag, index, all) => tag && all.indexOf(tag) === index && !value.includes(tag))
+
+  const add = (texts: string) => {
+    const added = findNew(texts)
     setText('')
     if (added.length > 0) {
       onChange([...value, ...added])
@@ -51,14 +80,20 @@ export const TagsField = (props: ITagsFieldProps) => {
               target.value.includes(',') ? add(target.value) : setText(target.value)
             }
             onKeyDown={onKeyDown}
+            onFocus={showAll}
             onBlur={() => {
+              const added = findNew(text)
               add(text)
+              if (added.length > 0) {
+                setText(text)
+                setUnshown(added)
+              }
               onBlur?.()
             }}
           />
-          {value.length > 0 && (
+          {shown.length > 0 && (
             <div className={classes.tags}>
-              {value.map((tag) => (
+              {shown.map((tag) => (
                 <Chip
                   key={tag}
                   label={tag}

@@ -56,6 +56,17 @@ const filesOf = (thesis: IThesis) => {
   return data
 }
 
+/** The name itself, or with a number if the ZIP has a file with this name already, such as `notes (2).pdf`. */
+const findFreeName = (zip: JSZip, filename: string) => {
+  const dot = filename.lastIndexOf('.')
+  const [name, extension] = dot > 0 ? [filename.slice(0, dot), filename.slice(dot)] : [filename, '']
+  let free = filename
+  for (let number = 2; zip.file(free); number++) {
+    free = `${name} (${number})${extension}`
+  }
+  return free
+}
+
 /** Saves the documents of the thesis and the files of its comments as one ZIP file. */
 export const useDownloadAllFiles = (): [boolean, () => Promise<void>] => {
   const { thesis, access } = useLoadedThesisContext()
@@ -116,7 +127,7 @@ export const useDownloadAllFiles = (): [boolean, () => Promise<void>] => {
             type: 'application/octet-stream',
           })
 
-          item.zip.file(item.filename, file)
+          item.zip.file(findFreeName(item.zip, item.filename), file)
         } else {
           return showSimpleError(getApiResponseErrorMessage(response))
         }

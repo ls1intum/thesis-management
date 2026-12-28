@@ -101,10 +101,10 @@ const LandingPage = () => {
       {researchGroupAbbreviation && !researchGroups ? (
         <Loading>Loading topics</Loading>
       ) : search.view === 'PUBLISHED' ? (
-        <PublishedTheses {...filters} limit={PAGE_SIZE} layout={layout} />
+        <PublishedTheses {...filters} limit={PAGE_SIZE} layout={layout} isGroupFixed={!!group} />
       ) : (
         <TopicsProvider limit={PAGE_SIZE} researchSpecific={false} initialFilters={filters}>
-          <TopicCards layout={layout} />
+          <TopicCards layout={layout} isGroupFixed={!!group} />
         </TopicsProvider>
       )}
     </Stack>
