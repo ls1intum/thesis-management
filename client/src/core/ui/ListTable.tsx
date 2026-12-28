@@ -6,6 +6,8 @@ export interface IListColumn<Row> {
   /** Also the name to sort by. On a phone, the column `actions` is next to the first column, without a label. */
   key: string
   title: string
+  /** For a column of buttons that need no heading. Screen readers still read the title. */
+  titleHidden?: boolean
   render: (row: Row) => ReactNode
   sortable?: boolean
   /** For dates and numbers. */
@@ -27,6 +29,8 @@ interface IListTableProps<Row> {
   busy?: boolean
   sort?: IListSort
   onSortChange?: (sort: IListSort) => void
+  /** Aligns the cells of a row at their middle, for rows with one line of text next to a button. */
+  centered?: boolean
   /** Does the same as the link or button in the first column, for clicks next to it. */
   onRowClick?: (row: Row) => void
 }
@@ -35,7 +39,7 @@ const INTERACTIVE = 'a, button, input, select, textarea, label, [role="menu"], [
 
 /** Table of a list. On a phone, every row becomes a block with the column titles next to the values. */
 export const ListTable = <Row,>(props: IListTableProps<Row>) => {
-  const { label, rows, rowKey, columns, busy, sort, onSortChange, onRowClick } = props
+  const { label, rows, rowKey, columns, busy, centered, sort, onSortChange, onRowClick } = props
 
   const openRow = (row: Row) => (event: MouseEvent<HTMLTableRowElement>) => {
     const target = event.target as Element
@@ -49,6 +53,7 @@ export const ListTable = <Row,>(props: IListTableProps<Row>) => {
     <Table
       aria-label={label}
       aria-busy={busy}
+      data-centered={centered || undefined}
       className={classes.table}
       rowHover={Boolean(onRowClick)}
       sortField={sort?.column}
@@ -59,14 +64,14 @@ export const ListTable = <Row,>(props: IListTableProps<Row>) => {
     >
       <thead>
         <tr>
-          {columns.map(({ key, title, sortable }) =>
+          {columns.map(({ key, title, titleHidden, sortable }) =>
             sortable ? (
               <SortableColumnHeader key={key} field={key}>
                 {title}
               </SortableColumnHeader>
             ) : (
               <th key={key} scope='col'>
-                {title}
+                {titleHidden ? <span className={classes.hidden}>{title}</span> : title}
               </th>
             ),
           )}

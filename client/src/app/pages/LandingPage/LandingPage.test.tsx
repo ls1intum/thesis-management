@@ -33,7 +33,8 @@ const topic = {
   topicId: 't1',
   title: 'Automated Code Review',
   state: 'OPEN',
-  thesisTypes: ['BACHELOR', 'MASTER'],
+  // The server returns them in any order
+  thesisTypes: ['MASTER', 'BACHELOR'],
   supervisors: [person('1', 'Grace', 'Hopper')],
   researchGroup: group,
 }
@@ -97,13 +98,21 @@ describe('Open topics', () => {
       'href',
       '/topics/t1',
     )
-    expect(card).toHaveTextContent(
-      'Bachelor Thesis or Master Thesis at Applied Software Engineering',
-    )
+    expect(
+      within(card)
+        .getAllByRole('button')
+        .map(({ textContent }) => textContent),
+    ).toEqual(['BA', 'MA'])
+    expect(card).toHaveTextContent('Applied Software Engineering')
     expect(card).toHaveTextContent('Grace Hopper')
     expect(
       within(card).getByRole('link', { name: 'Apply for Automated Code Review' }),
     ).toHaveAttribute('href', '/submit-application/t1')
+  })
+
+  test('remind people to check their study program', () => {
+    open('/')
+    expect(screen.getByText(/^Check first that your study program/)).toBeVisible()
   })
 
   test('lead to the website of the research group if it has one', () => {
@@ -183,6 +192,12 @@ describe('Open topics', () => {
   })
 })
 
+test('A short thesis type says its full name on click, so that it also works on a phone', async () => {
+  open('/')
+  await userEvent.click(screen.getByRole('button', { name: 'BA, Bachelor Thesis' }))
+  expect(await screen.findByRole('dialog', { name: 'BA' })).toHaveTextContent('Bachelor Thesis')
+})
+
 describe('Published theses', () => {
   test('are one click away and keep the search', async () => {
     open('/?search=anomaly')
@@ -194,7 +209,9 @@ describe('Published theses', () => {
     )
     expect(requests('/v2/published-theses').at(-1)).toMatchObject({ search: 'anomaly', page: 0 })
     const card = screen.getByRole('listitem', { name: 'Anomaly Detection' })
-    expect(card).toHaveTextContent('Master Thesis by Ada Lovelace at Applied Software Engineering')
+    expect(card).toHaveTextContent('Master Thesis')
+    expect(card).toHaveTextContent('by Ada Lovelace')
+    expect(card).toHaveTextContent('Applied Software Engineering')
     expect(within(card).getByRole('link', { name: 'Download Anomaly Detection' })).toHaveAttribute(
       'href',
       expect.stringContaining('/api/v2/published-theses/th1/thesis'),
@@ -223,30 +240,51 @@ describe('Published theses', () => {
   })
 })
 
-describe('List and grid', () => {
-  const layoutOf = (list: string) =>
-    screen.getByRole('list', { name: list }).getAttribute('data-layout')
-
+describe('Grid and list', () => {
   test('are both offered, for topics and for theses, and the choice is remembered', async () => {
     const { unmount } = open('/')
-    expect(layoutOf('Topics')).toBe('list')
+    expect(screen.getByRole('list', { name: 'Topics' })).toBeVisible()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Grid' }))
-    expect(layoutOf('Topics')).toBe('grid')
-    expect(screen.getByRole('link', { name: 'Apply for Automated Code Review' })).toBeVisible()
+    await userEvent.click(screen.getByRole('button', { name: 'List' }))
+    const topicTable = screen.getByRole('table', { name: 'Topics' })
+    const topicRow = within(topicTable).getByRole('row', { name: /Automated Code Review/ })
+    expect(within(topicRow).getByRole('button', { name: 'BA, Bachelor Thesis' })).toBeVisible()
+    expect(within(topicRow).getByRole('button', { name: 'MA, Master Thesis' })).toBeVisible()
+    expect(
+      within(topicRow).getByRole('cell', { name: 'Applied Software Engineering' }),
+    ).toBeVisible()
+    expect(within(topicRow).getByRole('cell', { name: 'Grace Hopper' })).toBeVisible()
+    expect(
+      within(topicRow).getByRole('link', { name: 'Apply for Automated Code Review' }),
+    ).toHaveAttribute('href', '/submit-application/t1')
 
     await userEvent.click(screen.getByRole('button', { name: 'Published theses' }))
-    expect(layoutOf('Published theses')).toBe('grid')
+    const thesisTable = screen.getByRole('table', { name: 'Published theses' })
+    const thesisRow = within(thesisTable).getByRole('row', { name: /Anomaly Detection/ })
+    expect(within(thesisRow).getByRole('cell', { name: 'Master Thesis' })).toBeVisible()
+    expect(within(thesisRow).getByRole('cell', { name: 'Ada Lovelace' })).toBeVisible()
+    await userEvent.click(within(thesisRow).getByRole('button', { name: 'Anomaly Detection' }))
+    expect(await screen.findByRole('dialog', { name: 'Anomaly Detection' })).toBeVisible()
 
     unmount()
     open('/')
-    expect(layoutOf('Topics')).toBe('grid')
+    expect(screen.getByRole('table', { name: 'Topics' })).toBeVisible()
 
-    await userEvent.click(screen.getByRole('button', { name: 'List' }))
-    expect(layoutOf('Topics')).toBe('list')
+    await userEvent.click(screen.getByRole('button', { name: 'Grid' }))
+    expect(screen.getByRole('list', { name: 'Topics' })).toBeVisible()
   })
 
-  test('are not offered on phones, where both look the same', () => {
+  test('name the state instead of the button for paused topics in the list', async () => {
+    topics.content = [{ ...topic, state: 'PAUSED' }]
+    open('/')
+    await userEvent.click(screen.getByRole('button', { name: 'List' }))
+    const row = screen.getByRole('row', { name: /Automated Code Review/ })
+    expect(within(row).getByRole('cell', { name: 'Paused' })).toBeVisible()
+    expect(within(row).queryByRole('link', { name: /^Apply/ })).not.toBeInTheDocument()
+  })
+
+  test('are not offered on phones, which always show the cards', () => {
+    localStorage.setItem('landing_page_layout', JSON.stringify('list'))
     vi.spyOn(window, 'matchMedia').mockImplementation(
       (query) =>
         ({
@@ -258,6 +296,7 @@ describe('List and grid', () => {
     )
     open('/')
     expect(screen.getByRole('list', { name: 'Topics' })).toBeVisible()
+    expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Grid' })).not.toBeInTheDocument()
     vi.restoreAllMocks()
   })

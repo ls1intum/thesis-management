@@ -1,0 +1,37 @@
+@layer app {
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    min-height: 1lh;
+  }
+
+  /* Positioned, so that it lies above the link that reaches over a whole card */
+  .trigger {
+    position: relative;
+    display: inline-flex;
+    padding: 0;
+    border: 0;
+    border-radius: var(--tumaet-ui-radius-md);
+    background: none;
+    cursor: pointer;
+  }
+
+  /* Easier to hit with a finger */
+  .trigger::after {
+    content: '';
+    position: absolute;
+    inset: -0.25rem -0.125rem;
+  }
+
+  /* Looks like the tooltips */
+  .popup {
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+    color: var(--tumaet-ui-tooltip-color);
+    background: var(--tumaet-ui-tooltip-background);
+  }
+}

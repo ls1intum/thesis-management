@@ -145,7 +145,8 @@
     font-size: var(--tumaet-ui-font-size-sm);
     line-height: var(--tumaet-ui-line-height-sm);
     white-space: normal;
-    overflow-wrap: anywhere;
+    /* Not `anywhere`: a table column would shrink until the name breaks inside a word */
+    overflow-wrap: break-word;
   }
 
   .person[data-muted] {

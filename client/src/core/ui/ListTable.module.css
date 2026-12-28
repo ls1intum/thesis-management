@@ -3,6 +3,10 @@
     vertical-align: top;
   }
 
+  .table[data-centered] td {
+    vertical-align: middle;
+  }
+
   /* In line with the title of the section */
   @media (min-width: 701px) {
     .table tr > :first-child {
@@ -28,6 +32,15 @@
 
   .table td[data-nowrap] {
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .hidden {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
     white-space: nowrap;
   }
 
