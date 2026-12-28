@@ -1,4 +1,11 @@
 @layer app {
+  /* Long names may need more space than there is, and the section would cut off the last column */
+  .scroll {
+    /* Contains the hidden column headings, which would widen the page otherwise */
+    position: relative;
+    overflow-x: auto;
+  }
+
   .table td {
     vertical-align: top;
   }

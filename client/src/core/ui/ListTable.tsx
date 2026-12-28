@@ -50,54 +50,56 @@ export const ListTable = <Row,>(props: IListTableProps<Row>) => {
   }
 
   return (
-    <Table
-      aria-label={label}
-      aria-busy={busy}
-      data-centered={centered || undefined}
-      className={classes.table}
-      rowHover={Boolean(onRowClick)}
-      sortField={sort?.column}
-      sortOrder={sort?.direction === 'desc' ? -1 : 1}
-      onSortChange={({ field, order }) =>
-        onSortChange?.({ column: field, direction: order < 0 ? 'desc' : 'asc' })
-      }
-    >
-      <thead>
-        <tr>
-          {columns.map(({ key, title, titleHidden, sortable }) =>
-            sortable ? (
-              <SortableColumnHeader key={key} field={key}>
-                {title}
-              </SortableColumnHeader>
-            ) : (
-              <th key={key} scope='col'>
-                {titleHidden ? <span className={classes.hidden}>{title}</span> : title}
-              </th>
-            ),
-          )}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr
-            key={rowKey(row)}
-            data-clickable={onRowClick ? true : undefined}
-            onClick={onRowClick && openRow(row)}
-          >
-            {columns.map(({ key, title, render, nowrap }, index) => (
-              <td
-                key={key}
-                data-label={index === 0 || key === 'actions' ? undefined : title}
-                data-actions={key === 'actions' ? true : undefined}
-                data-nowrap={nowrap ? true : undefined}
-              >
-                {render(row)}
-              </td>
-            ))}
+    <div className={classes.scroll}>
+      <Table
+        aria-label={label}
+        aria-busy={busy}
+        data-centered={centered || undefined}
+        className={classes.table}
+        rowHover={Boolean(onRowClick)}
+        sortField={sort?.column}
+        sortOrder={sort?.direction === 'desc' ? -1 : 1}
+        onSortChange={({ field, order }) =>
+          onSortChange?.({ column: field, direction: order < 0 ? 'desc' : 'asc' })
+        }
+      >
+        <thead>
+          <tr>
+            {columns.map(({ key, title, titleHidden, sortable }) =>
+              sortable ? (
+                <SortableColumnHeader key={key} field={key}>
+                  {title}
+                </SortableColumnHeader>
+              ) : (
+                <th key={key} scope='col'>
+                  {titleHidden ? <span className={classes.hidden}>{title}</span> : title}
+                </th>
+              ),
+            )}
           </tr>
-        ))}
-      </tbody>
-    </Table>
+        </thead>
+        <tbody>
+          {rows.map((row) => (
+            <tr
+              key={rowKey(row)}
+              data-clickable={onRowClick ? true : undefined}
+              onClick={onRowClick && openRow(row)}
+            >
+              {columns.map(({ key, title, render, nowrap }, index) => (
+                <td
+                  key={key}
+                  data-label={index === 0 || key === 'actions' ? undefined : title}
+                  data-actions={key === 'actions' ? true : undefined}
+                  data-nowrap={nowrap ? true : undefined}
+                >
+                  {render(row)}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+    </div>
   )
 }
 

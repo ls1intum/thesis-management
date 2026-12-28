@@ -129,9 +129,10 @@
     gap: 0.5rem 1rem;
   }
 
+  /* The actions move to another line before they would cover a long name */
   .content {
     display: flex;
-    flex: 1;
+    flex: 1 1 min-content;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.25rem 1rem;
