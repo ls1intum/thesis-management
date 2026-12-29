@@ -112,10 +112,9 @@ public class OpenAiCompatibleChatModel implements ChatModel {
 		putIfSet(body, "temperature",
 				options != null && options.getTemperature() != null ? options.getTemperature() : defaults.temperature());
 		putIfSet(body, "seed", defaults.seed());
-		if (options != null) {
-			putIfSet(body, "max_tokens", options.getMaxTokens());
-			putIfSet(body, "top_p", options.getTopP());
-		}
+		putIfSet(body, "max_tokens",
+				options != null && options.getMaxTokens() != null ? options.getMaxTokens() : defaults.maxTokens());
+		putIfSet(body, "top_p", options != null && options.getTopP() != null ? options.getTopP() : defaults.topP());
 		if (options instanceof ToolCallingChatOptions toolOptions && !CollectionUtils.isEmpty(toolOptions.getToolCallbacks())) {
 			body.put("tools", toolOptions.getToolCallbacks().stream().map(OpenAiCompatibleChatModel::toWireTool).toList());
 		}

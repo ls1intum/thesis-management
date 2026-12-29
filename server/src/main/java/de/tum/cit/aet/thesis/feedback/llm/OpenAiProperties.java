@@ -24,11 +24,14 @@ public record OpenAiProperties(String baseUrl, String apiKey, @DefaultValue("10m
 	 *
 	 * @param model       the name of the model
 	 * @param temperature the sampling temperature
+	 * @param topP        the share of the most probable tokens to sample from
+	 * @param maxTokens   the maximum number of tokens in an answer
 	 * @param seed        the sampling seed
 	 * @param timeout     how long one request may take; takes precedence over the general timeout
-	 * @param extraBody   additional fields of the request body, sent as they are
+	 * @param extraBody   additional fields of the request body, sent as they are, for example for options not listed here
 	 */
-	public record Chat(String model, Double temperature, Integer seed, Duration timeout, Map<String, Object> extraBody) {
+	public record Chat(String model, Double temperature, Double topP, Integer maxTokens, Integer seed, Duration timeout,
+			Map<String, Object> extraBody) {
 		/** Replaces missing additional fields with none. */
 		public Chat {
 			extraBody = extraBody == null ? Map.of() : Map.copyOf(extraBody);

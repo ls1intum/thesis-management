@@ -21,6 +21,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.content.Media;
 import org.springframework.ai.model.chat.client.autoconfigure.ChatClientAutoConfiguration;
 import org.springframework.ai.model.tool.autoconfigure.ToolCallingAutoConfiguration;
@@ -65,7 +66,7 @@ class OpenAiCompatibleChatModelTest {
 
 	private ChatClient client(String basePath, Duration timeout) {
 		OpenAiProperties properties = new OpenAiProperties(server.baseUrl() + basePath, "secret", timeout,
-				new OpenAiProperties.Chat("google/gemma", 1.0, null, null, null));
+				new OpenAiProperties.Chat("google/gemma", 1.0, null, null, null, null, null));
 		return ChatClient.create(new OpenAiCompatibleChatModel(properties, Duration.ofMillis(4)));
 	}
 
@@ -234,6 +235,23 @@ class OpenAiCompatibleChatModelTest {
 						.isEqualTo("Hello"));
 
 		server.verify(1, postRequestedFor(urlEqualTo(PATH)));
+	}
+
+	@Test
+	void configuredLimitsApplyUnlessThePromptHasItsOwn() {
+		server.stubFor(post(PATH).willReturn(okJson(ANSWER)));
+
+		application(true).withPropertyValues("spring.ai.openai.chat.max-tokens=500", "spring.ai.openai.chat.top-p=0.5")
+				.run(context -> {
+					ChatClient client = context.getBean(ChatClient.Builder.class).build();
+					client.prompt().user("configured").call().content();
+					client.prompt().user("own").options(ChatOptions.builder().maxTokens(20).topP(0.9)).call().content();
+				});
+
+		server.verify(1, postRequestedFor(urlEqualTo(PATH)).withRequestBody(equalToJson("""
+				{"max_tokens": 500, "top_p": 0.5, "messages": [{"role": "user", "content": "configured"}]}""", true, true)));
+		server.verify(1, postRequestedFor(urlEqualTo(PATH)).withRequestBody(equalToJson("""
+				{"max_tokens": 20, "top_p": 0.9, "messages": [{"role": "user", "content": "own"}]}""", true, true)));
 	}
 
 	@Test
