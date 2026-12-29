@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { GraduationCapIcon, UserIcon, UsersThreeIcon } from '@phosphor-icons/react'
-import { EmptyState, buttonAttributes } from '@tumaet/ui-react'
+import { EmptyState, Message, buttonAttributes } from '@tumaet/ui-react'
 import PageLoader from '@/core/components/PageLoader/PageLoader'
 import { AuthenticatedFilePreview } from '@/core/components/AuthenticatedFilePreview/AuthenticatedFilePreview'
 import { GLOBAL_CONFIG } from '@/core/config/global'
@@ -23,7 +23,14 @@ import { showSimpleError } from '@/core/utils/notification'
 import type { IPublishedThesis } from '@/thesis/requests/responses/thesis'
 
 // Brings the libraries for formatted text along, which nothing else on the start page needs
-const ThesisData = lazy(() => import('@/thesis/components/ThesisData/ThesisData'))
+const ThesisData = lazy(() =>
+  import('@/thesis/components/ThesisData/ThesisData').catch(() => ({ default: DetailsNotLoaded })),
+)
+
+// For example when the page was opened before a deployment, which replaces the files
+const DetailsNotLoaded = () => (
+  <Message severity='error'>The details could not be loaded. Reload the page to try again.</Message>
+)
 
 interface IPublishedThesesProps {
   search: string
