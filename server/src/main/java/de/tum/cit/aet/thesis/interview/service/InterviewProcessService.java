@@ -11,6 +11,7 @@ import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
 import de.tum.cit.aet.thesis.core.topic.entity.Topic;
 import de.tum.cit.aet.thesis.core.topic.service.TopicService;
+import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.core.utility.HibernateHelper;
 import de.tum.cit.aet.thesis.interview.dto.InterviewSlotDto;
 import de.tum.cit.aet.thesis.interview.dto.UpcomingInterviewDto;
@@ -45,6 +46,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 /** Service for managing interview processes, slots, interviewees, and related business logic. */
@@ -711,12 +713,40 @@ public class InterviewProcessService {
 	}
 
 	/**
-	 * Generates an iCal calendar containing all interview slots for the specified user.
+	 * Generates an iCal calendar containing all interview slots for the specified user. Anybody who knows the user ID
+	 * can open it, so it must not contain who is interviewed or the meeting link.
 	 *
 	 * @param userId the ID of the user
 	 * @return the iCal calendar with interview slot events
 	 */
 	public Calendar getInterviewCalendarForUser(UUID userId) {
+		return createInterviewCalendar(userId, slot -> false);
+	}
+
+	/**
+	 * Generates the iCal calendar for the user's secret address. It names the interviewees and contains the meeting
+	 * links of the slots whose research group the user can still access.
+	 *
+	 * @param user the user
+	 * @return the iCal calendar with interview slot events
+	 */
+	public Calendar getPersonalInterviewCalendar(User user) {
+		return createInterviewCalendar(user.getId(),
+				slot -> canSeeInterviewees(user, slot.getInterviewProcess().getTopic().getResearchGroup()));
+	}
+
+	private boolean canSeeInterviewees(User user, ResearchGroup researchGroup) {
+		if (researchGroup != null && researchGroup.isArchived()) {
+			return false;
+		}
+		if (user.hasAnyGroup("admin")) {
+			return true;
+		}
+		return researchGroup != null && user.getResearchGroup() != null
+				&& researchGroup.getId().equals(user.getResearchGroup().getId());
+	}
+
+	private Calendar createInterviewCalendar(UUID userId, Predicate<InterviewSlot> showsDetails) {
 		String calendarProdId = "-//Thesis Management//Thesis Interviews//EN";
 		Calendar calendar = calendarService.createEmptyCalendar(calendarProdId);
 
@@ -725,26 +755,31 @@ public class InterviewProcessService {
 		List<InterviewSlot> slots = interviewProcessRepository.findAllMyInterviewSlots(userId);
 
 		for (InterviewSlot slot : slots) {
-			calendar.add(calendarService.createVEvent(slot.getId().toString(), createInterviewSlotCalendarEvent(slot)));
+			calendar.add(calendarService.createVEvent(slot.getId().toString(), createInterviewSlotCalendarEvent(slot, showsDetails.test(slot))));
 		}
 
 		return calendar;
 	}
 
-	/**
-	 * The calendar can be opened without a login, so it must not contain who is interviewed or the meeting link.
-	 */
-	private CalendarService.CalendarEvent createInterviewSlotCalendarEvent(InterviewSlot slot) {
+	private CalendarService.CalendarEvent createInterviewSlotCalendarEvent(InterviewSlot slot, boolean showDetails) {
 		String thesisTitle = slot.getInterviewProcess().getTopic().getTitle();
 		String title = "Interview Slot \"" + thesisTitle + "\"";
 		boolean hasLocation = slot.getLocation() != null && !slot.getLocation().isBlank();
 		boolean isOnline = slot.getStreamLink() != null && !slot.getStreamLink().isBlank();
 
+		String booking = slot.getInterviewee() == null ? "Not booked" : "Booked";
+
+		if (showDetails && slot.getInterviewee() != null) {
+			User interviewee = slot.getInterviewee().getApplication().getUser();
+			booking = "Interviewee: " + interviewee.getFirstName() + " " + interviewee.getLastName();
+		}
+
 		return new CalendarService.CalendarEvent(
 				title,
-				hasLocation ? slot.getLocation() : isOnline ? "Online" : null,
+				hasLocation ? slot.getLocation() : isOnline ? (showDetails ? slot.getStreamLink() : "Online") : null,
 				"Title: " + thesisTitle + "\n" +
-						(slot.getInterviewee() == null ? "Not booked" : "Booked") + "\n\n" +
+						(showDetails && isOnline ? "Meeting: " + slot.getStreamLink() + "\n" : "") +
+						booking + "\n\n" +
 						"Details: " + clientHost + "/interviews/" + slot.getInterviewProcess().getId() + "\n",
 				slot.getStartDate(),
 				slot.getEndDate(),

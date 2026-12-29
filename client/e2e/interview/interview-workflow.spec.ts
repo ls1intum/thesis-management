@@ -92,4 +92,32 @@ test.describe('Interview Workflow', () => {
       await expect(states.getByRole('button', { name: state, exact: true })).toBeVisible()
     }
   })
+  test('calendar address shows the interviewees until it is replaced', async ({
+    page,
+    playwright,
+  }) => {
+    await navigateTo(page, `/interviews/${INTERVIEW_PROCESS_ID}`)
+    await page.getByRole('button', { name: 'Subscribe to calendar' }).click({ timeout: 15_000 })
+
+    const address = page
+      .getByRole('dialog', { name: 'Subscribe to calendar' })
+      .getByRole('group', { name: 'Calendar address' })
+      .getByText(/\/interviews\/personal\//)
+    await expect(address).toBeVisible()
+    const url = await address.innerText()
+
+    // Calendar apps cannot log in
+    const calendarApp = await playwright.request.newContext({
+      storageState: { cookies: [], origins: [] },
+    })
+    const calendar = await calendarApp.get(url)
+    expect(calendar.status()).toBe(200)
+    expect((await calendar.text()).replace(/\r?\n[ \t]/g, '')).toMatch(/Interviewee: \w+ User/)
+
+    await page.getByRole('button', { name: 'Create new address' }).click()
+    await expect(address).not.toHaveText(url)
+    expect((await calendarApp.get(url)).status()).toBe(404)
+    expect((await calendarApp.get(await address.innerText())).status()).toBe(200)
+    await calendarApp.dispose()
+  })
 })

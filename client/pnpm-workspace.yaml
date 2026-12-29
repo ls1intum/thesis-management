@@ -1,7 +1,3 @@
-# @tumaet/ui-react 0.3.0 (published 2026-12-27 22:29 UTC) is used before pnpm's 24-hour release cooldown has passed. The
-# exception is pinned to this exact version; remove it once it is older.
-minimumReleaseAgeExclude:
-  - '@tumaet/ui-react@0.3.0'
 # Pin transitive dependency versions across the entire dep tree. These
 # eliminate older / vulnerable copies that ship as transitive deps of
 # vite, vitest, jsdom, etc.
