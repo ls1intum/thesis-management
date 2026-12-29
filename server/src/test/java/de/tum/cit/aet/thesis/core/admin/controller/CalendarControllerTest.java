@@ -8,6 +8,8 @@ import de.tum.cit.aet.thesis.core.application.controller.payload.CreateApplicati
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
 import de.tum.cit.aet.thesis.core.topic.controller.payload.ReplaceTopicPayload;
+import de.tum.cit.aet.thesis.core.user.entity.User;
+import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.interview.controller.payload.BookInterviewSlotPayload;
 import de.tum.cit.aet.thesis.interview.controller.payload.CreateInterviewProcessPayload;
 import de.tum.cit.aet.thesis.interview.controller.payload.CreateInterviewSlotsPayload;
@@ -18,6 +20,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -39,6 +42,12 @@ class CalendarControllerTest extends BaseIntegrationTest {
 
 	@Autowired
 	private ResearchGroupRepository researchGroupRepository;
+
+	@Autowired
+	private UserRepository userRepository;
+
+	@Autowired
+	private JdbcTemplate jdbcTemplate;
 
 	@Nested
 	class PresentationCalendar {
@@ -192,6 +201,61 @@ class CalendarControllerTest extends BaseIntegrationTest {
 			assertThat(calendarResponse).contains("VCALENDAR");
 			assertThat(calendarResponse).contains("VEVENT");
 			assertThat(calendarResponse).contains("Interview Slot");
+			User interviewee = userRepository.findById(student.userId()).orElseThrow();
+			String name = interviewee.getFirstName() + " " + interviewee.getLastName();
+			assertThat(unfold(calendarResponse)).contains("Booked").doesNotContain(name, "meet.example.com");
+
+			// Only the secret address shows who is interviewed and the meeting link
+			String token = requestToken("/v2/calendar/interviews/address", advisorAuth);
+			assertThat(token).hasSizeGreaterThanOrEqualTo(43);
+			assertThat(requestToken("/v2/calendar/interviews/address", advisorAuth)).isEqualTo(token);
+			assertThat(personalCalendar(token)).contains("Interviewee: " + name, "https://meet.example.com", "Not booked");
+
+			// A new address replaces the previous one
+			String newToken = requestToken("/v2/calendar/interviews/address/replace", advisorAuth);
+			assertThat(newToken).isNotEqualTo(token);
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/calendar/interviews/personal/{token}", token))
+					.andExpect(status().isNotFound());
+			assertThat(personalCalendar(newToken)).contains(name);
+
+			// Whoever left the research group keeps the address, but no longer sees the names
+			jdbcTemplate.update("UPDATE users SET research_group_id = NULL WHERE user_id = ?", advisor.userId());
+			assertThat(personalCalendar(newToken)).contains("Booked").doesNotContain(name, "meet.example.com");
+
+			jdbcTemplate.update("DELETE FROM user_groups WHERE user_id = ?", advisor.userId());
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/calendar/interviews/personal/{token}", newToken))
+					.andExpect(status().isNotFound());
+		}
+
+		private String requestToken(String url, String authorization) throws Exception {
+			String response = mockMvc.perform(MockMvcRequestBuilders.post(url).header("Authorization", authorization))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			return objectMapper.readTree(response).get("token").asString();
+		}
+
+		private String personalCalendar(String token) throws Exception {
+			return unfold(mockMvc.perform(MockMvcRequestBuilders.get("/v2/calendar/interviews/personal/{token}", token))
+					.andExpect(status().isOk())
+					.andExpect(content().contentType("text/calendar"))
+					.andReturn().getResponse().getContentAsString());
+		}
+
+		/** Calendars break long lines. */
+		private String unfold(String calendar) {
+			return calendar.replaceAll("\\r?\\n[ \\t]", "");
+		}
+
+		@Test
+		void personalCalendarAddress_IsOnlyForStaff() throws Exception {
+			for (String url : List.of("/v2/calendar/interviews/address", "/v2/calendar/interviews/address/replace")) {
+				mockMvc.perform(MockMvcRequestBuilders.post(url)).andExpect(status().isUnauthorized());
+				mockMvc.perform(MockMvcRequestBuilders.post(url)
+								.header("Authorization", createRandomAuthentication("student")))
+						.andExpect(status().isForbidden());
+			}
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/calendar/interviews/personal/{token}", "unknown"))
+					.andExpect(status().isNotFound());
 		}
 
 		@Test

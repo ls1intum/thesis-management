@@ -19,6 +19,7 @@ import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.core.user.repository.UserGroupRepository;
 import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.core.utility.RetentionUtils;
+import de.tum.cit.aet.thesis.interview.repository.InterviewCalendarRepository;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisRole;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisRoleRepository;
 import org.slf4j.Logger;
@@ -51,6 +52,7 @@ public class UserDeletionService {
 	private final NotificationSettingRepository notificationSettingRepository;
 	private final UploadService uploadService;
 	private final UserSessionService userSessionService;
+	private final InterviewCalendarRepository interviewCalendarRepository;
 	private final Path dataExportPath;
 
 	/**
@@ -67,6 +69,7 @@ public class UserDeletionService {
 	 * @param notificationSettingRepository the notification setting repository
 	 * @param uploadService the upload service
 	 * @param userSessionService the session service, used to end the user's sessions
+	 * @param interviewCalendarRepository the repository of the secret calendar addresses
 	 * @param dataExportPath the data export directory path
 	 */
 	public UserDeletionService(
@@ -81,6 +84,7 @@ public class UserDeletionService {
 			NotificationSettingRepository notificationSettingRepository,
 			UploadService uploadService,
 			UserSessionService userSessionService,
+			InterviewCalendarRepository interviewCalendarRepository,
 			@Value("${thesis-management.data-export.path}") String dataExportPath) {
 		this.userRepository = userRepository;
 		this.thesisRoleRepository = thesisRoleRepository;
@@ -93,6 +97,7 @@ public class UserDeletionService {
 		this.notificationSettingRepository = notificationSettingRepository;
 		this.uploadService = uploadService;
 		this.userSessionService = userSessionService;
+		this.interviewCalendarRepository = interviewCalendarRepository;
 		this.dataExportPath = Path.of(dataExportPath);
 	}
 
@@ -251,6 +256,7 @@ public class UserDeletionService {
 		// Delete user-owned data (safe to do after anonymizeUser since we don't save the User again)
 		notificationSettingRepository.deleteByUserId(userId);
 		userGroupRepository.deleteByUserId(userId);
+		interviewCalendarRepository.deleteByUserId(userId);
 
 		// Delete files after DB operations succeeded (using pre-collected paths)
 		deleteFilePaths(userFilePaths);
@@ -294,6 +300,7 @@ public class UserDeletionService {
 		// Delete notification settings and user groups (not needed during retention)
 		notificationSettingRepository.deleteByUserId(user.getId());
 		userGroupRepository.deleteByUserId(user.getId());
+		interviewCalendarRepository.deleteByUserId(user.getId());
 
 		log.info("Soft-deleted user account {}, full deletion scheduled for {}", user.getId(), earliestDeletion);
 		return new UserDeletionResultDto("DEACTIVATED",
