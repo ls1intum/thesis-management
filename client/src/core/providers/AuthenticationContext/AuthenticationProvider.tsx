@@ -819,6 +819,8 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
         }),
       renewLogin: () =>
         readySignal.then(async () => {
+          const sessionEndVersion = sessionEndVersionRef.current
+
           if (!(await isKeycloakReachable())) {
             showLoginUnavailableNotice(
               'The login service is currently unavailable. Please try again in a few minutes.',
@@ -827,6 +829,10 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
           }
 
           const client = await ensureKeycloak()
+          // Another tab may have logged out in the meantime
+          if (isRecoveryBlocked() || sessionEndVersion !== sessionEndVersionRef.current) {
+            return
+          }
           await client.login({ redirectUri: window.location.href })
         }),
       listCredentials: () =>

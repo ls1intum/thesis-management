@@ -76,6 +76,9 @@ const Probe = () => {
       >
         list credentials
       </button>
+      <button type='button' onClick={() => void auth.renewLogin()}>
+        renew login
+      </button>
       <span data-testid='credentials'>{credentialsResult}</span>
     </div>
   )
@@ -527,6 +530,37 @@ describe('AuthenticationProvider startup', () => {
     await waitFor(() =>
       expect(screen.getByTestId('credentials').textContent).toBe('Log in again to continue.'),
     )
+  })
+
+  it('does not renew the login when a logout began in the meantime', async () => {
+    vi.mocked(session.fetchSession).mockResolvedValue({ csrfToken: 'c', expiresAt: 'x' })
+    const login = vi.fn().mockResolvedValue(undefined)
+    vi.mocked(keycloakClient.ensureKeycloak).mockResolvedValue({ login } as never)
+
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('ab12cde'))
+
+    fireEvent.click(screen.getByRole('button', { name: 'renew login' }))
+    await waitFor(() => expect(login).toHaveBeenCalledOnce())
+
+    // Another tab logs out while this one checks whether Keycloak can be reached
+    let answer: (isReachable: boolean) => void = () => undefined
+    vi.mocked(keycloakClient.isKeycloakReachable).mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve
+      }),
+    )
+    const checks = vi.mocked(keycloakClient.isKeycloakReachable).mock.calls.length
+    fireEvent.click(screen.getByRole('button', { name: 'renew login' }))
+    await waitFor(() =>
+      expect(keycloakClient.isKeycloakReachable).toHaveBeenCalledTimes(checks + 1),
+    )
+    vi.mocked(session.isRecoveryBlocked).mockReturnValue(true)
+    answer(true)
+
+    await waitFor(() => expect(keycloakClient.ensureKeycloak).toHaveBeenCalledTimes(2))
+    await Promise.resolve()
+    expect(login).toHaveBeenCalledOnce()
   })
 
   it('compares the Keycloak login with the user as soon as the user is shown', async () => {

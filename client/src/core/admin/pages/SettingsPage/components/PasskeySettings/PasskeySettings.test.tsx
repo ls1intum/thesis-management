@@ -29,6 +29,17 @@ test('Asks for a new login if the one of Keycloak has expired', async () => {
   expect(auth.renewLogin).toHaveBeenCalledOnce()
 })
 
+test('Says so when the new login cannot be started', async () => {
+  auth.listCredentials.mockRejectedValue(new KeycloakLoginRequiredError())
+  auth.renewLogin.mockRejectedValueOnce(new Error('Storage is not available'))
+  render(<PasskeySettings />)
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Log in again' }))
+  expect(showSimpleError).toHaveBeenCalledWith(
+    'The login could not be started. Please try again later.',
+  )
+})
+
 test('Shows other problems as an error', async () => {
   auth.listCredentials.mockRejectedValue(new Error('Your passkeys could not be loaded.'))
   render(<PasskeySettings />)

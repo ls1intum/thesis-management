@@ -443,8 +443,8 @@ public class InterviewProcessService {
 				.noneMatch(interviewee -> interviewee.getApplication().getUser().getId().equals(currentUserId))) {
 			throw new AccessDeniedException("You can only see the slots of your own interviews.");
 		}
-		if (canManageBookings) {
-			// Also refuses groups that are archived
+		if (canManageBookings || !userIsInvitedToInterviewee(interviewProcess)) {
+			// Also refuses groups that are archived. Invited students still see their appointment to be able to cancel it
 			currentUserProvider().assertCanAccessResearchGroup(interviewProcess.getTopic().getResearchGroup());
 		}
 

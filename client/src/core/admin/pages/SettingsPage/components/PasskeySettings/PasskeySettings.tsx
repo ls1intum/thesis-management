@@ -92,6 +92,14 @@ const PasskeySettings = () => {
     }
   }
 
+  const onRenewLogin = async () => {
+    try {
+      await auth.renewLogin()
+    } catch {
+      showSimpleError('The login could not be started. Please try again later.')
+    }
+  }
+
   if (!auth.isPasskeySupported) {
     return null
   }
@@ -102,7 +110,7 @@ const PasskeySettings = () => {
         <Stack>
           <p>Log in again to manage your passkeys.</p>
           <Row>
-            <Button variant='outlined' severity='secondary' onClick={() => void auth.renewLogin()}>
+            <Button variant='outlined' severity='secondary' onClick={() => void onRenewLogin()}>
               Log in again
             </Button>
           </Row>

@@ -589,6 +589,36 @@ class InterviewProcessServiceTest {
 	}
 
 	@Test
+	void getInterviewProcessInterviewSlots_StudentWithoutInvitationInAnArchivedGroup_IsForbidden() {
+		UUID processId = UUID.randomUUID();
+		ResearchGroup archived = new ResearchGroup();
+		archived.setId(UUID.randomUUID());
+		archived.setArchived(true);
+		User student = createUser("Student");
+		student.setId(UUID.randomUUID());
+		when(currentUserProvider.getUser()).thenReturn(student);
+		doCallRealMethod().when(currentUserProvider).assertCanAccessResearchGroup(archived);
+
+		Application application = new Application();
+		application.setUser(student);
+		Interviewee interviewee = new Interviewee();
+		interviewee.setApplication(application);
+		Topic topic = new Topic();
+		topic.setResearchGroup(archived);
+		InterviewProcess process = new InterviewProcess();
+		process.setTopic(topic);
+		process.setInterviewees(List.of(interviewee));
+		when(interviewProcessRepository.findById(processId)).thenReturn(Optional.of(process));
+
+		assertThrows(AccessDeniedException.class,
+				() -> interviewProcessService.getInterviewProcessInterviewSlots(processId, true));
+
+		// Invited students still see their appointment and can cancel it
+		interviewee.setLastInvited(Instant.now());
+		assertEquals(List.of(), interviewProcessService.getInterviewProcessInterviewSlots(processId, true));
+	}
+
+	@Test
 	void getInterviewee_WhenExists_ReturnsInterviewee() {
 		UUID intervieweeId = UUID.randomUUID();
 		Interviewee interviewee = createInterviewee(UUID.randomUUID(), UUID.randomUUID());
