@@ -1,0 +1,18 @@
+.walkthrough {
+  max-width: 900px;
+  margin: 1.5rem auto;
+}
+
+.walkthrough video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1920 / 1224;
+  border: 1px solid var(--ifm-color-emphasis-300);
+  border-radius: 8px;
+}
+
+.walkthrough figcaption {
+  margin-top: 0.25rem;
+  text-align: center;
+  font-size: 0.875rem;
+}

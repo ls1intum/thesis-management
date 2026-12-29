@@ -55,7 +55,6 @@ const openPasswordLogin = async (page: Page) => {
     if (await isKeycloakPasswordLoginVisible(page, 10_000)) {
       return
     }
-
   }
 
   await expect.poll(() => isKeycloakPasswordLoginVisible(page), { timeout: 30_000 }).toBe(true)
@@ -100,6 +99,7 @@ const TEST_USERS = [
   { name: 'supervisor2', username: 'supervisor2', password: 'supervisor2' },
   { name: 'examiner', username: 'examiner', password: 'examiner' },
   { name: 'examiner2', username: 'examiner2', password: 'examiner2' },
+  { name: 'group-admin', username: 'group-admin', password: 'group-admin' },
   { name: 'admin', username: 'admin', password: 'admin' },
   { name: 'delete_old_thesis', username: 'delete_old_thesis', password: 'delete_old_thesis' },
   {

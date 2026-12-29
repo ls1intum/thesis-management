@@ -62,6 +62,7 @@ export function authStatePath(
     | 'supervisor2'
     | 'examiner'
     | 'examiner2'
+    | 'group-admin'
     | 'admin'
     | 'delete_old_thesis'
     | 'delete_recent_thesis'

@@ -4,7 +4,7 @@ sidebar_position: 2
 description: End-to-end walkthrough of the platform from the student perspective — finding a topic, applying, interviewing, writing, and receiving your grade.
 ---
 
-import VideoEmbed from '@site/src/components/VideoEmbed/VideoEmbed';
+import Walkthrough from '@site/src/components/Walkthrough/Walkthrough';
 
 This guide walks you, the student, through everything the Thesis Management
 platform can do for you — from finding a topic that fits, through writing your
@@ -36,8 +36,8 @@ before logging in, but you will need to sign in to apply.
 The landing page offers:
 
 - A **search bar** that filters topics live as you type.
-- Filters for the **thesis type** (Bachelor, Master, Project, Seminar) and the
-  **research group**. They show what you have chosen, and **All** removes it. The
+- Filters for the **thesis type** (such as Bachelor Thesis or Guided
+  Research) and the **research group**. They show what you have chosen, and **All** removes it. The
   address of the page contains your search, so you can save it as a bookmark or
   share it.
 - A **switch** between _Open topics_ (topics you can still apply to) and
@@ -57,7 +57,7 @@ Two special variants of the landing page pre-filter for you:
   particular supervisor. This link is meant to be shared: any URL a supervisor
   gives you can jump straight to their list.
 
-![Landing page with the list of open topics, the search field and the filter button](/img/screenshots/student-02-landing-topics.png)
+![Landing page with the list of open topics, the search field and the filters](/img/screenshots/student-02-landing-topics.png)
 
 ## 3. Reading a Topic in Detail
 
@@ -112,9 +112,8 @@ You must upload the following **PDF documents** (max 2 MB each):
 - **CV** (required)
 - **Bachelor report** (optional; Bachelor students are not asked for it)
 
-Some research groups configure **custom fields** that appear here (e.g.
-"Which programming languages have you used in projects?"). Fill them in as
-requested.
+There can be additional fields, such as your **GitHub username**. Fill them in
+as requested.
 
 At the bottom you tick the **privacy consent** checkbox confirming that you
 have read the privacy notice. **Save and continue** stores everything in your
@@ -151,30 +150,28 @@ another group, submit a new application.
 
 ![Last step of an application with thesis type, desired start date and motivation](/img/screenshots/student-05-application-motivation.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53606"
-  title="Submit Thesis Application"
-  caption="Walkthrough: submitting a thesis application end-to-end."
+<Walkthrough
+  name="student-submit-application"
+  title="Walkthrough: submitting an application, from the topic to the dashboard"
 />
 
 ## 5. Editing or Tracking an Application
 
-Until a supervisor has reviewed your application you can edit it. Open the
-application from your dashboard and press **Edit** — this opens the same
-wizard as before, but every field is pre-populated, and the final button is
-labelled **Save changes**.
+Until a supervisor has reviewed your application you can edit it. Press **Edit**
+next to the application under **My applications** on your dashboard. The form has
+two steps, _Your information_ and _Your application_, and is already filled in.
+The topic cannot be changed. **Save changes** at the end saves the application.
 
-Applications are subject to **automatic expiration**: if the supervisors do
-not react within the deadline configured by the research group (at least two
-weeks), the platform rejects the application on their behalf and sends you the
-standard rejection email. You are then free to reapply elsewhere.
+If the research group uses **automatic rejection**, the platform rejects
+applications that nobody has decided on after a number of weeks set by the
+group, and sends you the rejection email. This never happens earlier than two
+weeks after you applied. You are then free to apply elsewhere.
 
 !["My applications" on the dashboard with the state of each application](/img/screenshots/student-06-application-list.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53607"
-  title="Edit Thesis Application"
-  caption="Walkthrough: editing an already-submitted application before it is reviewed."
+<Walkthrough
+  name="student-edit-application"
+  title="Walkthrough: editing an application before it is reviewed"
 />
 
 ## 6. Booking an Interview Slot
@@ -202,10 +199,9 @@ If the process has been closed by the research group, you'll see an
 
 ![Interview page after booking: date, time and location, and the button to cancel](/img/screenshots/student-07-interview-booking.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70067"
-  title="Book Interview Slot"
-  caption="Walkthrough: browsing and booking an interview timeslot."
+<Walkthrough
+  name="student-book-interview"
+  title="Walkthrough: choosing and booking an interview slot"
 />
 
 ## 7. Your Thesis Page
@@ -256,10 +252,9 @@ going to work on.
 
 !["Proposal" phase with the preview of the document, the feedback and the file history](/img/screenshots/student-09-proposal.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53608"
-  title="Upload Proposal"
-  caption="Walkthrough: uploading a proposal PDF and reviewing supervisor feedback."
+<Walkthrough
+  name="student-upload-proposal"
+  title="Walkthrough: working through feedback and uploading a new version of the proposal"
 />
 
 ## 9. The Writing Phase
@@ -268,8 +263,8 @@ In the _Thesis_ phase, you upload your actual thesis and any additional
 artefacts.
 
 - The checklist **Before the final submission** contains the **thesis file**
-  (required) and any additional file types configured by your chair (e.g.
-  appendix, code archive, dataset). For each file, it says whether it is
+  (required) and any additional file types that are configured (e.g.
+  the presentation). For each file, it says whether it is
   uploaded, required, or optional.
 - Press **Upload** to add a file, and **New version** to replace it. **Open**
   shows the current version; files that a browser cannot show have
@@ -291,10 +286,9 @@ artefacts.
 
 !["Thesis" phase with the checklist for the final submission, the reminder about the official submission and the preview](/img/screenshots/student-10-writing.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53609"
-  title="Upload Thesis Files"
-  caption="Walkthrough: uploading thesis files and iterating on versions before final submission."
+<Walkthrough
+  name="student-upload-thesis"
+  title="Walkthrough: uploading the files of the thesis and preparing the final submission"
 />
 
 ## 10. Comments and Feedback
@@ -369,10 +363,9 @@ scheduled, ask a supervisor to change it.
 
 !["Create presentation draft" dialog with type, language, date, location, stream link and visibility](/img/screenshots/student-12-presentation-draft.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53604"
-  title="Create Presentation Draft"
-  caption="Walkthrough: drafting a presentation, having it approved, and inviting attendees."
+<Walkthrough
+  name="student-create-presentation"
+  title="Walkthrough: creating the draft of a presentation"
 />
 
 ## 12. Final Submission
@@ -403,19 +396,20 @@ From this point you cannot upload new versions.
 
 ## 14. Overview Page (Gantt Chart)
 
-Open `/overview` for a **Gantt-chart** timeline of your thesis (and any
-earlier theses on your record). Bars are colour-coded by state, and hovering
-a bar shows the timeline details. Filters at the top narrow the view by
-thesis type, state, or free-text search.
+Open `/overview` for a **Gantt-chart** timeline of your running thesis. It also
+contains the running theses of others that are visible to students. Bars are
+colour-coded by state, and hovering a bar shows the timeline details. Filters
+at the top narrow the view by thesis type, state, or free-text search. Choose
+_Finished_ in the filter for the state to see completed theses.
 
-For most students this page shows a single thesis, but it is useful to
-double-check the intended start and end dates.
+The page is useful to double-check the intended start and end dates.
 
 !["Theses overview" with one thesis as a bar whose colors show its states](/img/screenshots/student-14-overview-gantt.png)
 
 ## 15. Settings and Profile
 
-`/settings` has three tabs:
+`/settings` has three tabs. Changes in the first two are saved with **Save
+changes** in the bar that appears at the bottom.
 
 ### My information
 
@@ -427,6 +421,7 @@ you can update it at any time. In particular:
   the server so your IP address is not exposed to third parties.
 - Keep your **study program** and **semester** up to date so that supervisors
   see the current information.
+- Agree to the **privacy notice** before you save.
 
 ### Notification settings
 
@@ -451,20 +446,19 @@ For students the important switches are:
 
 !["Notification settings" with emails about all theses and about single theses](/img/screenshots/student-15-settings-notifications.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53605"
-  title="Manage User Settings"
-  caption="Walkthrough: updating profile, notification, and account settings."
+<Walkthrough
+  name="student-settings"
+  title="Walkthrough: updating profile, notification and account settings"
 />
 
 ## 16. Privacy — Data Export and Account Deletion
 
 The platform is GDPR-compliant. Two features you should know about:
 
-- **Data export** — open `/data-export` (or use the button on the Privacy
-  page) to request a ZIP archive containing all your personal data on the
-  platform: profile, applications, theses, uploads, comments, and
-  assessments. The archive is prepared overnight; you receive an email with
+- **Data export** — open `/data-export` (or use the link on the Privacy page) to
+  request a ZIP archive with your profile, your applications, your theses with
+  their assessments, and the documents of your profile (CV, reports, picture).
+  Comments and the files of your thesis are not included. The archive is prepared overnight; you receive an email with
   a download link once it is ready. Downloads are available for **7 days**,
   and you can request a new export every **7 days**.
 - **Rejected applications** are automatically deleted after **1 year**. Data
@@ -480,5 +474,5 @@ For the full retention policy see [Data Retention Policy](/admin/data-retention)
 - The **Imprint** (`/imprint`) has the legal contact.
 - For direct support write to
   [thesis-management-support.aet@xcit.tum.de](mailto:thesis-management-support.aet@xcit.tum.de).
-- Short **video walk-throughs** for each feature are embedded directly next
+- Short **video walk-throughs** for the most important tasks are embedded directly next
   to the relevant sections of this guide.

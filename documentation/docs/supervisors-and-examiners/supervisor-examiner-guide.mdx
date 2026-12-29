@@ -4,7 +4,7 @@ sidebar_position: 2
 description: End-to-end walkthrough of the platform from the teaching-staff perspective — topics, applications, interviews, thesis supervision, and grading.
 ---
 
-import VideoEmbed from '@site/src/components/VideoEmbed/VideoEmbed';
+import Walkthrough from '@site/src/components/Walkthrough/Walkthrough';
 
 This guide describes the platform from the perspective of teaching staff who
 run the thesis process. Both **Supervisors** and **Examiners** are covered
@@ -41,7 +41,7 @@ needs your attention:
 
 ## 2. Managing Thesis Topics
 
-Open `/topics` to see all topics your account manages. The list shows the title
+Open `/topics` to see all topics of your research group. The list shows the title
 with the thesis types, the examiner, the supervisors, and the creation date.
 The buttons above it choose the state (**Open**, **Paused**, **Draft**,
 **Closed**, **Expired**). The **Open** view also lists paused topics.
@@ -68,10 +68,9 @@ same required fields.
 
 !["Create topic" dialog with title, thesis types, examiner, supervisors, dates and problem statement](/img/screenshots/staff-02-topic-create.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53599"
-  title="Create Thesis Topic"
-  caption="Walkthrough: creating a new thesis topic and publishing it to the landing page."
+<Walkthrough
+  name="staff-create-topic"
+  title="Walkthrough: creating a topic and publishing it on the start page"
 />
 
 ### Editing or Closing a Topic
@@ -133,7 +132,7 @@ For each application you see:
 - The **motivation**, interests, projects, and special skills. A line such as
   "Not filled in: projects" names what the student left out.
 - The topic they applied for. Click its title to read its description.
-- Any custom fields your research group configured.
+- Any additional fields, such as the GitHub username.
 
 Next to the student's name, a link such as **3 applications in this group**
 shows how many applications the student has submitted to your research group,
@@ -178,18 +177,18 @@ applications cannot be deleted because they are linked to a thesis.
 
 !["Review applications" with the list and an opened application, and below it the buttons to accept, add to interviews and reject](/img/screenshots/staff-04-application-review.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53601"
-  title="Review Applications"
-  caption="Walkthrough: reviewing an application and deciding to accept or reject."
+<Walkthrough
+  name="staff-review-application"
+  title="Walkthrough: reviewing an application and accepting it"
 />
 
 ### Application Lifecycle
 
 `NOT_ASSESSED` → `ACCEPTED` (a thesis is created) or `REJECTED`. If you route
-through an interview process, the intermediate state is `INTERVIEWING`. If no
-one acts within the deadline configured by the research group, the
-application is auto-rejected and the standard rejection email is sent.
+through an interview process, the intermediate state is `INTERVIEWING`. If your
+group turned on [automatic rejection](#10-research-group-admin-actions) and no
+one decides in time, the application is rejected and the standard rejection
+email is sent.
 
 If your research group limits the number of open applications per student
 (see [Research Group Admin Actions](#10-research-group-admin-actions)),
@@ -212,16 +211,14 @@ Two entry points:
 
 !["Create interview process" dialog with the search for a topic](/img/screenshots/staff-05-interview-new.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70059"
-  title="Create Interview Process (Interview Page)"
-  caption="Walkthrough: creating an interview process from the interview overview."
+<Walkthrough
+  name="staff-create-interview-process"
+  title="Walkthrough: creating an interview process from the interview overview"
 />
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70060"
-  title="Create Interview Process (Application Page)"
-  caption="Walkthrough: creating an interview process directly from an application."
+<Walkthrough
+  name="staff-interview-from-application"
+  title="Walkthrough: adding a student to the interviews while reviewing the application"
 />
 
 ### The Process Page
@@ -238,8 +235,8 @@ Open a process from the list. The page has two sections:
 - **Interviewees** — the candidates you have added, with their state
   (_Uncontacted_, _Invited_, _Scheduled_, or _Completed_), their interview, and
   their score. You can search for a name and show only one state. **Add
-  interviewees** lists the applicants of the topic who are not part of the
-  process yet.
+  interviewees** lists the applicants of the topic whose application is not
+  assessed yet.
 
 To create or change slots, press **Add or edit slots**:
 
@@ -256,16 +253,14 @@ Slots must not overlap.
 
 ![Page of an interview process with the slots by day and the interviewees with their states](/img/screenshots/staff-06-interview-process.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70061"
-  title="Add Interviewees to Process"
-  caption="Walkthrough: adding candidates to an interview process."
+<Walkthrough
+  name="staff-add-interviewees"
+  title="Walkthrough: adding applicants to an interview process"
 />
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70062"
-  title="Create Interview Slots"
-  caption="Walkthrough: defining available interview timeslots."
+<Walkthrough
+  name="staff-create-interview-slots"
+  title="Walkthrough: adding days and times for interviews"
 />
 
 ### Sending Invitations
@@ -281,22 +276,19 @@ Slots must not overlap.
 
 Students who book, are assigned, or whose interview is cancelled get an email.
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70063"
-  title="Invite Interviewees (Bulk)"
-  caption="Walkthrough: sending invitations to multiple interviewees at once."
+<Walkthrough
+  name="staff-invite-interviewees"
+  title="Walkthrough: inviting several interviewees at once"
 />
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70064"
-  title="Invite Interviewees (Individual)"
-  caption="Walkthrough: sending an invitation to a single interviewee."
+<Walkthrough
+  name="staff-invite-interviewee"
+  title="Walkthrough: inviting one interviewee"
 />
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70065"
-  title="Assign Interviewee"
-  caption="Walkthrough: assigning an interviewee to a specific slot or interviewer."
+<Walkthrough
+  name="staff-assign-interviewee"
+  title="Walkthrough: assigning an interviewee to a slot"
 />
 
 ### Assessing Interviewees
@@ -319,10 +311,9 @@ review page.
 
 ![Assessment of an interviewee with score and note, and the application next to it](/img/screenshots/staff-07-interview-assessment.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70066"
-  title="Assess Interviewees"
-  caption="Walkthrough: scoring and taking notes on interviewees."
+<Walkthrough
+  name="staff-assess-interviewee"
+  title="Walkthrough: scoring an interview and taking notes"
 />
 
 ## 5. Working on a Thesis
@@ -361,8 +352,8 @@ have chosen one of them. The settings of a research group, the email templates,
 your profile and your notification settings work the same way. Dialogs with a
 form show the same message next to their buttons.
 
-Under **Other actions**, you can go back to the **previous state**, for example after a
-mistake, or **close the thesis** if it will not be completed. Closing sets the
+Under **Other actions**, you can press **Revert to previous state**, for example
+after a mistake, or **close the thesis** if it will not be completed. Closing sets the
 state to _Dropped out_ and informs the students by email.
 
 Editing is limited to Supervisors, Examiners, and admins.
@@ -393,16 +384,14 @@ proposal here. You can:
 
 !["Proposal" phase with the preview, the button to accept the proposal and the button to request changes](/img/screenshots/staff-09-proposal.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53602"
-  title="Review Proposal"
-  caption="Walkthrough: reviewing a proposal and either requesting changes or accepting it."
+<Walkthrough
+  name="staff-review-proposal"
+  title="Walkthrough: requesting changes to a proposal and accepting it"
 />
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53600"
-  title="Add Comments"
-  caption="Walkthrough: posting comments and attaching files as feedback for students."
+<Walkthrough
+  name="staff-add-comments"
+  title="Walkthrough: writing comments with files, and internal comments"
 />
 
 ### 5.4 The Writing Phase
@@ -410,7 +399,7 @@ proposal here. You can:
 Once the thesis is in _Writing_, the _Thesis_ phase shows:
 
 - The checklist **Before the final submission** with the **thesis PDF** and any
-  auxiliary file types (appendix, code, data) configured by your chair. It
+  additional file types that are configured, such as the presentation. It
   says which required files are still missing.
 - The **file history** with all versions of these files.
 - A preview of the latest thesis PDF.
@@ -438,10 +427,9 @@ section you can:
 
 ![Drafted presentation with the button "Schedule presentation"](/img/screenshots/staff-10-presentation-approval.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53603"
-  title="Schedule Presentation"
-  caption="Walkthrough: approving a presentation draft and inviting attendees."
+<Walkthrough
+  name="staff-schedule-presentation"
+  title="Walkthrough: scheduling a presentation and inviting guests"
 />
 
 ### 5.6 Assessment
@@ -462,10 +450,9 @@ Students never see it. Press **Add assessment** to open the dialog:
 
 ![Saved assessment with summary, strengths, weaknesses and the suggested grade](/img/screenshots/staff-11-assessment.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53598"
-  title="Submit Thesis Assessment"
-  caption="Walkthrough: filling in the structured assessment and suggesting a grade."
+<Walkthrough
+  name="staff-assess-thesis"
+  title="Walkthrough: writing the assessment and suggesting a grade"
 />
 
 ### 5.7 Final Grade & Completion _(Examiner-only)_
@@ -491,22 +478,21 @@ appears in the student's history.
 
 !["Grade" phase of a finished thesis with the final grade and the feedback](/img/screenshots/staff-12-final-grade.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/53610"
-  title="Add Final Grade + Complete Thesis"
-  caption="Walkthrough (Examiner-only): adding the final grade and completing the thesis."
+<Walkthrough
+  name="staff-final-grade"
+  title="Walkthrough: adding the final grade and completing the thesis, for examiners"
 />
 
 ### 5.8 Visibility
 
 Every thesis has a **visibility** setting that decides who can view it:
 
-| Setting     | Who can view                                                                  |
-|-------------|-------------------------------------------------------------------------------|
-| `PRIVATE`   | Only the assigned Examiner, Supervisor, and Student.                          |
-| `STUDENT`   | Assigned people + all students, and Supervisors and Examiners of the research group. |
-| `INTERNAL`  | Assigned people + Supervisors and Examiners of the research group.            |
-| `PUBLIC`    | Assigned people + all students, and Supervisors and Examiners of the research group. Once the thesis is `FINISHED`, everyone, even without logging in. |
+| Setting      | Who can view                                                                  |
+|--------------|-------------------------------------------------------------------------------|
+| **Private**  | Only the assigned Examiner, Supervisor, and Student.                          |
+| **Students** | Assigned people + all students, and Supervisors and Examiners of the research group. |
+| **Internal** | Assigned people + Supervisors and Examiners of the research group.            |
+| **Public**   | Assigned people + all students, and Supervisors and Examiners of the research group. Once the thesis is finished, everyone, even without logging in. |
 
 Change it in the [configuration](#51-thesis-configuration) of the thesis. The
 full permission matrix is on the [Permissions](./permissions) page.
@@ -656,12 +642,16 @@ Open **Settings → Notification settings**. Staff members see extra options:
 If you are the **head of a research group** or have been given the
 **Group Admin** role, you get access to `/research-groups/<id>` and can:
 
-- Update the group's name, abbreviation, and description.
-- Add or remove **members**.
-- Assign the **Group Admin** role to another member.
-- Configure per-group **settings**:
+- Update the group's name, abbreviation, website, and description.
+- Add **members**: press **Add member** in the tab **Members**, search by name,
+  username or email address, and choose the role Examiner or Supervisor.
+- Choose **Make group admin** in the menu next to a member. **Remove as group
+  admin** takes the role away again. The member stays supervisor or examiner.
+- Configure per-group **settings**, and save them with the bar at the bottom:
   - **Automatic rejection**: the number of weeks (minimum 2) after which
-    applications nobody has reviewed are rejected.
+    applications that nobody has decided on are rejected. The period starts
+    at the application deadline of the topic, otherwise at its intended start,
+    otherwise when the application was sent. Off by default.
   - **Limit open applications per student**: the maximum number of open
     applications (minimum 1) a student can have in the group at the same
     time. Applications that are `NOT_ASSESSED` or `INTERVIEWING` count,
@@ -671,8 +661,14 @@ If you are the **head of a research group** or have been given the
     and the server rejects applications beyond it. Lowering the maximum does
     not change existing applications; it applies only to new ones. Off by
     default.
-  - A **Scientific Writing Guide** link surfaced to students during the
-    writing phase.
+  - **Theses start with a proposal**: turn it off if new theses should start
+    in the writing phase.
+  - The **usual length of a presentation**, which is suggested for new
+    presentation slots.
+  - The **grading scheme**: the components and weights that every assessment
+    starts with.
+  - A link to your **scientific writing guide**. Students with a running thesis
+    in the group get a task on their dashboard that leads to it.
   - The group's **AI Review Guidelines**, which unlock and drive the AI
     review features for every member — see
     [AI Review Guidelines](./ai-review-guidelines).
@@ -704,33 +700,29 @@ cover them in more depth.
 
 ![Settings of a research group with the tabs for general settings, members and emails](/img/screenshots/staff-17-group-settings.png)
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70058"
-  title="Update Research Group Information"
-  caption="Walkthrough: updating general research group details."
+<Walkthrough
+  name="staff-group-information"
+  title="Walkthrough: updating the information about a research group"
 />
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70057"
-  title="Change Research Group Settings"
-  caption="Walkthrough: configuring per-group settings such as application deadlines and custom fields."
+<Walkthrough
+  name="staff-group-settings"
+  title="Walkthrough: setting the writing guide, automatic rejection and the application limit"
 />
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70056"
-  title="Add Members to Research Group"
-  caption="Walkthrough: adding new members to the research group."
+<Walkthrough
+  name="staff-add-group-member"
+  title="Walkthrough: adding a member to the research group"
 />
 
-<VideoEmbed
-  src="https://live.rbg.tum.de/w/artemisintro/70055"
-  title="Make a Member Research Group Admin"
-  caption="Walkthrough: granting the Group Admin role to another member."
+<Walkthrough
+  name="staff-group-admin"
+  title="Walkthrough: making a member a group admin"
 />
 
 ## 11. Getting Help
 
-- Short **video walk-throughs** for every staff feature are embedded
+- Short **video walk-throughs** for the most important tasks are embedded
   directly next to the relevant sections of this guide.
 - The full role-by-role permission matrix lives on the
   [Permissions](./permissions) page.

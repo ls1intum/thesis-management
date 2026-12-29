@@ -31,6 +31,7 @@ node_modules/
 .capture-client-build.log
 client/.screenshot-artifacts/
 client/screenshots/screenshot-report/
+client/.walkthrough-artifacts/
 /documentation/static/files/.$subsystem-decomposition.drawio.bkp
 /test-results
 /server/test-results
