@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { GraduationCapIcon, UserIcon, UsersThreeIcon } from '@phosphor-icons/react'
 import { EmptyState, buttonAttributes } from '@tumaet/ui-react'
+import PageLoader from '@/core/components/PageLoader/PageLoader'
 import { AuthenticatedFilePreview } from '@/core/components/AuthenticatedFilePreview/AuthenticatedFilePreview'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
@@ -19,8 +20,10 @@ import { PersonList } from '@/core/ui/PersonList'
 import { Section } from '@/core/ui/Section'
 import { formatThesisType, formatUser } from '@/core/utils/format'
 import { showSimpleError } from '@/core/utils/notification'
-import ThesisData from '@/thesis/components/ThesisData/ThesisData'
 import type { IPublishedThesis } from '@/thesis/requests/responses/thesis'
+
+// Brings the libraries for formatted text along, which nothing else on the start page needs
+const ThesisData = lazy(() => import('@/thesis/components/ThesisData/ThesisData'))
 
 interface IPublishedThesesProps {
   search: string
@@ -200,7 +203,7 @@ const PublishedTheses = (props: IPublishedThesesProps) => {
       >
         <ModalBody>
           {openedThesis && (
-            <>
+            <Suspense fallback={<PageLoader />}>
               <ThesisData thesis={openedThesis} additionalInformation={['abstract']} />
               <AuthenticatedFilePreview
                 url={`/v2/published-theses/${openedThesis.thesisId}/thesis`}
@@ -208,7 +211,7 @@ const PublishedTheses = (props: IPublishedThesesProps) => {
                 type='pdf'
                 requiresAuth={false}
               />
-            </>
+            </Suspense>
           )}
         </ModalBody>
       </Modal>

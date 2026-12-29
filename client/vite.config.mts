@@ -51,14 +51,15 @@ export default defineConfig(({ command, mode }) => {
     },
     build: {
       outDir: 'build',
-      // The vendors chunk (~1.9 MB minified, ~590 kB gzip) is intentionally one cached file.
+      // The vendors chunk (~700 kB minified, ~210 kB gzip) is intentionally one cached file.
       chunkSizeWarningLimit: 2048,
       rolldownOptions: {
         output: {
-          // Keep third-party code in its own long-lived chunk, so a deployment that only
-          // changes application code does not invalidate the cached libraries.
+          // Keep the third-party code that every page needs in its own long-lived chunk, so a
+          // deployment that only changes application code does not invalidate it in the cache.
+          // Libraries for single pages, such as the text editor, are only loaded with these pages.
           codeSplitting: {
-            groups: [{ name: 'vendors', test: /[\\/]node_modules[\\/]/ }],
+            groups: [{ name: 'vendors', test: /[\\/]node_modules[\\/]/, tags: ['$initial'] }],
           },
         },
       },
