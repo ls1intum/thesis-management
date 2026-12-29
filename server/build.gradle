@@ -50,13 +50,13 @@ repositories {
 	mavenCentral()
 }
 
-// Override Spring Boot's managed Jackson 2 BOM (default 2.21.9) up to 2.23.0.
+// Override Spring Boot's managed Jackson 2 BOM (default 2.21.9) up to 2.23.1.
 // iText requests a jackson-databind 2.22.x release to fix CVE-2026-54515, but the
 // Spring Boot 4.2.1 BOM otherwise constrains Jackson 2.x back down to the
 // vulnerable 2.21.x on the runtime classpath. Bumping the BOM property lets the
 // patched release resolve. Verify with:
 //   ./gradlew dependencyInsight --dependency jackson-databind --configuration runtimeClasspath
-ext['jackson-2-bom.version'] = '2.23.0'
+ext['jackson-2-bom.version'] = '2.23.1'
 
 // The Spring Boot BOM manages Logback 1.5.x; use the newer 1.6 line
 ext['logback.version'] = '1.6.10'
