@@ -1,6 +1,6 @@
 package de.tum.cit.aet.thesis.feedback.eval;
 
-import de.tum.cit.aet.thesis.feedback.config.ChatClientTimeoutConfig;
+import de.tum.cit.aet.thesis.feedback.llm.OpenAiChatModelConfig;
 import de.tum.cit.aet.thesis.feedback.model.ReviewCategory;
 import de.tum.cit.aet.thesis.feedback.review.AgenticReviewer;
 import de.tum.cit.aet.thesis.feedback.review.CategoryCandidates;
@@ -10,14 +10,10 @@ import de.tum.cit.aet.thesis.feedback.review.ReviewRunMetrics;
 import de.tum.cit.aet.thesis.feedback.review.SinglePromptReviewer;
 import de.tum.cit.aet.thesis.feedback.service.PdfService;
 import org.springframework.ai.model.chat.client.autoconfigure.ChatClientAutoConfiguration;
-import org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration;
 import org.springframework.ai.model.tool.autoconfigure.ToolCallingAutoConfiguration;
-import org.springframework.ai.retry.autoconfigure.SpringAiRetryAutoConfiguration;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.jackson.autoconfigure.JacksonAutoConfiguration;
-import org.springframework.boot.restclient.autoconfigure.RestClientAutoConfiguration;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.webclient.autoconfigure.WebClientAutoConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 
@@ -31,8 +27,8 @@ import java.util.Map;
  * The server configuration one cell of the sweep runs under: the real review pipeline and nothing
  * else.
  *
- * <p>Only Spring AI's chat beans are auto-configured, plus the HTTP, Jackson, retry and tool-calling
- * beans they need. No datasource, JPA, Liquibase, Keycloak, or web server — a review needs none of
+ * <p>Only Spring AI's chat beans are auto-configured, plus the Jackson and tool-calling beans they
+ * need. No datasource, JPA, Liquibase, Keycloak, or web server — a review needs none of
  * them, and leaving them out means a configuration boots in under a second, which matters when the
  * sweep boots one per model-and-strategy combination.
  *
@@ -41,8 +37,7 @@ import java.util.Map;
  * intact, so each cell gets its reviewer the same way production does — from
  * {@code thesis-management.ai.reviewer}. An evaluation that hand-constructed the strategy it is measuring would not be measuring the shipped one.
  *
- * <p>{@link ChatClientTimeoutConfig} comes along because without it every call reverts to Spring
- * AI's 60-second default and a full review is cut off mid-generation.
+ * <p>{@link OpenAiChatModelConfig} provides the same chat model as in production.
  *
  * <p>It is a {@link TestConfiguration} rather than a plain configuration because it sits under the
  * application's component-scan root: a plain one would be picked up by every {@code @SpringBootTest}
@@ -51,15 +46,11 @@ import java.util.Map;
  */
 @TestConfiguration(proxyBeanMethods = false)
 @ImportAutoConfiguration({
-		RestClientAutoConfiguration.class,
-		WebClientAutoConfiguration.class,
 		JacksonAutoConfiguration.class,
-		SpringAiRetryAutoConfiguration.class,
 		ToolCallingAutoConfiguration.class,
-		OpenAiChatAutoConfiguration.class,
 		ChatClientAutoConfiguration.class,
 })
-@Import({ChatClientTimeoutConfig.class, PdfService.class, SinglePromptReviewer.class, CategoryFanOutReviewer.class,
+@Import({OpenAiChatModelConfig.class, PdfService.class, SinglePromptReviewer.class, CategoryFanOutReviewer.class,
 		AgenticReviewer.class})
 public class EvalContext {
 

@@ -32,7 +32,7 @@ jobs:
       - name: Run server checkstyle
         working-directory: ./server
         run: |
-          ./gradlew checkstyleMain checkstyleTest
+          ./gradlew checkstyleMain checkstyleTest verifyRuntimeLibraries
 
       # Run tests with coverage for server
       - name: Run server tests with coverage

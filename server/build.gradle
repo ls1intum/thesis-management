@@ -16,10 +16,9 @@ group = "de.tum.cit.aet.thesis"
 version = "5.0.0"
 description = "Thesis Management"
 
-// The explicit Tomcat and Netty version overrides that previously pulled security
-// fixes ahead of the BOM are no longer needed: the Spring Boot 4.2.1 BOM now manages
-// Tomcat 11.0.30 and Netty 4.2.22.Final, so we let the BOM manage both rather than
-// risk pinning to an older release.
+// The explicit Tomcat version override that previously pulled security fixes ahead of the
+// BOM is no longer needed: the Spring Boot 4.2.1 BOM now manages Tomcat 11.0.30, so we let
+// the BOM manage it rather than risk pinning to an older release.
 
 gitProperties {
     // The plugin walks up from the project dir to auto-detect the .git
@@ -64,11 +63,19 @@ ext['logback.version'] = '1.6.10'
 
 // Exclude Jackson 2.x databind from compile classpath to prevent accidental usage.
 // Jackson 3.x (tools.jackson) is the primary Jackson version in Spring Boot 4.x.
-// Jackson 2.x remains on the runtime classpath for third-party libraries (java-jwt, itext).
+// Jackson 2.x remains on the runtime classpath for third-party libraries (itext).
 configurations.configureEach {
 	if (it.name == "compileClasspath" || it.name == "testCompileClasspath") {
 		exclude group: "com.fasterxml.jackson.core", module: "jackson-databind"
 	}
+}
+
+// Transitive dependencies that only serve features the server does not use
+configurations.configureEach {
+	// Token counting for text splitting and embeddings of Spring AI
+	exclude group: "com.knuddels", module: "jtokkit"
+	// CSV files in Liquibase changelogs (loadData)
+	exclude group: "com.opencsv", module: "opencsv"
 }
 
 dependencies {
@@ -78,7 +85,6 @@ dependencies {
 	implementation "org.springframework.boot:spring-boot-starter-mail"
 	// SMTP reply codes of failed deliveries (MailDeliveryService); already on the runtime classpath through the mail starter
 	implementation "org.eclipse.angus:angus-mail"
-	implementation "org.springframework.boot:spring-boot-starter-webflux"
 	implementation "org.springframework.boot:spring-boot-starter-security"
 	implementation "org.springframework.boot:spring-boot-starter-security-oauth2-resource-server"
 	implementation "org.springframework.boot:spring-boot-starter-thymeleaf"
@@ -87,33 +93,41 @@ dependencies {
 
 	implementation platform("org.springframework.ai:spring-ai-bom:2.1.1")
 	implementation "org.springframework.ai:spring-ai-pdf-document-reader"
-	implementation 'org.springframework.ai:spring-ai-starter-model-openai'
+	// Not the starter for OpenAI, whose SDK alone has 75 MB: OpenAiCompatibleChatModel sends the requests instead
+	implementation "org.springframework.ai:spring-ai-client-chat"
+	implementation "org.springframework.ai:spring-ai-autoconfigure-model-chat-client"
+	implementation "org.springframework.ai:spring-ai-autoconfigure-model-tool"
 
 	developmentOnly "org.springframework.boot:spring-boot-devtools"
 
-    implementation "org.hibernate.orm:hibernate-core"
-    implementation "org.hibernate.orm:hibernate-envers"
-	
-	// Avoid outdated version to prevent security issues
-	implementation("net.minidev:json-smart") { version { 				strictly "2.6.1" } }
+	implementation "org.hibernate.orm:hibernate-core"
 
 	implementation "org.springframework.boot:spring-boot-starter-liquibase"
 	implementation "org.postgresql:postgresql:42.7.15"
 
 	implementation "commons-io:commons-io:2.22.0"
 	implementation "org.mnode.ical4j:ical4j:4.5.2"
-	implementation "com.itextpdf:itext-core:9.8.2"
+	// The modules of iText that are used, instead of the bundle itext-core, which adds signatures, barcodes and hyphenation
+	implementation "com.itextpdf:kernel:${itext_version}"
+	implementation "com.itextpdf:layout:${itext_version}"
+	implementation "com.itextpdf:io:${itext_version}"
+	implementation "com.itextpdf:styled-xml-parser:${itext_version}"
+	// Character maps for Chinese, Japanese and Korean text in uploaded documents
+	runtimeOnly "com.itextpdf:font-asian:${itext_version}"
 	implementation "com.itextpdf:html2pdf:6.3.4"
-	implementation "com.auth0:java-jwt:4.6.2"
+	constraints {
+		["bouncy-castle-connector", "commons", "forms", "pdfa", "pdfua", "svg"].each { module ->
+			implementation("com.itextpdf:${module}:${itext_version}") {
+				because "html2pdf asks for an older version, and all modules of iText must have the same one"
+			}
+		}
+	}
 
 	// Use the latest version of commons-lang3 to avoid security issues
 	implementation "org.apache.commons:commons-lang3:${commons_lang3_version}"
 
 	implementation "ch.qos.logback:logback-classic:"
 	implementation "ch.qos.logback:logback-core:"
-
-	// use newest version of commons-compress to avoid security issues through outdated dependencies
-	implementation "org.apache.commons:commons-compress:1.28.0"
 
 	// Semantic version comparison for SBOM vulnerability range matching
 	implementation "com.vdurmont:semver4j:3.1.0"
@@ -130,6 +144,13 @@ dependencies {
 
 	testImplementation "org.mockito:mockito-core:5.25.0"
 	testImplementation "org.mockito:mockito-junit-jupiter:5.25.0"
+
+	testImplementation "com.auth0:java-jwt:4.6.2"
+	constraints {
+		// Newer than what the test libraries ask for, to avoid security issues
+		testImplementation "net.minidev:json-smart:2.6.1"
+		testImplementation "org.apache.commons:commons-compress:1.28.0"
+	}
 
 	testImplementation "org.testcontainers:testcontainers:${test_container_version}"
 	testImplementation "org.testcontainers:testcontainers-junit-jupiter:${test_container_version}"
@@ -166,6 +187,11 @@ configurations.configureEach {
 
 springBoot {
 	buildInfo()
+}
+
+// Only build the executable JAR, not a second one without the libraries
+tasks.named("jar") {
+	enabled = false
 }
 
 sourceSets {
@@ -395,3 +421,5 @@ cyclonedxBom {
 // Code formatting:            ./gradlew spotlessApply
 // Check formatting:           ./gradlew spotlessCheck
 // Checkstyle:                 ./gradlew checkstyleMain checkstyleTest
+
+apply from: "gradle/dependency-hygiene.gradle"

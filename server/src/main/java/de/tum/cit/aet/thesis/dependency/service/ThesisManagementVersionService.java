@@ -4,13 +4,14 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.vdurmont.semver4j.Semver;
 import com.vdurmont.semver4j.SemverException;
+import de.tum.cit.aet.thesis.core.utility.HttpRequestFactories;
 import de.tum.cit.aet.thesis.dependency.dto.ThesisManagementVersionDTO;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.stereotype.Service;
-import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.client.RestClient;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -28,7 +29,9 @@ public class ThesisManagementVersionService {
 
 	private static final Duration CACHE_TTL = Duration.ofHours(24);
 
-	private final WebClient gitHubWebClient;
+	private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
+
+	private final RestClient gitHubClient;
 
 	private final BuildProperties buildProperties;
 
@@ -55,7 +58,8 @@ public class ThesisManagementVersionService {
 		this.buildProperties = buildProperties;
 		this.gitHubRepo = gitHubRepo;
 		this.gitHubApiBaseUrl = gitHubApiBaseUrl.replaceAll("/+$", "");
-		this.gitHubWebClient = WebClient.builder()
+		this.gitHubClient = RestClient.builder()
+				.requestFactory(HttpRequestFactories.withReadTimeout(REQUEST_TIMEOUT))
 				.defaultHeader("Accept", "application/vnd.github+json")
 				.defaultHeader("User-Agent", "ThesisManagement-Version-Check")
 				.build();
@@ -88,11 +92,10 @@ public class ThesisManagementVersionService {
 		String currentVersion = buildProperties.getVersion();
 		String url = gitHubApiBaseUrl + "/repos/" + gitHubRepo + "/releases/latest";
 		try {
-			GitHubReleaseResponse release = gitHubWebClient.get()
+			GitHubReleaseResponse release = gitHubClient.get()
 					.uri(url)
 					.retrieve()
-					.bodyToMono(GitHubReleaseResponse.class)
-					.block(Duration.ofSeconds(30));
+					.body(GitHubReleaseResponse.class);
 
 			if (release == null || release.tagName() == null) {
 				return new ThesisManagementVersionDTO(currentVersion, null, false, null, null, Instant.now().toString());
