@@ -1,7 +1,6 @@
 package de.tum.cit.aet.thesis;
 
 import de.tum.cit.aet.thesis.core.utility.TimeLogUtil;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
@@ -53,7 +52,7 @@ public class ThesisManagementApplication {
 		String gitCommitId = gitProperties != null ? gitProperties.getShortCommitId() : "unknown";
 		String gitBranch = gitProperties != null ? gitProperties.getBranch() : "unknown";
 		String contextPath = env.getProperty("server.servlet.context-path");
-		if (StringUtils.isBlank(contextPath)) {
+		if (contextPath == null || contextPath.isBlank()) {
 			contextPath = "/";
 		}
 		String hostAddress = "localhost";

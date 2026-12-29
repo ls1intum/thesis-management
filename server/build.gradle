@@ -103,9 +103,8 @@ dependencies {
 	implementation "org.hibernate.orm:hibernate-core"
 
 	implementation "org.springframework.boot:spring-boot-starter-liquibase"
-	implementation "org.postgresql:postgresql:42.7.15"
+	implementation "org.postgresql:postgresql"
 
-	implementation "commons-io:commons-io:2.22.0"
 	implementation "org.mnode.ical4j:ical4j:4.5.2"
 	// The modules of iText that are used, instead of the bundle itext-core, which adds signatures, barcodes and hyphenation
 	implementation "com.itextpdf:kernel:${itext_version}"
@@ -123,17 +122,14 @@ dependencies {
 		}
 	}
 
-	// Use the latest version of commons-lang3 to avoid security issues
-	implementation "org.apache.commons:commons-lang3:${commons_lang3_version}"
-
 	implementation "ch.qos.logback:logback-classic:"
 	implementation "ch.qos.logback:logback-core:"
 
 	// Semantic version comparison for SBOM vulnerability range matching
-	implementation "com.vdurmont:semver4j:3.1.0"
+	implementation "org.semver4j:semver4j:6.2.0"
 
-	compileOnly "org.projectlombok:lombok:1.18.48"
-	annotationProcessor "org.projectlombok:lombok:1.18.48"
+	compileOnly "org.projectlombok:lombok"
+	annotationProcessor "org.projectlombok:lombok"
 
 	testImplementation("org.springframework.boot:spring-boot-starter-test") {
 		exclude group: "org.junit.vintage", module: "junit-vintage-engine"
@@ -142,36 +138,19 @@ dependencies {
 	}
 	testImplementation "org.springframework.boot:spring-boot-starter-webmvc-test"
 
-	testImplementation "org.mockito:mockito-core:5.25.0"
-	testImplementation "org.mockito:mockito-junit-jupiter:5.25.0"
-
-	testImplementation "com.auth0:java-jwt:4.6.2"
 	constraints {
 		// Newer than what the test libraries ask for, to avoid security issues
-		testImplementation "net.minidev:json-smart:2.6.1"
 		testImplementation "org.apache.commons:commons-compress:1.28.0"
 	}
 
-	testImplementation "org.testcontainers:testcontainers:${test_container_version}"
-	testImplementation "org.testcontainers:testcontainers-junit-jupiter:${test_container_version}"
-	testImplementation "org.testcontainers:testcontainers-jdbc:${test_container_version}"
-	testImplementation "org.testcontainers:testcontainers-database-commons:${test_container_version}"
-	testImplementation "org.testcontainers:testcontainers-postgresql:${test_container_version}"
-
+	testImplementation "org.testcontainers:testcontainers-junit-jupiter"
+	testImplementation "org.testcontainers:testcontainers-postgresql"
 	testImplementation "com.github.dasniko:testcontainers-keycloak:4.4.1"
 
 	testImplementation "com.icegreen:greenmail-junit5:2.1.19"
 	testImplementation "org.wiremock:wiremock-standalone:3.13.3"
 
-	testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
-	testImplementation "org.junit.jupiter:junit-jupiter-api:${junit_version}"
-	testImplementation "org.junit.jupiter:junit-jupiter-engine:${junit_version}"
-	testImplementation "org.junit.jupiter:junit-jupiter-params:${junit_version}"
-
-	// NOTE: make sure this corresponds to the version used for JUnit in the testImplementation
-	testImplementation "org.junit.platform:junit-platform-commons:${junit_version}"
-	testImplementation "org.junit.platform:junit-platform-engine:${junit_version}"
-	testRuntimeOnly "org.junit.platform:junit-platform-launcher:${junit_version}"
+	testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
 // Force a non-vulnerable plexus-utils across all configurations (Checkstyle's Doxia pulls in 3.3.0,

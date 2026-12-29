@@ -12,6 +12,7 @@ import de.tum.cit.aet.thesis.core.group.repository.EmailTemplateRepository;
 import de.tum.cit.aet.thesis.core.upload.service.UploadService;
 import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.core.utility.DataFormatter;
+import de.tum.cit.aet.thesis.core.utility.FileNames;
 import de.tum.cit.aet.thesis.core.utility.MailBuilder;
 import de.tum.cit.aet.thesis.core.utility.MailConfig;
 import de.tum.cit.aet.thesis.core.utility.MailDeliveryService;
@@ -27,7 +28,6 @@ import de.tum.cit.aet.thesis.thesis.entity.Thesis;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisAssessment;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisComment;
 import de.tum.cit.aet.thesis.thesis.entity.ThesisFeedback;
-import org.apache.commons.io.FilenameUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -777,7 +777,7 @@ public class MailingService {
 		}
 
 		if (originalFilename != null && !originalFilename.isBlank()) {
-			builder.append(".").append(FilenameUtils.getExtension(originalFilename));
+			builder.append(".").append(FileNames.extensionOf(originalFilename));
 		} else {
 			builder.append(".pdf");
 		}
@@ -862,7 +862,7 @@ public class MailingService {
 		}
 
 		if (originalFilename != null && !originalFilename.isBlank()) {
-			builder.append(".").append(FilenameUtils.getExtension(originalFilename));
+			builder.append(".").append(FileNames.extensionOf(originalFilename));
 		} else {
 			builder.append(".pdf");
 		}

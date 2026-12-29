@@ -47,9 +47,6 @@ vi.mock('@/core/requests/request', () => ({
 
 vi.mock('@/core/utils/notification', () => ({ showSimpleError: vi.fn() }))
 
-const fakeJwt = (claims: Record<string, unknown>) =>
-  `${btoa(JSON.stringify({ alg: 'none' }))}.${btoa(JSON.stringify(claims))}.signature`
-
 const Probe = () => {
   const auth = useAuthenticationContext()
   const [credentialsResult, setCredentialsResult] = useState('')
@@ -475,7 +472,8 @@ describe('AuthenticationProvider startup', () => {
     vi.mocked(keycloakClient.ensureSsoChecked).mockResolvedValue(true)
     vi.mocked(keycloakClient.getKeycloak).mockReturnValue({
       authenticated: true,
-      token: fakeJwt({ preferred_username: 'bob' }),
+      token: 'kc-token',
+      tokenParsed: { preferred_username: 'bob' },
       updateToken: vi.fn().mockResolvedValue(true),
     } as never)
 
@@ -499,7 +497,8 @@ describe('AuthenticationProvider startup', () => {
     vi.mocked(keycloakClient.ensureSsoChecked).mockResolvedValue(true)
     vi.mocked(keycloakClient.getKeycloak).mockReturnValue({
       authenticated: true,
-      token: fakeJwt({ preferred_username: 'ab12cde' }),
+      token: 'kc-token',
+      tokenParsed: { preferred_username: 'ab12cde' },
       updateToken: vi.fn().mockResolvedValue(true),
     } as never)
 
@@ -536,7 +535,8 @@ describe('AuthenticationProvider startup', () => {
     vi.mocked(session.fetchSession).mockResolvedValue({ csrfToken: 'c', expiresAt: 'x' })
     vi.mocked(keycloakClient.getKeycloak).mockReturnValue({
       authenticated: true,
-      token: fakeJwt({ preferred_username: 'ab12cde' }),
+      token: 'kc-token',
+      tokenParsed: { preferred_username: 'ab12cde' },
       updateToken: vi.fn().mockResolvedValue(false),
     } as never)
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
@@ -589,7 +589,8 @@ describe('AuthenticationProvider startup', () => {
     vi.mocked(keycloakClient.ensureSsoChecked).mockResolvedValue(true)
     vi.mocked(keycloakClient.getKeycloak).mockReturnValue({
       authenticated: true,
-      token: fakeJwt({ preferred_username: 'ab12cde' }),
+      token: 'kc-token',
+      tokenParsed: { preferred_username: 'ab12cde' },
       updateToken: vi.fn().mockResolvedValue(true),
     } as never)
 
