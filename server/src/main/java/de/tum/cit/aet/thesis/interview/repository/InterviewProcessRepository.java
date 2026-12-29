@@ -2,12 +2,15 @@ package de.tum.cit.aet.thesis.interview.repository;
 
 import de.tum.cit.aet.thesis.interview.entity.InterviewProcess;
 import de.tum.cit.aet.thesis.interview.entity.InterviewSlot;
+import de.tum.cit.aet.thesis.interview.entity.Interviewee;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.UUID;
@@ -55,4 +58,21 @@ public interface InterviewProcessRepository extends JpaRepository<InterviewProce
 		)
 	""")
 	List<InterviewSlot> findAllMyInterviewSlots(@Param("userId") UUID userId);
+
+	/**
+	 * Books a slot unless somebody else was faster or the interviewee has another slot already.
+	 *
+	 * @param slotId the ID of the slot
+	 * @param interviewee the interviewee who gets the slot
+	 * @return 1 if the slot was booked, otherwise 0
+	 */
+	@Modifying
+	@Transactional
+	@Query("""
+		UPDATE InterviewSlot s SET s.interviewee = :interviewee
+		WHERE s.id = :slotId
+		AND s.interviewee IS NULL
+		AND NOT EXISTS (SELECT 1 FROM InterviewSlot other WHERE other.interviewee = :interviewee)
+	""")
+	int bookSlotIfFree(@Param("slotId") UUID slotId, @Param("interviewee") Interviewee interviewee);
 }

@@ -1,12 +1,20 @@
 import { NoteIcon } from '@phosphor-icons/react'
 import { EmptyState, Paginator, Skeleton } from '@tumaet/ui-react'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { Stack } from '@/core/ui/Stack'
 import ThesisCommentElement from '@/thesis/components/ThesisCommentsList/components/ThesisCommentElement'
 import { useThesisCommentsContext } from '@/thesis/providers/ThesisCommentsProvider/hooks'
 import classes from './ThesisCommentsList.module.css'
 
 const ThesisCommentsList = () => {
-  const { thesis, comments, deleteComment, limit, page, setPage } = useThesisCommentsContext()
+  const { thesis, comments, hasFailed, onRetry, deleteComment, limit, page, setPage } =
+    useThesisCommentsContext()
+
+  if (hasFailed) {
+    return (
+      <LoadingFailed title='The comments could not be loaded' headingLevel={4} onRetry={onRetry} />
+    )
+  }
 
   if (!comments) {
     return (

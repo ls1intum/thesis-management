@@ -107,12 +107,9 @@ class DashboardControllerTest extends BaseIntegrationTest {
 			TestUser head = createRandomTestUser(List.of("supervisor"));
 			UUID researchGroupId = createTestResearchGroup("Writing Guide Group", head.universityId());
 
-			// Set research group directly on the student (the assignment endpoint would
-			// change their role to advisor, which is correct but this test needs a student
-			// in a research group to verify the writing guide task)
-			var user = userRepository.findById(student.userId()).orElseThrow();
-			user.setResearchGroup(researchGroupRepository.findById(researchGroupId).orElseThrow());
-			userRepository.save(user);
+			createTestEmailTemplate("THESIS_CREATED");
+			createThesisWithState("Thesis With Guide", null,
+					List.of(student.userId()), List.of(head.userId()), List.of(head.userId()), researchGroupId);
 
 			ResearchGroupSettings settings = new ResearchGroupSettings();
 			settings.setResearchGroupId(researchGroupId);
@@ -129,7 +126,11 @@ class DashboardControllerTest extends BaseIntegrationTest {
 			JsonNode json = objectMapper.readTree(response);
 			assertThat(json.size()).isGreaterThanOrEqualTo(1);
 			assertThat(hasTask(json, "Get familiar with scientific writing")).isTrue();
-			assertThat(json.get(0).has("subtitle")).as("nothing to add, so the field is left out").isFalse();
+			JsonNode task = json.valueStream()
+					.filter(entry -> entry.get("title").asString().equals("Get familiar with scientific writing"))
+					.findFirst().orElseThrow();
+			assertThat(task.get("link").asString()).isEqualTo("https://example.com/writing-guide");
+			assertThat(task.has("subtitle")).as("nothing to add, so the field is left out").isFalse();
 		}
 
 		@Test

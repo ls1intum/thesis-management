@@ -532,6 +532,25 @@ describe('AuthenticationProvider startup', () => {
     )
   })
 
+  it('asks for a new login when Keycloak refuses a token that has not expired yet', async () => {
+    vi.mocked(session.fetchSession).mockResolvedValue({ csrfToken: 'c', expiresAt: 'x' })
+    vi.mocked(keycloakClient.getKeycloak).mockReturnValue({
+      authenticated: true,
+      token: fakeJwt({ preferred_username: 'ab12cde' }),
+      updateToken: vi.fn().mockResolvedValue(false),
+    } as never)
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(null, { status: 401 })))
+
+    renderProvider()
+    await waitFor(() => expect(screen.getByTestId('user').textContent).toBe('ab12cde'))
+    fireEvent.click(screen.getByRole('button', { name: 'list credentials' }))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('credentials').textContent).toBe('Log in again to continue.'),
+    )
+    vi.unstubAllGlobals()
+  })
+
   it('does not renew the login when a logout began in the meantime', async () => {
     vi.mocked(session.fetchSession).mockResolvedValue({ csrfToken: 'c', expiresAt: 'x' })
     const login = vi.fn().mockResolvedValue(undefined)

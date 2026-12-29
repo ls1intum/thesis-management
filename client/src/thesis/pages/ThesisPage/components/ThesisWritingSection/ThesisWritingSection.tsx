@@ -148,7 +148,7 @@ const ThesisWritingSection = () => {
         </AuthenticatedFilePreview>
       )}
       <ThesisFeedbackOverview type='THESIS' allowEdit={isWriting} />
-      {(access.student || canReadThesisComments(thesis, user)) && (
+      {canReadThesisComments(thesis, user) && (
         <Section
           title='Comments'
           description={access.supervisor ? 'Visible to students.' : undefined}

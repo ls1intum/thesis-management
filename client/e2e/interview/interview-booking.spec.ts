@@ -52,7 +52,11 @@ test.describe('Interview Booking - Student who is no interviewee', () => {
   test('student does not see the free slots of an interview without them', async ({ page }) => {
     test.setTimeout(60_000)
 
+    const slotsRequest = page.waitForResponse((response) =>
+      response.url().includes('/interview-slots'),
+    )
     await navigateTo(page, BOOKING_URL)
+    expect((await slotsRequest).status()).toBe(403)
 
     await expect(page.getByRole('heading', { name: 'Choose your interview slot' })).toBeVisible({
       timeout: 30_000,

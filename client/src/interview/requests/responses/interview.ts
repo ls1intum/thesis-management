@@ -29,7 +29,8 @@ export interface IInterviewSlot {
   slotId: string
   startDate: Date
   endDate: Date
-  bookedBy: IIntervieweeLight | null
+  /** Without the score, because interviewees see their own booking. */
+  bookedBy: Omit<IIntervieweeLight, 'score'> | null
   location?: string
   streamUrl?: string
 }

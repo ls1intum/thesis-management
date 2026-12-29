@@ -40,7 +40,8 @@ export const CalendarSubscription = () => {
               <PopoverTitle>Subscribe to calendar</PopoverTitle>
               <p>
                 Add this address to your calendar app to see the slots of all your interview
-                processes there.
+                processes there. Everybody who has the address can open the calendar, so it does not
+                name the interviewees.
               </p>
               <LabeledItem label='Calendar address' value={url} copyText={url} />
             </Stack>

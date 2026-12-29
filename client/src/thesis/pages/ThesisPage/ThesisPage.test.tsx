@@ -224,6 +224,19 @@ describe('The comments of a finished public thesis', () => {
     expect(server.respond).not.toHaveBeenCalledWith('GET /v2/theses/t1/comments', undefined)
   })
 
+  test('are not requested for the examiner of the thesis either after a change of the group', () => {
+    user.researchGroupId = 'g2'
+    open(
+      { ...publicThesis(), examiners: [person('examiner', 'Grace')] } as IThesis,
+      '?phase=thesis',
+    )
+
+    expect(phases().getByRole('link', { name: /Thesis/ })).toHaveAttribute('aria-current')
+    expect(screen.queryByRole('region', { name: 'Comments' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Internal comments' })).not.toBeInTheDocument()
+    expect(server.respond).not.toHaveBeenCalledWith('GET /v2/theses/t1/comments', undefined)
+  })
+
   test('are shown to staff of the same research group', () => {
     user.researchGroupId = 'g1'
     open(publicThesis(), '?phase=thesis')

@@ -2,6 +2,7 @@ import { useContext } from 'react'
 import { expect, test, vi } from 'vitest'
 import { render, screen, userEvent } from '@/../test/render'
 import type { IThesis, IThesisComment } from '@/thesis/requests/responses/thesis'
+import ThesisCommentsList from '@/thesis/components/ThesisCommentsList/ThesisCommentsList'
 import { ThesisCommentsContext } from './context'
 import ThesisCommentsProvider from './ThesisCommentsProvider'
 
@@ -46,4 +47,25 @@ test('Deleting the only comment of the last page leads back to the page before',
   await userEvent.click(screen.getByRole('button', { name: 'Older' }))
   await userEvent.click(screen.getByRole('button', { name: 'Delete old' }))
   expect(await screen.findByRole('button', { name: 'Delete new' })).toBeVisible()
+})
+
+test('Comments that could not be loaded are not taken for an empty list', async () => {
+  doRequest.mockImplementationOnce((_url: string, _options: unknown, done) => {
+    done({ ok: false, status: 403 })
+    return () => undefined
+  })
+  doRequest.mockImplementationOnce((_url: string, _options: unknown, done) => {
+    done({ ok: true, data: { totalElements: 0, totalPages: 0, pageNumber: 0 } })
+    return () => undefined
+  })
+  render(
+    <ThesisCommentsProvider thesis={{ thesisId: 't1' } as IThesis} commentType='THESIS' limit={1}>
+      <ThesisCommentsList />
+    </ThesisCommentsProvider>,
+  )
+  expect(screen.getByText('The comments could not be loaded')).toBeVisible()
+  expect(screen.queryByText('No comments yet')).not.toBeInTheDocument()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+  expect(screen.getByText('No comments yet')).toBeVisible()
 })

@@ -2,6 +2,7 @@ import { FingerprintIcon, LightningIcon, ShieldCheckIcon } from '@phosphor-icons
 import { Button, Tag } from '@tumaet/ui-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
+import { KeycloakLoginRequiredError } from '@/core/auth/KeycloakLoginRequiredError'
 import { useAuthenticationContext } from '@/core/hooks/authentication'
 import {
   getPasskeyErrorMessage,
@@ -167,6 +168,13 @@ const PasskeyRegistrationPrompt = () => {
       setIsOpen(false)
     } catch (error) {
       if (isPasskeyCancellationError(error)) {
+        return
+      }
+      if (error instanceof KeycloakLoginRequiredError) {
+        showSimpleError(
+          'Your university login has expired. You can log in again and register a passkey under “Account” in the settings.',
+        )
+        setIsOpen(false)
         return
       }
       showSimpleError(await getPasskeyErrorMessage(error, undefined, 'register'))

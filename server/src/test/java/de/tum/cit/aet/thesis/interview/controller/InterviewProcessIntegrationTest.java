@@ -14,9 +14,13 @@ import de.tum.cit.aet.thesis.interview.controller.payload.CreateInterviewSlotsPa
 import de.tum.cit.aet.thesis.interview.controller.payload.InviteIntervieweesPayload;
 import de.tum.cit.aet.thesis.interview.controller.payload.UpdateIntervieweeAssessmentPayload;
 import de.tum.cit.aet.thesis.interview.dto.InterviewSlotDto;
+import de.tum.cit.aet.thesis.interview.entity.Interviewee;
+import de.tum.cit.aet.thesis.interview.repository.InterviewProcessRepository;
+import de.tum.cit.aet.thesis.interview.repository.IntervieweeRepository;
 import de.tum.cit.aet.thesis.mock.BaseIntegrationTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -34,6 +38,12 @@ import java.util.UUID;
 
 @Testcontainers
 class InterviewProcessIntegrationTest extends BaseIntegrationTest {
+	@Autowired
+	private InterviewProcessRepository interviewProcessRepository;
+
+	@Autowired
+	private IntervieweeRepository intervieweeRepository;
+
 
 	@DynamicPropertySource
 	static void configureDynamicProperties(DynamicPropertyRegistry registry) {
@@ -450,6 +460,8 @@ class InterviewProcessIntegrationTest extends BaseIntegrationTest {
 					.andExpect(jsonPath("$[?(@.slotId == '%s')].bookedBy".formatted(slotId)).isNotEmpty());
 			getAllSlots(setup, student).andExpect(status().isOk())
 					.andExpect(jsonPath("$[?(@.slotId == '%s')].bookedBy".formatted(slotId)).isNotEmpty());
+			getAllSlots(setup, student).andExpect(jsonPath("$..score").isEmpty());
+			getAllSlots(setup, staffOfAnotherGroup()).andExpect(status().isForbidden());
 			getAllSlots(setup, otherStudent).andExpect(status().isOk())
 					.andExpect(jsonPath("$[?(@.slotId == '%s')]".formatted(slotId)).isEmpty());
 		}
@@ -460,6 +472,31 @@ class InterviewProcessIntegrationTest extends BaseIntegrationTest {
 			addSlotsToProcess(setup);
 
 			getAllSlots(setup, authOf(createRandomTestUser(List.of("student")), "student")).andExpect(status().isForbidden());
+		}
+
+		@Test
+		void invite_IntervieweeOfAnotherProcess_IsRefused() throws Exception {
+			InterviewSetup setup = createInterviewProcess();
+			InterviewSetup other = createInterviewProcess();
+			UUID otherSlotId = addSlotsToProcess(other);
+
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/interview-process/{id}/invite", setup.processId)
+							.header("Authorization", setup.advisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(new InviteIntervieweesPayload(List.of(other.intervieweeId)))))
+					.andExpect(status().isNotFound());
+
+			book(other, otherSlotId, authOf(other.student, "student")).andExpect(status().isForbidden());
+		}
+
+		@Test
+		void bookSlot_SecondSlotOrTakenSlot_IsRefusedByTheDatabase() throws Exception {
+			InterviewSetup setup = createInterviewProcess();
+			UUID slotId = addSlotsToProcess(setup);
+			Interviewee interviewee = intervieweeRepository.findById(setup.intervieweeId).orElseThrow();
+
+			assertThat(interviewProcessRepository.bookSlotIfFree(slotId, interviewee)).isEqualTo(1);
+			assertThat(interviewProcessRepository.bookSlotIfFree(slotId, interviewee)).isZero();
 		}
 
 		@Test

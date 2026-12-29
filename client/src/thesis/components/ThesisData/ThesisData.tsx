@@ -1,5 +1,6 @@
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
+import { useUser } from '@/core/hooks/authentication'
 import { PersonList } from '@/core/ui/PersonList'
 import { LabeledText } from '@/core/ui/rich-text/LabeledText'
 import { Stack } from '@/core/ui/Stack'
@@ -13,6 +14,7 @@ import ThesisCommentsProvider from '@/thesis/providers/ThesisCommentsProvider/Th
 import { useThesisAccess } from '@/thesis/providers/ThesisProvider/hooks'
 import type { IPublishedThesis, IThesis } from '@/thesis/requests/responses/thesis'
 import { isThesis } from '@/thesis/requests/responses/thesis'
+import { canReadThesisComments } from '@/thesis/utils/thesis'
 import classes from './ThesisData.module.css'
 
 interface IThesisDataProps {
@@ -23,6 +25,7 @@ interface IThesisDataProps {
 /** People, dates and texts of a thesis. */
 const ThesisData = ({ thesis, additionalInformation = [] }: IThesisDataProps) => {
   const access = useThesisAccess(thesis)
+  const user = useUser()
 
   // A published thesis has less to show
   const fullThesis = isThesis(thesis) ? thesis : undefined
@@ -62,16 +65,19 @@ const ThesisData = ({ thesis, additionalInformation = [] }: IThesisDataProps) =>
       {additionalInformation.includes('info') && fullThesis && (
         <LabeledText label='Additional information' value={fullThesis.infoText} />
       )}
-      {additionalInformation.includes('supervisor-comments') && access.supervisor && fullThesis && (
-        <ThesisCommentsProvider limit={10} thesis={fullThesis} commentType='SUPERVISOR'>
-          <section className={classes.comments} aria-labelledby='supervisor-comments'>
-            <h3 id='supervisor-comments'>Internal comments</h3>
-            <p>Not visible to students.</p>
-            <ThesisCommentsList />
-            <ThesisCommentsForm />
-          </section>
-        </ThesisCommentsProvider>
-      )}
+      {additionalInformation.includes('supervisor-comments') &&
+        access.supervisor &&
+        fullThesis &&
+        canReadThesisComments(fullThesis, user) && (
+          <ThesisCommentsProvider limit={10} thesis={fullThesis} commentType='SUPERVISOR'>
+            <section className={classes.comments} aria-labelledby='supervisor-comments'>
+              <h3 id='supervisor-comments'>Internal comments</h3>
+              <p>Not visible to students.</p>
+              <ThesisCommentsList />
+              <ThesisCommentsForm />
+            </section>
+          </ThesisCommentsProvider>
+        )}
     </Stack>
   )
 }

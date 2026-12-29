@@ -59,6 +59,7 @@ public class InterviewProcessService {
 	private final CalendarService calendarService;
 
 	private final InternetAddress applicationMail;
+	private final String clientHost;
 
 	/**
 	 * Injects required services, repositories, and the application mail sender address.
@@ -71,6 +72,7 @@ public class InterviewProcessService {
 	 * @param mailingService the mailing service
 	 * @param calendarService the calendar service
 	 * @param applicationMail the application mail sender address
+	 * @param clientHost the address of the client
 	 */
 	@Autowired
 	public InterviewProcessService(
@@ -81,7 +83,8 @@ public class InterviewProcessService {
 			IntervieweeRepository intervieweeRepository,
 			MailingService mailingService,
 			CalendarService calendarService,
-			@Value("${thesis-management.mail.sender}") InternetAddress applicationMail) {
+			@Value("${thesis-management.mail.sender}") InternetAddress applicationMail,
+			@Value("${thesis-management.client.host}") String clientHost) {
 		this.topicService = topicService;
 		this.interviewProcessRepository = interviewProcessRepository;
 		this.currentUserProviderProvider = currentUserProviderProvider;
@@ -90,6 +93,7 @@ public class InterviewProcessService {
 		this.mailingService = mailingService;
 		this.calendarService = calendarService;
 		this.applicationMail = applicationMail;
+		this.clientHost = clientHost;
 	}
 
 	private CurrentUserProvider currentUserProvider() {
@@ -326,6 +330,9 @@ public class InterviewProcessService {
 
 		currentUserProvider().assertCanAccessResearchGroup(interviewProcess.getTopic().getResearchGroup());
 
+		if (interviewProcess.isCompleted()) {
+			throw new ResourceInvalidParametersException("This interview process is completed. Slots cannot be changed any more.");
+		}
 
 		if (interviewProcess.getSlots() == null) {
 			interviewProcess.setSlots(new ArrayList<>());
@@ -539,6 +546,10 @@ public class InterviewProcessService {
 		currentUserProvider().assertCanAccessResearchGroup(interviewProcess.getTopic().getResearchGroup());
 
 		List<Interviewee> interviewees = intervieweeRepository.findAllById(intervieweeIds);
+		if (interviewees.stream().anyMatch(interviewee -> !interviewProcessId.equals(interviewee.getInterviewProcess().getId()))) {
+			throw new ResourceNotFoundException("Not all interviewees belong to the provided process.");
+		}
+
 		for (Interviewee interviewee : interviewees) {
 			if (intervieweeIds.contains(interviewee.getIntervieweeId())) {
 				Boolean firstInvitation = interviewee.getLastInvited() == null;
@@ -598,10 +609,17 @@ public class InterviewProcessService {
 			throw new IllegalStateException("Slot is already booked.");
 		}
 
-		slot.setInterviewee(interviewee);
-		interviewProcessRepository.save(interviewProcess);
+		if (isOwnBooking && !canManageBookings(interviewProcess) && !slot.getStartDate().isAfter(Instant.now())) {
+			throw new ResourceInvalidParametersException("This slot has already started. Please choose another one.");
+		}
 
-		mailingService.sendInterviewSlotConfirmationEmail(slot, "BOOK");
+		// Somebody else may have booked the slot since it was loaded
+		if (interviewProcessRepository.bookSlotIfFree(slotId, interviewee) == 0) {
+			throw new IllegalStateException("Slot is already booked.");
+		}
+		slot.setInterviewee(interviewee);
+
+		mailingService.sendInterviewSlotConfirmationEmail(slot, interviewee, "BOOK");
 
 		return slot;
 	}
@@ -655,9 +673,11 @@ public class InterviewProcessService {
 			throw new ResourceNotFoundException(String.format("Slot with id %s does not belong to the provided process.", slotId));
 		}
 
-		mailingService.sendInterviewSlotConfirmationEmail(slot, "CANCEL");
+		Interviewee interviewee = slot.getInterviewee();
 		slot.setInterviewee(null);
 		interviewProcessRepository.save(interviewProcess);
+
+		mailingService.sendInterviewSlotConfirmationEmail(slot, interviewee, "CANCEL");
 
 		return slot;
 	}
@@ -711,22 +731,21 @@ public class InterviewProcessService {
 		return calendar;
 	}
 
+	/**
+	 * The calendar can be opened without a login, so it must not contain who is interviewed or the meeting link.
+	 */
 	private CalendarService.CalendarEvent createInterviewSlotCalendarEvent(InterviewSlot slot) {
 		String thesisTitle = slot.getInterviewProcess().getTopic().getTitle();
 		String title = "Interview Slot \"" + thesisTitle + "\"";
-		String location = slot.getLocation();
-		String streamUrl = slot.getStreamLink();
-		String intervieweeName = slot.getInterviewee() == null
-				? "Not booked"
-				: slot.getInterviewee().getApplication().getUser().getFirstName()
-						+ " " + slot.getInterviewee().getApplication().getUser().getLastName();
+		boolean hasLocation = slot.getLocation() != null && !slot.getLocation().isBlank();
+		boolean isOnline = slot.getStreamLink() != null && !slot.getStreamLink().isBlank();
 
 		return new CalendarService.CalendarEvent(
 				title,
-				location == null || location.isBlank() ? streamUrl : location,
+				hasLocation ? slot.getLocation() : isOnline ? "Online" : null,
 				"Title: " + thesisTitle + "\n" +
-						(streamUrl != null && !streamUrl.isBlank() ? "Stream URL: " + streamUrl + "\n" : "") + "\n" +
-						"Interviewee: " + intervieweeName + "\n\n",
+						(slot.getInterviewee() == null ? "Not booked" : "Booked") + "\n\n" +
+						"Details: " + clientHost + "/interviews/" + slot.getInterviewProcess().getId() + "\n",
 				slot.getStartDate(),
 				slot.getEndDate(),
 				this.applicationMail,
