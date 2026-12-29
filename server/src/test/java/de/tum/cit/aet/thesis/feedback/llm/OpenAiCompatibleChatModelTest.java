@@ -65,7 +65,7 @@ class OpenAiCompatibleChatModelTest {
 
 	private ChatClient client(String basePath, Duration timeout) {
 		OpenAiProperties properties = new OpenAiProperties(server.baseUrl() + basePath, "secret", timeout,
-				new OpenAiProperties.Chat("google/gemma", 1.0, null, null));
+				new OpenAiProperties.Chat("google/gemma", 1.0, null, null, null));
 		return ChatClient.create(new OpenAiCompatibleChatModel(properties, Duration.ofMillis(4)));
 	}
 
@@ -216,13 +216,24 @@ class OpenAiCompatibleChatModelTest {
 		server.stubFor(post(PATH).willReturn(okJson(ANSWER)));
 
 		application(true).run(context -> {
-			assertThat(context.getBean(OpenAiProperties.class).timeout()).isEqualTo(Duration.ofMinutes(10));
+			assertThat(context.getBean(OpenAiProperties.class).requestTimeout()).isEqualTo(Duration.ofMinutes(10));
 			context.getBean(ChatClient.Builder.class).build().prompt().user("x").call().content();
 		});
 
 		server.verify(postRequestedFor(urlEqualTo(PATH)).withHeader("Authorization", absent()).withRequestBody(equalToJson("""
 				{"model": "configured", "temperature": 0.4, "seed": 7, "messages": [{"role": "user", "content": "x"}],
 				"chat_template_kwargs": {"enable_thinking": "true"}}""")));
+	}
+
+	@Test
+	void theTimeoutOfTheChatOptionsTakesPrecedence() {
+		server.stubFor(post(PATH).willReturn(okJson(ANSWER).withFixedDelay(1_000)));
+
+		application(true).withPropertyValues("spring.ai.openai.timeout=100ms", "spring.ai.openai.chat.timeout=30s")
+				.run(context -> assertThat(context.getBean(ChatClient.Builder.class).build().prompt().user("x").call().content())
+						.isEqualTo("Hello"));
+
+		server.verify(1, postRequestedFor(urlEqualTo(PATH)));
 	}
 
 	@Test

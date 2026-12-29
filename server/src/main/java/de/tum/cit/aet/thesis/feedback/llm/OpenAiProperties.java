@@ -12,7 +12,7 @@ import java.util.Map;
  *
  * @param baseUrl the address of the API, to which {@code /chat/completions} is appended
  * @param apiKey  the key sent as bearer token; no {@code Authorization} header is sent if it is blank
- * @param timeout how long one request may take; a full thesis review needs minutes
+ * @param timeout how long one request may take, unless {@code chat} has its own limit; a full thesis review needs minutes
  * @param chat    the options sent with every request
  */
 @ConfigurationProperties(prefix = "spring.ai.openai")
@@ -25,13 +25,23 @@ public record OpenAiProperties(String baseUrl, String apiKey, @DefaultValue("10m
 	 * @param model       the name of the model
 	 * @param temperature the sampling temperature
 	 * @param seed        the sampling seed
+	 * @param timeout     how long one request may take; takes precedence over the general timeout
 	 * @param extraBody   additional fields of the request body, sent as they are
 	 */
-	public record Chat(String model, Double temperature, Integer seed, Map<String, Object> extraBody) {
+	public record Chat(String model, Double temperature, Integer seed, Duration timeout, Map<String, Object> extraBody) {
 		/** Replaces missing additional fields with none. */
 		public Chat {
 			extraBody = extraBody == null ? Map.of() : Map.copyOf(extraBody);
 		}
+	}
+
+	/**
+	 * Returns the time limit that applies to a request.
+	 *
+	 * @return the limit of the chat options if there is one, otherwise the general one
+	 */
+	public Duration requestTimeout() {
+		return chat.timeout() != null ? chat.timeout() : timeout;
 	}
 
 	@Override

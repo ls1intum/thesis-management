@@ -80,7 +80,7 @@ public class OpenAiCompatibleChatModel implements ChatModel {
 		this.defaults = properties.chat();
 		this.firstRetryDelay = firstRetryDelay;
 		this.client = RestClient.builder()
-				.requestFactory(HttpRequestFactories.withReadTimeout(properties.timeout()))
+				.requestFactory(HttpRequestFactories.withReadTimeout(properties.requestTimeout()))
 				.defaultHeaders(headers -> {
 					headers.setAccept(List.of(MediaType.APPLICATION_JSON));
 					if (StringUtils.hasText(properties.apiKey())) {
