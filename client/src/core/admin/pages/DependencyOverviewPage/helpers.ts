@@ -1,3 +1,4 @@
+import type { TagSeverity } from '@tumaet/ui-react'
 import type {
   ISbomComponent,
   IVulnerability,
@@ -27,19 +28,13 @@ export function buildComponentKey(component: ISbomComponent, source: ComponentSo
   return `${ecosystem}:${component.group ?? ''}/${component.name ?? ''}@${component.version ?? ''}`
 }
 
-export function severityColor(severity: VulnerabilitySeverity): string {
-  switch (severity) {
-    case 'CRITICAL':
-      return 'red'
-    case 'HIGH':
-      return 'orange'
-    case 'MEDIUM':
-      return 'yellow'
-    case 'LOW':
-      return 'green'
-    default:
-      return 'gray'
-  }
+/** Look of the tag of a severity. The tag also names the severity. */
+export const SEVERITY_TAG: Record<VulnerabilitySeverity, TagSeverity> = {
+  CRITICAL: 'danger',
+  HIGH: 'danger',
+  MEDIUM: 'warn',
+  LOW: 'info',
+  UNKNOWN: 'secondary',
 }
 
 /**
@@ -71,3 +66,36 @@ export function downloadJson(filename: string, data: unknown): void {
   document.body.removeChild(link)
   URL.revokeObjectURL(url)
 }
+
+/** Row of the table: a component of one of the two parts with what is known about its security. */
+export interface IDependency {
+  source: ComponentSource
+  name: string
+  group: string
+  version: string
+  type: string
+  licenses: string[]
+  description: string
+  componentKey: string
+  vulnerabilities: IVulnerability[]
+}
+
+/** Compares two dependencies by a column. The most dangerous one comes last. */
+export function compareDependencies(a: IDependency, b: IDependency, column: string): number {
+  switch (column) {
+    case 'vulnerabilities': {
+      const rank = ({ vulnerabilities }: IDependency) =>
+        SEVERITY_RANK[highestSeverity(vulnerabilities) ?? 'UNKNOWN']
+      return rank(a) - rank(b) || a.vulnerabilities.length - b.vulnerabilities.length
+    }
+    case 'group':
+      return compareText(a.group, b.group)
+    case 'version':
+      return compareText(a.version, b.version)
+    default:
+      return compareText(a.name, b.name)
+  }
+}
+
+const compareText = (a: string, b: string) =>
+  a.toLowerCase().localeCompare(b.toLowerCase(), undefined, { numeric: true })

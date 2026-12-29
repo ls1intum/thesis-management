@@ -1,5 +1,10 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 import { authStatePath, navigateTo } from '../helpers'
+
+const phases = (page: Page) => page.getByRole('navigation', { name: 'Phases' })
+
+const openMenu = (page: Page) =>
+  page.getByRole('button', { name: 'More actions for this thesis' }).click()
 
 test.describe('Theses - Browse (Student)', () => {
   test('browse theses page shows heading and table', async ({ page }) => {
@@ -76,37 +81,56 @@ test.describe('Theses - Overview (Examiner)', () => {
 test.describe('Theses - Detail page (Supervisor)', () => {
   test.use({ storageState: authStatePath('supervisor') })
 
-  test('thesis detail shows all sections for WRITING thesis', async ({ page }) => {
+  test('thesis detail starts with the current phase of a WRITING thesis', async ({ page }) => {
     // Thesis 1: WRITING state, "Automated Code Review Using LLMs"
     await navigateTo(page, '/theses/00000000-0000-4000-d000-000000000001')
 
-    // Title
-    await expect(page.getByRole('heading', { name: /automated code review/i })).toBeVisible({
+    await expect(
+      page.getByRole('heading', { name: /automated code review/i, level: 1 }),
+    ).toBeVisible({
       timeout: 15_000,
     })
+    await expect(page.getByRole('link', { name: 'All theses' })).toBeVisible()
 
-    // Supervisor sees the Configuration link in the header
+    // The bar says how far the thesis is; later phases cannot be opened yet
+    await expect(phases(page).getByRole('link', { name: 'Done: Proposal' })).toBeVisible()
+    await expect(phases(page).getByRole('link', { name: 'Current phase: Thesis' })).toHaveAttribute(
+      'aria-current',
+      'page',
+    )
+    await expect(phases(page).getByRole('link', { name: 'Presentation' })).toBeVisible()
+    await expect(phases(page).getByText('After submission')).toBeVisible()
+    await expect(phases(page).getByRole('link', { name: 'Assessment' })).toHaveCount(0)
+
+    // Below the phase
+    await expect(page.getByRole('region', { name: 'Internal comments' })).toBeVisible()
+
+    // The side column
+    await expect(page.getByRole('region', { name: 'Submission deadline' })).toBeVisible()
+    const details = page.getByRole('region', { name: 'Details' })
+    await expect(details.getByRole('group', { name: 'German title' })).toBeVisible()
+    await expect(details.getByRole('group', { name: 'Abstract' })).toBeVisible()
+
+    // Supervisors see more about the student
+    const people = page.getByRole('region', { name: 'People' })
+    await people.getByRole('button', { name: /Student$/ }).click()
+    await expect(people.getByRole('group', { name: 'University ID' })).toBeVisible()
+
     await expect(page.getByRole('link', { name: 'Configuration' })).toBeVisible()
+    await openMenu(page)
+    await expect(page.getByRole('menuitem', { name: 'Download all files' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Close thesis' })).toBeVisible()
+  })
 
-    // Overview accordion exposes Info, Involved Persons, and Comments for supervisor
-    await expect(page.getByRole('button', { name: 'Info', exact: true })).toBeVisible()
-    await expect(
-      page.getByRole('button', { name: 'Involved Persons', exact: true }),
-    ).toBeVisible()
-    // Overview Comments carries the "Not visible to student" badge, which
-    // distinguishes it from the Writing section's separate Comments accordion.
-    await expect(
-      page.getByRole('button', { name: 'Comments Not visible to student' }),
-    ).toBeVisible()
+  test('the chosen phase is part of the address', async ({ page }) => {
+    await navigateTo(page, '/theses/00000000-0000-4000-d000-000000000001')
 
-    // Process navbar exposes the applicable phase steps
-    await expect(page.getByRole('button', { name: 'Proposal', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Presentation', exact: true })).toBeVisible()
+    const proposal = phases(page).getByRole('link', { name: 'Proposal' })
+    await proposal.click({ timeout: 15_000 })
+    await expect(page).toHaveURL(/\?phase=proposal$/)
 
-    // Info section should be expanded by default and show thesis fields
-    await expect(page.getByText('English Title')).toBeVisible()
-    await expect(page.getByText('German Title')).toBeVisible()
-    await expect(page.getByText('Abstract')).toBeVisible()
+    await page.reload()
+    await expect(proposal).toHaveAttribute('aria-current', 'page', { timeout: 15_000 })
   })
 
   test('thesis detail shows PROPOSAL state thesis', async ({ page }) => {
@@ -117,9 +141,10 @@ test.describe('Theses - Detail page (Supervisor)', () => {
       timeout: 15_000,
     })
 
-    // Supervisor sees the Configuration link in the header
+    await expect(
+      phases(page).getByRole('link', { name: 'Current phase: Proposal' }),
+    ).toHaveAttribute('aria-current', 'page')
     await expect(page.getByRole('link', { name: 'Configuration' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Proposal', exact: true })).toBeVisible()
   })
 })
 
@@ -132,23 +157,23 @@ test.describe('Theses - Detail page (Student)', () => {
       timeout: 15_000,
     })
 
-    // Configuration link is only visible to supervisors/examiners
-    await expect(page.getByRole('link', { name: 'Configuration' })).toBeHidden()
+    await expect(phases(page).getByRole('link', { name: 'Proposal' })).toBeVisible()
+    await expect(phases(page).getByRole('link', { name: 'Presentation' })).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Submission deadline' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Edit details' })).toBeVisible()
 
-    // Student sees the Info section and process navbar steps for the phases they have access to
-    await expect(page.getByRole('button', { name: 'Info', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Proposal', exact: true })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Presentation', exact: true })).toBeVisible()
+    // Students see who takes part, but no data about people, no comments of supervisors and no assessment
+    const people = page.getByRole('region', { name: 'People' })
+    await expect(people).toBeVisible()
+    await expect(people.getByRole('button')).toHaveCount(0)
+    await expect(page.getByRole('region', { name: 'Internal comments' })).toHaveCount(0)
+    await expect(phases(page).getByText('Assessment', { exact: true })).toHaveCount(0)
 
-    // Involved Persons and the supervisor-only Overview Comments accordion
-    // should be hidden. (The WRITING section has its own Comments accordion
-    // that students can see, so we target only the badge-marked one here.)
-    await expect(
-      page.getByRole('button', { name: 'Involved Persons', exact: true }),
-    ).toBeHidden()
-    await expect(
-      page.getByRole('button', { name: 'Comments Not visible to student' }),
-    ).toBeHidden()
+    // Only supervisors and examiners can configure or close a thesis
+    await expect(page.getByRole('link', { name: 'Configuration' })).toHaveCount(0)
+    await openMenu(page)
+    await expect(page.getByRole('menuitem', { name: 'Download all files' })).toBeVisible()
+    await expect(page.getByRole('menuitem')).toHaveCount(1)
   })
 
   test('student navigating to configuration URL is redirected to the thesis page', async ({
@@ -177,9 +202,9 @@ test.describe('Theses - Detail page (Examiner2)', () => {
       timeout: 15_000,
     })
 
-    // Examiner sees the Configuration link in the header
+    await expect(phases(page).getByRole('link', { name: 'Proposal' })).toBeVisible()
+    await expect(phases(page).getByRole('link', { name: 'Done: Assessment' })).toBeVisible()
     await expect(page.getByRole('link', { name: 'Configuration' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Proposal', exact: true })).toBeVisible()
   })
 })
 

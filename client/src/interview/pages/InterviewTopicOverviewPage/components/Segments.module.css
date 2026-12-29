@@ -1,0 +1,14 @@
+@layer app {
+  /* The choices continue on the next line where they do not fit */
+  @media (max-width: 700px) {
+    .wrap {
+      flex-wrap: wrap;
+      gap: 0.25rem;
+    }
+
+    .wrap > button {
+      border-width: 1px;
+      border-radius: var(--tumaet-ui-radius-md);
+    }
+  }
+}

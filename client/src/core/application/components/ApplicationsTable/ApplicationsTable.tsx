@@ -1,126 +1,132 @@
-import type { IApplication } from '@/core/application/requests/responses/application'
-import type { DataTableColumn } from 'mantine-datatable'
-import { DataTable } from 'mantine-datatable'
-import { Badge, Center } from '@mantine/core'
-import { formatApplicationState, formatDateTime, formatThesisType } from '@/core/utils/format'
-import { useApplicationsContext } from '@/core/application/providers/ApplicationsProvider/hooks'
+import type { ReactNode } from 'react'
+import { EmptyState } from '@tumaet/ui-react'
+import { Link, useNavigate } from 'react-router'
+import { ApplicationStateTag } from '@/core/application/components/ApplicationStateTag/ApplicationStateTag'
 import type { IApplicationsSort } from '@/core/application/providers/ApplicationsProvider/context'
-import { ApplicationStateColor } from '@/core/config/colors'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import { useApplicationsContext } from '@/core/application/providers/ApplicationsProvider/hooks'
+import type { IApplication } from '@/core/application/requests/responses/application'
 import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
+import { ListPaginator } from '@/core/ui/ListPaginator'
+import type { IListColumn } from '@/core/ui/ListTable'
+import { ListTable, rowTitle } from '@/core/ui/ListTable'
+import { Loading } from '@/core/ui/Loading'
+import { Person } from '@/core/ui/Person'
+import { formatDateTime, formatThesisType } from '@/core/utils/format'
 
 type ApplicationColumn =
-  | 'state'
-  | 'user'
-  | 'thesis_title'
-  | 'research_group'
-  | 'thesis_type'
-  | 'reviewed_at'
-  | 'created_at'
-  | string
+  'title' | 'student' | 'state' | 'researchGroup' | 'type' | 'reviewed' | 'created'
 
 interface IApplicationsTableProps {
-  onApplicationClick: (application: IApplication) => unknown
-  columns?: ApplicationColumn[]
-  extraColumns?: Record<string, DataTableColumn<IApplication>>
+  /** The first one opens the application. */
+  columns: ApplicationColumn[]
+  /** Page of an application. */
+  linkTo?: (application: IApplication) => string
+  /** Opens an application without leaving the page. */
+  onOpen?: (application: IApplication) => void
+  renderActions?: (application: IApplication) => ReactNode
 }
 
+const COLUMNS: Record<ApplicationColumn, IListColumn<IApplication>> = {
+  title: {
+    key: 'title',
+    title: 'Topic',
+    render: (application) => application.thesisTitle ?? application.topic?.title,
+  },
+  student: {
+    key: 'student',
+    title: 'Student',
+    render: (application) => <Person user={application.user} />,
+  },
+  state: {
+    key: 'state',
+    title: 'State',
+    render: (application) => <ApplicationStateTag state={application.state} />,
+  },
+  researchGroup: {
+    key: 'researchGroup',
+    title: 'Research group',
+    render: (application) => <ResearchGroupLink group={application.researchGroup} />,
+  },
+  type: {
+    key: 'type',
+    title: 'Thesis type',
+    render: (application) => formatThesisType(application.thesisType),
+  },
+  reviewed: {
+    key: 'reviewedAt',
+    title: 'Reviewed',
+    nowrap: true,
+    sortable: true,
+    render: (application) => formatDateTime(application.reviewedAt),
+  },
+  created: {
+    key: 'createdAt',
+    title: 'Submitted',
+    nowrap: true,
+    sortable: true,
+    render: (application) => formatDateTime(application.createdAt),
+  },
+}
+
+/** Applications of the surrounding `ApplicationsProvider`. */
 const ApplicationsTable = (props: IApplicationsTableProps) => {
-  const {
-    onApplicationClick,
-    columns = ['state', 'thesis_title', 'thesis_type', 'user', 'created_at'],
-    extraColumns = {},
-  } = props
+  const { linkTo, onOpen, renderActions } = props
 
-  const { applications, sort, setSort, page, setPage, limit } = useApplicationsContext()
+  const navigate = useNavigate()
+  const { applications, isLoading, sort, setSort, page, setPage, limit } = useApplicationsContext()
 
-  const columnConfig: Record<ApplicationColumn, DataTableColumn<IApplication>> = {
-    state: {
-      accessor: 'state',
-      title: 'State',
-      textAlign: 'center',
-      width: 140,
-      render: (application) => {
-        return (
-          <Center>
-            <Badge color={ApplicationStateColor[application.state]}>
-              {formatApplicationState(application.state)}
-            </Badge>
-          </Center>
-        )
-      },
-    },
-    user: {
-      accessor: 'user.firstName',
-      title: 'Student',
-      width: 180,
-      render: (application) => <AvatarUser user={application.user} />,
-    },
-    thesis_title: {
-      accessor: 'thesisTitle',
-      title: 'Topic',
-      cellsStyle: () => ({ minWidth: 200 }),
-      render: (application) => application.thesisTitle,
-    },
-    research_group: {
-      accessor: 'researchGroup.name',
-      title: 'Research Group',
-      cellsStyle: () => ({ minWidth: 150 }),
-      render: (application) => <ResearchGroupLink group={application.researchGroup} />,
-    },
-    thesis_type: {
-      accessor: 'thesisType',
-      title: 'Thesis Type',
-      ellipsis: true,
-      width: 150,
-      render: (application) => formatThesisType(application.thesisType),
-    },
-    reviewed_at: {
-      accessor: 'reviewedAt',
-      title: 'Reviewed At',
-      sortable: true,
-      width: 150,
-      render: (application) => formatDateTime(application.reviewedAt),
-    },
-    created_at: {
-      accessor: 'createdAt',
-      title: 'Created At',
-      sortable: true,
-      width: 150,
-      render: (application) => formatDateTime(application.createdAt),
-    },
-    ...extraColumns,
+  if (!applications) {
+    return <Loading>Loading applications</Loading>
+  }
+
+  const content = applications.content ?? []
+
+  if (content.length === 0) {
+    return <EmptyState variant='plain' title='No applications to show' />
+  }
+
+  const [first, ...others] = props.columns.map((column) => COLUMNS[column])
+
+  const opener: IListColumn<IApplication> = {
+    ...first,
+    render: (application) =>
+      linkTo ? (
+        <Link to={linkTo(application)} className={rowTitle}>
+          {first.render(application)}
+        </Link>
+      ) : (
+        <button type='button' className={rowTitle} onClick={() => onOpen?.(application)}>
+          {first.render(application)}
+        </button>
+      ),
   }
 
   return (
-    <DataTable
-      fetching={!applications}
-      withTableBorder
-      minHeight={200}
-      noRecordsText='No applications to show'
-      borderRadius='sm'
-      verticalSpacing='md'
-      striped
-      highlightOnHover
-      totalRecords={applications?.totalElements ?? 0}
-      recordsPerPage={limit}
-      page={page + 1}
-      onPageChange={(x) => setPage(x - 1)}
-      sortStatus={{
-        direction: sort.direction,
-        columnAccessor: sort.column,
-      }}
-      onSortStatusChange={(newSort) => {
-        setSort({
-          column: newSort.columnAccessor as IApplicationsSort['column'],
-          direction: newSort.direction,
-        })
-      }}
-      records={applications?.content}
-      idAccessor='applicationId'
-      columns={columns.map((column) => columnConfig[column])}
-      onRowClick={({ record: application }) => onApplicationClick(application)}
-    />
+    <>
+      <ListTable
+        label='Applications'
+        rows={content}
+        rowKey={({ applicationId }) => applicationId}
+        columns={[
+          opener,
+          ...others,
+          ...(renderActions ? [{ key: 'actions', title: 'Actions', render: renderActions }] : []),
+        ]}
+        busy={isLoading}
+        sort={sort}
+        onSortChange={(next) => setSort(next as IApplicationsSort)}
+        onRowClick={(application) =>
+          linkTo ? void navigate(linkTo(application)) : onOpen?.(application)
+        }
+      />
+      <ListPaginator
+        label='Pages of the applications'
+        total={applications.totalElements}
+        page={page}
+        pageSize={limit}
+        onPageChange={setPage}
+      />
+    </>
   )
 }
 

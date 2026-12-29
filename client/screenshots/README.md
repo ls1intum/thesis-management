@@ -94,6 +94,6 @@ The script leaves services running after it finishes so re-runs are fast.
 - **The screenshot is blank / has an empty modal.** Wait a bit longer before
   capturing (`await page.waitForTimeout(500)` after opening the modal). Modals
   render on the next animation frame; `settle(page)` handles most cases but
-  can miss Mantine's mount animation on slow machines.
+  can miss the opening animation on slow machines.
 - **Storage state expired.** Delete `client/e2e/.auth/*.json` and re-run the
   script; the setup project will rebuild the auth files.

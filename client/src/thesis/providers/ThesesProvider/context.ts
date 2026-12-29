@@ -16,6 +16,8 @@ export interface IThesesSort {
 
 export interface IThesesContext {
   theses: PaginationResponse<IThesisOverview> | undefined
+  /** `theses` still shows the previous result. */
+  isLoading: boolean
   filters: IThesesFilters
   setFilters: Dispatch<SetStateAction<IThesesFilters>>
   sort: IThesesSort
@@ -23,7 +25,6 @@ export interface IThesesContext {
   page: number
   setPage: Dispatch<SetStateAction<number>>
   limit: number
-  updateThesis: (thesis: IThesisOverview) => unknown
 }
 
 export const ThesesContext = React.createContext<IThesesContext | undefined>(undefined)

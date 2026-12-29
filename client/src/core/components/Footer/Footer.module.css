@@ -1,0 +1,32 @@
+@layer app {
+  .footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem 2rem;
+    padding-block: 0.75rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+  }
+
+  .links a {
+    color: var(--tumaet-ui-muted-color);
+    text-decoration: none;
+  }
+
+  .links a:hover {
+    text-decoration: underline;
+  }
+
+  .links a:focus-visible {
+    outline: 2px solid var(--tumaet-ui-primary-color);
+    outline-offset: 2px;
+  }
+}

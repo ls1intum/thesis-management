@@ -1,19 +1,12 @@
-import { notifications } from '@mantine/notifications'
+import { createToastManager } from '@tumaet/ui-react'
+
+/** Shown by the `Toaster` in `App`. Messages can be added from anywhere, also outside of React. */
+export const toasts = createToastManager()
 
 export function showSimpleError(message: string) {
-  notifications.show({
-    color: 'red',
-    autoClose: 5000,
-    title: 'Error',
-    message,
-  })
+  toasts.add({ severity: 'error', title: message })
 }
 
 export function showSimpleSuccess(message: string) {
-  notifications.show({
-    color: 'green',
-    autoClose: 5000,
-    title: 'Success',
-    message,
-  })
+  toasts.add({ severity: 'success', title: message })
 }

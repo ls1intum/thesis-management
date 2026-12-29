@@ -1,20 +1,18 @@
-import { Button, type ButtonProps } from '@mantine/core'
-import type { PropsWithChildren } from 'react'
 import { useState } from 'react'
+import type { ButtonProps } from '@tumaet/ui-react'
+import { Button } from '@tumaet/ui-react'
 import { doRequest } from '@/core/requests/request'
 import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { downloadFile } from '@/core/utils/blob'
 
-interface IAuthenticatedFileDownloadButtonProps extends ButtonProps {
+interface IAuthenticatedFileDownloadButtonProps extends Omit<ButtonProps, 'onClick' | 'type'> {
   url: string
   filename: string
 }
 
-export const AuthenticatedFileDownloadButton = (
-  props: PropsWithChildren<IAuthenticatedFileDownloadButtonProps>,
-) => {
-  const { url, filename, children, ...buttonProps } = props
+export const AuthenticatedFileDownloadButton = (props: IAuthenticatedFileDownloadButtonProps) => {
+  const { url, filename, ...buttonProps } = props
 
   const [loading, setLoading] = useState(false)
 
@@ -38,15 +36,5 @@ export const AuthenticatedFileDownloadButton = (
     }
   }
 
-  return (
-    <Button
-      onClick={() => {
-        void onDownload()
-      }}
-      loading={loading}
-      {...buttonProps}
-    >
-      {children}
-    </Button>
-  )
+  return <Button {...buttonProps} loading={loading} onClick={() => void onDownload()} />
 }

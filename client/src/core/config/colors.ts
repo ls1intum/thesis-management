@@ -1,28 +1,12 @@
 import { ThesisState } from '@/thesis/requests/responses/thesis'
-import { ApplicationState } from '@/core/application/requests/responses/application'
-import { GLOBAL_CONFIG } from '@/core/config/global'
 
+/** Colors of the states in the timeline. States that follow each other are easy to tell apart. */
 export const ThesisStateColor: Record<ThesisState, string> = {
-  [ThesisState.PROPOSAL]: '#FFB347',
-  [ThesisState.WRITING]: '#4A69BD',
-  [ThesisState.SUBMITTED]: '#1E3799',
-  [ThesisState.ASSESSED]: '#F8C291',
-  [ThesisState.GRADED]: '#78e08f',
-  [ThesisState.FINISHED]: '#38ada9',
-  [ThesisState.DROPPED_OUT]: '#E55039',
+  [ThesisState.PROPOSAL]: 'var(--tumaet-ui-control-border-color)',
+  [ThesisState.WRITING]: 'var(--tumaet-ui-primary-color)',
+  [ThesisState.SUBMITTED]: 'var(--tumaet-ui-text-color)',
+  [ThesisState.ASSESSED]: 'var(--tumaet-ui-state-warning)',
+  [ThesisState.GRADED]: 'var(--tumaet-ui-state-success)',
+  [ThesisState.FINISHED]: 'var(--tumaet-ui-muted-color)',
+  [ThesisState.DROPPED_OUT]: 'var(--tumaet-ui-state-danger)',
 }
-
-export const ApplicationStateColor: Record<ApplicationState, string> = {
-  [ApplicationState.ACCEPTED]: '#26de81',
-  [ApplicationState.REJECTED]: '#fc5c65',
-  [ApplicationState.NOT_ASSESSED]: '#6c6c6c',
-  [ApplicationState.INTERVIEWING]: '#f78d0cff',
-}
-
-const availableThesisColors = ['#4db652', '#9d2edf', '#f8c13d', '#ea2626', '#455A64']
-export const ThesisTypeColor: Record<string, string> = Object.fromEntries(
-  Object.keys(GLOBAL_CONFIG.thesis_types).map((key, index) => [
-    key,
-    availableThesisColors[index % availableThesisColors.length],
-  ]),
-)

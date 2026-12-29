@@ -1,25 +1,27 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { renderWithProviders, screen, userEvent } from '@/../test/render'
-import ApplicationsFilters from '@/core/application/components/ApplicationsFilters/ApplicationsFilters'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { render, screen, userEvent } from '@/../test/render'
 import type { IApplicationsFilters } from '@/core/application/providers/ApplicationsProvider/context'
+import { ApplicationState } from '@/core/application/requests/responses/application'
+import ApplicationsFilters from './ApplicationsFilters'
 
-const setFilters = vi.fn()
-const setSort = vi.fn()
 const clearStudentFilter = vi.fn()
-let filters: IApplicationsFilters = { includeSuggestedTopics: true }
+let filters: IApplicationsFilters = {}
+let ownTopics = { available: false, chosen: false }
 let studentFilter: string | undefined
 
 vi.mock('@/core/application/providers/ApplicationsProvider/hooks', () => ({
   useApplicationsContext: () => ({
-    topics: {},
+    topics: [
+      { topicId: 'topic-1', title: 'Code review' },
+      { topicId: 'topic-2', title: 'Anomaly detection' },
+    ],
     filters,
+    ownTopics,
     setFilters: (updater: (prev: IApplicationsFilters) => IApplicationsFilters) => {
-      const next = typeof updater === 'function' ? updater(filters) : updater
-      filters = next
-      setFilters(next)
+      filters = updater(filters)
     },
     sort: { column: 'createdAt', direction: 'asc' },
-    setSort,
+    setSort: vi.fn(),
     applications: {
       content: [
         {
@@ -33,58 +35,78 @@ vi.mock('@/core/application/providers/ApplicationsProvider/hooks', () => ({
   }),
 }))
 
-describe('ApplicationsFilters — issue #948 suggested-topics toggle', () => {
+beforeEach(() => {
+  clearStudentFilter.mockReset()
+  filters = {}
+  ownTopics = { available: false, chosen: false }
+  studentFilter = undefined
+})
+
+const topicFilter = () => screen.getByRole('combobox', { name: 'Topic' })
+const choose = async (name: string | RegExp) => {
+  await userEvent.click(topicFilter())
+  await userEvent.click(await screen.findByRole('option', { name }))
+}
+
+describe('ApplicationsFilters — issue #948 suggested topics', () => {
+  it('are included until they are switched off', async () => {
+    render(<ApplicationsFilters />)
+    expect(topicFilter()).toHaveTextContent('Topic: All')
+
+    await choose(/^Suggested topics/)
+    expect(filters).toEqual({ includeSuggestedTopics: false })
+  })
+
+  it('do not depend on the chosen topics', async () => {
+    filters = { topics: ['topic-1'], includeSuggestedTopics: false }
+    render(<ApplicationsFilters />)
+    expect(topicFilter()).toHaveTextContent('Topic: Code review')
+
+    await choose(/^Suggested topics/)
+    expect(filters).toEqual({ topics: ['topic-1'], includeSuggestedTopics: true })
+  })
+})
+
+describe('ApplicationsFilters — own topics', () => {
   beforeEach(() => {
-    setFilters.mockReset()
-    setSort.mockReset()
-    filters = { includeSuggestedTopics: true }
-    studentFilter = undefined
+    // The provider fills in the ids of the own topics
+    filters = { topics: ['topic-1'], states: [ApplicationState.NOT_ASSESSED] }
+    ownTopics = { available: true, chosen: true }
   })
 
-  it('renders an "Include suggested topics" switch defaulting to checked', () => {
-    renderWithProviders(<ApplicationsFilters />)
-    const toggle = screen.getByRole('switch', { name: /include suggested topics/i })
-    expect(toggle).toBeChecked()
+  it('shows them as one filter, which can be removed', async () => {
+    render(<ApplicationsFilters />)
+    expect(screen.getByRole('combobox', { name: 'State' })).toHaveTextContent('Not assessed')
+    expect(topicFilter()).toHaveTextContent('Topic: My topics + suggested')
+
+    await choose('All topics')
+    expect(filters.topics).toEqual([])
   })
 
-  it('treats undefined includeSuggestedTopics as on', () => {
-    filters = {}
-    renderWithProviders(<ApplicationsFilters />)
-    expect(screen.getByRole('switch', { name: /include suggested topics/i })).toBeChecked()
+  it('are replaced by a single topic', async () => {
+    render(<ApplicationsFilters />)
+    await choose('Anomaly detection')
+    expect(filters.topics).toEqual(['topic-2'])
   })
 
-  it('flips the filter to false when the user turns the switch off', async () => {
-    const user = userEvent.setup()
-    renderWithProviders(<ApplicationsFilters />)
-    await user.click(screen.getByRole('switch', { name: /include suggested topics/i }))
-    expect(setFilters).toHaveBeenCalledWith(
-      expect.objectContaining({ includeSuggestedTopics: false }),
-    )
+  it('replace single topics', async () => {
+    ownTopics = { available: true, chosen: false }
+    render(<ApplicationsFilters />)
+    await choose('My topics')
+    expect(filters.topics).toBeUndefined()
   })
 })
 
 describe('ApplicationsFilters — student filter', () => {
-  beforeEach(() => {
-    clearStudentFilter.mockReset()
-    filters = { includeSuggestedTopics: true }
+  it('takes the place of the other filters and can be cleared', async () => {
     studentFilter = 'student-1'
-  })
-
-  it('shows the student and hides the other filters', () => {
-    renderWithProviders(<ApplicationsFilters />)
+    render(<ApplicationsFilters />)
 
     expect(screen.getByText('Ada Lovelace')).toBeInTheDocument()
     expect(screen.queryByPlaceholderText(/search applications/i)).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('switch', { name: /include suggested topics/i }),
-    ).not.toBeInTheDocument()
-  })
+    expect(screen.queryByRole('combobox', { name: 'Topic' })).not.toBeInTheDocument()
 
-  it('clears the student filter with the remove button', async () => {
-    const user = userEvent.setup()
-    renderWithProviders(<ApplicationsFilters />)
-
-    await user.click(screen.getByRole('button', { name: /clear student filter/i }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear student filter' }))
     expect(clearStudentFilter).toHaveBeenCalledTimes(1)
   })
 })

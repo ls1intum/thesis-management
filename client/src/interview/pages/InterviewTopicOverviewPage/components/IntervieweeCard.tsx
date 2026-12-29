@@ -1,189 +1,121 @@
-import {
-  Card,
-  Divider,
-  Group,
-  Paper,
-  Stack,
-  Title,
-  Text,
-  useComputedColorScheme,
-  Badge,
-  Button,
-  Box,
-} from '@mantine/core'
+import { useState } from 'react'
+import { PaperPlaneTiltIcon, XIcon } from '@phosphor-icons/react'
+import { Button, Tag } from '@tumaet/ui-react'
+import { Link } from 'react-router'
+import { ApplicationStateTag } from '@/core/application/components/ApplicationStateTag/ApplicationStateTag'
+import { ApplicationState } from '@/core/application/requests/responses/application'
+import { CustomAvatar } from '@/core/components/CustomAvatar/CustomAvatar'
+import { CheckboxField } from '@/core/ui/CheckboxField'
+import { createScoreLabel, formatUser } from '@/core/utils/format'
+import InterviewSlotInformation from '@/interview/components/InterviewSlotInformation/InterviewSlotInformation'
 import type { IIntervieweeLightWithNextSlot } from '@/interview/requests/responses/interview'
 import { InterviewState } from '@/interview/requests/responses/interview'
-import { CustomAvatar } from '@/core/components/CustomAvatar/CustomAvatar'
-import {
-  createScoreLabel,
-  formatApplicationState,
-  getInterviewStateColor,
-  scoreColorTranslate,
-} from '@/core/utils/format'
-import { Link } from 'react-router'
-import InterviewSlotInformation from '@/interview/components/InterviewSlotInformation/InterviewSlotInformation'
-import { CheckCircleIcon, PaperPlaneTiltIcon, XCircleIcon, XIcon } from '@phosphor-icons/react'
-import InviteConfirmationModal from '@/interview/pages/InterviewTopicOverviewPage/components/InviteConfirmationModal'
-import { useState } from 'react'
-import CancelSlotConfirmationModal from '@/interview/pages/InterviewTopicOverviewPage/components/CancelSlotConfirmationModal'
-import AcceptApplicantModal from '@/interview/pages/InterviewTopicOverviewPage/components/AcceptApplicantModal'
-import { ApplicationState } from '@/core/application/requests/responses/application'
+import AcceptApplicantModal from './AcceptApplicantModal'
+import CancelSlotConfirmationModal from './CancelSlotConfirmationModal'
+import classes from './IntervieweesList.module.css'
+import { getInterviewState, isAssessed, SCORE_SEVERITY, STATE_SEVERITY } from './intervieweeState'
 
 interface IIntervieweeCardProps {
   interviewee: IIntervieweeLightWithNextSlot
-  navigationLink: string
-  flex?: number
-  disableLink?: boolean
-  highlightCard?: boolean
-  inviteInterviewee?: () => void
-  onAcceptedOrRejected?: () => void
+  /** Address of the page with the notes and the score. */
+  to: string
+  /** People are chosen for invitations: a checkbox takes the place of the link. */
+  selection?: { selected: boolean; onChange: (selected: boolean) => void }
+  onInvite: () => void
+  /** An invitation is being sent. */
+  isSending: boolean
+  onAcceptedOrRejected: () => void
 }
 
-const IntervieweeCard = ({
-  interviewee,
-  navigationLink,
-  flex,
-  disableLink,
-  inviteInterviewee,
-  onAcceptedOrRejected,
-}: IIntervieweeCardProps) => {
-  const checkState = () => {
-    return interviewee.score && interviewee.score >= 0
-      ? InterviewState.COMPLETED
-      : interviewee.nextSlot != null
-        ? InterviewState.SCHEDULED
-        : interviewee.lastInvited != null
-          ? InterviewState.INVITED
-          : InterviewState.UNCONTACTED
-  }
+/** One interviewee with the state of the interview and what can be done next. */
+const IntervieweeCard = (props: IIntervieweeCardProps) => {
+  const { interviewee, to, selection, onInvite, isSending, onAcceptedOrRejected } = props
+  const { user, nextSlot, applicationState } = interviewee
 
-  const state: InterviewState = checkState()
+  const [cancelling, setCancelling] = useState(false)
 
-  const colorScheme = useComputedColorScheme('light')
+  const name = formatUser(user) || 'Unknown person'
+  const state = getInterviewState(interviewee)
+  const score = interviewee.score ?? -1
+  const isDecided =
+    applicationState === ApplicationState.ACCEPTED || applicationState === ApplicationState.REJECTED
 
-  const [inviteModalOpen, setInviteModalOpen] = useState(false)
-  const [cancelModalOpen, setCancelModalOpen] = useState(false)
-
-  const isAcceptedOrRejected =
-    interviewee.applicationState === ApplicationState.ACCEPTED ||
-    interviewee.applicationState === ApplicationState.REJECTED
+  const canInvite =
+    !isDecided && (state === InterviewState.UNCONTACTED || state === InterviewState.INVITED)
+  const canCancel = nextSlot && new Date(nextSlot.startDate) > new Date()
 
   return (
-    <Paper withBorder bg={scoreColorTranslate(interviewee.score ?? -1)} radius='md' flex={flex}>
-      <Card p={0} ml={8} radius='md'>
-        <Stack p={0} gap={0}>
-          <Box
-            component={disableLink ? undefined : Link}
-            to={disableLink ? '' : navigationLink}
-            style={{ textDecoration: 'none', color: 'inherit' }}
+    <li className={classes.interviewee} aria-label={name}>
+      <div className={classes.who}>
+        <CustomAvatar user={user} />
+        <div className={classes.facts}>
+          {selection ? (
+            <CheckboxField
+              label={name}
+              hint={isAssessed(interviewee) ? 'The interview is completed.' : undefined}
+              checked={selection.selected}
+              onChange={selection.onChange}
+              disabled={isAssessed(interviewee)}
+            />
+          ) : (
+            <h3 className={classes.name}>
+              <Link to={to}>{name}</Link>
+            </h3>
+          )}
+          <div className={classes.tags}>
+            <Tag size='sm' severity={STATE_SEVERITY[state]}>
+              {state}
+            </Tag>
+            {score >= 0 && (
+              <Tag size='sm' severity={SCORE_SEVERITY[score]}>
+                {createScoreLabel(score)}
+              </Tag>
+            )}
+            {isDecided && <ApplicationStateTag state={applicationState} />}
+          </div>
+        </div>
+      </div>
+      <div className={classes.slot}>{nextSlot && <InterviewSlotInformation slot={nextSlot} />}</div>
+      <div className={classes.actions}>
+        {canInvite && (
+          <Button
+            size='small'
+            variant='outlined'
+            severity='secondary'
+            icon={<PaperPlaneTiltIcon />}
+            aria-label={`${state === InterviewState.UNCONTACTED ? 'Invite' : 'Invite again:'} ${name}`}
+            disabled={isSending}
+            onClick={onInvite}
           >
-            <Group px={'1.5rem'} py={'0.75rem'} align='center'>
-              <Group gap={'0.75rem'} wrap={'nowrap'}>
-                <CustomAvatar user={interviewee.user} size={32} />
-                <Title order={5} lineClamp={1} miw={250}>
-                  {interviewee.user.firstName} {interviewee.user.lastName}
-                </Title>
-              </Group>
-              <Group flex={1}>
-                <Divider orientation='vertical' size={'sm'} />
-                <Group flex={1} justify='end' align='center'>
-                  <Group flex={1} justify='start' align='center'>
-                    {' '}
-                    {interviewee.nextSlot && (
-                      <InterviewSlotInformation slot={interviewee.nextSlot} />
-                    )}
-                  </Group>
-                  {interviewee.score !== null && interviewee.score >= 0 && (
-                    <Badge
-                      color={scoreColorTranslate(interviewee.score)}
-                      autoContrast
-                      radius={'sm'}
-                    >
-                      {createScoreLabel(interviewee.score)}
-                    </Badge>
-                  )}
-                </Group>
-              </Group>
-            </Group>
-          </Box>
-          <Divider />
-          <Group px={'1.5rem'} py={'0.75rem'} justify='space-between' align='center'>
-            <Group gap={'0.5rem'}>
-              <Divider
-                orientation='vertical'
-                size='lg'
-                color={getInterviewStateColor(state, colorScheme === 'dark')}
-              />
-              <Stack gap={0}>
-                <Text size='sm' fw={500} c={colorScheme === 'dark' ? 'gray.3' : 'gray.7'}>
-                  {state}
-                </Text>
-              </Stack>
-            </Group>
-            <Group>
-              {(state === InterviewState.UNCONTACTED || state === InterviewState.INVITED) &&
-                !isAcceptedOrRejected && (
-                  <Button
-                    variant='outline'
-                    size='xs'
-                    leftSection={<PaperPlaneTiltIcon size={16} />}
-                    onClick={inviteInterviewee}
-                  >
-                    {state === InterviewState.UNCONTACTED ? 'Invite' : 'Re-invite'}
-                  </Button>
-                )}
-              {interviewee.nextSlot?.startDate &&
-                new Date(interviewee.nextSlot.startDate) > new Date() && (
-                  <Button
-                    variant='outline'
-                    size='xs'
-                    leftSection={<XIcon size={16} />}
-                    onClick={() => setCancelModalOpen(true)}
-                    color={'red'}
-                  >
-                    Cancel Interview
-                  </Button>
-                )}
-              {state === InterviewState.COMPLETED && !isAcceptedOrRejected && (
-                <AcceptApplicantModal
-                  interviewee={interviewee}
-                  onAcceptSuccessfull={onAcceptedOrRejected}
-                />
-              )}
-              {isAcceptedOrRejected && (
-                <Badge
-                  variant='transparent'
-                  color={
-                    interviewee.applicationState === ApplicationState.ACCEPTED ? 'green' : 'red'
-                  }
-                  leftSection={
-                    interviewee.applicationState === ApplicationState.ACCEPTED ? (
-                      <CheckCircleIcon size={16} />
-                    ) : (
-                      <XCircleIcon size={16} />
-                    )
-                  }
-                >
-                  {formatApplicationState(interviewee.applicationState)}
-                </Badge>
-              )}
-            </Group>
-          </Group>
-        </Stack>
-      </Card>
-      <InviteConfirmationModal
-        inviteModalOpen={inviteModalOpen}
-        setInviteModalOpen={setInviteModalOpen}
-        interviewees={[interviewee.user]}
-        sendInvite={inviteInterviewee}
-      />
-
+            {state === InterviewState.UNCONTACTED ? 'Invite' : 'Invite again'}
+          </Button>
+        )}
+        {canCancel && (
+          <Button
+            size='small'
+            variant='outlined'
+            severity='secondary'
+            icon={<XIcon />}
+            aria-label={`Cancel interview with ${name}`}
+            onClick={() => setCancelling(true)}
+          >
+            Cancel interview
+          </Button>
+        )}
+        {state === InterviewState.COMPLETED && !isDecided && (
+          <AcceptApplicantModal
+            interviewee={interviewee}
+            onAcceptSuccessfull={onAcceptedOrRejected}
+          />
+        )}
+      </div>
       <CancelSlotConfirmationModal
-        cancelModalOpen={cancelModalOpen}
-        setCancelModalOpen={setCancelModalOpen}
-        slot={interviewee.nextSlot ?? undefined}
+        cancelModalOpen={cancelling}
+        setCancelModalOpen={setCancelling}
+        slot={nextSlot ?? undefined}
       />
-    </Paper>
+    </li>
   )
 }
+
 export default IntervieweeCard

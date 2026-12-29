@@ -1,18 +1,27 @@
-import { Link, useParams } from 'react-router'
 import { useEffect, useState } from 'react'
-import type { IPublishedPresentation } from '@/thesis/requests/responses/thesis'
-import { doRequest } from '@/core/requests/request'
-import ThesisData from '@/thesis/components/ThesisData/ThesisData'
-import { showSimpleError } from '@/core/utils/notification'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import { buttonAttributes } from '@tumaet/ui-react'
+import { Link, useParams } from 'react-router'
+import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import NotFound from '@/core/components/NotFound/NotFound'
 import PageLoader from '@/core/components/PageLoader/PageLoader'
-import { Anchor, Button, Divider, Grid, Stack, Title } from '@mantine/core'
-import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
-import { formatDateTime, formatPresentationType } from '@/core/utils/format'
-import { GLOBAL_CONFIG } from '@/core/config/global'
-import { usePageTitle } from '@/core/hooks/theme'
 import { useUser } from '@/core/hooks/authentication'
+import { usePageTitle } from '@/core/hooks/theme'
+import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import { doRequest } from '@/core/requests/request'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
+import uiClasses from '@/core/ui/ui.module.css'
+import {
+  ensureAbsoluteLinkHref,
+  formatDateTime,
+  formatLanguage,
+  formatPresentationType,
+} from '@/core/utils/format'
+import { showSimpleError } from '@/core/utils/notification'
+import ThesisData from '@/thesis/components/ThesisData/ThesisData'
+import type { IPublishedPresentation } from '@/thesis/requests/responses/thesis'
+import classes from './PresentationPage.module.css'
 
 const PresentationPage = () => {
   const { presentationId } = useParams<{ presentationId: string }>()
@@ -54,54 +63,57 @@ const PresentationPage = () => {
     return <PageLoader />
   }
 
+  const { thesis, location, streamUrl } = presentation
+
+  const canOpenThesis =
+    user !== undefined &&
+    (user.groups?.includes('admin') === true ||
+      user.researchGroupId === thesis.researchGroup.id ||
+      (thesis.students ?? []).some((student) => student.userId === user.userId))
+
   return (
-    <Stack gap='md'>
-      <Title>{presentation.thesis.title}</Title>
-      <Grid>
-        <Grid.Col span={{ md: 4 }}>
-          <LabeledItem label='Presentation Date' value={formatDateTime(presentation.scheduledAt)} />
-        </Grid.Col>
-        <Grid.Col span={{ md: 4 }}>
-          <LabeledItem label='Location' value={presentation.location ?? 'Not available'} />
-        </Grid.Col>
-        <Grid.Col span={{ md: 4 }}>
+    <Stack className='tumaet-ui-root'>
+      <PageHeader
+        title={thesis.title}
+        actions={
+          canOpenThesis && (
+            <Link
+              to={`/theses/${thesis.thesisId}`}
+              {...buttonAttributes({ size: 'small', variant: 'outlined', severity: 'secondary' })}
+            >
+              Open thesis
+            </Link>
+          )
+        }
+      />
+      <Section title='Presentation'>
+        <div className={uiClasses.fields}>
+          <LabeledItem label='Date' value={formatDateTime(presentation.scheduledAt)} />
+          <LabeledItem label='Location' value={location?.trim() ? location : 'Not available'} />
           <LabeledItem
-            label='Stream URL'
+            label='Stream link'
             value={
-              presentation.streamUrl ? (
-                <Anchor target='_blank' href={presentation.streamUrl}>
-                  {presentation.streamUrl}
-                </Anchor>
+              streamUrl ? (
+                <a
+                  href={ensureAbsoluteLinkHref(streamUrl)}
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  className={classes.link}
+                >
+                  {streamUrl}
+                </a>
               ) : (
                 'Not available'
               )
             }
           />
-        </Grid.Col>
-        <Grid.Col span={{ md: 4 }}>
-          <LabeledItem
-            label='Language'
-            value={GLOBAL_CONFIG.languages[presentation.language] ?? presentation.language}
-          />
-        </Grid.Col>
-        <Grid.Col span={{ md: 4 }}>
+          <LabeledItem label='Language' value={formatLanguage(presentation.language)} />
           <LabeledItem label='Type' value={formatPresentationType(presentation.type)} />
-        </Grid.Col>
-      </Grid>
-      <Divider />
-      <ThesisData thesis={presentation.thesis} additionalInformation={['abstract']} />
-      {
-        // eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing -- `false` must fall through to the next check
-        (user?.groups?.includes('admin') ||
-          user?.researchGroupId === presentation.thesis.researchGroup.id ||
-          (presentation.thesis.students ?? []).some(
-            (student) => student.userId === user?.userId,
-          )) && (
-          <Button component={Link} to={`/theses/${presentation.thesis.thesisId}`}>
-            View Thesis Page
-          </Button>
-        )
-      }
+        </div>
+      </Section>
+      <Section title='Thesis'>
+        <ThesisData thesis={thesis} additionalInformation={['abstract']} />
+      </Section>
     </Stack>
   )
 }

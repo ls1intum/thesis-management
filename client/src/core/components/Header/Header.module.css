@@ -1,0 +1,90 @@
+@layer app {
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    height: 100%;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-width: 0;
+    font-weight: 650;
+    color: var(--tumaet-ui-text-color);
+    text-decoration: none;
+  }
+
+  .brand > svg {
+    flex: none;
+  }
+
+  .name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .account {
+    display: flex;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    cursor: pointer;
+  }
+
+  .brand:focus-visible,
+  .account:focus-visible {
+    outline: 2px solid var(--tumaet-ui-primary-color);
+    outline-offset: 2px;
+  }
+
+  .accountName {
+    padding: 0.5rem 0.75rem;
+    margin-bottom: 0.25rem;
+    border-bottom: 1px solid var(--tumaet-ui-border-color);
+    font-size: var(--tumaet-ui-font-size-sm);
+    font-weight: 600;
+  }
+
+  .loginChoices {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  @media (min-width: 62em) {
+    .menu {
+      display: none;
+    }
+  }
+
+  @media (min-width: 36em) {
+    .dashboardItem {
+      display: none;
+    }
+  }
+
+  @media (max-width: 36em) {
+    .dashboard {
+      display: none;
+    }
+
+    /* The logo is enough to see, the name stays readable for screen readers */
+    .name {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+  }
+}

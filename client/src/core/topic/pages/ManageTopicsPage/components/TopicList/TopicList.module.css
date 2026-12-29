@@ -1,0 +1,14 @@
+@layer app {
+  .title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+  }
+
+  .types {
+    margin-top: 0.125rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+}

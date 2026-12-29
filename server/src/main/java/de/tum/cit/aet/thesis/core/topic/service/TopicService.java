@@ -166,7 +166,7 @@ public class TopicService {
 			int limit,
 			boolean excludeSupervised
 	) {
-		if (currentUserProvider().getResearchGroupOrThrow().getId() == null && !currentUserProvider().isAdmin()) {
+		if (currentUserProvider().getResearchGroupOrThrow() == null && !currentUserProvider().isAdmin()) {
 			throw new IllegalStateException("Current user is not assigned to any research group.");
 		}
 

@@ -11,7 +11,8 @@ export interface IThesisCommentsContext {
   setPage: Dispatch<SetStateAction<number>>
   posting: boolean
   deleteComment: (comment: IThesisComment) => unknown
-  postComment: (message: string, file: File | undefined) => unknown
+  /** Resolves to `false` when the comment could not be posted. */
+  postComment: (message: string, file: File | undefined) => Promise<boolean>
 }
 
 export const ThesisCommentsContext = React.createContext<IThesisCommentsContext | undefined>(

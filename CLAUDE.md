@@ -15,7 +15,7 @@ The client needs Node.js 26 (exact version in `.node-version`, read by CI via `.
 - **Run dev server**: `cd client && pnpm dev`
 - **Build**: `cd client && pnpm build` (type check with `tsc`, then `vite build` into `client/build`)
 - **Lint**: `cd client && pnpm lint` (Oxlint with type-aware rules and type checking via tsrs, plus Prettier; `pnpm lint:fix` applies fixes)
-- **Type check**: `cd client && pnpm typecheck` (ignore mantine-datatable type errors)
+- **Type check**: `cd client && pnpm typecheck`
 
 ### E2E Tests (Playwright)
 - **Run locally**: `./execute-e2e-local.sh` (starts all services automatically)
@@ -25,7 +25,7 @@ The client needs Node.js 26 (exact version in `.node-version`, read by CI via `.
 ## Architecture
 
 - **Server**: Spring Boot 4, Java 25, PostgreSQL, Keycloak for auth, Liquibase for migrations
-- **Client**: React 19, TypeScript, Mantine UI, Vite
+- **Client**: React 19, TypeScript, `@tumaet/ui-react` (see "User Interface"), Vite
 - **Deployment**: Docker multi-platform images (amd64/arm64), images built by GitHub Actions, deployed with Helios (Ansible-managed runners)
 
 ## Local Dev Ports
@@ -50,6 +50,10 @@ Start Docker services with `docker compose up -d` and wait for Keycloak to be re
 ### DTO Serialization (`@JsonInclude(NON_EMPTY)`)
 
 All DTOs use `@JsonInclude(JsonInclude.Include.NON_EMPTY)`. `null`, empty strings, and empty collections are omitted from JSON. The client must handle missing fields with `?? ''`, `?? []`, and `?.`.
+
+### User Interface
+
+Use `@tumaet/ui-react` and the layouts, lists and fields in `client/src/core/ui`; do not add another component library. Put styles into `@layer app`. Only use the 4 font sizes and 13 colors that `client/src/app/styles/tokens.css` lists; `client/test/design-tokens.test.mjs` fails for any other value. Tests select by role, label or text, never by library class names. Details: `documentation/docs/developer/development-setup.mdx`, "User Interface Library".
 
 ### Avoid `@Transactional` in Services
 

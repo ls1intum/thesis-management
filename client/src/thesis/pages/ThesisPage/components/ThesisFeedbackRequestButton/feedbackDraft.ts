@@ -1,5 +1,5 @@
 /**
- * Keeps the unsaved state of the "Request Changes" dialog in sessionStorage, so feedback that was
+ * Keeps the unsaved state of the "Request changes" dialog in sessionStorage, so feedback that was
  * typed or imported from notes survives an in-app navigation, the browser's back button or a
  * reload (#1472). sessionStorage ends with the tab, so the feedback text does not linger on a
  * shared computer; closing the tab with unsaved work is caught by a beforeunload warning instead.

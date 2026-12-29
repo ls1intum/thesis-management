@@ -1,12 +1,19 @@
-import { Badge, Group, Stack, Text, Tooltip } from '@mantine/core'
+import {
+  Tooltip,
+  TooltipPopup,
+  TooltipPortal,
+  TooltipPositioner,
+  TooltipTrigger,
+} from '@tumaet/ui-react'
 import { Link } from 'react-router'
-import type { IApplication } from '@/core/application/requests/responses/application'
-import { ApplicationStateColor } from '@/core/config/colors'
-import { formatApplicationState } from '@/core/utils/format'
 import {
   STUDENT_APPLICATION_COUNT_STATES,
   getTotalApplicationCount,
 } from '@/core/application/components/StudentApplicationCountBadge/studentApplicationCounts'
+import type { IApplication } from '@/core/application/requests/responses/application'
+import { useIsSmallerBreakpoint } from '@/core/hooks/theme'
+import { formatApplicationState, pluralize } from '@/core/utils/format'
+import classes from './StudentApplicationCountBadge.module.css'
 
 interface IStudentApplicationCountBadgeProps {
   application: IApplication
@@ -20,6 +27,8 @@ interface IStudentApplicationCountBadgeProps {
 const StudentApplicationCountBadge = (props: IStudentApplicationCountBadgeProps) => {
   const { application } = props
 
+  // The application covers the list on small screens, so the link leads to the list there
+  const isSmallScreen = useIsSmallerBreakpoint('md')
   const counts = application.studentApplicationCounts
 
   if (!counts) {
@@ -27,35 +36,29 @@ const StudentApplicationCountBadge = (props: IStudentApplicationCountBadgeProps)
   }
 
   const total = getTotalApplicationCount(counts)
+  const page = isSmallScreen ? '/applications' : `/applications/${application.applicationId}`
 
   return (
-    <Tooltip
-      withArrow
-      events={{ hover: true, focus: true, touch: false }}
-      label={
-        <Stack gap={6} py={4}>
-          {STUDENT_APPLICATION_COUNT_STATES.map((state) => (
-            <Group key={state} justify='space-between' gap='md' wrap='nowrap'>
-              <Badge size='sm' color={ApplicationStateColor[state]}>
-                {formatApplicationState(state)}
-              </Badge>
-              <Text size='sm' fw={700}>
-                {counts[state] ?? 0}
-              </Text>
-            </Group>
-          ))}
-        </Stack>
-      }
-    >
-      <Badge
-        component={Link}
-        to={`/applications/${application.applicationId}?student=${application.user.userId}`}
-        variant='light'
-        size='lg'
-        style={{ cursor: 'pointer' }}
+    <Tooltip>
+      <TooltipTrigger
+        render={<Link to={`${page}?student=${application.user.userId}`} className={classes.link} />}
       >
-        {total} {total === 1 ? 'application' : 'applications'} in this group
-      </Badge>
+        {total} {pluralize('application', total)} in this group
+      </TooltipTrigger>
+      <TooltipPortal>
+        <TooltipPositioner>
+          <TooltipPopup variant='list'>
+            <dl className={classes.counts}>
+              {STUDENT_APPLICATION_COUNT_STATES.map((state) => (
+                <div key={state}>
+                  <dt>{formatApplicationState(state)}</dt>
+                  <dd>{counts[state] ?? 0}</dd>
+                </div>
+              ))}
+            </dl>
+          </TooltipPopup>
+        </TooltipPositioner>
+      </TooltipPortal>
     </Tooltip>
   )
 }

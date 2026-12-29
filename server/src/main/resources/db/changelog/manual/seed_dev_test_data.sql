@@ -740,7 +740,7 @@ VALUES
     -- Thesis 1 (WRITING): supervisor user feedback on progress
     ('00000000-0000-4000-e200-000000000001'::UUID,
      '00000000-0000-4000-d000-000000000001'::UUID,
-     'SUPERVISOR',
+     'THESIS',
      'Good progress on the literature review. Please make sure to include the recent work by Chen et al. on automated PR review.',
      NULL, NULL,
      NOW() - INTERVAL '20 days',
@@ -758,17 +758,34 @@ VALUES
     -- Thesis 1 (WRITING): supervisor user with file attachment
     ('00000000-0000-4000-e200-000000000003'::UUID,
      '00000000-0000-4000-d000-000000000001'::UUID,
-     'SUPERVISOR',
+     'THESIS',
      'Here are my detailed comments on your Chapter 3 draft. Please address the points highlighted in the PDF.',
      'chapter3_review_notes.pdf', 'chapter3_review_notes.pdf',
      NOW() - INTERVAL '10 days',
      (SELECT user_id FROM users WHERE university_id = 'supervisor')),
 
-    -- Thesis 2 (PROPOSAL): supervisor user comment on proposal
+    -- Thesis 1 (WRITING): supervisor and examiner among themselves
+    ('00000000-0000-4000-e200-000000000007'::UUID,
+     '00000000-0000-4000-d000-000000000001'::UUID,
+     'SUPERVISOR',
+     'Chapter 3 needs another revision before the evaluation starts. I have sent my notes to the student.',
+     NULL, NULL,
+     NOW() - INTERVAL '9 days',
+     (SELECT user_id FROM users WHERE university_id = 'supervisor')),
+
+    ('00000000-0000-4000-e200-000000000009'::UUID,
+     '00000000-0000-4000-d000-000000000001'::UUID,
+     'SUPERVISOR',
+     'Agreed. Let us go through the evaluation plan together before the intermediate presentation.',
+     NULL, NULL,
+     NOW() - INTERVAL '8 days',
+     (SELECT user_id FROM users WHERE university_id = 'examiner')),
+
+    -- Thesis 2 (PROPOSAL): internal note of the supervisor user on the proposal
     ('00000000-0000-4000-e200-000000000004'::UUID,
      '00000000-0000-4000-d000-000000000002'::UUID,
      'SUPERVISOR',
-     'Your proposal looks promising. Please elaborate more on the test selection algorithm and add a timeline for the milestones.',
+     'The proposal looks promising, but the test selection algorithm is still vague. I will ask for more details and a timeline.',
      NULL, NULL,
      NOW() - INTERVAL '8 days',
      (SELECT user_id FROM users WHERE university_id = 'supervisor')),
@@ -2091,7 +2108,7 @@ VALUES
     ('00000000-0000-4000-e200-000000000017'::UUID,
      '00000000-0000-4000-d000-000000000017'::UUID,
      'SUPERVISOR',
-     'Please review the literature on distributed consensus algorithms before writing Chapter 3.',
+     'The student should read more about distributed consensus algorithms before writing Chapter 3.',
      NULL, NULL,
      NOW() - INTERVAL '8 days',
      (SELECT user_id FROM users WHERE university_id = 'supervisor')),
@@ -2099,7 +2116,7 @@ VALUES
     ('00000000-0000-4000-e200-000000000117'::UUID,
      '00000000-0000-4000-d000-000000000017'::UUID,
      'SUPERVISOR',
-     'Good progress on the implementation chapter. Consider adding more benchmarks.',
+     'Good progress on the implementation chapter. We should ask for more benchmarks.',
      NULL, NULL,
      NOW() - INTERVAL '5 days',
      (SELECT user_id FROM users WHERE university_id = 'supervisor'))

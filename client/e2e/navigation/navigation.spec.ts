@@ -7,17 +7,12 @@ test.describe('Navigation - Public pages', () => {
   test('landing page shows topic browsing UI', async ({ page }) => {
     await navigateTo(page, '/')
 
-    await expect(page.getByText('Find a Thesis Topic')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible({ timeout: 15_000 })
     // Topic search and filter controls
-    await expect(page.getByPlaceholder(/search thesis topics/i)).toBeVisible()
-    await expect(page.getByText('Open Topics')).toBeVisible()
-    await expect(page.getByText('Published Topics')).toBeVisible()
-    // View toggle (List / Grid)
-    await expect(page.getByText('List')).toBeVisible()
-    await expect(page.getByText('Grid')).toBeVisible()
-    // Table headers for list view
-    await expect(page.getByText('Title').first()).toBeVisible()
-    await expect(page.getByText('Thesis Types').first()).toBeVisible()
+    await expect(page.getByRole('searchbox', { name: 'Search topics' })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Thesis type' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Open topics' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Published theses' })).toBeVisible()
 
     // Should show open topics from seed data
     await expect(page.getByText(/Automated Code Review/i).first()).toBeVisible({ timeout: 10_000 })
@@ -32,10 +27,10 @@ test.describe('Navigation - Public pages', () => {
       page.getByRole('heading', { name: 'Thesis Management', exact: true }),
     ).toBeVisible()
     // Section headings
-    await expect(page.getByRole('heading', { name: 'Project Managers' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Project managers' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Contributors' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Features' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Git Information' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Git information' })).toBeVisible()
     // Key people
     await expect(page.getByText('Stephan Krusche')).toBeVisible()
     await expect(page.getByText('Fabian Emilius')).toBeVisible()
@@ -55,7 +50,7 @@ test.describe('Navigation - Public pages', () => {
     // /:researchGroupAbbreviation catches this before the * wildcard
     await navigateTo(page, '/nonexistent-group')
 
-    await expect(page.getByText('Find a Thesis Topic')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { name: 'Find a thesis topic' })).toBeVisible({ timeout: 15_000 })
   })
 
   test('privacy page is accessible without login', async ({ page }) => {
@@ -98,7 +93,7 @@ test.describe('Navigation - Student routes', () => {
     await expect(page).toHaveURL(/\/submit-application/, { timeout: 15_000 })
     // Wait for the page to settle (API calls for topics) before navigating away
     await expect(
-      page.getByRole('heading', { name: 'Submit Application', exact: true }),
+      page.getByRole('heading', { name: 'Submit application', exact: true }),
     ).toBeVisible({ timeout: 15_000 })
 
     // Navigate back to Dashboard

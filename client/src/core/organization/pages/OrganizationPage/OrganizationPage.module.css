@@ -1,0 +1,6 @@
+@layer app {
+  /* The content of the tabs brings its own border */
+  .panels {
+    padding: 1rem 0 0;
+  }
+}

@@ -1,133 +1,98 @@
+import type { ReactNode } from 'react'
+import { Activity, useState } from 'react'
+import { FileTextIcon } from '@phosphor-icons/react'
+import { EmptyState, Message } from '@tumaet/ui-react'
+import { useParams, useSearchParams } from 'react-router'
 import { usePageTitle } from '@/core/hooks/theme'
-import ThesisOverviewSection from '@/thesis/pages/ThesisPage/components/ThesisOverviewSection/ThesisOverviewSection'
-import ThesisProposalSection from '@/thesis/pages/ThesisPage/components/ThesisProposalSection/ThesisProposalSection'
-import ThesisWritingSection from '@/thesis/pages/ThesisPage/components/ThesisWritingSection/ThesisWritingSection'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
+import { formatDate } from '@/core/utils/format'
+import InternalCommentsSection from '@/thesis/pages/ThesisPage/components/InternalCommentsSection/InternalCommentsSection'
+import PhaseBar from '@/thesis/pages/ThesisPage/components/PhaseBar/PhaseBar'
 import ThesisAssessmentSection from '@/thesis/pages/ThesisPage/components/ThesisAssessmentSection/ThesisAssessmentSection'
 import ThesisFinalGradeSection from '@/thesis/pages/ThesisPage/components/ThesisFinalGradeSection/ThesisFinalGradeSection'
-import ThesisPresentationSection from '@/thesis/pages/ThesisPage/components/ThesisPresentationSection/ThesisPresentationSection'
-import ThesisProcessNav, {
-  getAppShellHeaderOffset,
-} from '@/thesis/pages/ThesisPage/components/ThesisProcessNav/ThesisProcessNav'
-import type { IThesisProcessNavStep } from '@/thesis/pages/ThesisPage/components/ThesisProcessNav/ThesisProcessNav'
-import { useParams } from 'react-router'
-import { Alert, Stack } from '@mantine/core'
-import { Warning } from '@phosphor-icons/react'
 import ThesisHeader from '@/thesis/pages/ThesisPage/components/ThesisHeader/ThesisHeader'
+import ThesisOverviewSection from '@/thesis/pages/ThesisPage/components/ThesisOverviewSection/ThesisOverviewSection'
+import ThesisPresentationSection from '@/thesis/pages/ThesisPage/components/ThesisPresentationSection/ThesisPresentationSection'
+import ThesisProposalSection from '@/thesis/pages/ThesisPage/components/ThesisProposalSection/ThesisProposalSection'
+import ThesisWritingSection from '@/thesis/pages/ThesisPage/components/ThesisWritingSection/ThesisWritingSection'
 import ThesisProvider from '@/thesis/providers/ThesisProvider/ThesisProvider'
 import { useLoadedThesisContext } from '@/thesis/providers/ThesisProvider/hooks'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
-import { checkMinimumThesisState, isThesisClosed } from '@/thesis/utils/thesis'
-import { formatDate } from '@/core/utils/format'
+import type { PhaseKey } from './phases'
+import { currentPhase, phasesOf, upcomingPhasesOf } from './phases'
+import classes from './ThesisPage.module.css'
 
-const NAV_BAR_HEIGHT = 56
-const SECTION_SCROLL_MARGIN = NAV_BAR_HEIGHT + 16
+const PANELS: Record<PhaseKey, ReactNode> = {
+  proposal: <ThesisProposalSection />,
+  thesis: <ThesisWritingSection />,
+  presentation: <ThesisPresentationSection />,
+  assessment: <ThesisAssessmentSection />,
+  grade: <ThesisFinalGradeSection />,
+}
 
 const ThesisPageContent = () => {
   const { thesis, access } = useLoadedThesisContext()
+  const [searchParams] = useSearchParams()
 
-  const proposals = thesis.proposals ?? []
-  const presentations = thesis.presentations ?? []
-  const closed = isThesisClosed(thesis)
+  usePageTitle(thesis.title)
 
-  const showProposal =
-    checkMinimumThesisState(thesis, ThesisState.PROPOSAL) &&
-    (thesis.state === ThesisState.PROPOSAL || proposals.length > 0)
-  const showThesis = checkMinimumThesisState(thesis, ThesisState.WRITING)
-  const showPresentation =
-    checkMinimumThesisState(thesis, ThesisState.WRITING) &&
-    (presentations.length > 0 || (access.student && !closed))
-  const showAssessment = access.supervisor && checkMinimumThesisState(thesis, ThesisState.SUBMITTED)
-  const showGrade = checkMinimumThesisState(thesis, ThesisState.ASSESSED) && access.student
+  const phases = phasesOf(thesis, access)
+  // Without a phase in the address, the page follows the thesis to its next phase
+  const phase = phases.find(({ key }) => key === searchParams.get('phase')) ?? currentPhase(phases)
 
-  const reachedWriting = checkMinimumThesisState(thesis, ThesisState.WRITING)
-  const reachedSubmitted = checkMinimumThesisState(thesis, ThesisState.SUBMITTED)
-  const reachedAssessed = checkMinimumThesisState(thesis, ThesisState.ASSESSED)
-  const reachedGraded = thesis.state === ThesisState.GRADED || thesis.state === ThesisState.FINISHED
-
-  const steps: IThesisProcessNavStep[] = [
-    { id: 'section-overview', label: 'Overview', isOverview: true },
-  ]
-  if (showProposal) {
-    steps.push({
-      id: 'section-proposal',
-      label: 'Proposal',
-      isCurrent: thesis.state === ThesisState.PROPOSAL,
-      isCompleted: reachedWriting,
-    })
+  // Phases that were open stay on the page, so that nothing is lost that is typed but not saved yet
+  const [opened, setOpened] = useState<PhaseKey[]>([])
+  if (phase && !opened.includes(phase.key)) {
+    setOpened([...opened, phase.key])
   }
-  if (showThesis) {
-    steps.push({
-      id: 'section-thesis',
-      label: 'Thesis',
-      isCurrent: thesis.state === ThesisState.WRITING,
-      isCompleted: reachedSubmitted,
-    })
-  }
-  if (showPresentation) {
-    steps.push({
-      id: 'section-presentation',
-      label: 'Presentation',
-      isCompleted: presentations.length > 0,
-    })
-  }
-  if (showAssessment) {
-    steps.push({
-      id: 'section-assessment',
-      label: 'Assessment',
-      isCurrent: thesis.state === ThesisState.SUBMITTED,
-      isCompleted: reachedAssessed,
-    })
-  }
-  if (showGrade) {
-    steps.push({
-      id: 'section-grade',
-      label: 'Grade',
-      isCurrent: thesis.state === ThesisState.ASSESSED,
-      isCompleted: reachedGraded,
-    })
-  }
-
-  const anchorStyle = { scrollMarginTop: getAppShellHeaderOffset() + SECTION_SCROLL_MARGIN }
 
   return (
-    <Stack>
+    <Stack className='tumaet-ui-root'>
       <ThesisHeader />
+      {thesis.state === ThesisState.DROPPED_OUT && (
+        <Message severity='warn'>This thesis is closed.</Message>
+      )}
       {thesis.anonymizedAt && (
-        <Alert color='orange' icon={<Warning />}>
+        <Message severity='warn'>
           This thesis was anonymized on {formatDate(thesis.anonymizedAt)} per data retention policy.
           Personal data (files, comments, assessments, feedback, and role assignments) has been
           permanently removed.
-        </Alert>
+        </Message>
       )}
-      <ThesisProcessNav steps={steps} />
-      <section id='section-overview' style={anchorStyle}>
-        <ThesisOverviewSection />
-      </section>
-      {showProposal && (
-        <section id='section-proposal' style={anchorStyle}>
-          <ThesisProposalSection />
-        </section>
+      {phase && (
+        <PhaseBar
+          phases={phases}
+          upcoming={upcomingPhasesOf(thesis, access)}
+          selected={phase.key}
+        />
       )}
-      {showThesis && (
-        <section id='section-thesis' style={anchorStyle}>
-          <ThesisWritingSection />
-        </section>
-      )}
-      {showPresentation && (
-        <section id='section-presentation' style={anchorStyle}>
-          <ThesisPresentationSection />
-        </section>
-      )}
-      {showAssessment && (
-        <section id='section-assessment' style={anchorStyle}>
-          <ThesisAssessmentSection />
-        </section>
-      )}
-      {showGrade && (
-        <section id='section-grade' style={anchorStyle}>
-          <ThesisFinalGradeSection />
-        </section>
-      )}
+      <div className={classes.columns}>
+        <Stack>
+          {phase ? (
+            phases
+              .filter(({ key }) => opened.includes(key))
+              .map(({ key }) => (
+                <Activity key={key} mode={key === phase.key ? 'visible' : 'hidden'}>
+                  <Stack>{PANELS[key]}</Stack>
+                </Activity>
+              ))
+          ) : (
+            <Section>
+              <EmptyState
+                variant='plain'
+                icon={<FileTextIcon />}
+                title='No documents'
+                description='Nothing was uploaded for this thesis.'
+              />
+            </Section>
+          )}
+          {access.supervisor && <InternalCommentsSection />}
+        </Stack>
+        <aside aria-label='About this thesis'>
+          <ThesisOverviewSection />
+        </aside>
+      </div>
     </Stack>
   )
 }

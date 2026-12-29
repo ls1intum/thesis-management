@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo } from '../helpers'
+import { authStatePath, navigateTo, saveChanges } from '../helpers'
 
 // 1x1 transparent PNG
 const PNG_BASE64 =
@@ -24,20 +24,20 @@ test.describe('Profile picture in the settings', () => {
       mimeType: 'image/png',
       buffer: Buffer.from(PNG_BASE64, 'base64'),
     })
-    await page.getByRole('button', { name: 'Save Avatar' }).click()
+    await page.getByRole('button', { name: 'Use this picture' }).click()
 
     const privacyCheckbox = page.getByRole('checkbox', { name: /privacy/i })
     if (!(await privacyCheckbox.isChecked())) {
       await privacyCheckbox.check()
     }
-    await page.getByRole('button', { name: 'Update Information', exact: true }).click()
-    await expect(page.getByText('You successfully updated your profile')).toBeVisible({
+    await saveChanges(page)
+    await expect(page.getByText('Profile saved')).toBeVisible({
       timeout: 15_000,
     })
 
     // a fresh page load takes the picture from the server, not from the file that was just chosen
     await page.reload()
-    const picture = page.locator('.mantine-Dropzone-root:has(input[accept^="image/"]) img').first()
+    const picture = page.locator('section:has(input[accept^="image/"]) img').first()
     await expect(picture).toBeVisible({ timeout: 30_000 })
     await expect(picture).toHaveAttribute('src', /^blob:/)
     await expect
@@ -45,18 +45,18 @@ test.describe('Profile picture in the settings', () => {
       .toBeGreaterThan(0)
 
     // saving the profile again without choosing a picture must not remove it
+    const semester = page.getByLabel('Semester in this program')
+    await semester.fill((await semester.inputValue()) === '5' ? '6' : '5')
     const consent = page.getByRole('checkbox', { name: /privacy/i })
     if (!(await consent.isChecked())) {
       await consent.check()
     }
-    await page.getByRole('button', { name: 'Update Information', exact: true }).click()
-    await expect(page.getByText('You successfully updated your profile')).toBeVisible({
+    await saveChanges(page)
+    await expect(page.getByText('Profile saved')).toBeVisible({
       timeout: 15_000,
     })
     await page.reload()
-    await expect(
-      page.locator('.mantine-Dropzone-root:has(input[accept^="image/"]) img').first(),
-    ).toBeVisible({
+    await expect(page.locator('section:has(input[accept^="image/"]) img').first()).toBeVisible({
       timeout: 30_000,
     })
   })

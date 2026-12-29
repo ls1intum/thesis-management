@@ -1,79 +1,59 @@
-import { Grid, MultiSelect, Select, TextInput } from '@mantine/core'
+import { thesisTypeOptions } from '@/core/config/options'
+import { SearchFilters } from '@/core/ui/SearchFilters'
+import { formatThesisState } from '@/core/utils/format'
+import type { IThesesSort } from '@/thesis/providers/ThesesProvider/context'
 import { useThesesContext } from '@/thesis/providers/ThesesProvider/hooks'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
-import { MagnifyingGlass } from '@phosphor-icons/react'
-import { formatThesisState, formatThesisType } from '@/core/utils/format'
-import { GLOBAL_CONFIG } from '@/core/config/global'
 
+const SORT_OPTIONS = [
+  { value: 'startDate:asc', label: 'Start date, earliest first' },
+  { value: 'startDate:desc', label: 'Start date, latest first' },
+  { value: 'endDate:asc', label: 'Deadline, earliest first' },
+  { value: 'endDate:desc', label: 'Deadline, latest first' },
+  { value: 'createdAt:desc', label: 'Created, newest first' },
+  { value: 'createdAt:asc', label: 'Created, oldest first' },
+]
+
+const stateOptions = Object.values(ThesisState).map((state) => ({
+  value: state,
+  label: formatThesisState(state),
+}))
+
+/** Search, filters and order of the surrounding `ThesesProvider`. */
 const ThesesFilters = () => {
   const { filters, setFilters, sort, setSort } = useThesesContext()
 
   return (
-    <Grid gap='xs'>
-      <Grid.Col span={6}>
-        <TextInput
-          label='Search'
-          placeholder='Search theses...'
-          leftSection={<MagnifyingGlass size={16} />}
-          value={filters.search ?? ''}
-          onChange={(x) => setFilters((prev) => ({ ...prev, search: x.target.value || undefined }))}
-        />
-      </Grid.Col>
-      <Grid.Col span={6}>
-        <Select
-          label='Sort By'
-          data={[
-            { label: 'Start Date Ascending', value: 'startDate:asc' },
-            { label: 'Start Date Descending', value: 'startDate:desc' },
-            { label: 'Created Ascending', value: 'createdAt:asc' },
-            { label: 'Created Descending', value: 'createdAt:desc' },
-          ]}
-          value={sort.column + ':' + sort.direction}
-          onChange={(x) =>
-            setSort({
-              column: (x?.split(':')[0] ?? 'startDate') as 'startDate' | 'endDate' | 'createdAt',
-              direction: (x?.split(':')[1] ?? 'asc') as 'asc' | 'desc',
-            })
-          }
-        />
-      </Grid.Col>
-      <Grid.Col span={6}>
-        <MultiSelect
-          hidePickedOptions
-          label='Type'
-          placeholder='Thesis Types'
-          data={Object.keys(GLOBAL_CONFIG.thesis_types).map((key) => ({
-            value: key,
-            label: formatThesisType(key),
-          }))}
-          value={filters.types ?? []}
-          onChange={(x) =>
-            setFilters((prev) => ({
-              ...prev,
-              types: x,
-            }))
-          }
-        />
-      </Grid.Col>
-      <Grid.Col span={6}>
-        <MultiSelect
-          hidePickedOptions
-          label='State'
-          placeholder='Thesis States'
-          data={Object.values(ThesisState).map((value) => ({
-            value: value,
-            label: formatThesisState(value),
-          }))}
-          value={filters.states ?? []}
-          onChange={(x) =>
-            setFilters((prev) => ({
-              ...prev,
-              states: x,
-            }))
-          }
-        />
-      </Grid.Col>
-    </Grid>
+    <SearchFilters
+      search={{
+        label: 'Search theses',
+        value: filters.search ?? '',
+        onChange: (search) => setFilters((prev) => ({ ...prev, search })),
+      }}
+      filters={[
+        {
+          label: 'State',
+          options: stateOptions,
+          value: filters.states ?? [],
+          onChange: (states) =>
+            setFilters((prev) => ({ ...prev, states: states as ThesisState[] })),
+        },
+        {
+          label: 'Thesis type',
+          options: thesisTypeOptions(),
+          value: filters.types ?? [],
+          onChange: (types) => setFilters((prev) => ({ ...prev, types })),
+        },
+      ]}
+      sort={{
+        options: SORT_OPTIONS,
+        value: `${sort.column}:${sort.direction}`,
+        onChange: (value) => {
+          const [column, direction] = value.split(':')
+          setSort({ column, direction } as IThesesSort)
+        },
+      }}
+    />
   )
 }
 

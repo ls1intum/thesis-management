@@ -1,0 +1,22 @@
+@layer app {
+  .comments {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .comments h3 {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-base);
+    font-weight: 650;
+    color: var(--tumaet-ui-text-color);
+  }
+
+  .comments p {
+    margin: -0.5rem 0 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+}

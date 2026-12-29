@@ -1,8 +1,9 @@
-import { AspectRatio, Box, Group, Text } from '@mantine/core'
+import type { CSSProperties } from 'react'
 import { useEffect, useMemo } from 'react'
+import { FileIcon } from '@phosphor-icons/react'
 import type { UploadFileType } from '@/core/config/types'
-import { File } from '@phosphor-icons/react'
 import { getAdjustedFileType } from '@/core/utils/file'
+import classes from './FilePreview.module.css'
 
 interface IFilePreviewProps {
   file: File
@@ -23,6 +24,13 @@ const PDF_PAGE_RATIO = 1 / Math.SQRT2
 // Keep the whole page on screen: below the header and the preview's buttons.
 const PDF_MAX_HEIGHT = 'calc(100dvh - 220px)'
 
+const pdfPageStyle: CSSProperties = {
+  // As wide as the page fits, but never taller than the screen allows: then narrower,
+  // so a whole page stays visible instead of being cut off.
+  width: `min(100%, calc(${PDF_MAX_HEIGHT} * ${PDF_PAGE_RATIO}))`,
+  aspectRatio: `${PDF_PAGE_RATIO}`,
+}
+
 const FilePreview = (props: IFilePreviewProps) => {
   const { file, type, aspectRatio = 16 / 9, fill = false, exactType = false } = props
 
@@ -31,60 +39,33 @@ const FilePreview = (props: IFilePreviewProps) => {
   const objectUrl = useMemo(() => URL.createObjectURL(file), [file])
   useEffect(() => () => URL.revokeObjectURL(objectUrl), [objectUrl])
 
-  const url = adjustedType === 'pdf' && !fill ? `${objectUrl}#toolbar=0&navpanes=0` : objectUrl
-
-  const content = (
-    <>
-      {adjustedType === 'pdf' && (
-        <iframe
-          title={file.name}
-          style={{ border: 0, width: '100%', height: fill ? '100%' : undefined }}
-          src={url}
-        />
-      )}
-      {adjustedType === 'image' && (
-        <img
-          alt={file.name}
-          src={url}
-          style={fill ? { maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' } : undefined}
-        />
-      )}
-      {adjustedType === 'any' && (
-        <Group>
-          <File />
-          <Text>{file.name}</Text>
-        </Group>
-      )}
-    </>
-  )
-
-  if (fill) {
-    return (
-      <Box h='100%' style={{ display: 'flex', justifyContent: 'center' }}>
-        {content}
-      </Box>
-    )
-  }
-
   if (adjustedType === 'pdf') {
-    return (
-      <Box
-        data-testid='pdf-page-preview'
-        style={{
-          // As wide as the page fits, but never taller than the screen allows: then narrower,
-          // so a whole page stays visible instead of being cut off.
-          width: `min(100%, calc(${PDF_MAX_HEIGHT} * ${PDF_PAGE_RATIO}))`,
-          aspectRatio: `${PDF_PAGE_RATIO}`,
-          margin: '0 auto',
-          display: 'flex',
-        }}
-      >
-        <iframe title={file.name} style={{ border: 0, width: '100%', height: '100%' }} src={url} />
-      </Box>
+    return fill ? (
+      <iframe title={file.name} className={classes.fill} src={objectUrl} />
+    ) : (
+      <div data-testid='pdf-page-preview' className={classes.page} style={pdfPageStyle}>
+        <iframe title={file.name} src={`${objectUrl}#toolbar=0&navpanes=0`} />
+      </div>
     )
   }
 
-  return <AspectRatio ratio={aspectRatio}>{content}</AspectRatio>
+  if (adjustedType === 'image') {
+    return (
+      <img
+        alt={file.name}
+        className={fill ? classes.fill : classes.image}
+        style={fill ? undefined : { aspectRatio }}
+        src={objectUrl}
+      />
+    )
+  }
+
+  return (
+    <div className={classes.name}>
+      <FileIcon aria-hidden='true' />
+      <span>{file.name}</span>
+    </div>
+  )
 }
 
 export default FilePreview

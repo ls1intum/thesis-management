@@ -1,5 +1,5 @@
 import { describe, expect, test, vi, beforeEach } from 'vitest'
-import { renderWithProviders, screen } from '@/../test/render'
+import { render, screen } from '@/../test/render'
 import ThesisFeedbackOverview from '@/thesis/pages/ThesisPage/components/ThesisFeedbackOverview/ThesisFeedbackOverview'
 
 // An AI review summary describes one specific revision of the proposal/thesis document. Once a
@@ -34,6 +34,8 @@ vi.mock('@/thesis/providers/ThesisProvider/hooks', () => ({
   useThesisUpdateAction: () => [false, vi.fn()],
 }))
 
+vi.mock('@/core/hooks/authentication', () => ({ useLoggedInUser: () => ({ userId: 'user-1' }) }))
+
 describe('ThesisFeedbackOverview — AI review summary staleness', () => {
   beforeEach(() => {
     proposals = [{ proposalId: 'proposal-v1' }]
@@ -61,7 +63,7 @@ describe('ThesisFeedbackOverview — AI review summary staleness', () => {
   })
 
   test('shows the summary while it matches the latest proposal', () => {
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     expect(screen.getByText(/overall score: 82\/100/i)).toBeInTheDocument()
     expect(screen.getByText('Solid proposal.')).toBeInTheDocument()
@@ -73,11 +75,11 @@ describe('ThesisFeedbackOverview — AI review summary staleness', () => {
   test('hides the summary once a newer proposal has been uploaded', () => {
     proposals = [{ proposalId: 'proposal-v2' }, { proposalId: 'proposal-v1' }]
 
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     expect(screen.queryByText(/overall score/i)).not.toBeInTheDocument()
     expect(screen.queryByText('Solid proposal.')).not.toBeInTheDocument()
-    // The feedback table itself still renders — only the summary is version-scoped.
+    // The feedback itself is still there, only the summary is version-scoped.
     expect(screen.getByText('Tighten the introduction.')).toBeInTheDocument()
   })
 
@@ -85,24 +87,26 @@ describe('ThesisFeedbackOverview — AI review summary staleness', () => {
     // An AI review with no actionable findings saves a summary and no feedback rows at all.
     feedback = []
 
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     expect(screen.getByText(/overall score: 82\/100/i)).toBeInTheDocument()
     expect(screen.getByText('Solid proposal.')).toBeInTheDocument()
-    // Nothing to count or filter, so the table chrome stays away.
+    // Nothing to count or filter, so there are no filters.
     expect(screen.queryByPlaceholderText(/search feedback/i)).not.toBeInTheDocument()
     expect(screen.queryByText(/addressed/i)).not.toBeInTheDocument()
   })
 
-  test('renders nothing when there is neither feedback nor a current summary', () => {
+  test('offers to request changes while there is no feedback, but only during the phase', () => {
     feedback = []
     aiReviewSummaries = []
 
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    const { unmount } = render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    expect(screen.getByText(/No changes requested yet/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Request changes' })).toBeInTheDocument()
+    unmount()
 
-    // renderWithProviders injects Mantine's style tags, so assert on the section itself.
-    expect(screen.queryByText('Feedback')).not.toBeInTheDocument()
-    expect(screen.queryByText(/overall score/i)).not.toBeInTheDocument()
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit={false} />)
+    expect(screen.queryByRole('region', { name: 'Feedback' })).not.toBeInTheDocument()
   })
 
   test('hides a legacy summary that carries no document version', () => {
@@ -116,7 +120,7 @@ describe('ThesisFeedbackOverview — AI review summary staleness', () => {
       },
     ]
 
-    renderWithProviders(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
+    render(<ThesisFeedbackOverview type='PROPOSAL' allowEdit />)
 
     expect(screen.queryByText(/overall score/i)).not.toBeInTheDocument()
   })

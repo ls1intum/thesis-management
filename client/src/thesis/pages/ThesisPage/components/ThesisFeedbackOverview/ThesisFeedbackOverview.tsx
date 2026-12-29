@@ -1,452 +1,269 @@
+import { useState } from 'react'
+import { Button, ProgressBar } from '@tumaet/ui-react'
+import { RobotIcon } from '@phosphor-icons/react'
+import { ApiError } from '@/core/requests/handler'
+import { doRequest } from '@/core/requests/request'
+import { ListPaginator } from '@/core/ui/ListPaginator'
+import { SearchFilters } from '@/core/ui/SearchFilters'
+import { Section } from '@/core/ui/Section'
+import { Segments } from '@/core/ui/Segments'
+import { formatDate } from '@/core/utils/format'
+import AiReviewProgress from '@/thesis/components/AiReviewProgress/AiReviewProgress'
+import AiReviewSummary from '@/thesis/components/AiReviewSummary/AiReviewSummary'
+import FeedbackCategoryCounts from '@/thesis/components/FeedbackCategoryCounts/FeedbackCategoryCounts'
+import FeedbackItem from '@/thesis/pages/ThesisPage/components/ThesisFeedbackOverview/FeedbackItem'
+import {
+  getDocumentVersions,
+  getVersionLabel,
+} from '@/thesis/pages/ThesisPage/components/ThesisFeedbackOverview/documentVersions'
+import { useAiFeedback } from '@/thesis/pages/ThesisPage/components/ThesisFeedbackOverview/useAiFeedback'
+import ThesisFeedbackRequestButton from '@/thesis/pages/ThesisPage/components/ThesisFeedbackRequestButton/ThesisFeedbackRequestButton'
 import {
   useLoadedThesisContext,
   useThesisUpdateAction,
 } from '@/thesis/providers/ThesisProvider/hooks'
-import {
-  Alert,
-  Badge,
-  Center,
-  Checkbox,
-  Group,
-  Input,
-  Pagination,
-  Progress,
-  Select,
-  Stack,
-  Table,
-  Text,
-  TextInput,
-  Tooltip,
-} from '@mantine/core'
 import type { IThesis } from '@/thesis/requests/responses/thesis'
-import { ThesisFeedbackSource } from '@/thesis/requests/responses/thesis'
-import React from 'react'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
-import { formatDate, formatDateTime } from '@/core/utils/format'
-import { doRequest } from '@/core/requests/request'
-import { ApiError } from '@/core/requests/handler'
-import { MagnifyingGlass, Trash } from '@phosphor-icons/react'
-import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
-import FeedbackCategoryCounts from '@/thesis/components/FeedbackCategoryCounts/FeedbackCategoryCounts'
+import type { FeedbackType } from '@/thesis/utils/feedbackLabels'
 import {
-  FollowUpBadge,
-  ResolvedFeedbackList,
-} from '@/thesis/components/FeedbackIteration/FeedbackIteration'
-import {
-  ASSESSMENT_COLOR,
-  ASSESSMENT_LABEL,
-  CATEGORY_DESCRIPTION,
   countByCategory,
+  describeFeedback,
   FEEDBACK_CATEGORY_OPTIONS,
-  humanizeFeedbackCategory,
-  SEVERITY_COLOR,
-  SEVERITY_DESCRIPTION,
-  SOURCE_COLOR,
-  SOURCE_DESCRIPTION,
-  SOURCE_LABEL,
 } from '@/thesis/utils/feedbackLabels'
+import classes from './ThesisFeedbackOverview.module.css'
+
+type Feedback = NonNullable<IThesis['feedback']>
+type StateFilter = 'ALL' | 'OPEN' | 'RESOLVED'
 
 const PAGE_SIZE = 10
 
-type ResolvedFilter = 'ALL' | 'OPEN' | 'RESOLVED'
+const STATE_OPTIONS = [
+  { value: 'ALL', label: 'All' },
+  { value: 'OPEN', label: 'Open' },
+  { value: 'RESOLVED', label: 'Resolved' },
+] as const
 
 interface IThesisFeedbackOverviewProps {
-  type: string
+  type: FeedbackType
+  /** The phase of the document is still running. */
   allowEdit: boolean
 }
 
-/**
- * Build a "documentVersionId → v{n}" map so each feedback row can render the revision it was
- * written against. Proposals and thesis files are both stored newest-first, so the LAST entry
- * in each list is v1 and the FIRST is the current version.
- */
-const buildVersionLabelMap = (
-  proposals: IThesis['proposals'] | undefined,
-  files: IThesis['files'] | undefined,
-): Map<string, string> => {
-  const map = new Map<string, string>()
-  const proposalList = proposals ?? []
-  proposalList.forEach((proposal, index) => {
-    map.set(proposal.proposalId, `v${proposalList.length - index}`)
-  })
-  const thesisFiles = (files ?? []).filter((file) => file.type === 'THESIS')
-  thesisFiles.forEach((file, index) => {
-    map.set(file.fileId, `v${thesisFiles.length - index}`)
-  })
-  return map
-}
-
-/**
- * The id of the newest revision of the document this feedback section is about — the current
- * proposal for PROPOSAL, the current thesis file for THESIS. Both lists are newest-first.
- */
-const resolveLatestVersionId = (
-  type: string,
-  proposals: IThesis['proposals'] | undefined,
-  files: IThesis['files'] | undefined,
-): string | undefined => {
-  if (type === 'PROPOSAL') {
-    return (proposals ?? [])[0]?.proposalId
-  }
-  if (type === 'THESIS') {
-    return (files ?? []).find((file) => file.type === 'THESIS')?.fileId
-  }
-  return undefined
-}
-
-const ThesisFeedbackOverview = (props: IThesisFeedbackOverviewProps) => {
-  const { type, allowEdit } = props
-
+/** Changes that were requested for the proposal or the thesis, and the actions to request more. */
+const ThesisFeedbackOverview = ({ type, allowEdit }: IThesisFeedbackOverviewProps) => {
   const { thesis, access } = useLoadedThesisContext()
-  const versionLabelById = React.useMemo(
-    () => buildVersionLabelMap(thesis.proposals, thesis.files),
-    [thesis.proposals, thesis.files],
-  )
 
-  const [loading, toggleFeedback] = useThesisUpdateAction(
-    async (feedback: NonNullable<IThesis['feedback']>[number]) => {
-      const response = await doRequest<IThesis>(
-        `/v2/theses/${thesis.thesisId}/feedback/${feedback.feedbackId}/${feedback.completedAt ? 'request' : 'complete'}`,
-        {
-          method: 'PUT',
-          requiresAuth: true,
-        },
-      )
+  const aiFeedback = useAiFeedback(type)
 
-      if (response.ok) {
-        return response.data
-      } else {
-        throw new ApiError(response)
-      }
-    },
-    'Feedback state successfully changed',
-  )
-
-  const [deleting, deleteFeedback] = useThesisUpdateAction(
-    async (feedback: NonNullable<IThesis['feedback']>[number]) => {
-      const response = await doRequest<IThesis>(
-        `/v2/theses/${thesis.thesisId}/feedback/${feedback.feedbackId}`,
-        {
-          method: 'DELETE',
-          requiresAuth: true,
-        },
-      )
-
-      if (response.ok) {
-        return response.data
-      } else {
-        throw new ApiError(response)
-      }
-    },
-    'Feedback successfully deleted',
-  )
-
-  const feedbackForType = React.useMemo(
-    () => (thesis.feedback ?? []).filter((item) => item.type === type),
-    [thesis.feedback, type],
-  )
-
-  const latestVersionId = React.useMemo(
-    () => resolveLatestVersionId(type, thesis.proposals, thesis.files),
-    [type, thesis.proposals, thesis.files],
-  )
+  const feedback = (thesis.feedback ?? []).filter((item) => item.type === type)
+  const versions = getDocumentVersions(thesis, type)
+  const latestVersion = versions[0]
 
   // A summary describes one specific revision, so it only stands for the document currently on
   // screen. Once a newer proposal or thesis file is uploaded (or for legacy rows that predate
   // the version column and cannot be placed), drop it rather than passing off an obsolete score
-  // as the current one — the next AI review writes a summary for the new revision.
-  const reviewSummary = React.useMemo(
-    () =>
-      (thesis.aiReviewSummaries ?? []).find(
-        (summary) =>
-          summary.type === type &&
-          Boolean(latestVersionId) &&
-          summary.documentVersionId === latestVersionId,
-      ),
-    [thesis.aiReviewSummaries, type, latestVersionId],
+  // as the current one. The next AI review writes a summary for the new revision.
+  const review = (thesis.aiReviewSummaries ?? []).find(
+    (summary) =>
+      summary.type === type &&
+      latestVersion !== undefined &&
+      summary.documentVersionId === latestVersion &&
+      (Boolean(summary.summary) || typeof summary.score === 'number'),
   )
 
-  const categoryCounts = React.useMemo(() => countByCategory(feedbackForType), [feedbackForType])
+  const canRequest = allowEdit && latestVersion !== undefined
+  const canUseAi = canRequest && access.student && aiFeedback.isAvailable
 
-  const addressedCount = React.useMemo(
-    () => feedbackForType.filter((item) => item.completedAt).length,
-    [feedbackForType],
-  )
-
-  const [search, setSearch] = React.useState('')
-  const [categoryFilter, setCategoryFilter] = React.useState<string | null>(null)
-  const [resolvedFilter, setResolvedFilter] = React.useState<ResolvedFilter>('ALL')
-  const [page, setPage] = React.useState(1)
-
-  const filteredItems = React.useMemo(() => {
-    const query = search.trim().toLowerCase()
-    return feedbackForType.filter((item) => {
-      if (query && !item.feedback.toLowerCase().includes(query)) {
-        return false
-      }
-      if (categoryFilter && item.category !== categoryFilter) {
-        return false
-      }
-      if (resolvedFilter === 'OPEN' && item.completedAt) {
-        return false
-      }
-      if (resolvedFilter === 'RESOLVED' && !item.completedAt) {
-        return false
-      }
-      return true
-    })
-  }, [feedbackForType, search, categoryFilter, resolvedFilter])
-
-  React.useEffect(() => {
-    setPage(1)
-  }, [search, categoryFilter, resolvedFilter, feedbackForType.length])
-
-  const totalPages = Math.max(1, Math.ceil(filteredItems.length / PAGE_SIZE))
-  const clampedPage = Math.min(page, totalPages)
-  const visibleItems = filteredItems.slice((clampedPage - 1) * PAGE_SIZE, clampedPage * PAGE_SIZE)
-
-  // Say where the score came from. It is the AI's read of one specific revision at one point in
-  // time, not a live verdict on the feedback list it sits above — supervisors keep adding entries
-  // afterwards without the score moving, so the alert has to date itself.
-  const summaryVersionLabel = reviewSummary?.documentVersionId
-    ? versionLabelById.get(reviewSummary.documentVersionId)
-    : undefined
-  const summaryProvenance = [
-    summaryVersionLabel ? `AI review of ${summaryVersionLabel}` : 'AI review',
-    reviewSummary?.updatedAt ? formatDate(reviewSummary.updatedAt) : '',
-  ]
-    .filter(Boolean)
-    .join(' · ')
-
-  const summaryAlert =
-    reviewSummary && (Boolean(reviewSummary.summary) || typeof reviewSummary.score === 'number') ? (
-      <Alert
-        color={reviewSummary.assessment ? ASSESSMENT_COLOR[reviewSummary.assessment] : 'gray'}
-        variant='light'
-        title={
-          typeof reviewSummary.score === 'number'
-            ? `Overall Score: ${reviewSummary.score}/100`
-            : 'AI review summary'
-        }
-      >
-        <Stack gap={4}>
-          {reviewSummary.assessment && (
-            <Text size='sm' fw={500}>
-              {ASSESSMENT_LABEL[reviewSummary.assessment]}
-            </Text>
-          )}
-          {reviewSummary.summary && (
-            <Text size='sm' c='dimmed' style={{ whiteSpace: 'pre-line' }}>
-              {reviewSummary.summary}
-            </Text>
-          )}
-          <ResolvedFeedbackList
-            resolvedFeedbackIds={reviewSummary.resolvedFeedbackIds}
-            feedback={feedbackForType}
-          />
-          <Text size='xs' c='dimmed'>
-            {summaryProvenance}
-          </Text>
-        </Stack>
-      </Alert>
-    ) : null
-
-  // A review that flags nothing still records a score, so an empty feedback list does not mean
-  // there is nothing to show — just nothing to count, filter, or tabulate.
-  if (feedbackForType.length === 0) {
-    return summaryAlert ? <Input.Wrapper label='Feedback'>{summaryAlert}</Input.Wrapper> : null
+  // Nothing to show, and nothing to request changes for
+  if (feedback.length === 0 && !review && !canRequest) {
+    return null
   }
 
   return (
-    <Input.Wrapper label='Feedback'>
-      <Stack gap='sm'>
-        {summaryAlert}
-        <Group gap='lg' align='center' wrap='wrap'>
-          <Group gap={6} align='center'>
-            <Text size='sm' fw={500}>
-              {addressedCount}/{feedbackForType.length} addressed
-            </Text>
-            <Progress.Root size={8} radius='xl' style={{ width: 120 }}>
-              <Progress.Section
-                value={feedbackForType.length ? (addressedCount / feedbackForType.length) * 100 : 0}
-                color='green'
-              />
-              <Progress.Section
-                value={
-                  feedbackForType.length
-                    ? ((feedbackForType.length - addressedCount) / feedbackForType.length) * 100
-                    : 0
-                }
-                color='gray.3'
-              />
-            </Progress.Root>
-          </Group>
-          <FeedbackCategoryCounts counts={categoryCounts} />
-        </Group>
-        <Group gap='sm' align='flex-end' wrap='wrap'>
-          <TextInput
-            style={{ flex: 1, minWidth: 200 }}
-            placeholder='Search feedback...'
-            leftSection={<MagnifyingGlass size={16} />}
-            value={search}
-            onChange={(event) => setSearch(event.currentTarget.value)}
-          />
-          <Select
-            placeholder='All categories'
-            data={FEEDBACK_CATEGORY_OPTIONS}
-            value={categoryFilter}
-            onChange={setCategoryFilter}
-            clearable
-            w={200}
-          />
-          <Select
-            data={[
-              { value: 'ALL', label: 'All' },
-              { value: 'OPEN', label: 'Open' },
-              { value: 'RESOLVED', label: 'Resolved' },
-            ]}
-            value={resolvedFilter}
-            onChange={(value) => setResolvedFilter((value as ResolvedFilter) ?? 'ALL')}
-            allowDeselect={false}
-            w={160}
-          />
-        </Group>
-        <Table.ScrollContainer minWidth={600}>
-          <Table>
-            <Table.Thead>
-              <Table.Tr>
-                <Table.Th></Table.Th>
-                <Table.Th>Requested Change</Table.Th>
-                <Table.Th>Requested By</Table.Th>
-                <Table.Th>Requested At</Table.Th>
-                <Table.Th></Table.Th>
-              </Table.Tr>
-            </Table.Thead>
-            <Table.Tbody>
-              {visibleItems.length === 0 && (
-                <Table.Tr>
-                  <Table.Td colSpan={5}>
-                    <Text c='dimmed' ta='center' py='sm'>
-                      No feedback matches the current filters.
-                    </Text>
-                  </Table.Td>
-                </Table.Tr>
-              )}
-              {visibleItems.map((item) => (
-                <Table.Tr key={item.feedbackId}>
-                  <Table.Td ta='center' width={50}>
-                    <Checkbox
-                      checked={Boolean(item.completedAt)}
-                      disabled={loading || !access.student || !allowEdit}
-                      onChange={() => toggleFeedback(item)}
-                    />
-                  </Table.Td>
-                  <Table.Td>
-                    <Stack gap={4}>
-                      <Text
-                        td={item.completedAt ? 'line-through' : undefined}
-                        c={item.completedAt ? 'dimmed' : undefined}
-                      >
-                        {item.feedback}
-                      </Text>
-                      <Group gap={4}>
-                        {item.completedAt && (
-                          <Badge size='sm' color='green' variant='light'>
-                            Addressed
-                          </Badge>
-                        )}
-                        <FollowUpBadge
-                          followsUpId={item.followsUpId}
-                          deferredToSupervisor={item.deferredToSupervisor}
-                          feedback={feedbackForType}
-                        />
-                        {item.severity && (
-                          <Tooltip
-                            label={SEVERITY_DESCRIPTION[item.severity]}
-                            withArrow
-                            openDelay={300}
-                          >
-                            <Badge size='sm' color={SEVERITY_COLOR[item.severity]} variant='light'>
-                              {item.severity}
-                            </Badge>
-                          </Tooltip>
-                        )}
-                        {item.category && (
-                          <Tooltip
-                            label={CATEGORY_DESCRIPTION[item.category]}
-                            withArrow
-                            openDelay={300}
-                          >
-                            <Badge size='sm' color='gray' variant='outline'>
-                              {humanizeFeedbackCategory(item.category)}
-                            </Badge>
-                          </Tooltip>
-                        )}
-                        {item.generationSource &&
-                          item.generationSource !== ThesisFeedbackSource.HUMAN && (
-                            <Tooltip
-                              label={SOURCE_DESCRIPTION[item.generationSource]}
-                              withArrow
-                              openDelay={300}
-                            >
-                              <Badge
-                                size='sm'
-                                color={SOURCE_COLOR[item.generationSource]}
-                                variant='light'
-                              >
-                                {SOURCE_LABEL[item.generationSource]}
-                              </Badge>
-                            </Tooltip>
-                          )}
-                        {item.documentVersionId && versionLabelById.get(item.documentVersionId) && (
-                          <Badge size='sm' color='blue' variant='outline'>
-                            {versionLabelById.get(item.documentVersionId)}
-                          </Badge>
-                        )}
-                      </Group>
-                    </Stack>
-                  </Table.Td>
-                  <Table.Td width={200}>
-                    <AvatarUser user={item.requestedBy} />
-                  </Table.Td>
-                  <Table.Td width={170}>{formatDateTime(item.requestedAt)}</Table.Td>
-                  <Table.Td width={80}>
-                    {access.supervisor && (
-                      <Center>
-                        <ConfirmationButton
-                          size='xs'
-                          loading={deleting}
-                          confirmationTitle='Delete feedback?'
-                          confirmationText='This will permanently remove this feedback entry. Continue?'
-                          onClick={() => deleteFeedback(item)}
-                        >
-                          <Trash />
-                        </ConfirmationButton>
-                      </Center>
-                    )}
-                  </Table.Td>
-                </Table.Tr>
-              ))}
-            </Table.Tbody>
-          </Table>
-        </Table.ScrollContainer>
-        {filteredItems.length > PAGE_SIZE && (
-          <Group justify='space-between' align='center'>
-            <Text size='sm' c='dimmed'>
-              {(clampedPage - 1) * PAGE_SIZE + 1}–
-              {Math.min(clampedPage * PAGE_SIZE, filteredItems.length)} of {filteredItems.length}
-            </Text>
-            <Pagination
-              value={clampedPage}
-              onChange={setPage}
-              total={totalPages}
-              size='sm'
-              siblings={1}
+    <Section
+      title='Feedback'
+      flush
+      actions={
+        <>
+          {canUseAi && (
+            <Button
+              variant='outlined'
+              severity='secondary'
+              icon={<RobotIcon />}
+              loading={aiFeedback.loading}
+              onClick={() => void aiFeedback.request()}
+            >
+              Get AI feedback
+            </Button>
+          )}
+          {canRequest && access.supervisor && (
+            // The main action for a proposal is to accept it
+            <ThesisFeedbackRequestButton
+              type={type}
+              variant={type === 'PROPOSAL' ? 'outlined' : undefined}
             />
-          </Group>
-        )}
-      </Stack>
-    </Input.Wrapper>
+          )}
+        </>
+      }
+    >
+      {(aiFeedback.loading || Boolean(review) || feedback.length === 0) && (
+        <div className={classes.intro}>
+          {aiFeedback.loading && (
+            <AiReviewProgress steps={aiFeedback.steps} total={aiFeedback.total} />
+          )}
+          {review && (
+            <AiReviewSummary review={review} feedback={feedback}>
+              {/* Says where the score comes from. It is the AI's read of one revision at one point
+                  in time, not a live verdict on the list below: supervisors keep adding entries
+                  afterwards without the score moving. */}
+              <p>
+                {[
+                  `AI review of ${getVersionLabel(versions, review.documentVersionId)}`,
+                  review.updatedAt && formatDate(review.updatedAt),
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </AiReviewSummary>
+          )}
+          {feedback.length === 0 && (
+            <p>
+              No changes requested yet.
+              {canRequest &&
+                access.supervisor &&
+                ' Use “Request changes” after you have read the document.'}
+            </p>
+          )}
+        </div>
+      )}
+      {feedback.length > 0 && (
+        <FeedbackList type={type} feedback={feedback} versions={versions} allowEdit={allowEdit} />
+      )}
+    </Section>
+  )
+}
+
+interface IFeedbackListProps extends IThesisFeedbackOverviewProps {
+  feedback: Feedback
+  versions: string[]
+}
+
+const FeedbackList = ({ type, feedback, versions, allowEdit }: IFeedbackListProps) => {
+  const { thesis, access } = useLoadedThesisContext()
+
+  const [search, setSearch] = useState('')
+  const [categories, setCategories] = useState<string[]>([])
+  const [state, setState] = useState<StateFilter>('ALL')
+  const [chosenPage, setPage] = useState(0)
+
+  const [toggling, toggleFeedback] = useThesisUpdateAction(async (item: Feedback[number]) => {
+    const response = await doRequest<IThesis>(
+      `/v2/theses/${thesis.thesisId}/feedback/${item.feedbackId}/${item.completedAt ? 'request' : 'complete'}`,
+      { method: 'PUT', requiresAuth: true },
+    )
+
+    if (response.ok) {
+      return response.data
+    } else {
+      throw new ApiError(response)
+    }
+  }, 'Feedback state successfully changed')
+
+  const [deleting, deleteFeedback] = useThesisUpdateAction(async (item: Feedback[number]) => {
+    const response = await doRequest<IThesis>(
+      `/v2/theses/${thesis.thesisId}/feedback/${item.feedbackId}`,
+      { method: 'DELETE', requiresAuth: true },
+    )
+
+    if (response.ok) {
+      return response.data
+    } else {
+      throw new ApiError(response)
+    }
+  }, 'Feedback successfully deleted')
+
+  const query = search.trim().toLowerCase()
+  const found = feedback.filter(
+    (item) =>
+      describeFeedback(item).toLowerCase().includes(query) &&
+      (categories.length === 0 || (item.category && categories.includes(item.category))) &&
+      (state === 'ALL' || Boolean(item.completedAt) === (state === 'RESOLVED')),
+  )
+  // Entries can be deleted while the last page is open
+  const page = Math.min(chosenPage, Math.max(0, Math.ceil(found.length / PAGE_SIZE) - 1))
+  const addressedCount = feedback.filter((item) => item.completedAt).length
+
+  const filterWith =
+    <Value,>(change: (value: Value) => void) =>
+    (value: Value) => {
+      change(value)
+      setPage(0)
+    }
+
+  return (
+    <>
+      <div className={classes.intro}>
+        <div className={classes.counts}>
+          <span className={classes.addressed}>
+            {addressedCount} of {feedback.length} addressed
+          </span>
+          <ProgressBar
+            size='small'
+            severity='success'
+            aria-label='Addressed changes'
+            value={Math.round((addressedCount / feedback.length) * 100)}
+            className={classes.bar}
+          />
+          <FeedbackCategoryCounts counts={countByCategory(feedback)} />
+        </div>
+        <SearchFilters
+          search={{ label: 'Search feedback', value: search, onChange: filterWith(setSearch) }}
+          filters={[
+            {
+              label: 'Category',
+              options: FEEDBACK_CATEGORY_OPTIONS,
+              value: categories,
+              onChange: filterWith(setCategories),
+            },
+          ]}
+        >
+          <Segments
+            label='Feedback to show'
+            options={STATE_OPTIONS}
+            value={state}
+            onChange={filterWith(setState)}
+          />
+        </SearchFilters>
+        {found.length === 0 && <p>No feedback matches the search and the filters.</p>}
+      </div>
+      {found.length > 0 && (
+        <ul
+          className={classes.list}
+          aria-label={type === 'PROPOSAL' ? 'Feedback on the proposal' : 'Feedback on the thesis'}
+        >
+          {found.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE).map((item) => (
+            <FeedbackItem
+              key={item.feedbackId}
+              item={item}
+              feedback={feedback}
+              version={getVersionLabel(versions, item.documentVersionId)}
+              onToggle={
+                access.student && allowEdit && !toggling ? () => toggleFeedback(item) : undefined
+              }
+              onDelete={access.supervisor ? () => deleteFeedback(item) : undefined}
+              deleting={deleting}
+            />
+          ))}
+        </ul>
+      )}
+      <ListPaginator
+        hideSingleTotal
+        label='Pages of feedback'
+        total={found.length}
+        page={page}
+        pageSize={PAGE_SIZE}
+        onPageChange={setPage}
+      />
+    </>
   )
 }
 

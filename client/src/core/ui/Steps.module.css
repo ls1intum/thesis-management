@@ -1,0 +1,88 @@
+@layer app {
+  .steps ol {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .steps li > * {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    padding: 0.625rem 0.75rem;
+    border: 0;
+    border-top: 3px solid var(--tumaet-ui-border-color);
+    background: none;
+    font: inherit;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: 1.35;
+    text-align: start;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .steps li[data-done] > *,
+  .steps li[aria-current] > * {
+    border-top-color: var(--tumaet-ui-primary-color);
+    color: var(--tumaet-ui-text-color);
+  }
+
+  .steps li[aria-current] > * {
+    font-weight: 650;
+  }
+
+  .steps button {
+    cursor: pointer;
+  }
+
+  .steps button:hover {
+    background: var(--tumaet-ui-hover-background);
+  }
+
+  .steps button:focus-visible {
+    outline: 2px solid var(--tumaet-ui-primary-color);
+    outline-offset: -2px;
+  }
+
+  .marker {
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: 50%;
+    font-size: var(--tumaet-ui-font-size-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .steps li[data-done] .marker,
+  .steps li[aria-current] .marker {
+    border-color: var(--tumaet-ui-primary-color);
+  }
+
+  .steps li[aria-current] .marker {
+    background: var(--tumaet-ui-primary-color);
+    color: var(--tumaet-ui-content-background);
+  }
+
+  .title {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @media (max-width: 700px) {
+    .steps li > * {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.25rem;
+      padding-inline: 0.25rem;
+    }
+  }
+}

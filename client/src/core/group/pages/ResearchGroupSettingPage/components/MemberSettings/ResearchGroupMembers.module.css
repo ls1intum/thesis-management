@@ -1,0 +1,32 @@
+@layer app {
+  .text {
+    padding: 1rem 1.125rem;
+    border-bottom: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  /* The longer of the two roles fits next to the arrow */
+  .role {
+    min-width: 9rem;
+  }
+
+  .member {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    overflow-wrap: anywhere;
+  }
+
+  .name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    font-weight: 600;
+  }
+
+  .member p {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+}

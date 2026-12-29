@@ -1,0 +1,25 @@
+@layer app {
+  .preview {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+
+  .loading {
+    height: 16rem;
+  }
+
+  .fullScreen {
+    flex: 1;
+    min-height: 0;
+    padding: 0 1rem 1rem;
+  }
+
+  .actions {
+    display: flex;
+    flex: none;
+    justify-content: flex-end;
+    gap: 0.125rem;
+  }
+}

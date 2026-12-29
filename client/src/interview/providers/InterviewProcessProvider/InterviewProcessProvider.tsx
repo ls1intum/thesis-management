@@ -1,8 +1,9 @@
 import type { PropsWithChildren } from 'react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { IInterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/context'
 import { InterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/context'
 import { doRequest } from '@/core/requests/request'
+import { formatDate } from '@/core/utils/format'
 import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import type {
@@ -17,38 +18,41 @@ interface IInterviewProcessProviderProps {
   autoFetchInterviewees?: boolean
 }
 
+/** Slots per day in the time zone of the user, such as `2026-12-27`, in the order of their start. */
+const groupSlotsByDate = (slots: IInterviewSlot[]) => {
+  const days: Record<string, IInterviewSlot[]> = {}
+  slots
+    .map((slot) => ({
+      ...slot,
+      startDate: new Date(slot.startDate),
+      endDate: new Date(slot.endDate),
+    }))
+    .sort((a, b) => a.startDate.getTime() - b.startDate.getTime())
+    .forEach((slot) => {
+      const day = formatDate(slot.startDate)
+      days[day] = [...(days[day] ?? []), slot]
+    })
+  return days
+}
+
 const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProviderProps>) => {
   const { children, excludeBookedSlots, autoFetchInterviewees = true } = props
   const { processId } = useParams<{ processId: string }>()
 
   const [interviewSlots, setInterviewSlots] = useState<Record<string, IInterviewSlot[]>>({})
-  const [interviewSlotsLoading, setInterviewSlotsLoading] = useState(false)
+  const [interviewSlotsLoading, setInterviewSlotsLoading] = useState(true)
+  const [interviewSlotsFailed, setInterviewSlotsFailed] = useState(false)
 
   const [bookingLoading, setBookingLoading] = useState(false)
-  const [bookingSuccessful, setBookingSuccessful] = useState(false)
 
   const [interviewees, setInterviewees] = useState<IIntervieweeLightWithNextSlot[]>([])
   const [intervieweesLoading, setIntervieweesLoading] = useState(false)
+  const [intervieweesFailed, setIntervieweesFailed] = useState(false)
+
+  const listRequest = useRef(0)
 
   const [searchIntervieweeKey, setSearchIntervieweeKey] = useState('')
   const [state, setState] = useState<string>('ALL')
-
-  function groupSlotsByDate(slots: IInterviewSlot[]): Record<string, IInterviewSlot[]> {
-    return slots
-      .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
-      .reduce(
-        (acc, slot) => {
-          const startDate = new Date(slot.startDate)
-          const endDate = new Date(slot.endDate)
-          const dateKey = startDate.toISOString().slice(0, 10)
-          const slotWithDates = { ...slot, startDate, endDate }
-          if (!acc[dateKey]) acc[dateKey] = []
-          acc[dateKey].push(slotWithDates)
-          return acc
-        },
-        {} as Record<string, IInterviewSlot[]>,
-      )
-  }
 
   const fetchInterviewSlots = useCallback(() => {
     setInterviewSlotsLoading(true)
@@ -64,20 +68,97 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
       },
       (res) => {
         if (res.ok) {
-          setInterviewSlots(groupSlotsByDate(res.data))
+          setInterviewSlots(groupSlotsByDate(res.data ?? []))
         } else {
           showSimpleError(getApiResponseErrorMessage(res))
         }
+        setInterviewSlotsFailed(!res.ok)
         setInterviewSlotsLoading(false)
       },
     )
     // eslint-disable-next-line react-hooks/exhaustive-deps -- excludeBookedSlots is read at call time; rebinding when it toggles is intentionally avoided so in-flight fetches keep their captured value
   }, [processId])
 
+  const fetchPossibleInterviewees = useCallback(
+    (
+      searchQuery: string = '',
+      topicState: string = '',
+      updateState: boolean = true,
+    ): Promise<IIntervieweeLightWithNextSlot[] | undefined> => {
+      setIntervieweesLoading(true)
+      if (updateState) listRequest.current += 1
+      const request = listRequest.current
+
+      return new Promise((resolve) => {
+        doRequest<PaginationResponse<IIntervieweeLightWithNextSlot>>(
+          `/v2/interview-process/${processId}/interviewees`,
+          {
+            method: 'GET',
+            requiresAuth: true,
+            params: {
+              searchQuery,
+              limit: 100,
+              state: topicState !== 'ALL' ? topicState : '',
+            },
+          },
+          (res) => {
+            const content = res.ok ? (res.data.content ?? []) : undefined
+            // A slow answer must not replace the one to a later search
+            if (updateState && request === listRequest.current) {
+              setInterviewees(content ?? [])
+              setIntervieweesFailed(!content)
+            }
+            if (!res.ok) showSimpleError(getApiResponseErrorMessage(res))
+            setIntervieweesLoading(false)
+            resolve(content)
+          },
+        )
+      })
+    },
+    [processId],
+  )
+
+  /** Loads the list again as it is filtered at the moment. */
+  const refreshInterviewees = useCallback(() => {
+    if (autoFetchInterviewees) {
+      void fetchPossibleInterviewees(searchIntervieweeKey, state)
+    }
+  }, [autoFetchInterviewees, fetchPossibleInterviewees, searchIntervieweeKey, state])
+
+  const addIntervieweesToProcess = useCallback(
+    (intervieweeApplicationIds: string[]): Promise<boolean> => {
+      if (!processId) return Promise.resolve(false)
+
+      setIntervieweesLoading(true)
+
+      return new Promise<boolean>((resolve) => {
+        doRequest<unknown>(
+          `/v2/interview-process/${processId}/interviewees`,
+          {
+            method: 'POST',
+            requiresAuth: true,
+            data: {
+              intervieweeApplicationIds,
+            },
+          },
+          (res) => {
+            setIntervieweesLoading(false)
+            if (res.ok) {
+              refreshInterviewees()
+            } else {
+              showSimpleError(getApiResponseErrorMessage(res))
+            }
+            resolve(res.ok)
+          },
+        )
+      })
+    },
+    [processId, refreshInterviewees],
+  )
+
   const bookSlot = useCallback(
-    (slotId: string, intervieweeUserId: string) => {
+    (slotId: string, intervieweeUserId: string, onSuccess?: () => void) => {
       setBookingLoading(true)
-      setBookingSuccessful(false)
 
       return doRequest<IInterviewSlot>(
         `/v2/interview-process/${processId}/slot/${slotId}/book`,
@@ -93,18 +174,15 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
 
           if (res.ok) {
             fetchInterviewSlots()
-            if (autoFetchInterviewees) {
-              void fetchPossibleInterviewees(searchIntervieweeKey, state)
-            }
-            setBookingSuccessful(true)
+            refreshInterviewees()
+            onSuccess?.()
           } else {
             showSimpleError(getApiResponseErrorMessage(res))
           }
         },
       )
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- autoFetchInterviewees/fetchPossibleInterviewees/searchIntervieweeKey/state are read at call time; rebinding bookSlot every keystroke would force consumers to re-render
-    [processId, fetchInterviewSlots],
+    [processId, fetchInterviewSlots, refreshInterviewees],
   )
 
   const cancelSlot = useCallback(
@@ -122,87 +200,15 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
 
           if (res.ok) {
             fetchInterviewSlots()
-            if (autoFetchInterviewees) {
-              void fetchPossibleInterviewees(searchIntervieweeKey, state)
-            }
-            if (onCancelSucessfull) onCancelSucessfull()
+            refreshInterviewees()
+            onCancelSucessfull?.()
           } else {
             showSimpleError(getApiResponseErrorMessage(res))
           }
         },
       )
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- autoFetchInterviewees/fetchPossibleInterviewees/searchIntervieweeKey/state are read at call time; rebinding cancelSlot every keystroke would force consumers to re-render
-    [processId, fetchInterviewSlots],
-  )
-
-  const fetchPossibleInterviewees = useCallback(
-    (
-      searchQuery: string = '',
-      topicState: string = '',
-      updateState: boolean = true,
-    ): Promise<IIntervieweeLightWithNextSlot[]> => {
-      setIntervieweesLoading(true)
-
-      return new Promise<IIntervieweeLightWithNextSlot[]>((resolve) => {
-        doRequest<PaginationResponse<IIntervieweeLightWithNextSlot>>(
-          `/v2/interview-process/${processId}/interviewees`,
-          {
-            method: 'GET',
-            requiresAuth: true,
-            params: {
-              searchQuery,
-              limit: 100,
-              state: topicState !== 'ALL' ? topicState : '',
-            },
-          },
-          (res) => {
-            if (res.ok) {
-              const content = res.data.content ?? []
-              if (updateState) setInterviewees(content)
-              resolve(content)
-            } else {
-              showSimpleError(getApiResponseErrorMessage(res))
-              resolve([])
-            }
-            setIntervieweesLoading(false)
-          },
-        )
-      })
-    },
-    [processId],
-  )
-
-  const addIntervieweesToProcess = useCallback(
-    (intervieweeApplicationIds: string[]): Promise<void> => {
-      if (!processId) return Promise.resolve()
-
-      setIntervieweesLoading(true)
-
-      return new Promise<void>((resolve) => {
-        doRequest<unknown>(
-          `/v2/interview-process/${processId}/interviewees`,
-          {
-            method: 'POST',
-            requiresAuth: true,
-            data: {
-              intervieweeApplicationIds,
-            },
-          },
-          (res) => {
-            if (res.ok) {
-              void fetchPossibleInterviewees() // TODO: Missing searchkey and state?
-            } else {
-              showSimpleError(getApiResponseErrorMessage(res))
-              resolve()
-            }
-
-            setIntervieweesLoading(false)
-          },
-        )
-      })
-    },
-    [processId, fetchPossibleInterviewees],
+    [processId, fetchInterviewSlots, refreshInterviewees],
   )
 
   useEffect(() => {
@@ -223,14 +229,15 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
 
       interviewSlots,
       interviewSlotsLoading,
+      interviewSlotsFailed,
       fetchInterviewSlots,
 
       bookingLoading,
-      bookingSuccessful,
       bookSlot,
 
       interviewees,
       intervieweesLoading,
+      intervieweesFailed,
       fetchPossibleInterviewees,
 
       addIntervieweesToProcess,
@@ -246,12 +253,13 @@ const InterviewProcessProvider = (props: PropsWithChildren<IInterviewProcessProv
     processId,
     interviewSlots,
     interviewSlotsLoading,
+    interviewSlotsFailed,
     fetchInterviewSlots,
     bookingLoading,
-    bookingSuccessful,
     bookSlot,
     interviewees,
     intervieweesLoading,
+    intervieweesFailed,
     fetchPossibleInterviewees,
     cancelSlot,
     addIntervieweesToProcess,

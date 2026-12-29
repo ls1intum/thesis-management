@@ -1,17 +1,8 @@
 import { BrowserContext, Locator, Page, expect } from '@playwright/test'
 
-/**
- * Navigate to a page and wait for it to fully load.
- * Waits for the Mantine Loader spinner to disappear.
- */
+/** Opens a page. Its content may still be loading, so wait for what the test needs. */
 export async function navigateTo(page: Page, path: string) {
   await page.goto(path, { waitUntil: 'domcontentloaded', timeout: 30_000 })
-  await page
-    .locator('.mantine-Loader-root')
-    .waitFor({ state: 'hidden', timeout: 30_000 })
-    .catch(() => {
-      // Loader may never appear if the page loads instantly
-    })
 }
 
 /**
@@ -35,15 +26,25 @@ export async function navigateToDetail(
   await expect(expectedLocator).toBeVisible({ timeout })
 }
 
+/** The bar that appears while a form of the page has unsaved changes. */
+export const saveBar = (page: Page) => page.getByRole('region', { name: 'Unsaved changes' })
+
+/** Saves the changes of the page and waits until nothing is left to save. */
+export async function saveChanges(page: Page) {
+  await saveBar(page).getByRole('button', { name: 'Save changes' }).click()
+  await expect(saveBar(page)).toBeHidden({ timeout: 15_000 })
+}
+
 /**
  * Navigate to the standalone Configuration page for a thesis and wait for the
- * "Update" button to become visible so tests can start interacting with the
- * form. Only supervisors/examiners/admins reach this page; students are
+ * form, so tests can start interacting with it. Only supervisors/examiners/admins reach this page; students are
  * redirected to /theses/:id by the page component itself.
  */
 export async function navigateToThesisConfig(page: Page, thesisId: string) {
   await navigateTo(page, `/theses/${thesisId}/configuration`)
-  await expect(page.getByRole('button', { name: 'Update' })).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByRole('textbox', { name: 'Title' })).not.toHaveValue('', {
+    timeout: 15_000,
+  })
 }
 
 /**
@@ -70,7 +71,7 @@ export function authStatePath(
 }
 
 /**
- * Type text into a TipTap/ProseMirror rich text editor identified by its label.
+ * Replace the text of a rich text field.
  * Optionally accepts a parent locator to scope the search (e.g., a dialog).
  */
 export async function fillRichTextEditor(
@@ -80,154 +81,28 @@ export async function fillRichTextEditor(
   parent?: Locator,
 ) {
   const root = parent ?? page
-  const wrapper = root.locator(
-    `.mantine-InputWrapper-root:has(.mantine-InputWrapper-label:text("${label}"))`,
-  )
-  const editor = wrapper.locator('.ProseMirror')
-  await editor.click()
+  await root.getByRole('textbox', { name: label, exact: true }).click()
   // Select all existing content and replace it
   const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
   await page.keyboard.press(`${modifier}+a`)
   await page.keyboard.type(text)
 }
 
-/**
- * Select a value from a Mantine Select/ComboBox identified by its label.
- * Mantine v9 promotes the input to role="combobox" (W3C combobox pattern).
- */
+/** Chooses an option of a select field, with or without a search. */
 export async function selectOption(page: Page, label: string, optionText: string | RegExp) {
   await page.getByRole('combobox', { name: label }).click()
   await page.getByRole('option', { name: optionText }).click()
 }
 
-/**
- * Click a Mantine MultiSelect input. Uses force:true to bypass the wrapper
- * div that intercepts pointer events.
- */
-export async function clickMultiSelect(page: Page, label: string) {
-  await page.getByRole('combobox', { name: label }).click({ force: true })
-}
-
-/**
- * Select an option from a UserMultiSelect (server-side search).
- * Opens the dropdown, waits for options to load, then selects the option.
- * Uses evaluate to dispatch a full mouse event chain since Playwright's
- * built-in click doesn't always trigger Mantine's React event handlers
- * in portal-rendered combobox dropdowns.
- */
-export async function searchAndSelectMultiSelect(page: Page, label: string, optionPattern: RegExp) {
-  const textbox = page.getByRole('combobox', { name: label })
-  const listbox = page.getByRole('listbox', { name: label })
-  const option = listbox.getByRole('option', { name: optionPattern }).first()
-  const wrapper = page.locator(
-    `.mantine-InputWrapper-root:has(.mantine-InputWrapper-label:text("${label}"))`,
-  )
-
-  // Open dropdown and wait for options. Under heavy parallel load the server
-  // may be slow to respond. The fetch is triggered by onDropdownOpen, so we
-  // must close and reopen the dropdown between retries to fire a new fetch.
-  // IMPORTANT: Do NOT press Escape or click body — both close Mantine modals.
-  let found = false
-  for (let attempt = 0; attempt < 3 && !found; attempt++) {
-    if (attempt > 0) {
-      // Close the dropdown before retrying so onDropdownOpen fires again
-      await page.keyboard.press('Tab')
-      await page.waitForTimeout(300)
-    }
-    await textbox.click({ force: true })
-    // Give the server ample time to respond before retrying
-    found = await option.isVisible({ timeout: 20_000 }).catch(() => false)
-  }
-
-  await expect(option).toBeVisible({ timeout: 5_000 })
-
-  // Click the option. Retry with force:true if the standard click doesn't register.
-  // Do NOT use evaluate to dispatch synthetic mousedown — it bubbles to the document
-  // and triggers Mantine's Modal "click outside" handler, closing the dialog.
-  for (let clickAttempt = 0; clickAttempt < 3; clickAttempt++) {
-    await option.click({ force: clickAttempt > 0 })
-    await page.waitForTimeout(500)
-    const hasPill = await wrapper.locator('.mantine-Pill-root').count()
-    if (hasPill > 0) break
-    // Re-open dropdown for next attempt
-    await textbox.click({ force: true })
-    await expect(option).toBeVisible({ timeout: 10_000 })
-  }
-
-  // Verify selection registered
-  await expect(wrapper.locator('.mantine-Pill-root')).toBeVisible({ timeout: 5_000 })
-  // Close the dropdown by pressing Tab (blurs input). Do NOT use Escape — it closes modals.
-  await page.keyboard.press('Tab')
-  await page.waitForTimeout(300)
-}
-
-/**
- * Expand a Mantine Accordion section by clicking its control and waiting
- * for the panel content to appear.  Under heavy parallel load the first
- * click sometimes doesn't register, so this helper retries up to
- * {@link maxAttempts} times.
- *
- * Pass a string `section` to locate the accordion by its label text, or pass
- * a `Locator` when the caller has already resolved the specific item (useful
- * when multiple accordions share the same label — e.g. the Overview and
- * Writing sections each expose a "Comments" accordion).
- *
- * @param contentLocator  A locator for an element inside the accordion panel
- *                        that becomes visible only when the panel is expanded.
- */
-export async function expandAccordion(
-  page: Page,
-  section: string | Locator,
-  contentLocator: Locator,
-  maxAttempts = 3,
-) {
-  const item = typeof section === 'string' ? getAccordionItem(page, section) : section
-  const control = item.locator('.mantine-Accordion-control').first()
-  await control.waitFor({ state: 'visible', timeout: 10_000 })
-
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
-    // Only click if the accordion is not already expanded (prevent close-reopen toggling)
-    const isExpanded = await item
-      .evaluate((el) => el.hasAttribute('data-active'))
-      .catch(() => false)
-    if (!isExpanded) {
-      await control.click()
-    }
-    // Scroll to the content locator so it enters the viewport
-    await contentLocator.scrollIntoViewIfNeeded().catch(() => {})
-    const visible = await contentLocator.isVisible({ timeout: 8_000 }).catch(() => false)
-    if (visible) return
-    // Small pause before retrying — the click may need the accordion animation to settle
-    await page.waitForTimeout(500)
-  }
-  // Final scroll + assertion so the test fails with a clear message if all attempts failed
-  await contentLocator.scrollIntoViewIfNeeded().catch(() => {})
-  await expect(contentLocator).toBeVisible({ timeout: 5_000 })
-}
-
-export function getAccordionItem(page: Page, sectionLabel: string) {
-  return page
-    .locator('.mantine-Accordion-item')
-    .filter({
-      has: page.locator('.mantine-Accordion-control').filter({
-        has: page.getByText(sectionLabel, { exact: true }),
-      }),
-    })
-    .first()
-}
-
-/**
- * Locate the "Comments" accordion inside the merged Overview section (the
- * supervisor-only one that carries the "Not visible to student" badge). This
- * disambiguates from the WRITING section's separate "Comments" accordion,
- * which uses the same label but has no badge.
- */
-export function getSupervisorCommentsAccordion(page: Page) {
-  return page
-    .locator('.mantine-Accordion-item')
-    .filter({ hasText: 'Comments' })
-    .filter({ hasText: 'Not visible to student' })
-    .first()
+/** Chooses a person in a field that asks the server for people, and closes the list again. */
+export async function choosePerson(parent: Page | Locator, label: string, name: RegExp) {
+  const field = parent.getByRole('combobox', { name: label, exact: true })
+  await field.click()
+  // The options are at the end of the page, not inside of a dialog
+  const page = 'page' in parent ? parent.page() : parent
+  await page.getByRole('option', { name }).first().click({ timeout: 30_000 })
+  await field.press('Escape')
+  await expect(page.getByRole('option')).toHaveCount(0)
 }
 
 /**
@@ -283,9 +158,12 @@ export { KEYCLOAK_ORIGIN, SERVER_ORIGIN }
 export async function loginWithApi(context: BrowserContext, username: string) {
   // A fresh context has none of the "do not ask again" flags that the shared login setup stores, so the passkey
   // and profile picture prompts would open modals that cover the page under test.
-  await context.addInitScript((keys: string[]) => {
-    keys.forEach((key) => localStorage.setItem(key, 'true'))
-  }, ['passkey_prompt_disabled', 'profile_picture_prompt_disabled'])
+  await context.addInitScript(
+    (keys: string[]) => {
+      keys.forEach((key) => localStorage.setItem(key, 'true'))
+    },
+    ['passkey_prompt_disabled', 'profile_picture_prompt_disabled'],
+  )
 
   const tokenResponse = await context.request.post(
     `${KEYCLOAK_ORIGIN}/realms/thesis-management/protocol/openid-connect/token`,
@@ -365,4 +243,54 @@ export function createAbstractTestPdfBuffer(): Buffer {
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`
 
   return Buffer.from(pdf, 'latin1')
+}
+
+/** Waits for an element that may be missing, e.g. because a previous attempt has already changed the data. */
+export async function appears(locator: Locator, timeout = 8_000): Promise<boolean> {
+  return locator.waitFor({ timeout }).then(
+    () => true,
+    () => false,
+  )
+}
+
+/** Message about the result of an action. Errors are in the page a second time, for screen readers, outside of this region. */
+export function toast(page: Page, text: string | RegExp): Locator {
+  return page.getByRole('region', { name: 'Notifications' }).getByText(text).last()
+}
+
+/** Confirms the open question. The confirming button repeats the action, such as "Delete school". */
+export async function confirm(page: Page, action: string) {
+  await page.getByRole('alertdialog').getByRole('button', { name: action, exact: true }).click()
+}
+
+interface ITestFile {
+  name: string
+  mimeType: string
+  buffer: Buffer
+}
+
+/** Chooses a file in the open upload dialog and uploads it. */
+export async function uploadInDialog(
+  page: Page,
+  title: string,
+  file: ITestFile,
+  action = 'Upload',
+) {
+  const dialog = page.getByRole('dialog', { name: title })
+  await expect(dialog).toBeVisible({ timeout: 10_000 })
+  const upload = dialog.getByRole('button', { name: action, exact: true })
+  await expect(upload).toBeDisabled()
+  await dialog.locator('input[type="file"]').setInputFiles(file)
+  await upload.click()
+  await expect(dialog).toBeHidden({ timeout: 15_000 })
+}
+
+/** Chooses a file in a field of a form, unless the field already has one. */
+export async function chooseFile(page: Page, label: string, file: ITestFile) {
+  const field = page.getByRole('group', { name: label, exact: true })
+  await expect(field).toBeVisible({ timeout: 15_000 })
+  // A file from the server appears a moment after the field
+  if (await appears(field.getByRole('button', { name: 'Remove file' }), 2_000)) return
+  await field.locator('input[type="file"]').setInputFiles(file)
+  await expect(field.getByRole('button', { name: 'Remove file' })).toBeVisible()
 }

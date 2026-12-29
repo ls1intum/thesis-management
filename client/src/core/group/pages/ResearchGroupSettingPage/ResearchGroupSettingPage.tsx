@@ -1,303 +1,203 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { LockIcon } from '@phosphor-icons/react'
+import {
+  EmptyState,
+  Message,
+  Tab,
+  TabIndicator,
+  TabList,
+  TabPanel,
+  TabPanels,
+  Tabs,
+} from '@tumaet/ui-react'
 import { useParams, useSearchParams } from 'react-router'
-import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
-import { doRequest } from '@/core/requests/request'
-import { showSimpleError } from '@/core/utils/notification'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import { Center, Loader, Stack, Tabs, Title } from '@mantine/core'
-import GeneralResearchGroupSettings from '@/core/group/pages/ResearchGroupSettingPage/components/GeneralResearchGroupSettings'
-import ResearchGroupMembers from '@/core/group/pages/ResearchGroupSettingPage/components/MemberSettings/ResearchGroupMembers'
-import EmailTemplatesOverview from '@/core/group/pages/ResearchGroupSettingPage/components/EmailTemplateSettings/EmailTemplatesOverview'
-import { useUser } from '@/core/hooks/authentication'
-import ApplicationPhaseSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/ApplicationPhaseSettingsCard'
-import type { IResearchGroupSettings } from '@/core/group/requests/responses/researchGroupSettings'
-import PresentationSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/PresentationSettingsCard'
-import ProposalSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/ProposalSettingsCard'
-import EmailSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/EmailSettingsCard'
-import ScientificWritingGuideSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/ScientificWritingGuideSettingsCard'
 import AIReviewGuidelinesSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/AIReviewGuidelinesSettingsCard'
 import ApplicationEmailContentSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/ApplicationEmailContentSettingsCard'
+import ApplicationLimitSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/ApplicationLimitSettingsCard'
+import AutomaticRejectionSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/AutomaticRejectionSettingsCard'
+import EmailSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/EmailSettingsCard'
+import EmailTemplatesOverview from '@/core/group/pages/ResearchGroupSettingPage/components/EmailTemplateSettings/EmailTemplatesOverview'
+import GeneralResearchGroupSettings from '@/core/group/pages/ResearchGroupSettingPage/components/GeneralResearchGroupSettings'
 import GradingSchemeSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/GradingSchemeSettingsCard'
-import ApplicationLimitSettings from '@/core/group/pages/ResearchGroupSettingPage/components/ApplicationLimitSettings'
+import ResearchGroupMembers from '@/core/group/pages/ResearchGroupSettingPage/components/MemberSettings/ResearchGroupMembers'
+import PresentationSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/PresentationSettingsCard'
+import ProposalSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/ProposalSettingsCard'
+import ScientificWritingGuideSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/ScientificWritingGuideSettingsCard'
+import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
+import type { IResearchGroupSettings } from '@/core/group/requests/responses/researchGroupSettings'
+import { useHasGroupAccess, useUser } from '@/core/hooks/authentication'
+import { usePageTitle } from '@/core/hooks/theme'
+import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import { doRequest } from '@/core/requests/request'
+import { Loading } from '@/core/ui/Loading'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { Stack } from '@/core/ui/Stack'
+import uiClasses from '@/core/ui/ui.module.css'
+import { showSimpleError } from '@/core/utils/notification'
+import classes from './ResearchGroupSettingPage.module.css'
+
+/** Values of `setting` in the address. Without it, the first tab is open. */
+const TABS = [
+  { value: 'general', label: 'General' },
+  { value: 'members', label: 'Members' },
+  { value: 'email-templates', label: 'Email' },
+]
+
+/** What was loaded, `undefined` while it is loading and `null` when that failed. */
+const useLoaded = <Data,>(path: string) => {
+  const [data, setData] = useState<Data | null>()
+
+  useEffect(() => {
+    setData(undefined)
+
+    return doRequest<Data>(path, { method: 'GET', requiresAuth: true }, (res) => {
+      if (res.ok) {
+        setData(res.data)
+      } else {
+        setData(null)
+        showSimpleError(getApiResponseErrorMessage(res))
+      }
+    })
+  }, [path])
+
+  return [data, setData] as const
+}
 
 const ResearchGroupSettingPage = () => {
-  const { researchGroupId } = useParams<{ researchGroupId: string }>()
+  usePageTitle('Research group settings')
 
+  const { researchGroupId = '' } = useParams<{ researchGroupId: string }>()
   const user = useUser()
+  const isAdmin = useHasGroupAccess('admin')
 
-  const [loading, setLoading] = useState(true)
-  const [researchGroupData, setResearchGroupData] = useState<IResearchGroup | undefined>(undefined)
-  const [researchGroupSettings, setResearchGroupSettings] = useState<
-    IResearchGroupSettings | undefined
-  >(undefined)
+  if (user && !isAdmin && user.researchGroupId !== researchGroupId) {
+    return (
+      <div className={uiClasses.pageState}>
+        <EmptyState
+          variant='plain'
+          icon={<LockIcon />}
+          title='You do not have access to this research group'
+          description='You can only change the settings of your own group.'
+        />
+      </div>
+    )
+  }
+
+  // Unsaved input must not move on to another group
+  return <Settings key={researchGroupId} researchGroupId={researchGroupId} />
+}
+
+const Settings = ({ researchGroupId }: { researchGroupId: string }) => {
+  const [group, setGroup] = useLoaded<IResearchGroup>(`/v2/research-groups/${researchGroupId}`)
+  const [settings, setSettings] = useLoaded<IResearchGroupSettings>(
+    `/v2/research-group-settings/${researchGroupId}`,
+  )
 
   const [searchParams, setSearchParams] = useSearchParams()
-  const [selectedTab, setSelectedTab] = useState(searchParams.get('setting') ?? 'general')
+  const setting = searchParams.get('setting')
+  const tab = TABS.find(({ value }) => value === setting) ?? TABS[0]
 
-  const [researchGroupSettingsLoading, setResearchGroupSettingsLoading] = useState(true)
-
-  useEffect(() => {
-    const params = new URLSearchParams(searchParams)
-
-    if (selectedTab !== 'general') {
-      params.set('setting', selectedTab)
-    } else {
-      params.delete('setting')
-    }
-
-    setSearchParams(params, { replace: true })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- searchParams/setSearchParams change on every navigation; only sync URL when the selected tab changes
-  }, [selectedTab])
-
-  useEffect(() => {
-    if (!researchGroupId) return
-
-    setLoading(true)
-
-    doRequest<IResearchGroup>(
-      `/v2/research-groups/${researchGroupId}`,
-      {
-        method: 'GET',
-        requiresAuth: true,
-      },
-      (res) => {
-        if (res.ok) {
-          setResearchGroupData(res.data)
+  const openTab = (value: string) =>
+    setSearchParams(
+      (current) => {
+        const params = new URLSearchParams(current)
+        if (value === TABS[0].value) {
+          params.delete('setting')
         } else {
-          showSimpleError(getApiResponseErrorMessage(res))
+          params.set('setting', value)
         }
-        setLoading(false)
+        return params
       },
+      { replace: true },
     )
 
-    setResearchGroupSettingsLoading(true)
+  const onSaved = useCallback(
+    (changes: Partial<IResearchGroupSettings>) =>
+      setSettings((current) => current && { ...current, ...changes }),
+    [setSettings],
+  )
 
-    doRequest<IResearchGroupSettings>(
-      `/v2/research-group-settings/${researchGroupId}`,
-      { method: 'GET', requiresAuth: true },
-      (res) => {
-        if (res.ok) {
-          setResearchGroupSettings(res.data)
-        } else if (res.status === 404) {
-          setResearchGroupData(undefined)
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-        setResearchGroupSettingsLoading(false)
-      },
+  if (group === undefined || settings === undefined) {
+    return <Loading>Loading research group settings</Loading>
+  }
+
+  if (group === null) {
+    return (
+      <div className={uiClasses.pageState}>
+        <EmptyState
+          variant='plain'
+          title='The research group could not be loaded'
+          description='It might not exist anymore. Reload the page to try again.'
+        />
+      </div>
     )
-  }, [researchGroupId])
+  }
 
-  if (loading) return <Loader />
+  const settingsProblem = (
+    <Message severity='error'>
+      The settings could not be loaded. Reload the page to try again.
+    </Message>
+  )
 
   return (
-    <>
-      {user &&
-      (user.groups?.includes('admin') ? false : user.researchGroupId !== researchGroupId) ? (
-        <Center h={'100%'}>
-          <h1>403 - Unauthorized</h1>
-        </Center>
-      ) : (
-        <Stack>
-          <Title>Research Group Settings</Title>
-
-          <Tabs
-            value={selectedTab}
-            onChange={(value) => {
-              setSelectedTab(value ?? 'general')
-            }}
-          >
-            <Tabs.List>
-              <Tabs.Tab value='general'>General</Tabs.Tab>
-              <Tabs.Tab value='members'>Members</Tabs.Tab>
-              <Tabs.Tab value='email-templates'>Email Settings</Tabs.Tab>
-            </Tabs.List>
-            <Tabs.Panel value='general' pt='md'>
+    <Stack className='tumaet-ui-root'>
+      <PageHeader title='Research group settings' meta={group.name} />
+      <Tabs
+        value={tab.value}
+        onValueChange={(value) => typeof value === 'string' && openTab(value)}
+      >
+        <TabList aria-label='Settings'>
+          {TABS.map(({ value, label }) => (
+            <Tab key={value} value={value}>
+              {label}
+            </Tab>
+          ))}
+          <TabIndicator />
+        </TabList>
+        {/* The panels stay in the page, so that nobody loses what they have not saved yet */}
+        <TabPanels className={classes.panels}>
+          <TabPanel value='general' keepMounted>
+            <Stack>
+              <GeneralResearchGroupSettings group={group} onSaved={setGroup} />
+              {settings ? (
+                <>
+                  <ScientificWritingGuideSettingsCard settings={settings} onSaved={onSaved} />
+                  <AIReviewGuidelinesSettingsCard />
+                  <AutomaticRejectionSettingsCard settings={settings} onSaved={onSaved} />
+                  <ApplicationLimitSettingsCard settings={settings} onSaved={onSaved} />
+                  <ProposalSettingsCard settings={settings} onSaved={onSaved} />
+                  <PresentationSettingsCard settings={settings} onSaved={onSaved} />
+                  <GradingSchemeSettingsCard settings={settings} onSaved={onSaved} />
+                </>
+              ) : (
+                settingsProblem
+              )}
+            </Stack>
+          </TabPanel>
+          <TabPanel value='members' keepMounted>
+            <ResearchGroupMembers group={group} />
+          </TabPanel>
+          <TabPanel value='email-templates' keepMounted>
+            {settings ? (
               <Stack>
-                <GeneralResearchGroupSettings
-                  researchGroupData={researchGroupData}
-                  setResearchGroupData={setResearchGroupData}
-                />
-                <ScientificWritingGuideSettingsCard
-                  writingGuideSettings={researchGroupSettings?.writingGuideSettings}
-                  setWritingGuideSettings={(writingGuideSettings) =>
-                    setResearchGroupSettings(
-                      (prev) =>
-                        ({
-                          ...prev,
-                          writingGuideSettings: writingGuideSettings,
-                        }) as IResearchGroupSettings,
-                    )
+                <EmailSettingsCard settings={settings} onSaved={onSaved} />
+                <ApplicationEmailContentSettingsCard settings={settings} onSaved={onSaved} />
+                <EmailTemplatesOverview
+                  includeApplicationDataInEmail={
+                    settings.applicationEmailSettings.includeApplicationDataInEmail
+                  }
+                  applicationDigestEnabled={
+                    settings.applicationDigestSettings?.applicationDigestEnabled ?? false
                   }
                 />
-                <AIReviewGuidelinesSettingsCard />
-                {!researchGroupSettingsLoading && (
-                  <>
-                    <ApplicationPhaseSettingsCard
-                      automaticRejectionEnabledSettings={
-                        researchGroupSettings?.rejectSettings.automaticRejectEnabled ?? false
-                      }
-                      rejectDurationSettings={
-                        researchGroupSettings?.rejectSettings.rejectDuration ?? 8
-                      }
-                      setAutomaticRejectionEnabledSettings={(value: boolean) =>
-                        setResearchGroupSettings(
-                          (prev) =>
-                            ({
-                              ...prev,
-                              rejectSettings: {
-                                ...prev?.rejectSettings,
-                                automaticRejectEnabled: value,
-                              },
-                            }) as IResearchGroupSettings,
-                        )
-                      }
-                      setRejectDurationSettings={(value: number) =>
-                        setResearchGroupSettings(
-                          (prev) =>
-                            ({
-                              ...prev,
-                              rejectSettings: {
-                                ...prev?.rejectSettings,
-                                rejectDuration: value,
-                              },
-                            }) as IResearchGroupSettings,
-                        )
-                      }
-                    >
-                      <ApplicationLimitSettings
-                        applicationLimitSettings={
-                          researchGroupSettings?.applicationLimitSettings ?? {
-                            applicationLimitEnabled: false,
-                            maxOpenApplications: 3,
-                          }
-                        }
-                        setApplicationLimitSettings={(value) =>
-                          setResearchGroupSettings(
-                            (prev) =>
-                              ({
-                                ...prev,
-                                applicationLimitSettings: value,
-                              }) as IResearchGroupSettings,
-                          )
-                        }
-                      />
-                    </ApplicationPhaseSettingsCard>
-                    <ProposalSettingsCard
-                      proposalPhaseActive={
-                        researchGroupSettings?.phaseSettings.proposalPhaseActive ?? false
-                      }
-                      setProposalPhaseActive={(value: boolean) =>
-                        setResearchGroupSettings(
-                          (prev) =>
-                            ({
-                              ...prev,
-                              phaseSettings: {
-                                ...prev?.phaseSettings,
-                                proposalPhaseActive: value,
-                              },
-                            }) as IResearchGroupSettings,
-                        )
-                      }
-                    />
-                    <PresentationSettingsCard
-                      presentationDurationSettings={
-                        researchGroupSettings?.presentationSettings.presentationSlotDuration ?? 30
-                      }
-                      setPresentationDurationSettings={(value: number) =>
-                        setResearchGroupSettings(
-                          (prev) =>
-                            ({
-                              ...prev,
-                              presentationSettings: {
-                                ...prev?.presentationSettings,
-                                presentationSlotDuration: value,
-                              },
-                            }) as IResearchGroupSettings,
-                        )
-                      }
-                    />
-                    <GradingSchemeSettingsCard
-                      gradingSchemeSettings={researchGroupSettings?.gradingSchemeSettings}
-                      setGradingSchemeSettings={(gradingSchemeSettings) =>
-                        setResearchGroupSettings(
-                          (prev) =>
-                            ({
-                              ...prev,
-                              gradingSchemeSettings,
-                            }) as IResearchGroupSettings,
-                        )
-                      }
-                    />
-                  </>
-                )}
               </Stack>
-            </Tabs.Panel>
-            <Tabs.Panel value='members' pt='md'>
-              <ResearchGroupMembers researchGroupData={researchGroupData} />
-            </Tabs.Panel>
-            <Tabs.Panel value='email-templates' pt='md'>
-              {researchGroupSettingsLoading ? (
-                <Loader />
-              ) : (
-                <Stack>
-                  <EmailSettingsCard
-                    researchgroupEmailSettings={researchGroupSettings?.emailSettings}
-                    setResearchgroupEmailSettings={(emailSettings) =>
-                      setResearchGroupSettings(
-                        (prev) =>
-                          ({
-                            ...prev,
-                            emailSettings: emailSettings,
-                          }) as IResearchGroupSettings,
-                      )
-                    }
-                    applicationDigestSettings={researchGroupSettings?.applicationDigestSettings}
-                    setApplicationDigestSettings={(applicationDigestSettings) =>
-                      setResearchGroupSettings(
-                        (prev) =>
-                          ({
-                            ...prev,
-                            applicationDigestSettings,
-                          }) as IResearchGroupSettings,
-                      )
-                    }
-                  />
-                  <ApplicationEmailContentSettingsCard
-                    includeApplicationDataInEmail={
-                      researchGroupSettings?.applicationEmailSettings
-                        ?.includeApplicationDataInEmail ?? false
-                    }
-                    setIncludeApplicationDataInEmail={(value: boolean) =>
-                      setResearchGroupSettings(
-                        (prev) =>
-                          ({
-                            ...prev,
-                            applicationEmailSettings: {
-                              ...prev?.applicationEmailSettings,
-                              includeApplicationDataInEmail: value,
-                            },
-                          }) as IResearchGroupSettings,
-                      )
-                    }
-                  />
-                  <EmailTemplatesOverview
-                    includeApplicationDataInEmail={
-                      researchGroupSettings?.applicationEmailSettings
-                        ?.includeApplicationDataInEmail ?? false
-                    }
-                    applicationDigestEnabled={
-                      researchGroupSettings?.applicationDigestSettings?.applicationDigestEnabled ??
-                      false
-                    }
-                  />
-                </Stack>
-              )}
-            </Tabs.Panel>
-          </Tabs>
-        </Stack>
-      )}
-    </>
+            ) : (
+              settingsProblem
+            )}
+          </TabPanel>
+        </TabPanels>
+      </Tabs>
+    </Stack>
   )
 }
 

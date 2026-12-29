@@ -1,8 +1,16 @@
+import type { TagSeverity } from '@tumaet/ui-react'
 import {
   ThesisFeedbackCategory,
   ThesisFeedbackSeverity,
   ThesisFeedbackSource,
 } from '@/thesis/requests/responses/thesis'
+
+/** The requested change. Entries without a text exist, so that they need some words too. */
+export const describeFeedback = ({ feedback }: { feedback?: string }) =>
+  feedback?.trim() ? feedback : 'No description'
+
+/** Document that feedback is about. */
+export type FeedbackType = 'PROPOSAL' | 'THESIS'
 
 export const humanizeFeedbackCategory = (
   value: ThesisFeedbackCategory | string | null | undefined,
@@ -14,7 +22,7 @@ export const humanizeFeedbackCategory = (
 }
 
 /**
- * Options for the category and severity `Select`s. Shared so the feedback overview and the
+ * Options for the choice of category and severity. Shared so the feedback overview and the
  * request-changes dialog cannot drift apart on either the values or their labels.
  */
 export const FEEDBACK_CATEGORY_OPTIONS = Object.values(ThesisFeedbackCategory).map((value) => ({
@@ -39,11 +47,11 @@ export const countByCategory = (
   return counts
 }
 
-export const SEVERITY_COLOR: Record<ThesisFeedbackSeverity, string> = {
-  [ThesisFeedbackSeverity.CRITICAL]: 'red',
-  [ThesisFeedbackSeverity.MAJOR]: 'orange',
-  [ThesisFeedbackSeverity.MINOR]: 'yellow',
-  [ThesisFeedbackSeverity.SUGGESTION]: 'blue',
+export const SEVERITY_TAG: Record<ThesisFeedbackSeverity, TagSeverity> = {
+  [ThesisFeedbackSeverity.CRITICAL]: 'danger',
+  [ThesisFeedbackSeverity.MAJOR]: 'warn',
+  [ThesisFeedbackSeverity.MINOR]: 'info',
+  [ThesisFeedbackSeverity.SUGGESTION]: 'secondary',
 }
 
 export const SEVERITY_DESCRIPTION: Record<ThesisFeedbackSeverity, string> = {
@@ -71,12 +79,6 @@ export const SOURCE_LABEL: Record<ThesisFeedbackSource, string> = {
   [ThesisFeedbackSource.AI_REVIEWED_BY_HUMAN]: 'AI + Instructor',
 }
 
-export const SOURCE_COLOR: Record<ThesisFeedbackSource, string> = {
-  [ThesisFeedbackSource.AI]: 'grape',
-  [ThesisFeedbackSource.HUMAN]: 'gray',
-  [ThesisFeedbackSource.AI_REVIEWED_BY_HUMAN]: 'teal',
-}
-
 export const SOURCE_DESCRIPTION: Record<ThesisFeedbackSource, string> = {
   [ThesisFeedbackSource.AI]: 'Generated automatically by the AI review — not reviewed by a human.',
   [ThesisFeedbackSource.HUMAN]: 'Written manually by an instructor.',
@@ -92,8 +94,8 @@ export const ASSESSMENT_LABEL: Record<AIAssessment, string> = {
   NEEDS_WORK: 'Needs work — significant issues remain',
 }
 
-export const ASSESSMENT_COLOR: Record<AIAssessment, string> = {
-  GOOD: 'green',
-  ACCEPTABLE: 'yellow',
-  NEEDS_WORK: 'red',
+export const ASSESSMENT_TAG: Record<AIAssessment, TagSeverity> = {
+  GOOD: 'success',
+  ACCEPTABLE: 'warn',
+  NEEDS_WORK: 'danger',
 }

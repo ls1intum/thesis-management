@@ -1,0 +1,7 @@
+@layer app {
+  .logo {
+    color: var(--tumaet-ui-accent-color);
+    fill: currentColor;
+    stroke: currentColor;
+  }
+}

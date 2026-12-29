@@ -1,102 +1,23 @@
-import type { ITopic } from '@/core/topic/requests/responses/topic'
-import { Alert, Stack } from '@mantine/core'
-import { InfoIcon } from '@phosphor-icons/react'
-import { useEffect, useState } from 'react'
-import { TOPIC_DISCLAIMER_TEXT } from '@/core/topic/components/TopicDisclaimerAlert/TopicDisclaimerAlert'
-import { GLOBAL_CONFIG } from '@/core/config/global'
-import { useSearchParams } from 'react-router'
-import { useDebouncedValue } from '@mantine/hooks'
+import { useResearchGroups } from '@/core/hooks/fetcher'
+import { TopicCards } from '@/core/topic/components/TopicCards/TopicCards'
+import { TopicSearch } from '@/core/topic/components/TopicSearch/TopicSearch'
+import { useTopicSearch } from '@/core/topic/hooks/useTopicSearch'
 import TopicsProvider from '@/core/topic/providers/TopicsProvider/TopicsProvider'
-import TopicSearchFilters from '@/core/topic/components/TopicSearchFilters/TopicSearchFilters'
-import { doRequest } from '@/core/requests/request'
-import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
-import { showSimpleError } from '@/core/utils/notification'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import TopicCardGrid from '@/app/pages/LandingPage/components/TopicCardGrid/TopicCardGrid'
 
-interface ISelectTopicStepProps {
-  onComplete: (topic: ITopic | undefined) => unknown
-}
+const PAGE_SIZE = 12
 
-const SelectTopicStep = (props: ISelectTopicStepProps) => {
-  const [searchParams, setSearchParams] = useSearchParams()
-  const [searchKey, setSearchKey] = useState(searchParams.get('search') ?? '')
-  const [debouncedSearch] = useDebouncedValue(searchKey, 300)
-
-  const [selectedThesisTypes, setSelectedThesisTypes] = useState<string[]>(
-    searchParams.get('types')?.split(',') ?? [],
-  )
-
-  const [researchGroups, setResearchGroups] = useState<ILightResearchGroup[]>([])
-  const [selectedGroups, setSelectedGroups] = useState<string[]>(
-    searchParams.get('groups')?.split(',') ?? [],
-  )
-
-  const pageItemLimit = 10
-
-  useEffect(() => {
-    return doRequest<ILightResearchGroup[]>(
-      '/v2/research-groups/light',
-      {
-        method: 'GET',
-        requiresAuth: false,
-        params: {
-          search: '',
-        },
-      },
-      (response) => {
-        if (response.ok) {
-          setResearchGroups(response.data)
-        } else {
-          showSimpleError(getApiResponseErrorMessage(response))
-        }
-      },
-    )
-  }, [])
-
-  useEffect(() => {
-    const params = new URLSearchParams(searchParams)
-    if (debouncedSearch) {
-      params.set('search', debouncedSearch)
-    } else {
-      params.delete('search')
-    }
-    setSearchParams(params, { replace: true })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- searchParams/setSearchParams change on every navigation; only sync URL when the debounced search input changes
-  }, [debouncedSearch])
+/** The same list as on the start page: a topic opens its page, "Apply" goes on with the application. */
+const SelectTopicStep = () => {
+  const search = useTopicSearch()
+  const researchGroups = useResearchGroups()
 
   return (
-    <Stack gap={'0rem'} pt={'1rem'}>
-      <Alert variant='light' color='blue' icon={<InfoIcon />} mb='md'>
-        {TOPIC_DISCLAIMER_TEXT}
-      </Alert>
-      <TopicSearchFilters
-        searchKey={searchKey}
-        setSearchKey={setSearchKey}
-        researchGroups={researchGroups}
-        selectedGroups={selectedGroups}
-        setSelectedGroups={setSelectedGroups}
-        selectedThesisTypes={selectedThesisTypes}
-        setSelectedThesisTypes={setSelectedThesisTypes}
-        searchParams={searchParams}
-        setSearchParams={setSearchParams}
-      />
-      <TopicsProvider
-        limit={pageItemLimit}
-        researchSpecific={false}
-        initialFilters={{
-          researchGroupIds: selectedGroups,
-          search: debouncedSearch,
-          types: selectedThesisTypes,
-        }}
-      >
-        <TopicCardGrid
-          collapsibleTopics={true}
-          showSuggestedTopic={GLOBAL_CONFIG.allow_suggested_topics}
-          onApply={props.onComplete}
-        />
+    <>
+      <TopicSearch search={search} researchGroups={researchGroups} />
+      <TopicsProvider limit={PAGE_SIZE} researchSpecific={false} initialFilters={search.filters}>
+        <TopicCards />
       </TopicsProvider>
-    </Stack>
+    </>
   )
 }
 

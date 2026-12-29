@@ -1,39 +1,34 @@
 import type { ReactNode } from 'react'
-import { ActionIcon, CopyButton, Group, Input, Text, Tooltip } from '@mantine/core'
-import { Check, Copy } from '@phosphor-icons/react'
+import { useId } from 'react'
+import { CopyButton } from '@/core/ui/CopyButton'
+import classes from './LabeledItem.module.css'
 
 interface ILabeledItemProps {
   label: string
   value: ReactNode
-  copyText?: string | undefined
+  /** Offers to copy this text. */
+  copyText?: string
 }
 
-const LabeledItem = (props: ILabeledItemProps) => {
-  const { label, value, copyText } = props
+/** Value with a label above it. */
+const LabeledItem = ({ label, value, copyText }: ILabeledItemProps) => {
+  const labelId = useId()
 
   return (
-    <Input.Wrapper label={label}>
-      <Group gap={4} wrap='nowrap'>
-        {typeof value === 'string' || typeof value === 'number' ? (
-          <Text fz='sm' truncate>
-            {value}
-          </Text>
-        ) : (
-          <div style={{ flexGrow: 1 }}>{value}</div>
-        )}
+    <div role='group' aria-labelledby={labelId} className={classes.item}>
+      <div id={labelId} className={classes.label}>
+        {label}
+      </div>
+      <div className={classes.value}>
+        <div>{value}</div>
         {copyText && (
-          <CopyButton value={copyText}>
-            {({ copied, copy }) => (
-              <Tooltip label={copied ? 'Copied' : 'Copy'} withArrow position='right'>
-                <ActionIcon color={copied ? 'teal' : 'gray'} variant='subtle' onClick={copy}>
-                  {copied ? <Check size={16} /> : <Copy size={16} />}
-                </ActionIcon>
-              </Tooltip>
-            )}
-          </CopyButton>
+          <CopyButton
+            value={copyText}
+            label={`Copy ${label.charAt(0).toLowerCase()}${label.slice(1)}`}
+          />
         )}
-      </Group>
-    </Input.Wrapper>
+      </div>
+    </div>
   )
 }
 

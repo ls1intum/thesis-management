@@ -1,0 +1,16 @@
+@layer app {
+  .date {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-base);
+    font-weight: 650;
+    line-height: 1.4;
+    color: var(--tumaet-ui-text-color);
+  }
+
+  .weekday {
+    display: block;
+    font-size: var(--tumaet-ui-font-size-sm);
+    font-weight: 500;
+    color: var(--tumaet-ui-muted-color);
+  }
+}

@@ -1,0 +1,48 @@
+@layer app {
+  .progress {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .progress p {
+    margin: 0;
+  }
+
+  .progress ul {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .progress li {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .progress li > :first-child {
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .progress li[data-status='COMPLETED'] > svg {
+    color: var(--tumaet-ui-state-success);
+  }
+
+  .progress li[data-status='FAILED'],
+  .progress li[data-status='FAILED'] > svg {
+    color: var(--tumaet-ui-state-danger);
+  }
+
+  .progress .spinner {
+    margin: 0;
+  }
+}

@@ -4,7 +4,6 @@ import { ThesisState } from '@/thesis/requests/responses/thesis'
 import type { IApplication } from '@/core/application/requests/responses/application'
 import { ApplicationState } from '@/core/application/requests/responses/application'
 import { GLOBAL_CONFIG } from '@/core/config/global'
-import { InterviewState } from '@/interview/requests/responses/interview'
 import { TopicState } from '@/core/topic/requests/responses/topic'
 
 function pad2(value: number): string {
@@ -238,71 +237,22 @@ export function formatPresentationState(state: string) {
   return state
 }
 
-export function scoreColorTranslate(score: number | null, light: boolean = true): string {
-  switch (score) {
-    case 1:
-      return light ? 'red.2' : 'red.9'
-    case 2:
-      return light ? 'orange.2' : 'orange.9'
-    case 3:
-      return light ? 'yellow.2' : 'yellow.9'
-    case 4:
-      return light ? 'lime.2' : 'lime.9'
-    case 5:
-      return light ? 'green.2' : 'green.9'
-    default:
-      return light ? 'gray.2' : 'gray.9'
-  }
-}
-
 export function createScoreLabel(score: number): string {
   switch (score) {
     case 0:
-      return 'No Show'
+      return 'No show'
     case 1:
-      return 'Not a Fit'
+      return 'Not a fit'
     case 2:
-      return 'Some Concerns'
+      return 'Some concerns'
     case 3:
       return 'Meets expectations'
     case 4:
-      return 'Great Candidate'
+      return 'Great candidate'
     case 5:
       return 'Excellent'
     default:
-      return 'No Score'
-  }
-}
-
-export function createInterviewStageLabel(score: number): string {
-  switch (score) {
-    case 1:
-      return 'Uncontacted'
-    case 2:
-      return 'Invited'
-    case 3:
-      return 'Scheduled'
-    case 4:
-      return 'Great Candidate'
-    case 5:
-      return 'Completed'
-    default:
-      return 'All'
-  }
-}
-
-export function getInterviewStateColor(state: InterviewState, isDark: boolean): string {
-  switch (state) {
-    case InterviewState.UNCONTACTED:
-      return 'primary.1'
-    case InterviewState.INVITED:
-      return 'primary.3'
-    case InterviewState.SCHEDULED:
-      return 'primary.5'
-    case InterviewState.COMPLETED:
-      return isDark ? 'primary.8' : 'primary.10'
-    default:
-      return 'gray'
+      return 'No score'
   }
 }
 

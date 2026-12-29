@@ -1,9 +1,9 @@
-import { Stack, Text } from '@mantine/core'
 import {
   type IApplicationLimit,
   isApplicationLimitReached,
 } from '@/core/application/requests/responses/applicationLimit'
 import { pluralize } from '@/core/utils/format'
+import classes from './ApplicationLimitInfo.module.css'
 
 interface IApplicationLimitInfoProps {
   limit: IApplicationLimit | undefined
@@ -22,23 +22,23 @@ const ApplicationLimitInfo = ({ limit, showLimitReached = true }: IApplicationLi
   const openApplicationsLabel = `open ${pluralize('application', maxOpenApplications)}`
 
   return (
-    <Stack gap={2}>
-      <Text size='sm' c='dimmed'>
+    <div className={classes.info}>
+      <p>
         This research group accepts up to {maxOpenApplications} {openApplicationsLabel} per student.
-      </Text>
+      </p>
       {limit?.openApplications !== undefined && (
-        <Text size='sm' c='dimmed'>
+        <p>
           You have {limit.openApplications} of {maxOpenApplications} {openApplicationsLabel} in this
           research group.
-        </Text>
+        </p>
       )}
       {showLimitReached && isApplicationLimitReached(limit) && (
-        <Text size='sm' c='red'>
+        <p className={classes.reached}>
           You can apply again once one of your open applications in this research group has been
           accepted or rejected.
-        </Text>
+        </p>
       )}
-    </Stack>
+    </div>
   )
 }
 

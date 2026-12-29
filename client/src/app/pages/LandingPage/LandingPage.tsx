@@ -1,227 +1,159 @@
-import TopicsProvider from '@/core/topic/providers/TopicsProvider/TopicsProvider'
-import TopicsTable from '@/core/topic/components/TopicsTable/TopicsTable'
-import { TopicState } from '@/core/topic/requests/responses/topic'
-import { Alert, Button, Group, Stack, Center } from '@mantine/core'
+import type { ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { InfoIcon } from '@phosphor-icons/react'
+import { Message } from '@tumaet/ui-react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import PublishedTheses from '@/app/pages/LandingPage/components/PublishedTheses/PublishedTheses'
-import { usePageTitle } from '@/core/hooks/theme'
-import LandingPageHeader from '@/app/pages/LandingPage/components/LandingPageHeader/LandingPageHeader'
-import { InfoIcon, ListIcon, SquaresFourIcon } from '@phosphor-icons/react'
-import { useEffect, useMemo, useState } from 'react'
-import { useDebouncedValue } from '@mantine/hooks'
 import { GLOBAL_CONFIG } from '@/core/config/global'
-import TopicCardGrid from '@/app/pages/LandingPage/components/TopicCardGrid/TopicCardGrid'
-import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
+import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
+import { useResearchGroups } from '@/core/hooks/fetcher'
+import { useLocalStorage } from '@/core/hooks/local-storage'
+import { useIsSmallerBreakpoint, usePageTitle } from '@/core/hooks/theme'
 import { doRequest } from '@/core/requests/request'
+import { CHECK_FIRST } from '@/core/topic/checkFirst'
+import { TopicCards } from '@/core/topic/components/TopicCards/TopicCards'
+import { TopicSearch } from '@/core/topic/components/TopicSearch/TopicSearch'
+import type { TopicView } from '@/core/topic/hooks/useTopicSearch'
+import { useTopicSearch } from '@/core/topic/hooks/useTopicSearch'
+import TopicsProvider from '@/core/topic/providers/TopicsProvider/TopicsProvider'
+import type { CardLayout } from '@/core/ui/CardList'
+import { Loading } from '@/core/ui/Loading'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { Segments } from '@/core/ui/Segments'
+import { Stack } from '@/core/ui/Stack'
 import { showSimpleError } from '@/core/utils/notification'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import TopicSearchFilters from '@/core/topic/components/TopicSearchFilters/TopicSearchFilters'
-import { TOPIC_DISCLAIMER_TEXT } from '@/core/topic/components/TopicDisclaimerAlert/TopicDisclaimerAlert'
+import classes from './LandingPage.module.css'
+
+const PAGE_SIZE = 12
+
+const VIEWS = Object.entries(GLOBAL_CONFIG.topic_views_options).map(([value, label]) => ({
+  value: value as TopicView,
+  label,
+}))
+
+const LAYOUTS: { value: CardLayout; label: string }[] = [
+  { value: 'grid', label: 'Grid' },
+  { value: 'list', label: 'List' },
+]
 
 const LandingPage = () => {
-  usePageTitle('Find a Thesis Topic')
+  usePageTitle('Find a thesis topic')
 
-  const { researchGroupAbbreviation, supervisorName: supervisorNameParam } = useParams<{
+  const { researchGroupAbbreviation, supervisorName } = useParams<{
     researchGroupAbbreviation: string
     supervisorName: string
   }>()
+  const [params] = useSearchParams()
+  const supervisor = supervisorName ?? params.get('supervisor') ?? undefined
 
-  const [searchParams, setSearchParams] = useSearchParams()
-  const [searchKey, setSearchKey] = useState(searchParams.get('search') ?? '')
-  const [debouncedSearch] = useDebouncedValue(searchKey, 300)
-
-  const supervisorFilter = supervisorNameParam ?? searchParams.get('supervisor') ?? undefined
-
-  const [topicView, setTopicView] = useState<string>(
-    searchParams.get('view') ?? GLOBAL_CONFIG.topic_views_options.OPEN,
+  const search = useTopicSearch()
+  const researchGroups = useResearchGroups()
+  const group = researchGroups?.find(
+    (x) => x.abbreviation.toLowerCase() === researchGroupAbbreviation?.toLowerCase(),
   )
 
-  const [selectedThesisTypes, setSelectedThesisTypes] = useState<string[]>(
-    searchParams.get('types')?.split(',') ?? [],
-  )
+  const [storedLayout, setLayout] = useLocalStorage('landing_page_layout')
+  const layout = storedLayout === 'list' ? 'list' : 'grid'
+  // On phones there is one card per row in any case
+  const hasLayouts = !useIsSmallerBreakpoint('sm')
 
-  const [researchGroups, setResearchGroups] = useState<ILightResearchGroup[]>([])
-  const [researchGroupsLoaded, setResearchGroupsLoaded] = useState(false)
-  const [selectedGroups, setSelectedGroups] = useState<string[]>(
-    searchParams.get('groups')?.split(',') ?? [],
-  )
-
-  const pageItemLimit = 12
-
-  const researchGroupFilter = useMemo(() => {
-    if (researchGroupAbbreviation) {
-      const group = researchGroups.find((g) => g.abbreviation === researchGroupAbbreviation)
-      if (group) {
-        return [group.id]
-      }
-    }
-    return selectedGroups
-  }, [researchGroupAbbreviation, researchGroups, selectedGroups])
-
+  const isUnknownGroup = Boolean(researchGroupAbbreviation && researchGroups && !group)
   useEffect(() => {
-    if (researchGroupAbbreviation && researchGroupsLoaded) {
-      const group = researchGroups.find((g) => g.abbreviation === researchGroupAbbreviation)
-      if (!group) {
-        showSimpleError(
-          `Research group ${researchGroupAbbreviation} not found - showing all topics`,
-        )
-      }
+    if (isUnknownGroup) {
+      showSimpleError(
+        `There is no research group "${researchGroupAbbreviation}". You see the topics of all groups.`,
+      )
     }
-  }, [researchGroupAbbreviation, researchGroupsLoaded, researchGroups])
+  }, [isUnknownGroup, researchGroupAbbreviation])
 
-  const initialFilters = useMemo(
+  const groupId = group?.id
+  const filters = useMemo(
     () => ({
-      researchGroupIds: researchGroupFilter,
-      search: debouncedSearch,
-      types: selectedThesisTypes,
-      supervisorName: supervisorFilter,
+      ...search.filters,
+      ...(groupId && { researchGroupIds: [groupId] }),
+      supervisorName: supervisor,
     }),
-    [researchGroupFilter, debouncedSearch, selectedThesisTypes, supervisorFilter],
+    [search.filters, groupId, supervisor],
   )
-
-  useEffect(() => {
-    return doRequest<ILightResearchGroup[]>(
-      '/v2/research-groups/light',
-      {
-        method: 'GET',
-        requiresAuth: false,
-        params: {
-          search: '',
-        },
-      },
-      (response) => {
-        if (response.ok) {
-          setResearchGroups(response.data)
-          setResearchGroupsLoaded(true)
-        } else {
-          showSimpleError(getApiResponseErrorMessage(response))
-        }
-      },
-    )
-  }, [])
-
-  const listRepresentationOptions = [
-    {
-      label: (
-        <Center style={{ gap: 10 }}>
-          <ListIcon size={18} />
-          <span>List</span>
-        </Center>
-      ),
-      value: 'list',
-    },
-    {
-      label: (
-        <Center style={{ gap: 10 }}>
-          <SquaresFourIcon size={18} />
-          <span>Grid</span>
-        </Center>
-      ),
-      value: 'grid',
-    },
-  ]
-  const [listRepresentation, setListRepresentation] = useState<string>(
-    listRepresentationOptions[0].value,
-  )
-
-  useEffect(() => {
-    const params = new URLSearchParams(searchParams)
-    if (debouncedSearch) {
-      params.set('search', debouncedSearch)
-    } else {
-      params.delete('search')
-    }
-    setSearchParams(params, { replace: true })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- searchParams/setSearchParams change on every navigation; only sync URL when the debounced search input changes
-  }, [debouncedSearch])
 
   return (
-    <Stack h={'100%'}>
-      <LandingPageHeader
-        researchGroupId={
-          researchGroups.find((group) => group.abbreviation === researchGroupAbbreviation)?.id
-        }
-        supervisorName={supervisorFilter}
-      />
-
-      <Alert variant='light' color='blue' icon={<InfoIcon />} style={{ flexShrink: 0 }}>
-        {TOPIC_DISCLAIMER_TEXT}
-      </Alert>
-
-      <TopicSearchFilters
-        searchKey={searchKey}
-        setSearchKey={setSearchKey}
-        researchGroups={researchGroups}
-        selectedGroups={selectedGroups}
-        setSelectedGroups={setSelectedGroups}
-        selectedThesisTypes={selectedThesisTypes}
-        setSelectedThesisTypes={setSelectedThesisTypes}
-        searchParams={searchParams}
-        setSearchParams={setSearchParams}
-        topicView={topicView}
-        setTopicView={setTopicView}
-        listRepresentation={listRepresentation}
-        setListRepresentation={setListRepresentation}
-        listRepresentationOptions={listRepresentationOptions}
-      />
-
-      <TopicsProvider
-        limit={pageItemLimit}
-        researchSpecific={false}
-        initialFilters={initialFilters}
-      >
-        <Stack gap='xs' h={'100%'}>
-          {topicView === GLOBAL_CONFIG.topic_views_options.OPEN ? (
-            listRepresentation === 'list' ? (
-              <TopicsTable
-                columns={['title', 'types', 'supervisor', 'researchGroup', 'actions']}
-                noBorder
-                extraColumns={{
-                  actions: {
-                    accessor: 'actions',
-                    title: 'Actions',
-                    textAlign: 'center',
-                    noWrap: true,
-                    width: 120,
-                    render: (topic) => (
-                      <Group
-                        preventGrowOverflow={false}
-                        justify='center'
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {topic.state === TopicState.OPEN && (
-                          <Button
-                            component={Link}
-                            to={`/submit-application/${topic.topicId}`}
-                            size='xs'
-                          >
-                            Apply
-                          </Button>
-                        )}
-                      </Group>
-                    ),
-                  },
-                }}
-              />
-            ) : (
-              <TopicCardGrid></TopicCardGrid>
-            )
-          ) : (
-            <PublishedTheses
-              search={debouncedSearch}
-              representationType={listRepresentation}
-              filters={{
-                researchGroupIds: researchGroupFilter,
-                types: selectedThesisTypes,
-                supervisorName: supervisorFilter,
-              }}
-              limit={pageItemLimit}
+    <Stack gap='md'>
+      <Introduction groupId={groupId} supervisor={supervisor} />
+      <Message severity='info' icon={<InfoIcon />}>
+        {CHECK_FIRST}
+      </Message>
+      <TopicSearch search={search} researchGroups={researchGroups} withGroupFilter={!group}>
+        <div className={classes.switches}>
+          {VIEWS.length > 1 && (
+            <Segments
+              label='What to show'
+              options={VIEWS}
+              value={search.view}
+              onChange={search.setView}
             />
           )}
-        </Stack>
-      </TopicsProvider>
+          {hasLayouts && (
+            <Segments
+              label='Layout'
+              className={classes.layout}
+              options={LAYOUTS}
+              value={layout}
+              onChange={setLayout}
+            />
+          )}
+        </div>
+      </TopicSearch>
+      {researchGroupAbbreviation && !researchGroups ? (
+        <Loading>Loading topics</Loading>
+      ) : search.view === 'PUBLISHED' ? (
+        <PublishedTheses {...filters} limit={PAGE_SIZE} layout={layout} isGroupFixed={!!group} />
+      ) : (
+        <TopicsProvider limit={PAGE_SIZE} researchSpecific={false} initialFilters={filters}>
+          <TopicCards layout={layout} isGroupFixed={!!group} />
+        </TopicsProvider>
+      )}
     </Stack>
   )
+}
+
+interface IIntroductionProps {
+  groupId: string | undefined
+  supervisor: string | undefined
+}
+
+/** Says whose topics the page shows. */
+const Introduction = ({ groupId, supervisor }: IIntroductionProps) => {
+  const [group, setGroup] = useState<IResearchGroup>()
+
+  useEffect(() => {
+    setGroup(undefined)
+    if (groupId) {
+      return doRequest<IResearchGroup>(
+        `/v2/research-groups/${groupId}`,
+        { method: 'GET', requiresAuth: false },
+        // The page works without the description, so a failed request needs no message
+        (response) => response.ok && setGroup(response.data),
+      )
+    }
+  }, [groupId])
+
+  if (supervisor) {
+    return <PageHeader title={`Topics supervised by ${supervisor}`} />
+  }
+
+  if (group) {
+    return <PageHeader title={group.name} meta={group.description} />
+  }
+
+  const choice: ReactNode = GLOBAL_CONFIG.allow_suggested_topics ? (
+    <>
+      Pick an open topic or <Link to='/submit-application'>suggest your own</Link>.
+    </>
+  ) : (
+    'Pick an open topic.'
+  )
+
+  return <PageHeader title='Find a thesis topic' meta={choice} />
 }
 
 export default LandingPage

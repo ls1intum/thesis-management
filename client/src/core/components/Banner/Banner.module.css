@@ -1,0 +1,37 @@
+@layer app {
+  .banner {
+    --_tone: var(--tumaet-ui-primary-color);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    overflow: hidden;
+    padding-inline: 1rem;
+    border-bottom: 3px solid var(--_tone);
+    font-size: var(--tumaet-ui-font-size-sm);
+    font-weight: 600;
+    line-height: var(--tumaet-ui-line-height-sm);
+    color: var(--tumaet-ui-text-color);
+    background: var(--tumaet-ui-highlight-background);
+  }
+
+  .banner[data-tone='warning'] {
+    --_tone: var(--tumaet-ui-state-warning);
+  }
+
+  .banner[data-tone='danger'] {
+    --_tone: var(--tumaet-ui-state-danger);
+  }
+
+  .banner > svg {
+    flex: none;
+  }
+
+  .text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

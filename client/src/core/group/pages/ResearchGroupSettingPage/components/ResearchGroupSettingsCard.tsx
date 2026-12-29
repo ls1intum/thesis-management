@@ -1,37 +1,25 @@
-import { Card, Stack, Title, Text } from '@mantine/core'
 import type { ReactNode } from 'react'
+import groupClasses from '@/core/group/group.module.css'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
 
 interface IResearchGroupSettingsCardProps {
   title: string
+  /** What the setting changes. */
   subtle?: string
   children: ReactNode
 }
 
-export function ResearchGroupSettingsCard({
-  title,
-  subtle,
-  children,
-}: IResearchGroupSettingsCardProps) {
+/** One setting of a research group. */
+export const ResearchGroupSettingsCard = (props: IResearchGroupSettingsCardProps) => {
+  const { title, subtle, children } = props
+
   return (
-    <Card
-      bg='transparent'
-      withBorder
-      shadow='sm'
-      radius='md'
-      w='100%'
-      style={{ display: 'flex', flexDirection: 'column' }}
-    >
+    <Section title={title}>
       <Stack>
-        <Stack gap={5}>
-          <Title order={3}>{title}</Title>
-          {subtle && (
-            <Text size='sm' c='dimmed'>
-              {subtle}
-            </Text>
-          )}
-        </Stack>
+        {subtle && <p className={groupClasses.hint}>{subtle}</p>}
         {children}
       </Stack>
-    </Card>
+    </Section>
   )
 }

@@ -1,81 +1,47 @@
-import type { MantineColor, MantineFontSize } from '@mantine/core'
-import { Group, Paper, Stack, Text, useComputedColorScheme } from '@mantine/core'
-import { FileAudioIcon, FileIcon, FileImageIcon, FilePdfIcon } from '@phosphor-icons/react'
-import { FileVideoIcon } from '@phosphor-icons/react/dist/ssr'
+import type { ReactNode } from 'react'
+import {
+  FileAudioIcon,
+  FileIcon,
+  FileImageIcon,
+  FilePdfIcon,
+  FileVideoIcon,
+} from '@phosphor-icons/react'
+import classes from './FileElement.module.css'
 
-interface FileElementProps {
-  file: File
-  rightSide?: React.ReactNode
-  fullWidth?: boolean
-  iconSize?: number
-  sizeFileName?: MantineFontSize
-  withFileSize?: boolean
-  bg?: MantineColor
-  textColor?: MantineColor
+interface IFileElementProps {
+  name: string
+  /** In bytes. */
+  size?: number
+  actions?: ReactNode
 }
 
-const FileElement = ({
-  file,
-  rightSide,
-  fullWidth,
-  iconSize,
-  sizeFileName = 'md',
-  withFileSize = true,
-  bg,
-  textColor = 'gray',
-}: FileElementProps) => {
-  function getFileIcon(fileType: string, size: number = 32) {
-    fileType = fileType.toLowerCase()
+const ICONS = [
+  { icon: FilePdfIcon, extensions: ['pdf'] },
+  {
+    icon: FileImageIcon,
+    extensions: ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'svg', 'webp', 'tiff', 'ico'],
+  },
+  { icon: FileAudioIcon, extensions: ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac'] },
+  { icon: FileVideoIcon, extensions: ['mp4', 'avi', 'mov', 'wmv', 'flv', 'webm', 'mkv'] },
+]
 
-    if (!fileType) {
-      return <FileIcon size={size} color={textColor || undefined} />
-    }
-
-    if (fileType.startsWith('image/')) {
-      return <FileImageIcon size={size} color={textColor || undefined} />
-    }
-
-    if (fileType.startsWith('audio/')) {
-      return <FileAudioIcon size={size} />
-    }
-
-    if (fileType.startsWith('video/')) {
-      return <FileVideoIcon size={size} color={textColor || undefined} />
-    }
-
-    if (fileType === 'application/pdf') {
-      return <FilePdfIcon size={size} color={textColor || undefined} />
-    }
-
-    return <FileIcon size={size} />
-  }
-
-  const colorScheme = useComputedColorScheme('light')
+/** Name of a file with an icon for its kind, and what can be done with it. */
+const FileElement = ({ name, size, actions }: IFileElementProps) => {
+  const extension = name.split('.').pop()?.toLowerCase() ?? ''
+  const Icon = ICONS.find(({ extensions }) => extensions.includes(extension))?.icon ?? FileIcon
 
   return (
-    <Paper
-      bg={bg ?? (colorScheme === 'dark' ? 'dark.6' : 'gray.1')}
-      p='xs'
-      radius='md'
-      w={fullWidth ? '100%' : 'fit-content'}
-    >
-      <Group justify='space-between' align='center' gap='xs' wrap='nowrap'>
-        <Group align='center' gap='xs' wrap='nowrap'>
-          {getFileIcon(file.type, iconSize)}
-          <Stack gap={0}>
-            <Text fw={500} size={sizeFileName} c={textColor || undefined} lineClamp={1}>
-              {file.name}
-            </Text>
-            {withFileSize && (
-              <Text size='xs' variant='dimmed'>
-                {(file.size / (1024 * 1024)).toFixed(2)} MB
-              </Text>
-            )}
-          </Stack>
-        </Group>
-        {rightSide}
-      </Group>
-    </Paper>
+    <div className={classes.file}>
+      <Icon className={classes.icon} aria-hidden='true' />
+      <div className={classes.text}>
+        <div className={classes.name}>{name}</div>
+        {size !== undefined && (
+          <div className={classes.size}>{(size / (1024 * 1024)).toFixed(2)} MB</div>
+        )}
+      </div>
+      {actions && <div className={classes.actions}>{actions}</div>}
+    </div>
   )
 }
+
 export default FileElement

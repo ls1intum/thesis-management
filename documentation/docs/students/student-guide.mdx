@@ -19,7 +19,7 @@ sections they cover.
 ## 1. Getting an Account
 
 You sign in with your university identity provider (Keycloak). The first time
-you land on the platform and press **Login**, you are redirected to the
+you land on the platform and press **Log in**, you are redirected to the
 university's login page. On return, an account is created for you automatically
 and the platform reads your name, email, and matriculation number from your
 university profile.
@@ -36,12 +36,18 @@ before logging in, but you will need to sign in to apply.
 The landing page offers:
 
 - A **search bar** that filters topics live as you type.
-- A **research-group filter** that narrows the list to a specific chair /
-  research group.
-- A **thesis-type filter** (Bachelor, Master, Project, Seminar).
-- A **view toggle** between grid cards and a compact list.
-- A **tab switch** between _Open Topics_ (topics you can still apply to) and
-  _Published Theses_ (theses whose result is public).
+- Filters for the **thesis type** (Bachelor, Master, Project, Seminar) and the
+  **research group**. They show what you have chosen, and **All** removes it. The
+  address of the page contains your search, so you can save it as a bookmark or
+  share it.
+- A **switch** between _Open topics_ (topics you can still apply to) and
+  _Published theses_ (theses whose result is public).
+- A **switch** between _Grid_, which shows cards next to each other, and _List_,
+  which shows a table. Your browser remembers the choice. Phones always show
+  cards.
+
+Topics show their thesis types as short names such as _BA_ or _IDP_. Hover over
+one or tap it to see the full name.
 
 Two special variants of the landing page pre-filter for you:
 
@@ -51,7 +57,7 @@ Two special variants of the landing page pre-filter for you:
   particular supervisor. This link is meant to be shared: any URL a supervisor
   gives you can jump straight to their list.
 
-![Landing page with the topic grid, search bar, and filter panel](/img/screenshots/student-02-landing-topics.png)
+![Landing page with the list of open topics, the search field and the filter button](/img/screenshots/student-02-landing-topics.png)
 
 ## 3. Reading a Topic in Detail
 
@@ -59,13 +65,12 @@ Clicking a topic opens `/topics/<id>`. The topic page shows:
 
 - **Problem statement**, **requirements**, **goals**, and **references**
   (rich-text sections).
-- A **side panel** listing the research group, supervisors, examiners, allowed
-  thesis types (Bachelor/Master/…), and the language the thesis is expected to
-  be written in.
-- An **Apply Now** button. If the topic is closed, the button is disabled and
-  labelled accordingly.
+- **Details** next to the text: the research group, thesis types
+  (Bachelor/Master/…), examiners, and supervisors, and, if they are set, until
+  when you can apply and when the thesis is supposed to start.
+- **Apply**. If nobody can apply at the moment, the page says why instead.
 - If the research group limits the number of open applications per student,
-  the limit next to the button, and, once you are logged in, how many open
+  the limit below the title, and, once you are logged in, how many open
   applications you already have in this group (see
   [Limit on Open Applications](#limit-on-open-applications)).
 
@@ -73,57 +78,60 @@ Supervisors can pause new applications for a topic for a while. A paused topic
 does not appear in the topic list, and its topic page says that it is currently
 not accepting new applications.
 
-![Topic detail page with content sections and side panel](/img/screenshots/student-03-topic-detail.png)
+![Page of an open topic with its sections, the details at the side and the "Apply" button](/img/screenshots/student-03-topic-detail.png)
 
 ## 4. Submitting an Application
 
-The application flow (`/submit-application/<topicId>`) is a three-step wizard.
+The application form (`/submit-application/<topicId>`) has three steps. The
+steps at the top show where you are, and lead back to an earlier one. What you
+entered stays there.
 
 ### Step 1 — Topic Selection
 
 If you started your application from a specific topic page, this step is
 skipped and the topic is pre-selected. Otherwise you pick a topic from the
-list, or you can apply _without a topic_ if the research group allows suggested
-topics.
+list: its title opens the topic page, **Apply** goes on with the application.
+**Suggest your own topic** lets you apply without a topic, if this is enabled.
 
 ### Step 2 — Your Information
 
-The form is pre-filled from your university profile. Read-only fields include
-your name, email, and matriculation number. You can edit:
+The form is pre-filled from your profile. Your name, email, and matriculation
+number come from your university account and cannot be changed. You can edit:
 
 - **Gender**
 - **Nationality**
-- **Current study degree** (Bachelor, Master, …)
+- **Current degree** (Bachelor, Master, …)
 - **Study program**
-- **Semester in the current program**
-- **Interests**, **Projects**, and **Special skills** (rich text, up to
+- **Semester in this program**
+- **Interests**, **Projects**, and **Special skills** (formatted text, up to
   1000 characters each)
 
 You must upload the following **PDF documents** (max 2 MB each):
 
 - **Examination report** (required)
 - **CV** (required)
-- **Bachelor report** (required only if applying for a Master's thesis)
+- **Bachelor report** (optional; Bachelor students are not asked for it)
 
 Some research groups configure **custom fields** that appear here (e.g.
 "Which programming languages have you used in projects?"). Fill them in as
 requested.
 
 At the bottom you tick the **privacy consent** checkbox confirming that you
-have read the privacy statement.
+have read the privacy notice. **Save and continue** stores everything in your
+profile. If something is missing, the form says what and goes there.
 
-![Application wizard — Your Information step with personal fields and file uploads](/img/screenshots/student-04-application-userinfo.png)
+![Second step of an application: "Your information" with your account, your studies and your documents](/img/screenshots/student-04-application-userinfo.png)
 
-### Step 3 — Motivation
+### Step 3 — Your Application
 
-- The selected topic is shown as an accordion for reference.
+- The selected topic is linked for reference and opens in a new tab.
 - Choose the **thesis type** you want to pursue (the options are restricted to
   what the topic allows).
 - Pick a **desired start date**.
-- Write a **motivation letter** (up to 1000 characters).
+- Describe your **motivation** (up to 1000 characters).
 
-Press **Submit Application**. A confirmation modal asks you to confirm, and on
-success you see a green **"Your application was successfully submitted!"** card.
+Press **Submit application**. The page then says **Application submitted**, and
+you get an email with a copy.
 
 ### Limit on Open Applications
 
@@ -141,7 +149,7 @@ through automatic rejection. Editing an application you already submitted is
 always possible. An application stays in its research group; to apply to
 another group, submit a new application.
 
-![Application wizard — Motivation step with topic summary and submit button](/img/screenshots/student-05-application-motivation.png)
+![Last step of an application with thesis type, desired start date and motivation](/img/screenshots/student-05-application-motivation.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53606"
@@ -154,14 +162,14 @@ another group, submit a new application.
 Until a supervisor has reviewed your application you can edit it. Open the
 application from your dashboard and press **Edit** — this opens the same
 wizard as before, but every field is pre-populated, and the final button is
-labelled **Update Application**.
+labelled **Save changes**.
 
 Applications are subject to **automatic expiration**: if the supervisors do
 not react within the deadline configured by the research group (at least two
 weeks), the platform rejects the application on their behalf and sends you the
 standard rejection email. You are then free to reapply elsewhere.
 
-![Dashboard "My Applications" table with state badges](/img/screenshots/student-06-application-list.png)
+!["My applications" on the dashboard with the state of each application](/img/screenshots/student-06-application-list.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53607"
@@ -177,20 +185,22 @@ If they do, you will receive an email with a **booking link** of the form
 
 The booking page shows:
 
-- A **carousel of available slots**. Each slot displays the date, start and
-  end time, duration, location, and (if it is a remote interview) a stream URL.
-- A **summary panel** with topic information (title, research group,
-  supervisors, examiners) and — once you pick one — the details of the slot
-  you are about to reserve.
+- The **free slots**, day by day. Each slot displays the start and end time and
+  the duration.
+- The **thesis topic** with its title, research group, supervisors, and
+  examiners.
+- At the bottom, the slot you have chosen with its location or the link to the
+  online meeting.
 
-Press **Reserve Interview Slot** to confirm your booking. Once booked, the
-page changes into a confirmation card showing the reserved slot. If you need
-to change slots, press **Cancel Interview** and re-book from the carousel.
+Choose a time and press **Book interview**. Once booked, the page shows the
+date, time, and location of your interview. If you need another time, press
+**Cancel interview** and choose a new slot. If there are no free slots, ask the
+supervisors of the topic for another date.
 
 If the process has been closed by the research group, you'll see an
-**"Interview Process Completed"** message and cannot book anymore.
+**"Interview process completed"** message and cannot book anymore.
 
-![Interview-booking page with slot carousel and summary panel](/img/screenshots/student-07-interview-booking.png)
+![Interview page after booking: date, time and location, and the button to cancel](/img/screenshots/student-07-interview-booking.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/70067"
@@ -201,44 +211,50 @@ If the process has been closed by the research group, you'll see an
 ## 7. Your Thesis Page
 
 Once your application has been accepted, a thesis is created for you. Open it
-from the dashboard or from `/theses/<id>`. The thesis page is divided into
-sections that light up as the thesis progresses through its states:
+from the dashboard or from `/theses/<id>`. A thesis goes through these states:
 
-**Proposal → Writing → Submitted → Assessed → Graded → Completed**
+**Proposal → Writing → Submitted → Assessed → Graded → Finished**
 
-At the top of the page you see the **header** with the current thesis title
-and a badge for the current state. The sections you interact with most as a
-student are:
+At the top of the page you see the title and the current state. The bar below
+shows the phases of your thesis: what is done, what is current, and what comes
+next. The page starts with the current phase. Select another phase to open it:
 
-- **Info Section** — title, additional-language titles, abstract, extra links.
-- **Proposal Section** — visible during the _Proposal_ state.
-- **Writing Section** — visible from the _Writing_ state onward.
-- **Presentations Section** — appears once writing begins.
-- **Assessment**, **Final Grade** — read-only, filled by staff.
+- **Proposal** — upload your proposal and see its feedback.
+- **Thesis** — upload and submit your thesis. Available once your proposal is
+  accepted.
+- **Presentation** — draft and see your presentations. Available once your
+  proposal is accepted.
+- **Grade** — your final grade. Available after the assessment.
 
-![Thesis page header with title, state badge, and section list](/img/screenshots/student-08-thesis-header.png)
+Next to the phase (on phones below it) you find the submission deadline, the
+people involved, and the details of your thesis. The menu with the three dots
+in the header contains **Download all files**.
 
-### Info Section
+![Page of a thesis with its title, the phases and the checklist for the final submission](/img/screenshots/student-08-thesis-header.png)
+
+### Details
 
 You can edit the **title** (in every configured language), the **abstract**
-(max 2000 chars), and any **additional information / links** while the thesis
-is not yet closed. Press **Edit** to switch the section into edit mode and
-**Save** when you are done. The platform occasionally proposes an
-auto-generated abstract; you can **Accept** or **Dismiss** the suggestion.
+(max 2000 characters), and any **additional information** such as links while
+the thesis is not yet closed. Press **Edit** next to _Details_, change the
+texts, and press **Save details**. When you upload a document, the platform may
+find an abstract in it that differs from yours. You can then choose **Use
+extracted abstract** or **Keep current**.
 
 ## 8. The Proposal Phase
 
 During the _Proposal_ state you upload the document describing what you are
 going to work on.
 
-- Press **Upload Proposal** to attach a PDF (up to 25 MB).
-- Every version is kept in the **history table** below the preview — you can
-  see who uploaded which version and when.
-- Your supervisors will either request **changes** (see the _Feedback_
-  section) or **Accept** the proposal, which moves the thesis into the
-  _Writing_ state.
+- Press **Upload proposal** to attach a PDF (up to 25 MB). Later, **Upload new
+  version** replaces the preview with your new PDF.
+- Every version is kept in the **file history** at the end of the page — you
+  can see who uploaded which version and when.
+- Your supervisors will either **request changes** (see the _Feedback_ section
+  below the preview) or **accept** the proposal, which moves the thesis into
+  the _Writing_ state.
 
-![Proposal section with PDF preview and version history](/img/screenshots/student-09-proposal.png)
+!["Proposal" phase with the preview of the document, the feedback and the file history](/img/screenshots/student-09-proposal.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53608"
@@ -248,16 +264,19 @@ going to work on.
 
 ## 9. The Writing Phase
 
-The Writing section is where you upload your actual thesis and any additional
+In the _Thesis_ phase, you upload your actual thesis and any additional
 artefacts.
 
-- The **left side** shows a PDF preview of the latest thesis upload.
-- The **right side** lists all expected file slots: the **thesis file**
+- The checklist **Before the final submission** contains the **thesis file**
   (required) and any additional file types configured by your chair (e.g.
-  appendix, code archive, dataset).
-- Each slot has an eye icon (preview), a download icon, and an upload icon.
-  You can re-upload as often as needed; the **file history** at the bottom
-  keeps every previous version.
+  appendix, code archive, dataset). For each file, it says whether it is
+  uploaded, required, or optional.
+- Press **Upload** to add a file, and **New version** to replace it. **Open**
+  shows the current version; files that a browser cannot show have
+  **Download** instead. You can upload new versions as often as needed; the
+  **file history** below the checklist keeps every previous version.
+- Below the checklist, you see a preview of the latest thesis upload, the
+  feedback, and the comments.
 - The **presentation source** can be a Keynote or PowerPoint file, or a ZIP of
   a code-based slide deck (e.g. [open-slide](https://github.com/open-slide/open-slide)).
   Create the ZIP without `node_modules`, `dist`, or `.git`, for example with
@@ -266,11 +285,11 @@ artefacts.
   changes first, make sure `node_modules` and `dist` are not committed, and
   check the ZIP's contents before uploading.
   Keep it under 25 MB and upload the `.zip` file itself, not the folder.
-- An **orange reminder** at the top warns that uploading here does **not**
+- A **reminder** below the checklist says that uploading here does **not**
   replace the official university submission (e.g. TUMonline). Follow the link
-  in the reminder for the correct procedure.
+  to the university portal for the correct procedure.
 
-![Writing section with PDF preview, file-slot table, and submission reminder](/img/screenshots/student-10-writing.png)
+!["Thesis" phase with the checklist for the final submission, the reminder about the official submission and the preview](/img/screenshots/student-10-writing.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53609"
@@ -280,49 +299,45 @@ artefacts.
 
 ## 10. Comments and Feedback
 
-There are two kinds of comment threads you will see:
-
-- **Student-visible comments** — a two-way conversation between you and your
-  supervisors. You can post here, edit your own comments, and attach files.
-- **Supervisor comments** — a private thread among supervisors. It exists on
-  the page but is clearly labelled "Not visible to student" — you will _not_
-  see this thread at all, so don't be surprised that supervisors sometimes
-  refer to internal notes you can't see.
+The **comments** in the _Thesis_ phase are a two-way conversation between you
+and your supervisors. You can post here, attach files, and delete your own
+comments. Your supervisors also have internal comments among themselves, which
+you do not see, so don't be surprised if they refer to one.
 
 **Feedback requests** are structured to-do items rather than free-form
 comments. When a supervisor requests changes on your proposal or thesis, each
-row in the feedback table represents one requested change with a checkbox.
-Tick a row when you have addressed it; supervisors can then verify that
-everything is done.
+entry in the _Feedback_ section represents one requested change with a
+checkbox. Tick an entry when you have addressed it; supervisors can then
+verify that everything is done. With **All**, **Open** and **Resolved** you
+choose which entries you see.
 
-Each row also carries a small set of badges that tell you more about the
+Each entry also carries a small set of tags that tell you more about the
 change at a glance:
 
-- A **severity** badge (`CRITICAL`, `MAJOR`, `MINOR`, or `SUGGESTION`) tells
-  you how urgent the fix is.
-- A **category** badge (Structure, Citation, Writing, Figures, …) groups
-  related items so you can plan a review session around one type of issue at
-  a time.
-- A **source** badge marks who authored the row: `AI` for machine-generated
+- A **severity** tag (_Critical_, _Major_, _Minor_, or _Suggestion_) tells you
+  how urgent the fix is.
+- A **category** tag (Structure, Citation, Writing, Figures, …) groups related
+  items so you can plan a review session around one type of issue at a time.
+- A **source** tag marks who authored the entry: `AI` for machine-generated
   feedback, `AI + Instructor` for AI-generated feedback an instructor reviewed
-  and saved (whether or not they edited it), and no badge (implicit
+  and saved (whether or not they edited it), and no tag (implicit
   "Instructor") for hand-written entries.
-- A **version badge** (`v1`, `v2`, …) pins the row to the specific
+- A **version** tag (`v1`, `v2`, …) pins the entry to the specific
   proposal/thesis revision it was written against, so older comments do not
   silently re-target a newer upload.
 
-![Feedback overview with requested-changes checklist](/img/screenshots/student-11-feedback.png)
+![Feedback on a proposal with an entry that is ticked off](/img/screenshots/student-11-feedback.png)
 
 ### Automatic AI Feedback
 
-In the Proposal section (during the _Proposal_ state) and in the Writing
-section (during _Writing_) you'll see a **Get AI Feedback** button. Pressing
-it checks your latest upload against your research group's writing guidelines
-and adds the findings to your feedback list, marked with an **AI** badge. You
+During the _Proposal_ and the _Writing_ state, you'll see a **Get AI feedback**
+button in the _Feedback_ section. Pressing it checks your latest upload
+against your research group's writing guidelines and adds the findings to your
+feedback list, marked with an **AI** tag. You
 tick them off like any other feedback. When you review a newer version, the AI
 checks whether the issues you ticked off are really fixed.
 
-![Feedback overview after running the AI reviewer — score summary and AI-authored rows with severity, category, and version badges](/img/screenshots/student-17-ai-feedback.png)
+![Feedback after an AI review: score, summary and entries with severity, category and version](/img/screenshots/student-17-ai-feedback.png)
 
 See [AI Feedback](./ai-feedback) for how to run a review, read the score, and
 work through follow-ups across versions.
@@ -332,21 +347,27 @@ work through follow-ups across versions.
 Both intermediate presentations and the final thesis defense are managed on
 the platform.
 
-- Press **Create Presentation Draft** in the presentation section.
-- Fill in the **date and time**, **type** (Final, Intermediate, …),
-  **language**, **location**, and — optionally — a **stream URL** for online
-  presentations.
-- The presentation is saved as a **draft** until your supervisors approve it,
+- Press **Create presentation draft** in the presentation section. The thesis
+  needs an abstract first.
+- Choose the **type** (Intermediate or Final), **language**, **date and time**,
+  and enter a **location**, a **stream link** for online presentations, or both.
+  The dialog can show you which presentations are already planned.
+- With the **visibility** you decide whether the presentation is **public**, so
+  that it is listed under `/presentations`, or **private**, so that it is only
+  shown on the page of the thesis.
+- The presentation is saved as a **draft** until your supervisors schedule it,
   after which its status changes to **Scheduled**.
-- Once scheduled, invitees are notified by email and the presentation appears
-  in `/presentations` for everyone who has been invited.
-- The **public URL** `/presentations/<id>` can be shared with people outside
-  the platform so they can join.
+- Once a public presentation is scheduled, the invited people are notified by
+  email.
+- The **public URL** `/presentations/<id>` of a public presentation can be shared
+  with people outside the platform so they can join.
+- After it is scheduled, you can add a **note** to the presentation, such as
+  points from the discussion.
 
-You can edit or delete a draft yourself; once it has been accepted, ask a
-supervisor to reschedule.
+You can edit a draft and delete it if you created it; once it has been
+scheduled, ask a supervisor to change it.
 
-!["Create Presentation Draft" modal with date, type, language, and location fields](/img/screenshots/student-12-presentation-draft.png)
+!["Create presentation draft" dialog with type, language, date, location, stream link and visibility](/img/screenshots/student-12-presentation-draft.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53604"
@@ -356,31 +377,29 @@ supervisor to reschedule.
 
 ## 12. Final Submission
 
-When you have uploaded all required files in the writing section, the
-platform enables the **Mark Submission as Final** button. Pressing it opens a
-confirmation dialog:
+The checklist **Before the final submission** says which required files are
+still missing. When you have uploaded all of them, you can press **Mark as
+final**. A question reminds you:
 
-> "Are you sure you want to submit your thesis? This action cannot be undone."
+> "After the submission, only supervisors can change the files."
 
-Confirm to move the thesis into the _Submitted_ state. From this point you
-cannot upload new versions.
+Press **Mark as final** again to move the thesis into the _Submitted_ state.
+From this point you cannot upload new versions.
 
 > [!IMPORTANT]
 > Marking your submission as final on Thesis Management is not a replacement
-> for the official university submission process. Follow the orange reminder
-> in the writing section for the university's own procedure and deadline.
+> for the official university submission process. Follow the reminder below
+> the checklist for the university's own procedure and deadline.
 
 ## 13. Assessment, Grade, and Completion
 
-- The **Assessment Section** appears once your supervisors have submitted
-  their evaluation. You will see a summary, strengths and weaknesses, and a
-  proposed grade.
-- The **Final Grade Section** shows the grade set by the examiner and any
-  written feedback attached to it.
-- When the examiner marks the thesis as **completed**, its state moves to
-  _Completed_ and the record becomes read-only.
-
-You cannot post to the assessment section — it is filled in by staff.
+- After the submission, your supervisors write an **assessment** with a
+  proposed grade for the examiner. It is an internal document that you do not
+  see on the platform.
+- The _Grade_ phase opens after the assessment. It shows the **final grade**
+  set by the examiner and any written feedback attached to it.
+- When the examiner marks the thesis as **finished**, its state moves to
+  _Finished_ and the record becomes read-only.
 
 ## 14. Overview Page (Gantt Chart)
 
@@ -392,41 +411,45 @@ thesis type, state, or free-text search.
 For most students this page shows a single thesis, but it is useful to
 double-check the intended start and end dates.
 
-![Thesis overview Gantt with a single colour-coded bar](/img/screenshots/student-14-overview-gantt.png)
+!["Theses overview" with one thesis as a bar whose colors show its states](/img/screenshots/student-14-overview-gantt.png)
 
 ## 15. Settings and Profile
 
 `/settings` has three tabs:
 
-### My Information
+### My information
 
 Your personal profile — the same data you entered during the application, but
 you can update it at any time. In particular:
 
-- Upload or replace your **avatar** by clicking on the current picture. You
-  can also **import from Gravatar** — the platform does the Gravatar lookup on
+- Choose or drop a **profile picture** and crop it. It is saved together with
+  the form. You can also **import from Gravatar** — the platform does the Gravatar lookup on
   the server so your IP address is not exposed to third parties.
 - Keep your **study program** and **semester** up to date so that supervisors
   see the current information.
 
-### Notification Settings
+### Notification settings
 
-For students the important toggles are:
+For students the important switches are:
 
-- **Presentation Invitations** — email when someone invites you to a public
+- **Presentation invitations** — email when someone invites you to a public
   presentation.
-- **Thesis Comments** — email when a new comment is posted on one of your
-  theses. Below the master switch, a table lets you toggle notifications per
+- **Thesis comments** — email when a new comment is posted on one of your
+  theses. Below this switch, a table lets you turn emails on or off per
   individual thesis.
 
 ### Account
 
 - **Passkeys** — see the passkeys you have registered, add another, or delete
   one you no longer use.
-- **Delete account** — a destructive action, confirmed with a modal. Your
-  personal data is removed as far as retention policy allows.
+- **Active sessions** — see where you are signed in, and end sessions on
+  other devices.
+- **Data export** — request a copy of your personal data, see
+  [below](#16-privacy--data-export-and-account-deletion).
+- **Delete account** — a destructive action, confirmed by entering your full
+  name. Your personal data is removed as far as retention policy allows.
 
-![Notification-settings tab with master toggles and per-thesis table](/img/screenshots/student-15-settings-notifications.png)
+!["Notification settings" with emails about all theses and about single theses](/img/screenshots/student-15-settings-notifications.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53605"
@@ -438,7 +461,7 @@ For students the important toggles are:
 
 The platform is GDPR-compliant. Two features you should know about:
 
-- **Data Export** — open `/data-export` (or use the button on the Privacy
+- **Data export** — open `/data-export` (or use the button on the Privacy
   page) to request a ZIP archive containing all your personal data on the
   platform: profile, applications, theses, uploads, comments, and
   assessments. The archive is prepared overnight; you receive an email with
@@ -449,7 +472,7 @@ The platform is GDPR-compliant. Two features you should know about:
 
 For the full retention policy see [Data Retention Policy](/admin/data-retention).
 
-![Data Export page with the "Request Data Export" button](/img/screenshots/student-16-data-export.png)
+!["Account" settings with passkeys, active sessions and the button "Request data export"](/img/screenshots/student-16-data-export.png)
 
 ## 17. Getting Help
 

@@ -385,8 +385,14 @@ class TopicControllerTest extends BaseIntegrationTest {
 	@Nested
 	class InterviewTopics {
 		@Test
+		void getInterviewTopics_AsAdminWithoutResearchGroup_Success() throws Exception {
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics/interview-topics")
+							.header("Authorization", createRandomAdminAuthentication()))
+					.andExpect(status().isOk());
+		}
+
+		@Test
 		void getInterviewTopics_AsAdmin_Success() throws Exception {
-			// Admin needs a research group to avoid NPE in getPossibleInterviewTopics
 			TestUser adminUser = createRandomTestUser(List.of("supervisor", "admin"));
 			UUID rg = createTestResearchGroup("Admin Interview RG", adminUser.universityId());
 

@@ -20,16 +20,15 @@ The columns represent the four ways a user can reach a thesis page:
   the thesis with that thesis role (see the `thesis_roles` table). These
   are *per-thesis* roles, not global Keycloak groups.
 - **Viewer** — anyone else who can read the thesis based on its
-  `visibility` setting. This is the **default permission set for any
-  logged-in user (and, for finished public theses, even unauthenticated
-  visitors) who is not assigned to the thesis**:
+  `visibility` setting. This is the **default permission set for people
+  who are not assigned to the thesis**:
 
   | Thesis visibility     | Who qualifies as Viewer                                                   |
   |-----------------------|---------------------------------------------------------------------------|
   | `PUBLIC` + `FINISHED` | Everyone, including unauthenticated visitors                              |
-  | `PUBLIC` (any state)  | Any authenticated user                                                    |
-  | `INTERNAL`            | Any authenticated user in the `advisor` or `supervisor` Keycloak group    |
-  | `STUDENT`             | Any authenticated user in the `student`, `advisor`, or `supervisor` group |
+  | `PUBLIC`, unfinished  | All students, and Supervisors and Examiners of the research group         |
+  | `INTERNAL`            | Supervisors and Examiners of the thesis's research group                  |
+  | `STUDENT`             | All students, and Supervisors and Examiners of the research group         |
   | `PRIVATE`             | Nobody — only directly assigned Examiner / Supervisor / Student           |
 
   An authenticated user who does not match any of the rows above for a
@@ -44,12 +43,12 @@ The columns represent the four ways a user can reach a thesis page:
 | View Thesis Info               | ✅       | ✅         | ✅      | ✅     |
 | Add Abstract / Links           | ✅       | ✅         | ✅      | ❌     |
 | Edit Thesis Titles             | ✅       | ✅         | ✅      | ❌     |
-| Upload Proposal                | ✅       | ✅         | ✅      | ❌     |
+| Upload proposal                | ✅       | ✅         | ✅      | ❌     |
 | View Proposal                  | ✅       | ✅         | ✅      | ✅     |
 | View Proposal History          | ✅       | ✅         | ✅      | ❌     |
 | Delete Proposal                | ✅       | ✅         | ❌      | ❌     |
 | Request Proposal Changes       | ✅       | ✅         | ❌      | ❌     |
-| Accept Proposal                | ✅       | ✅         | ❌      | ❌     |
+| Accept proposal                | ✅       | ✅         | ❌      | ❌     |
 | Upload Thesis Files            | ✅       | ✅         | ✅      | ❌     |
 | View Thesis Files              | ✅       | ✅         | ✅      | ✅     |
 | View Thesis File History       | ✅       | ✅         | ✅      | ❌     |

@@ -1,69 +1,78 @@
-import {
-  Button,
-  createPolymorphicComponent,
-  Group,
-  Modal,
-  Stack,
-  Text,
-  type ButtonProps,
-} from '@mantine/core'
-import type { ReactNode, Ref } from 'react'
-import { useState } from 'react'
+import type { ReactNode } from 'react'
+import { useId, useState } from 'react'
+import type { ButtonProps } from '@tumaet/ui-react'
+import { Button } from '@tumaet/ui-react'
+import { Modal, ModalBody } from '@/core/ui/Modal'
 
-interface IConfirmationButtonProps extends ButtonProps {
+interface IConfirmationButtonProps extends Omit<ButtonProps, 'onClick' | 'type'> {
   confirmationTitle: string
   confirmationText: string
   confirmationAdditionalInformation?: ReactNode
+  /** Text of the confirming button. Default: the text or name of the button itself. */
+  confirmLabel?: string
   onClick?: () => unknown
-  ref?: Ref<HTMLButtonElement>
 }
 
-const ConfirmationButton = createPolymorphicComponent<'button', IConfirmationButtonProps>(
-  ({
-    confirmationTitle,
-    confirmationText,
-    confirmationAdditionalInformation,
-    children,
-    onClick,
-    ref,
-    ...others
-  }: IConfirmationButtonProps) => {
-    const [opened, setOpened] = useState(false)
+/** Button that asks before it does something. */
+const ConfirmationButton = ({
+  confirmationTitle,
+  confirmationText,
+  confirmationAdditionalInformation,
+  confirmLabel,
+  onClick,
+  children,
+  ...buttonProps
+}: IConfirmationButtonProps) => {
+  const [opened, setOpened] = useState(false)
+  const textId = useId()
 
-    return (
-      <Button {...others} onClick={() => setOpened(true)} ref={ref}>
-        <Modal
-          opened={opened}
-          onClose={() => setOpened(false)}
-          title={confirmationTitle}
-          onClick={(e) => e.stopPropagation()}
-        >
-          <Stack>
-            <Text>{confirmationText}</Text>
-            {confirmationAdditionalInformation}
-            <Group grow>
-              <Button variant='outline' color='red' onClick={() => setOpened(false)}>
+  const label =
+    confirmLabel ??
+    (typeof children === 'string' ? children : (buttonProps['aria-label'] ?? 'Confirm'))
+
+  return (
+    <>
+      <Button
+        {...buttonProps}
+        onClick={(event) => {
+          // A clickable row around the button must not open as well
+          event.stopPropagation()
+          setOpened(true)
+        }}
+      >
+        {children}
+      </Button>
+      <Modal
+        title={confirmationTitle}
+        opened={opened}
+        onClose={() => setOpened(false)}
+        role='alertdialog'
+        describedBy={textId}
+      >
+        <ModalBody
+          actions={
+            <>
+              <Button severity='secondary' variant='outlined' onClick={() => setOpened(false)}>
                 Cancel
               </Button>
               <Button
-                variant='outline'
-                color='green'
+                severity={buttonProps.severity}
                 onClick={() => {
                   setOpened(false)
                   onClick?.()
                 }}
               >
-                Confirm
+                {label}
               </Button>
-            </Group>
-          </Stack>
-        </Modal>
-        {children}
-      </Button>
-    )
-  },
-)
-
-ConfirmationButton.displayName = 'ConfirmationButton'
+            </>
+          }
+        >
+          <p id={textId}>{confirmationText}</p>
+          {confirmationAdditionalInformation}
+        </ModalBody>
+      </Modal>
+    </>
+  )
+}
 
 export default ConfirmationButton

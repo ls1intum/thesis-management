@@ -1,59 +1,63 @@
-import { ThesisState } from '@/thesis/requests/responses/thesis'
 import { useState } from 'react'
-import { Accordion, Button, Stack } from '@mantine/core'
-import { checkMinimumThesisState, isThesisClosed } from '@/thesis/utils/thesis'
+import { Button, EmptyState } from '@tumaet/ui-react'
+import { Section } from '@/core/ui/Section'
+import { PresentationItem } from '@/presentation/components/PresentationList/PresentationItem'
+import { PresentationList } from '@/presentation/components/PresentationList/PresentationList'
+import ReplacePresentationModal from '@/presentation/components/ReplacePresentationModal/ReplacePresentationModal'
 import { useLoadedThesisContext } from '@/thesis/providers/ThesisProvider/hooks'
-import ReplacePresentationModal from '@/presentation/components/PresentationsTable/components/ReplacePresentationModal/ReplacePresentationModal'
-import PresentationCard from '@/thesis/pages/ThesisPage/components/ThesisPresentationSection/components/PresentationCard'
+import { ThesisState } from '@/thesis/requests/responses/thesis'
+import { checkMinimumThesisState, isThesisClosed } from '@/thesis/utils/thesis'
 
 const ThesisPresentationSection = () => {
   const { thesis, access } = useLoadedThesisContext()
 
-  const [createPresentationModal, setCreatePresentationModal] = useState(false)
+  const [isCreating, setIsCreating] = useState(false)
 
-  if (!checkMinimumThesisState(thesis, ThesisState.WRITING)) {
-    return <></>
-  }
-
-  // Hide when there are no presentations and the current user cannot create one
-  // (e.g. the thesis is closed, or the viewer has no student-level write access).
   const presentations = thesis.presentations ?? []
+  const isEmpty = presentations.length === 0
   const canCreate = access.student && !isThesisClosed(thesis)
-  if (presentations.length === 0 && !canCreate) {
-    return <></>
+
+  if (!checkMinimumThesisState(thesis, ThesisState.WRITING) || (isEmpty && !canCreate)) {
+    return null
   }
+
+  const createButton = canCreate && (
+    <Button
+      size='small'
+      variant={isEmpty ? 'solid' : 'outlined'}
+      onClick={() => setIsCreating(true)}
+    >
+      Create presentation draft
+    </Button>
+  )
 
   return (
-    <Accordion variant='separated' defaultValue='open'>
-      <Accordion.Item value='open'>
-        <Accordion.Control>Presentation</Accordion.Control>
-        <Accordion.Panel>
-          <Stack>
-            <ReplacePresentationModal
+    <Section title='Presentations' flush={!isEmpty} actions={!isEmpty && createButton}>
+      {isEmpty ? (
+        <EmptyState
+          variant='plain'
+          headingLevel={3}
+          title='No presentation planned yet'
+          description='Create a draft with date and place. A supervisor of the thesis then schedules it and invites the audience.'
+          actions={createButton}
+        />
+      ) : (
+        <PresentationList label='Presentations'>
+          {presentations.map((presentation) => (
+            <PresentationItem
+              key={presentation.presentationId}
+              presentation={presentation}
               thesis={thesis}
-              opened={createPresentationModal}
-              onClose={() => setCreatePresentationModal(false)}
             />
-            {access.student && !isThesisClosed(thesis) && (
-              <Button ml='auto' onClick={() => setCreatePresentationModal(true)}>
-                Create Presentation Draft
-              </Button>
-            )}
-
-            {(thesis.presentations ?? []).map((presentation) => (
-              <PresentationCard
-                key={presentation.presentationId}
-                presentation={presentation}
-                thesis={thesis}
-                thesisType={thesis.type}
-                hasEditAccess={access.student || false}
-                hasAcceptAccess={access.supervisor}
-              />
-            ))}
-          </Stack>
-        </Accordion.Panel>
-      </Accordion.Item>
-    </Accordion>
+          ))}
+        </PresentationList>
+      )}
+      <ReplacePresentationModal
+        thesis={thesis}
+        opened={isCreating}
+        onClose={() => setIsCreating(false)}
+      />
+    </Section>
   )
 }
 

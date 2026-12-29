@@ -7,10 +7,8 @@ import { authStatePath, navigateTo } from '../helpers'
 // and version data fill in independently. We therefore assert structure and counts
 // without waiting on the OSV round-trip.
 //
-// Note on selectors: plain "Server" / "Client" text matches the per-row source badges in
-// the components table (hundreds of matches). We anchor on text that's unique to the page
-// chrome — "Total components", "Showing N of M components", and the segmented-control
-// labels that include their numeric counts ("Server (123)").
+// Note on selectors: plain "Server" / "Client" text is in every row of the components table.
+// The buttons that choose the source contain the number of components ("Server (123)").
 
 test.describe('Admin Dependencies Page', () => {
   test.use({ storageState: authStatePath('admin') })
@@ -25,7 +23,7 @@ test.describe('Admin Dependencies Page', () => {
     await expect(navLink).toBeVisible({ timeout: 10_000 })
   })
 
-  test('admin can open /admin/dependencies and see the header, summary cards and filters', async ({
+  test('admin can open /admin/dependencies and see the header, summary and filters', async ({
     page,
   }) => {
     test.setTimeout(60_000)
@@ -37,22 +35,16 @@ test.describe('Admin Dependencies Page', () => {
 
     // Action buttons — each is unique by accessible name.
     await expect(page.getByRole('button', { name: /refresh vulnerabilities/i })).toBeVisible()
-    await expect(page.getByRole('button', { name: /send email/i })).toBeVisible()
-    await expect(page.getByRole('button', { name: /server sbom/i })).toBeVisible()
-    await expect(page.getByRole('button', { name: /client sbom/i })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Send report by email' })).toBeVisible()
 
-    // Summary section anchors. "Total components" is unique to the summary card.
-    await expect(page.getByText('Total components')).toBeVisible()
+    await expect(page.getByRole('group', { name: 'Total components' })).toBeVisible({
+      timeout: 30_000,
+    })
 
-    // Filter row controls. The text input is unique.
-    await expect(page.getByPlaceholder(/search name, group, version/i)).toBeVisible()
-
-    // Segmented control labels include their counts ("Server (123)"), so anchoring on the
-    // count parenthesis disambiguates them from the per-row "Server"/"Client" badges in the
-    // components table.
-    await expect(page.getByText(/^All \(\d+\)$/)).toBeVisible()
-    await expect(page.getByText(/^Server \(\d+\)$/)).toBeVisible()
-    await expect(page.getByText(/^Client \(\d+\)$/)).toBeVisible()
+    await expect(page.getByRole('searchbox', { name: 'Search components' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^All \(\d+\)$/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Server \(\d+\)$/ })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Client \(\d+\)$/ })).toBeVisible()
 
     // The "Showing N of M components" line appears once SBOM data is loaded.
     await expect(page.getByText(/Showing \d+ of \d+ components/)).toBeVisible({ timeout: 30_000 })
@@ -66,7 +58,10 @@ test.describe('Admin Dependencies Page', () => {
     })
 
     const downloadPromise = page.waitForEvent('download')
-    await page.getByRole('button', { name: /server sbom/i }).click()
+    // The entry only exists once the list of components is there
+    await expect(page.getByText(/Showing \d+ of \d+ components/)).toBeVisible({ timeout: 30_000 })
+    await page.getByRole('button', { name: 'More actions for the dependencies' }).click()
+    await page.getByRole('menuitem', { name: 'Download server SBOM' }).click()
     const download = await downloadPromise
 
     expect(download.suggestedFilename()).toBe('server-sbom.json')
@@ -84,10 +79,7 @@ test.describe('Admin Dependencies Page', () => {
     await expect(countsLine).toBeVisible({ timeout: 30_000 })
     const beforeText = await countsLine.textContent()
 
-    // Click the Server label of the SegmentedControl. Mantine's SegmentedControl renders
-    // the actual radio inputs as visually hidden behind label elements, so we click the
-    // visible label by its full "Server (n)" text rather than the role=radio input.
-    await page.getByText(/^Server \(\d+\)$/).click()
+    await page.getByRole('button', { name: /^Server \(\d+\)$/ }).click()
 
     await expect
       .poll(async () => (await countsLine.textContent()) ?? '', { timeout: 10_000 })
@@ -101,8 +93,10 @@ test.describe('Admin Dependencies Page - non-admin', () => {
   test('supervisor sees the 403 page on /admin/dependencies', async ({ page }) => {
     await navigateTo(page, '/admin/dependencies')
 
-    // AuthenticatedArea renders a "403 - Unauthorized" heading for non-admin users.
-    await expect(page.getByRole('heading', { name: /403 - Unauthorized/i })).toBeVisible({
+    // AuthenticatedArea says so instead of showing the page for non-admin users.
+    await expect(
+      page.getByRole('heading', { name: 'You do not have access to this page' }),
+    ).toBeVisible({
       timeout: 15_000,
     })
     // And the dependency page itself must not render.

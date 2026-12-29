@@ -1,15 +1,15 @@
-import { Badge, List, Stack, Text, Tooltip } from '@mantine/core'
+import { Tag } from '@tumaet/ui-react'
+import { describeFeedback } from '@/thesis/utils/feedbackLabels'
+import classes from './FeedbackIteration.module.css'
 
 interface IFeedbackTextLookup {
   feedbackId: string
-  feedback: string
+  feedback?: string
 }
 
-interface IFollowUpBadgeProps {
+interface IFollowUp {
   followsUpId?: string | null
   deferredToSupervisor?: boolean
-  // The existing feedback of the thesis, used to show the text of the entry being followed up.
-  feedback: IFeedbackTextLookup[]
 }
 
 /**
@@ -17,7 +17,20 @@ interface IFollowUpBadgeProps {
  * newer version. A deferral is the follow-up that hands a repeatedly recurring defect to the
  * supervisor instead of explaining it once more. Renders nothing for an ordinary entry.
  */
-export const FollowUpBadge = (props: IFollowUpBadgeProps) => {
+export const FollowUpTag = ({ followsUpId, deferredToSupervisor }: IFollowUp) =>
+  followsUpId && (
+    <Tag size='sm' severity='warn'>
+      {deferredToSupervisor ? 'Discuss with supervisor' : 'Follow-up'}
+    </Tag>
+  )
+
+interface IFollowUpNoteProps extends IFollowUp {
+  /** The existing feedback of the thesis, to show the text of the entry being followed up. */
+  feedback: IFeedbackTextLookup[]
+}
+
+/** Explains the tag of a follow-up and shows the earlier entry. */
+export const FollowUpNote = (props: IFollowUpNoteProps) => {
   const { followsUpId, deferredToSupervisor, feedback } = props
 
   if (!followsUpId) {
@@ -25,23 +38,14 @@ export const FollowUpBadge = (props: IFollowUpBadgeProps) => {
   }
 
   const original = feedback.find((item) => item.feedbackId === followsUpId)
-  const label = deferredToSupervisor ? 'Discuss with supervisor' : 'Follow-up'
-  const explanation = deferredToSupervisor
-    ? 'This issue kept recurring after written feedback, so it is best talked through with your supervisor.'
-    : 'This issue was marked as addressed earlier, but it is still present in a newer version.'
 
   return (
-    <Tooltip
-      label={original ? `${explanation} Earlier entry: “${original.feedback}”` : explanation}
-      withArrow
-      multiline
-      w={320}
-      openDelay={300}
-    >
-      <Badge size='sm' color={deferredToSupervisor ? 'orange' : 'indigo'} variant='light'>
-        {label}
-      </Badge>
-    </Tooltip>
+    <p className={classes.note}>
+      {deferredToSupervisor
+        ? 'This issue kept coming back after written feedback, so it is best to talk about it.'
+        : 'This issue was marked as addressed earlier, but it is still there in a newer version.'}
+      {original?.feedback && ` Earlier entry: “${original.feedback}”`}
+    </p>
   )
 }
 
@@ -67,19 +71,13 @@ export const ResolvedFeedbackList = (props: IResolvedFeedbackListProps) => {
   }
 
   return (
-    <Stack gap={2}>
-      <Text size='sm' fw={500} c='green'>
-        Resolved since the last review
-      </Text>
-      <List size='sm' spacing={2}>
+    <div className={classes.resolved}>
+      <p>Resolved since the last review</p>
+      <ul>
         {resolved.map((item) => (
-          <List.Item key={item.feedbackId}>
-            <Text size='sm' c='dimmed' lineClamp={2}>
-              {item.feedback}
-            </Text>
-          </List.Item>
+          <li key={item.feedbackId}>{describeFeedback(item)}</li>
         ))}
-      </List>
-    </Stack>
+      </ul>
+    </div>
   )
 }

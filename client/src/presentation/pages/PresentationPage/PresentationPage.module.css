@@ -1,0 +1,5 @@
+@layer app {
+  .link {
+    color: var(--tumaet-ui-accent-color);
+  }
+}

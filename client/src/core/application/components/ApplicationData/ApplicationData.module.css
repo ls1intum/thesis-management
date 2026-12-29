@@ -1,0 +1,111 @@
+@layer app {
+  /* The place around it decides about the space at the sides */
+  .block {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1rem var(--application-padding, 0);
+  }
+
+  .block + .block {
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  /* At least two next to each other, also on a phone */
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(45%, 9.5rem), 1fr));
+    align-items: start;
+    gap: 0.75rem 1rem;
+  }
+
+  .wide,
+  .email {
+    grid-column: span 2;
+    min-width: 0;
+  }
+
+  /* An address would break in the middle in half of the width */
+  @media (max-width: 36em) {
+    .email {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .topic {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    text-align: start;
+    color: var(--tumaet-ui-accent-color);
+    cursor: pointer;
+  }
+
+  .topic:hover {
+    text-decoration: underline;
+  }
+
+  .topic:focus-visible {
+    border-radius: var(--tumaet-ui-radius-sm);
+    outline: 2px solid var(--tumaet-ui-primary-color);
+    outline-offset: 2px;
+  }
+
+  .topic > svg {
+    flex: none;
+  }
+
+  .topic[aria-expanded='true'] > svg {
+    transform: rotate(180deg);
+  }
+
+  .topicDetails {
+    grid-column: 1 / -1;
+    padding: 1rem;
+    border-radius: var(--tumaet-ui-radius-md);
+    background: var(--tumaet-ui-hover-background);
+  }
+
+  .topicDetails[hidden] {
+    display: none;
+  }
+
+  .missing {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .answer {
+    min-width: 0;
+  }
+
+  .answer h3 {
+    margin: 0 0 0.25rem;
+    font-size: var(--tumaet-ui-font-size-base);
+    font-weight: 650;
+    color: var(--tumaet-ui-text-color);
+  }
+
+  .documentHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .documentHeader h3 {
+    margin: 0;
+  }
+
+  .documents {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+    gap: 1.25rem;
+  }
+}

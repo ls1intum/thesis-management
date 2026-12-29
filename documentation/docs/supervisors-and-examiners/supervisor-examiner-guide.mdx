@@ -27,43 +27,46 @@ videos are embedded next to the sections they cover.
 `/dashboard` is your home page after login. It aggregates everything that
 needs your attention:
 
-- **My Tasks** — a live to-do list generated from the platform state: open
-  applications waiting for you, proposals to review, unassessed theses,
-  interviewees to score, and so on. Each row links to the exact page that
-  will resolve the item.
-- **My Theses** — the theses in which you are assigned as Supervisor or
-  Examiner. A small Gantt bar next to each one gives you a feel for how
-  far along it is.
-- **My Applications** — open applications on your topics. States are
-  colour-coded: `NOT_ASSESSED`, `INTERVIEWING`, `ACCEPTED`, `REJECTED`.
-  Click a row to open the application review modal in-place.
+- **Waiting for you** — what you have to do next: applications to review,
+  proposals to approve, theses to assess, and so on. Tasks about a thesis
+  name it, and most of them the student as well. The button of a task leads to
+  the page where you can do it. The first five tasks are shown, the rest on
+  demand.
+- **My theses** — the running theses in which you are assigned as supervisor
+  or examiner, the next deadline first. The list shows how much of the time is
+  used and how many days are left. Switch to **Timeline** to see the phases of
+  all theses next to each other. The page remembers your choice.
 
-![Dashboard with My Tasks, applications table, and My Theses Gantt](/img/screenshots/staff-01-dashboard.png)
+![Dashboard with the tasks that wait for you and the list of your theses](/img/screenshots/staff-01-dashboard.png)
 
 ## 2. Managing Thesis Topics
 
-Open `/topics` to see all topics your account manages. The table has columns
-for state, title, thesis types, examiner, supervisor, and creation date. A
-segmented control at the top filters by state (**OPEN**, **PAUSED**, **DRAFT**,
-**CLOSED**, **EXPIRED**). The **OPEN** view also lists paused topics.
+Open `/topics` to see all topics your account manages. The list shows the title
+with the thesis types, the examiner, the supervisors, and the creation date.
+The buttons above it choose the state (**Open**, **Paused**, **Draft**,
+**Closed**, **Expired**). The **Open** view also lists paused topics.
 
 ### Creating a Topic
 
-Press **Create Topic** to open the topic modal. Fill in:
+Press **Create topic** to open the topic dialog. Fill in:
 
 - **Title** (required)
-- **Problem Statement** (rich text, required)
+- **Thesis types** the topic is offered for (all types if you choose none)
+- **Examiner** (required, one person)
+- **Supervisors** (required, one or more people)
+- **Research group** — only administrators can choose it, for everybody else it
+  is their own group
+- **Intended start** and **Application deadline** (optional dates, today or
+  later). Students can apply until the end of the day of the deadline.
+- **Problem statement** (rich text, required)
 - **Requirements**, **Goals**, **References** (rich text)
-- **Thesis Types** allowed (Bachelor / Master / Project / Seminar — multi-select)
-- **Intended Start Date** and **Application Deadline** (optional dates)
-- **Research Group** — locked if you belong to only one group
-- **Supervisors** (multi-select)
-- **Examiners** (multi-select — pre-filled with your group head)
 
-Save to publish. The topic then appears on the public landing page and is
-open for applications.
+**Create topic** publishes the topic: it appears on the public landing page and
+is open for applications. **Save as draft** keeps it in the **Draft** view of
+`/topics`, where only the people who manage topics see it. A draft needs the
+same required fields.
 
-!["Create Topic" modal with title, problem statement, and role selectors](/img/screenshots/staff-02-topic-create.png)
+!["Create topic" dialog with title, thesis types, examiner, supervisors, dates and problem statement](/img/screenshots/staff-02-topic-create.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53599"
@@ -73,8 +76,10 @@ open for applications.
 
 ### Editing or Closing a Topic
 
-- **Edit** re-opens the same modal, pre-populated.
-- **Close** opens a small modal that asks _why_ (Topic was filled / Topic is
+- **Edit** re-opens the same dialog with the current content. In a draft,
+  **Publish topic** makes the topic public and **Save as draft** keeps it a
+  draft.
+- **Close topic** in the menu next to **Edit** opens a small modal that asks _why_ (Topic was filled / Topic is
   outdated) and whether to **notify students** who have open applications.
   Closing a topic automatically rejects all its still-open applications and
   ends any related interview processes.
@@ -84,69 +89,94 @@ open for applications.
 To stop new applications for a while without closing the topic, for example
 while you review several candidates or are away, pause the topic.
 
-- **Pause applications** is the pause button next to **Close** on `/topics` and
-  a button on the topic page. It opens a modal with an optional **Resume
-  Date**. The info icon next to the button explains the effect.
+- **Pause applications** is in the menu next to **Edit** on `/topics` and a
+  button on the topic page. It opens a dialog that explains the effect and has
+  an optional **Resume date**.
 - A paused topic is hidden from the topic list on the landing page and in the
   application form, and the server rejects new applications for it. Students
-  who open the topic page through a direct link see **Apply Now** disabled with
-  the note that the topic is currently not accepting new applications.
+  who open the topic page through a direct link see a note that the topic is
+  not accepting new applications at the moment instead of **Apply**.
 - Existing applications and interviews are not affected. You can keep
   reviewing, accepting, and rejecting them as usual.
-- On `/topics`, paused topics have the state **PAUSED** and show the resume
+- On `/topics`, paused topics are marked as **Paused** and show the resume
   date, if you set one. The topic page shows it as well.
-- **Resume applications** (play button on `/topics`, button on the topic page)
+- **Resume applications** (same menu on `/topics`, button on the topic page)
   opens the topic again right away. With a resume date, the topic accepts
   applications again on that date without further action.
 - If the application deadline passes while the topic is paused, the topic
-  becomes **EXPIRED**. Closing a paused topic works as usual.
+  becomes **Expired**. Closing a paused topic works as usual.
 
-![Manage Topics page with state filter and topics table](/img/screenshots/staff-03-topics-list.png)
+!["Manage topics" with the choice of the state and the list of topics](/img/screenshots/staff-03-topics-list.png)
 
 ## 3. Reviewing Applications
 
-Open `/applications` (or click an application row on the dashboard).
+Open `/applications` (or press **Review applications** under
+**Waiting for you** on the dashboard).
 
-The page uses a two-pane layout: the **left sidebar** lists the applications
-you can review, filtered to `NOT_ASSESSED` by default; the **right pane**
-shows the details of the selected application.
+The **list** on the left shows the applications to your own topics and the
+suggested topics that nobody has assessed yet. The buttons next to the search
+field show the chosen **state**, **thesis type**, **topic** and order, and
+change them. In the list of topics you can search, and those you have chosen
+come first. **All topics** removes them, and **Suggested topics** adds or leaves
+out the applications of students who suggest a topic of their own. Next to the
+list you see the **selected application**. On a phone it takes the place of the
+list, and **All applications** leads back.
+
+The arrow buttons next to a position such as **7 of 8** open the previous and
+the next application. The left and right arrow keys do the same, and in the list
+also up and down.
 
 For each application you see:
 
 - The student's profile (name, contact, study program, semester).
 - Uploaded PDFs (Examination report, CV, Bachelor report if applicable).
-- Interests, projects, and special skills.
-- The **motivation letter** and the topic they applied for.
+- The **motivation**, interests, projects, and special skills. A line such as
+  "Not filled in: projects" names what the student left out.
+- The topic they applied for. Click its title to read its description.
 - Any custom fields your research group configured.
 
-Next to the student's name, a badge such as **3 applications in this group**
+Next to the student's name, a link such as **3 applications in this group**
 shows how many applications the student has submitted to your research group,
 including suggested topics. Hover over it to see how many of them are not
 assessed, interviewing, accepted, or rejected. Click it to list only this
-student's applications in the sidebar; remove the student from the filter to
+student's applications in the list; press **Clear student filter** to
 return to your usual list. Applications to other research groups are never
 counted. Rejected applications are deleted automatically after one year, so
 they no longer count after that.
 
 ### Actions
 
-- **Accept** opens the acceptance form. You confirm the **thesis title**
-  (auto-filled from the topic), the **thesis type**, **language**,
-  **supervisors**, **examiners**, and can add an internal **comment**. Two
-  useful checkboxes:
-  - **Notify user** — send the student the acceptance email (default on).
+The bar at the bottom of an application stays visible while you read:
+
+- **Accept…** asks for the **thesis title** (filled in from the topic), the
+  **thesis type** (what the student applied for), the **language**, the
+  **examiner** and the **supervisors**. Two useful checkboxes:
+  - **Notify student** — send the student the acceptance email (default on).
   - **Close topic** — if this application fills the topic, close it in one go.
+    This rejects all other applications for the topic and completes its
+    interviews.
 
-  On save, a new thesis is created and the student is notified.
-- **Reject** opens a modal that asks for a **reason** ("Topic requirements
-  not met" or "Title not interesting") and lets you **notify the user**
-  (default on). The student receives the standard rejection email.
-- **Delete** removes an application. Use this only for spam or duplicate
-  submissions.
-- **Add Interviewee** creates or extends an interview process directly from
-  the application (see [Interview Processes](#4-interview-processes)).
+  **Accept application** then creates the thesis.
+- **Add to interviews** creates or extends an interview process directly from
+  the application (see [Interview Processes](#4-interview-processes)). It is
+  not available for suggested topics, because interviews belong to a topic.
+  Afterwards, **Open interviews** in the same place leads to the interviews of
+  the topic.
+- **Reject…** asks for a **reason** ("Topic requirements not met" or, for a
+  suggested topic, "Suggested topic is not interesting"; "No capacity at the
+  moment"; "General requirements not met") and lets you **notify the student**
+  (default on). "General requirements not met" also rejects all other
+  applications of the student that are not assessed yet.
+- **Your review** tells your colleagues whether you are interested. An
+  application you are not interested in no longer appears in your list of
+  applications that are not assessed.
 
-![Application review page — sidebar + detail pane with Accept / Reject actions](/img/screenshots/staff-04-application-review.png)
+The **internal comment** is only visible to supervisors and examiners and is
+saved while you type. Admins can also delete an application with the bin next
+to its position. Use this only for spam or duplicate submissions. Accepted
+applications cannot be deleted because they are linked to a thesis.
+
+!["Review applications" with the list and an opened application, and below it the buttons to accept, add to interviews and reject](/img/screenshots/staff-04-application-review.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53601"
@@ -174,11 +204,13 @@ more applicants than slots and want a fair way to pick.
 
 Two entry points:
 
-- From `/interviews`, press **New Interview Process** and pick a topic.
-- From the application review page, press **Add Interviewee** — the platform
+- From `/interviews`, press **New interview process**, choose a topic and, if
+  you already know them, the applicants you want to interview. Topics that
+  already have an interview process are not listed.
+- From the application review page, press **Add to interviews** — the platform
   creates the process automatically if none exists yet.
 
-!["New Interview Process" modal with topic selector](/img/screenshots/staff-05-interview-new.png)
+!["Create interview process" dialog with the search for a topic](/img/screenshots/staff-05-interview-new.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/70059"
@@ -194,17 +226,33 @@ Two entry points:
 
 ### The Process Page
 
-Open a process from the list to see three panels:
+Open a process from the list. The page has two sections:
 
-- **Interviewees** — a table of the candidates you have added, with each
-  candidate's booking status (_not booked_, _booked_, _assessed_) and their
-  assigned slot.
-- **Slots calendar** — a carousel/calendar where you create timeslots. Each
-  slot has date, start / end time, location, and (optionally) a stream URL.
-- **Invitations** — a bulk-invite panel that lets you email selected
-  candidates the booking link.
+- **Interview slots** — the days with their slots side by side. Each slot shows
+  its time, its location or the link to the online meeting, and who booked it.
+  Use the arrows below the days to see earlier and later slots. **Subscribe to
+  calendar** shows an address that you can add to your calendar app; it covers
+  the slots of all your interview processes.
+- **Interviewees** — the candidates you have added, with their state
+  (_Uncontacted_, _Invited_, _Scheduled_, or _Completed_), their interview, and
+  their score. You can search for a name and show only one state. **Add
+  interviewees** lists the applicants of the topic who are not part of the
+  process yet.
 
-![Interview process page — interviewees table, slot calendar, and candidate states](/img/screenshots/staff-06-interview-process.png)
+To create or change slots, press **Add or edit slots**:
+
+1. Choose the interview length and the break between two interviews.
+2. Choose one or more days in the calendar.
+3. For each day, add single slots, or a range that is divided into slots, and
+   enter the location or the meeting URL. **Use this place for the whole day**
+   copies it to the other slots of the day.
+4. Press **Save slots**. Nothing changes before that.
+
+Choosing a day in the calendar again removes it with its slots. A booked slot
+keeps its time: cancel the interview first if you want to move or remove it.
+Slots must not overlap.
+
+![Page of an interview process with the slots by day and the interviewees with their states](/img/screenshots/staff-06-interview-process.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/70061"
@@ -220,12 +268,16 @@ Open a process from the list to see three panels:
 
 ### Sending Invitations
 
-- **Bulk invite** — select multiple interviewees and press **Send
-  Invitations**; every selected candidate receives an email with a
-  personalised booking link (`/interview_booking/<processId>`).
-- **Individual invite** — the same action, but restricted to one row.
-- If you'd rather assign a slot yourself, use **Assign Slot** — this
+- **Several interviewees** — press **Select for invitations**, tick the people
+  and press **Send invitations**. Everybody you selected receives an email with
+  the booking link (`/interview_booking/<processId>`). The dialog warns you if
+  there are fewer free slots than people.
+- **One interviewee** — press **Invite** in the list. The email is sent right
+  away. **Invite again** repeats it.
+- If you'd rather assign a slot yourself, press **Assign** in a free slot — this
   bypasses the student's booking step.
+
+Students who book, are assigned, or whose interview is cancelled get an email.
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/70063"
@@ -250,13 +302,20 @@ Open a process from the list to see three panels:
 Click a candidate to open the assessment page (`/interviews/<processId>/interviewee/<id>`).
 You can enter:
 
-- A **numeric score** — updates in real time.
-- **Interview notes** — a rich text editor that auto-saves on blur.
+- A **score**, from _No show_ to _Excellent_. It is saved as soon as you choose
+  it, and you can remove it again. With a score, also with _No show_, the
+  interview is completed and the student cannot be invited again.
+- An **interview note** with formatted text. It is saved while you type and when
+  you leave the page. The page shows whether everything is saved. If saving
+  fails, press **Save again**.
 
-Once you've assessed everyone, go back to the application review page and
-accept or reject the interviewees based on the collected scores.
+The application of the student is next to it.
 
-![Interviewee assessment page with score input and notes editor](/img/screenshots/staff-07-interview-assessment.png)
+Once you've assessed everyone, accept or reject the interviewees based on the
+collected scores, either in the list of interviewees or on the application
+review page.
+
+![Assessment of an interviewee with score and note, and the application next to it](/img/screenshots/staff-07-interview-assessment.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/70066"
@@ -266,30 +325,54 @@ accept or reject the interviewees based on the collected scores.
 
 ## 5. Working on a Thesis
 
-Open `/theses/<id>`. The page is a stack of accordion sections that appear as
-the thesis progresses through **Proposal → Writing → Submitted → Assessed →
-Graded → Completed**. Sections you rarely touch stay collapsed by default.
+Open `/theses/<id>`. A thesis goes through **Proposal → Writing → Submitted →
+Assessed → Graded → Finished**. The bar below the title shows its phases
+_Proposal_, _Thesis_, _Presentation_, _Assessment_ and _Grade_: what is done,
+what is current, and what comes next. The page starts with the current phase.
+Select another phase to open it. The address contains the phase, so you can
+share a link to it.
+
+Next to the phase (on phones below it) you find what matters all the time: the
+submission deadline, the people, and the details of the thesis. Select a person
+to see their contact and study data. The internal comments are below the phase.
+
+The button **Configuration** is in the header. The menu with the three dots next
+to it contains **Student application**, **Download all files** and
+**Close thesis**.
 
 ### 5.1 Thesis Configuration
 
-The Config section holds the "master data" of the thesis:
+Open **Configuration** in the header of the thesis page. It holds the "master
+data" of the thesis:
 
 - Title, type, language, keywords, start / end date.
+- **Study program** — decides which submission portal the student is sent to.
 - **Visibility** — see [§5.8](#58-visibility).
-- **Students**, **Supervisors**, **Examiners** — user pickers with search.
-- **State tracking** — a read-only table showing when the thesis entered each
-  state.
+- **Students**, **Supervisors**, **Examiner** — user pickers with search.
+- **Credits** — for each student of the thesis.
+- **State history** — when the thesis entered each state. You can correct the
+  dates, but they have to stay in the order of the states.
+
+As soon as you change something, a bar with **Save changes** and **Discard**
+appears at the bottom of the window. You cannot leave the page before you
+have chosen one of them. The settings of a research group, the email templates,
+your profile and your notification settings work the same way. Dialogs with a
+form show the same message next to their buttons.
+
+Under **Other actions**, you can go back to the **previous state**, for example after a
+mistake, or **close the thesis** if it will not be completed. Closing sets the
+state to _Dropped out_ and informs the students by email.
 
 Editing is limited to Supervisors, Examiners, and admins.
 
-![Thesis Config accordion — type, language, visibility, dates, role selectors](/img/screenshots/staff-08-thesis-config.png)
+![Configuration of a thesis: details, people, state history and other actions](/img/screenshots/staff-08-thesis-config.png)
 
-### 5.2 Supervisor Comments (Private)
+### 5.2 Internal Comments
 
-A private thread only visible to Supervisors and Examiners. Use this for
+A private thread only visible to Supervisors and Examiners, at the end of the
+page in every phase. Use this for
 internal notes ("Ana's proposal needs another pass — the eval section is
-still missing"). Students **never** see this thread, even though the
-accordion is technically on the same page.
+still missing"). Students **never** see this thread.
 
 ### 5.3 Proposal Review
 
@@ -297,15 +380,16 @@ When the thesis is in the _Proposal_ state, the student uploads their
 proposal here. You can:
 
 - Preview the latest PDF inline.
-- Look through the **version history** (who uploaded which version and when).
-- **Delete** an old version if it was uploaded in error.
-- **Request Changes** — opens the feedback modal (see [§8](#8-feedback-system)).
-  Each line becomes one row in the feedback checklist. The student sees a
+- Look through the **file history** (who uploaded which version and when).
+- **Delete** an old version there if it was uploaded in error.
+- **Upload new version** on behalf of the student.
+- **Request changes** — opens the feedback dialog (see [§8](#8-feedback-system)).
+  Each entry becomes one item in the feedback checklist. The student sees a
   todo-list, can tick items off, and you can verify.
-- **Accept Proposal** — moves the thesis into the _Writing_ state. This is
-  confirmed with a modal.
+- **Accept proposal** — moves the thesis into the _Writing_ state. The student
+  is informed. The platform asks you to confirm this.
 
-![Proposal review — PDF preview, history table, Request Changes / Accept buttons](/img/screenshots/staff-09-proposal.png)
+!["Proposal" phase with the preview, the button to accept the proposal and the button to request changes](/img/screenshots/staff-09-proposal.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53602"
@@ -321,14 +405,15 @@ proposal here. You can:
 
 ### 5.4 The Writing Phase
 
-Once the thesis is in _Writing_, the section shows:
+Once the thesis is in _Writing_, the _Thesis_ phase shows:
 
-- The **thesis PDF** and any auxiliary file types (appendix, code, data)
-  configured by your chair.
-- A **version history** per slot.
+- The checklist **Before the final submission** with the **thesis PDF** and any
+  auxiliary file types (appendix, code, data) configured by your chair. It
+  says which required files are still missing.
+- The **file history** with all versions of these files.
+- A preview of the latest thesis PDF.
+- The **feedback** on the thesis (same mechanism as for the proposal).
 - The **student-visible comment thread**.
-- The **feedback overview** for the thesis (same mechanism as for the
-  proposal, but of type `THESIS`).
 
 Supervisors can also upload files on behalf of the student — useful when a
 student hits a technical block. Deletion of uploaded files is restricted to
@@ -339,13 +424,17 @@ Supervisors / Examiners.
 The student proposes a presentation date as a **draft**. In the presentation
 section you can:
 
-- **Accept** the draft — the presentation moves from `Draft` to `Scheduled`,
-  invitees are emailed, and the presentation becomes public at
-  `/presentations/<id>`.
-- Reschedule (edit the draft) or **Delete** it.
-- Add attendees, set the location, and pin a stream URL for online defenses.
+- **Schedule presentation** — the presentation moves from `Draft` to
+  `Scheduled`. You choose whether the members of the research group and the
+  students who are writing a thesis there are invited, and you can add more email
+  addresses. If the presentation is public, everyone who is invited gets an
+  email. If it is private, only the students of the thesis do.
+- **Edit presentation** in the menu with the three dots — change the date, the
+  location, the stream link or the visibility. Changing a scheduled presentation
+  informs the invited people again.
+- **Delete presentation** in the same menu.
 
-![Presentation card in Draft state with Accept action](/img/screenshots/staff-10-presentation-approval.png)
+![Drafted presentation with the button "Schedule presentation"](/img/screenshots/staff-10-presentation-approval.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53603"
@@ -356,20 +445,20 @@ section you can:
 ### 5.6 Assessment
 
 The **assessment** is the structured evaluation of the finished thesis.
-Press **Add Assessment** to open the assessment modal:
+Students never see it. Press **Add assessment** to open the dialog:
 
 - **Summary**, **Strengths**, **Weaknesses** — rich text.
-- **Grade Components** — a dynamic table. Each row has a name (e.g. "Written
-  work", "Presentation"), a **weight** (or a Bonus flag), and a **grade**.
-  The final grade suggestion is computed automatically from the components
-  and their weights.
-- **Grade Suggestion** — the free-text field you want to propose to the
-  Examiner.
+- **Grade components** — each one has a name (e.g. "Written work",
+  "Presentation"), a **weight** in percent (or is a **bonus**), and a
+  **grade**. The components of your research group's grading scheme are
+  already filled in. The platform calculates the grade from the components and
+  their weights.
+- **Grade suggestion** — the grade you want to propose to the Examiner. It
+  follows the calculated grade until you enter a different one.
 
-A **Download PDF** button renders the assessment as a signed-off PDF for your
-records. Both Supervisors and Examiners can add / edit the assessment.
+**Download as PDF** renders the assessment as a PDF for your records. Both Supervisors and Examiners can add / edit the assessment.
 
-![Saved Assessment section — Summary, Strengths, Weaknesses, grade components, calculated grade](/img/screenshots/staff-11-assessment.png)
+![Saved assessment with summary, strengths, weaknesses and the suggested grade](/img/screenshots/staff-11-assessment.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53598"
@@ -379,22 +468,26 @@ records. Both Supervisors and Examiners can add / edit the assessment.
 
 ### 5.7 Final Grade & Completion _(Examiner-only)_
 
-Only the **Examiner** sees this section. It contains:
+Everybody on the thesis sees the final grade in the _Grade_ phase, but only the
+**Examiner** can set it. Press **Add final grade** and fill in:
 
-- A short **feedback** field (rich text). The student sees it on the thesis
-  page and in the final grade email; if you leave it empty, the email has no
-  feedback section.
-- The **final grade** input.
-- A **Mark thesis as finished** button that becomes active once the thesis is
-  in the `GRADED` state. Pressing it moves the thesis into `COMPLETED` — the
-  record becomes read-only and appears in the student's history.
+- The **final grade**. If it is more than 0.3 away from the grade calculated in
+  the assessment, a warning asks you to check it.
+- A short **feedback** (rich text). The student sees it on the thesis page and
+  in the final grade email; if you leave it empty, the email has no feedback
+  section.
+- The **visibility of the thesis** after its completion.
+
+**Mark thesis as finished** appears once the thesis has a grade. Pressing it
+moves the thesis into the _Finished_ state — the record becomes read-only and
+appears in the student's history.
 
 > [!IMPORTANT]
 > Setting the final grade in Thesis Management does **not** submit the grade
 > to the university's grade-management system. Follow your institution's
 > normal grade submission process in parallel.
 
-![Final Grade section — feedback, grade input, and Mark-as-finished action](/img/screenshots/staff-12-final-grade.png)
+!["Grade" phase of a finished thesis with the final grade and the feedback](/img/screenshots/staff-12-final-grade.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/53610"
@@ -409,37 +502,40 @@ Every thesis has a **visibility** setting that decides who can view it:
 | Setting     | Who can view                                                                  |
 |-------------|-------------------------------------------------------------------------------|
 | `PRIVATE`   | Only the assigned Examiner, Supervisor, and Student.                          |
-| `STUDENT`   | Assigned people + any authenticated student, advisor, or supervisor.          |
-| `INTERNAL`  | Assigned people + any authenticated advisor or supervisor.                    |
-| `PUBLIC`    | Assigned people + any authenticated user. If the thesis is `FINISHED`, the page is even reachable by unauthenticated visitors. |
+| `STUDENT`   | Assigned people + all students, and Supervisors and Examiners of the research group. |
+| `INTERNAL`  | Assigned people + Supervisors and Examiners of the research group.            |
+| `PUBLIC`    | Assigned people + all students, and Supervisors and Examiners of the research group. Once the thesis is `FINISHED`, everyone, even without logging in. |
 
-Change it in the Thesis Config section. The full permission matrix is on
-the [Permissions](./permissions) page.
+Change it in the [configuration](#51-thesis-configuration) of the thesis. The
+full permission matrix is on the [Permissions](./permissions) page.
 
 ## 6. Browse Theses and Overview
 
-- **`/theses`** — a searchable, filterable table of all theses you have
-  access to. Filters by type, state, search text; row click opens the
-  thesis page. Admins can create a thesis directly here via **Create
-  Thesis** (skipping the application flow).
-- **`/overview`** — a Gantt-chart view of the same set. Ideal for chair
-  meetings ("what is everyone actually working on right now?"). Same filters
-  as `/theses`.
+- **`/theses`** — a searchable list of all theses you have access to. The
+  buttons next to the search field limit it to states and types; a click on a
+  thesis opens its page. **Create thesis** starts a thesis that did not begin
+  with an application.
+- **`/overview`** — the running theses on a timeline, grouped by supervisor.
+  Ideal for chair meetings ("what is everyone actually working on right
+  now?"). It has the same filters as `/theses`. Point at a phase to see its
+  dates, and click a thesis for a preview with the internal comments.
 
-![Overview Gantt with several theses stacked and state colour-coded](/img/screenshots/staff-13-overview-gantt.png)
+!["Theses overview" with the theses of a group as bars whose colors show their states](/img/screenshots/staff-13-overview-gantt.png)
 
 ## 7. Presentation Overview
 
-`/presentations` shows the calendar of all scheduled presentations. You can:
+`/presentations` lists the public presentations from today on by day, including
+drafts. You can:
 
-- Switch between calendar and list layouts.
+- Choose a day in the calendar next to the list to get to its presentations. On
+  a phone, the calendar opens above the list.
 - Filter by research group (helpful if you're a member of several).
-- Copy an **iCal feed URL** to subscribe to the calendar from Outlook,
-  Google Calendar, or Apple Calendar.
-- Open a presentation card for the direct actions (reschedule, delete, view
-  attendees).
+- Copy the **calendar address** to subscribe to the presentations of a research
+  group from Outlook, Google Calendar, or Apple Calendar.
+- Schedule, edit or delete the presentations of the theses you supervise, and
+  open the public page of every presentation.
 
-![Presentations overview — calendar carousel and upcoming list with iCal URL](/img/screenshots/staff-14-presentations-overview.png)
+!["Presentations" by day, with the calendar and its address next to them](/img/screenshots/staff-14-presentations-overview.png)
 
 ## 8. Feedback System
 
@@ -449,45 +545,45 @@ attached to either the proposal or the thesis.
 
 ### 8.1 Adding Feedback Manually
 
-- Press **Request Changes**.
-- The dialog opens with a single empty **entry**. Type the change into the
-  textarea, then optionally pick a **category** (Structure, Citation,
-  Writing, Figures, …) and a **severity** (`CRITICAL` → `SUGGESTION`) from
-  the dropdowns. Category and severity are optional — leave them blank if
-  the row does not need classification.
-- Use **Add Entry** to append more rows. Each row can be removed with the
+- Press **Request changes** in the _Feedback_ section.
+- The dialog opens with a single empty **entry**. Type what should change, then
+  optionally pick a **category** (Structure, Citation, Writing, Figures, …) and
+  a **severity** (from _Critical_ to _Suggestion_). Category and severity are
+  optional — leave them on _Uncategorized_ and _Unspecified_ if the entry does
+  not need a classification.
+- Use **Add entry** to append more entries. Each one can be removed with the
   trash icon before saving, so it is safe to over-add and prune later.
-- The list of already-saved feedback appears above the new entries as
-  checkboxes — tick the ones you consider resolved. Un-ticking a completed
-  row reopens it.
-- Save. Students see the same checklist; each row also renders the
-  category/severity/source badges you picked.
-- Until you press **Request Changes** at the bottom of the dialog, the entries
+- The already-saved feedback is listed under **Earlier changes** above the new
+  entries — tick the ones you consider resolved. Un-ticking a completed entry
+  reopens it.
+- Press **Request changes** at the bottom of the dialog. Students see the same
+  checklist; each entry also shows the category, severity and source.
+- Until you press **Request changes** at the bottom of the dialog, the entries
   are a draft, marked **Not saved yet**. The draft is kept in your browser
   tab: if you leave the page or reload it, reopening the dialog restores
   your entries and notes that you have not imported yet. Use **Discard
   draft** to start over. The browser asks before you close the tab while
   the dialog holds unsaved feedback.
 
-![Redesigned Request Changes dialog with structured entries and category/severity dropdowns](/img/screenshots/staff-18-request-changes-dialog.png)
+!["Request changes" dialog with an earlier change and a new entry with category and severity](/img/screenshots/staff-18-request-changes-dialog.png)
 
 ### 8.2 Generating AI Drafts
 
 Inside the same dialog, press **Generate with AI** to run the AI review
-pipeline against the current proposal (or thesis, in the Writing section) and
+pipeline against the current proposal (or thesis, during writing) and
 append the findings as **editable draft entries**. Nothing is saved until you
-press **Request Changes** — you can:
+press **Request changes** — you can:
 
 - Reword or shorten a draft before saving.
 - Change the category or severity the AI suggested.
-- Delete drafts that are not actionable.
+- Remove drafts that are not actionable.
 - Mix AI drafts with hand-written entries in the same batch.
 
 Once saved, entries that came out of the AI pipeline are tagged as
 `AI + Instructor` (source `AI_REVIEWED_BY_HUMAN`) so it is always clear which
 comments were machine-drafted and which were typed by a human.
 
-![Request Changes dialog after clicking "Generate with AI" — score, summary, and editable AI drafts](/img/screenshots/staff-19-request-changes-ai-drafts.png)
+!["Request changes" dialog after "Generate with AI": score, summary and drafts to edit](/img/screenshots/staff-19-request-changes-ai-drafts.png)
 
 The same dialog can also split your reading notes into entries (**Import
 notes**) and suggest a category and severity for entries you typed
@@ -497,23 +593,27 @@ up on feedback the student ticked off but did not fix. See
 
 ### 8.3 What Appears on the Feedback Overview
 
-The feedback table (in the Proposal and Writing sections) surfaces the same
-classification the dialog captures:
+The _Feedback_ section (in the _Proposal_ and the _Thesis_ phase) shows who
+requested each change and when, and the same classification the dialog captures:
 
-- **Severity** and **category** badges next to each row.
-- A **source** badge — no badge for a plain instructor entry, `AI` for a
-  row that a student generated with **Get AI Feedback**, `AI + Instructor`
-  for drafts you accepted from the dialog.
-- A **Follow-up** or **Discuss with supervisor** badge on AI entries that
-  report an issue from an earlier, ticked-off entry as still present.
-- A **version** badge (`v1`, `v2`, …) pinning the row to the proposal or
-  thesis file revision it was written against, so a later upload does not
-  silently reassign feedback to a newer version.
+- A **severity** and a **category** tag below each entry.
+- A **source** tag — no tag for a plain instructor entry, `AI` for an entry
+  that a student generated with **Get AI feedback**, `AI + Instructor` for
+  drafts you accepted from the dialog.
+- A **Follow-up** or **Discuss with supervisor** tag on AI entries that report
+  an issue from an earlier, ticked-off entry as still present. The earlier
+  entry is quoted below the text.
+- A **version** tag (`v1`, `v2`, …) pinning the entry to the proposal or thesis
+  file revision it was written against, so a later upload does not silently
+  reassign feedback to a newer version.
 
-![Feedback overview — requested-changes rows with checkboxes and Request Changes button](/img/screenshots/staff-15-feedback.png)
+With **All**, **Open** and **Resolved** you see, for example, only what is still
+open. The search and **Category** narrow the list.
+
+![Feedback on a proposal with a requested change and its checkbox](/img/screenshots/staff-15-feedback.png)
 
 > AI review is opt-in per deployment (`AI_FEATURES_ENABLED`). If the flag is
-> off, the "Get AI Feedback" and "Generate with AI" controls simply do not
+> off, the "Get AI feedback" and "Generate with AI" controls simply do not
 > render.
 
 > Every finding comes from your research group's own writing guidelines, which
@@ -521,33 +621,33 @@ classification the dialog captures:
 > [AI Review Guidelines](./ai-review-guidelines). Until they are saved, the AI
 > controls report that the group is not set up yet.
 
-## 9. Notification Settings
+## 9. Notification settings
 
-Open **Settings → Notification Settings**. Staff members see extra options:
+Open **Settings → Notification settings**. Staff members see extra options:
 
-- **New Applications email** — three modes:
+- **New applications** — three choices:
   - _No topics_ — never receive application emails.
   - _Only my topics_ — email when someone applies to a topic you own.
   - _All topics_ — email on every new application in your research group.
-- **Include Suggested Topics** — a sub-checkbox that appears when the mode
+- **Include suggested topics** — a switch that appears when the choice
   is _Only my topics_ or _All topics_. Extends the notifications to
   applications submitted _without_ a topic ("suggested topics").
 - If your research group sends an **application digest** (see
   [Research Group Admin Actions](#10-research-group-admin-actions)), these
   two settings decide which applications your digest lists, instead of
   which applications you get an email for.
-- **Application Review Reminder** — a weekly digest of applications still
+- **Application review reminder** — a weekly digest of applications still
   waiting for your review. Turn this on if you receive a lot of applications
   and want to avoid missing any.
-- **Automatic Rejection Reminder** — if your research group rejects old
+- **Automatic rejection reminder** — if your research group rejects old
   applications automatically, a daily email at 9:00 lists applications to
   your topics that will be rejected within the next seven days. Turn it off
   if you do not need the warning.
-- **Presentation Invitations**, **Thesis Comments** — same toggles as
-  students see, plus a per-thesis table that lets you mute noisy theses
-  without muting all of them.
+- **Presentation invitations**, **Thesis comments** — the same switches as
+  students see, plus a table with a switch per thesis that lets you mute
+  noisy theses without muting all of them.
 
-![Staff notification settings — application-email options, shared toggles, per-thesis table](/img/screenshots/staff-16-notifications.png)
+!["Notification settings" of staff: emails about applications, about all theses and about single theses](/img/screenshots/staff-16-notifications.png)
 
 ## 10. Research Group Admin Actions
 
@@ -558,8 +658,8 @@ If you are the **head of a research group** or have been given the
 - Add or remove **members**.
 - Assign the **Group Admin** role to another member.
 - Configure per-group **settings**:
-  - The application-review deadline (minimum 2 weeks) after which
-    unreviewed applications auto-reject.
+  - **Automatic rejection**: the number of weeks (minimum 2) after which
+    applications nobody has reviewed are rejected.
   - **Limit open applications per student**: the maximum number of open
     applications (minimum 1) a student can have in the group at the same
     time. Applications that are `NOT_ASSESSED` or `INTERVIEWING` count,
@@ -569,27 +669,29 @@ If you are the **head of a research group** or have been given the
     and the server rejects applications beyond it. Lowering the maximum does
     not change existing applications; it applies only to new ones. Off by
     default.
-  - **Custom application fields** shown to students during application.
   - A **Scientific Writing Guide** link surfaced to students during the
     writing phase.
   - The group's **AI Review Guidelines**, which unlock and drive the AI
     review features for every member — see
     [AI Review Guidelines](./ai-review-guidelines).
-  - Per-case **email templates** — edit them at
-    `/research-groups/<id>/email-templates/<case>/edit`.
+  - Per-case **email templates** — search for one in the **Email**
+    tab, preview it with example data, or edit it at
+    `/research-groups/<id>/email-templates/<case>/edit`. Your version is
+    used instead of the default. To go back, choose **Reset to default**
+    and then **Save changes**, which deletes your version.
   - An **email signature** that ends every email sent for the group,
     instead of "Regards, The Thesis Management Team." The template
     previews show it in place of the **Email Signature** variable.
-  - An **application digest** (Email Settings tab, **Send application
+  - An **application digest** (tab **Email**, **Send application
     digest**): instead of one email per new application, supervisors and
     examiners get one summary per day or per week at 8:00 (German time),
     daily every day and weekly every Monday. Each member's digest lists
     the applications their notification settings cover, with the student
     name, thesis topic and a link; members without new applications get
     no email. The digest never includes attachments or other personal
-    details, even when **Include Personal Details and Attachments** is on.
-    The student's confirmation and the **additional application
-    notification email** still get one email per application. Applications
+    details, even when **Include personal details and attachments** is on.
+    The student's confirmation and the **additional address for new
+    applications** still get one email per application. Applications
     that wait for the digest when you turn it off are sent at the next
     8:00 run; new applications are emailed one by one again. The digest
     uses the **Thesis Application Digest** email template.
@@ -598,7 +700,7 @@ These options don't affect Supervisors / Examiners who are not group admins,
 so they are only briefly mentioned here. A dedicated Group Admin guide could
 cover them in more depth.
 
-![Research-group settings page — tabs for general info, members, fields, templates](/img/screenshots/staff-17-group-settings.png)
+![Settings of a research group with the tabs for general settings, members and emails](/img/screenshots/staff-17-group-settings.png)
 
 <VideoEmbed
   src="https://live.rbg.tum.de/w/artemisintro/70058"

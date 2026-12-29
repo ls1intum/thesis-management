@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo, navigateToDetail, navigateToThesisConfig } from '../helpers'
+import { authStatePath, confirm, navigateTo, navigateToDetail, navigateToThesisConfig } from '../helpers'
 
 const EXPIRED_THESIS_ID = '00000000-0000-4000-d000-000000000008'
 const ALREADY_ANONYMIZED_THESIS_ID = '00000000-0000-4000-d000-000000000009'
@@ -24,9 +24,8 @@ test.describe('Thesis Anonymization - Admin Batch Operations', () => {
     await expect(page.getByText(/Anonymize theses that have exceeded/i)).toBeVisible()
     await expect(page.getByText(/5-year legal retention period/i)).toBeVisible()
 
-    const anonymizeButton = page.getByRole('button', { name: 'Run Anonymization' })
-    await expect(anonymizeButton).toBeVisible()
-    await anonymizeButton.click()
+    await page.getByRole('button', { name: 'Anonymize expired theses' }).click()
+    await confirm(page, 'Anonymize expired theses')
 
     // Thesis 8 (expired retention) should be anonymized
     await expect(page.getByText(/Anonymized \d+ expired thes(is|es)/)).toBeVisible({
@@ -41,8 +40,8 @@ test.describe('Thesis Anonymization - Admin Batch Operations', () => {
       timeout: 30_000,
     })
 
-    const anonymizeButton = page.getByRole('button', { name: 'Run Anonymization' })
-    await anonymizeButton.click()
+    await page.getByRole('button', { name: 'Anonymize expired theses' }).click()
+    await confirm(page, 'Anonymize expired theses')
 
     // After the first run already anonymized everything, second run should find nothing
     await expect(page.getByText('No expired theses found')).toBeVisible({ timeout: 15_000 })

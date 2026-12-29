@@ -1,0 +1,62 @@
+@layer app {
+  /* The actions stay at the end of the first line, however long the name is */
+  .header {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.875rem;
+  }
+
+  .person {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+
+  /* The name needs the whole width */
+  @media (max-width: 36em) {
+    .header {
+      flex-wrap: wrap;
+    }
+
+    .person {
+      flex-basis: 100%;
+      order: 1;
+    }
+  }
+
+  .line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.75rem;
+  }
+
+  .person h2 {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-lg);
+    font-weight: 650;
+    line-height: 1.3;
+    color: var(--tumaet-ui-text-color);
+    overflow-wrap: anywhere;
+  }
+
+  /* It only gets the focus so that screen readers continue there */
+  .person h2:focus {
+    outline: 0;
+  }
+
+  .person p {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline-start: auto;
+  }
+}

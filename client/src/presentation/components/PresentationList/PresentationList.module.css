@@ -1,0 +1,118 @@
+@layer app {
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem 1rem;
+    padding: 0.875rem 1.125rem;
+  }
+
+  .item + .item {
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .item[data-clickable]:hover {
+    background: var(--tumaet-ui-hover-background);
+  }
+
+  .content {
+    display: flex;
+    flex: 1 1 18rem;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 0;
+  }
+
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+  }
+
+  .title {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-base);
+    font-weight: 650;
+    line-height: 1.4;
+    color: var(--tumaet-ui-text-color);
+    overflow-wrap: anywhere;
+  }
+
+  .title a {
+    color: var(--tumaet-ui-accent-color);
+    text-decoration: none;
+  }
+
+  /* Reaches over the whole item */
+  .title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .title a:hover {
+    text-decoration: underline;
+  }
+
+  .title a:focus-visible {
+    outline: none;
+  }
+
+  .title a:focus-visible::after {
+    outline: 2px solid var(--tumaet-ui-primary-color);
+    outline-offset: -2px;
+  }
+
+  .details {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+  }
+
+  .fact {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+
+  .fact > svg {
+    flex: none;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .fact a {
+    color: var(--tumaet-ui-accent-color);
+  }
+
+  /* Above the link that covers the item */
+  .fact a,
+  .actions {
+    position: relative;
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+  }
+}

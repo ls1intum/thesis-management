@@ -1,0 +1,43 @@
+@layer app {
+  .slot {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-md);
+    background: var(--tumaet-ui-content-background);
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+    color: var(--tumaet-ui-text-color);
+  }
+
+  .slot[data-past] {
+    background: var(--tumaet-ui-hover-background);
+  }
+
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.125rem 0.5rem;
+  }
+
+  .time {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .detail {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .detail a {
+    color: var(--tumaet-ui-accent-color);
+  }
+}

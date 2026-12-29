@@ -9,12 +9,12 @@ vi.mock('@/core/config/global', () => ({
 }))
 
 import { MemoryRouter } from 'react-router'
-import { renderWithProviders, screen } from '@/../test/render'
+import { render, screen } from '@/../test/render'
 import Footer from '@/core/components/Footer/Footer'
 
 describe('Footer', () => {
   test('shows the configured footer links, opening in a new tab', () => {
-    renderWithProviders(
+    render(
       <MemoryRouter>
         <Footer />
       </MemoryRouter>,

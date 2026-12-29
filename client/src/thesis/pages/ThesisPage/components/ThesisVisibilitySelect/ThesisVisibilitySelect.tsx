@@ -1,37 +1,46 @@
-import type { SelectProps } from '@mantine/core'
-import { Select, Text } from '@mantine/core'
+import type { IFieldProps } from '@/core/ui/field-props'
+import { SearchSelectField } from '@/core/ui/SearchSelectField'
 
-const ThesisVisibilitySelect = (props: SelectProps) => {
-  const { ...others } = props
+const OPTIONS = [
+  {
+    value: 'PUBLIC',
+    label: 'Public',
+    description:
+      'All students can see the thesis, and supervisors and examiners of the research group. Once it is finished, everyone can see it on the landing page.',
+  },
+  {
+    value: 'STUDENT',
+    label: 'Students',
+    description:
+      'All students can see the thesis, and supervisors and examiners of the research group.',
+  },
+  {
+    value: 'INTERNAL',
+    label: 'Internal',
+    description: 'Supervisors and examiners of the research group can see the thesis.',
+  },
+  {
+    value: 'PRIVATE',
+    label: 'Private',
+    description: 'Only the people who take part in the thesis can see it.',
+  },
+]
 
-  const descriptions: Record<string, string> = {
-    PUBLIC:
-      'Every authenticated user can see the thesis. If thesis is completed, it will be publicly visible on the landing page',
-    STUDENT:
-      'All students that have a not completed thesis assigned  in your research group can see the thesis',
-    INTERNAL: 'All supervisors and examiners of the research group can see the thesis',
-    PRIVATE: 'Only assigned users can see the thesis',
-  }
-
-  return (
-    <Select
-      {...others}
-      renderOption={({ option }) => (
-        <div>
-          <Text size='sm'>{option.label || option.value}</Text>
-          <Text size='xs' c='dimmed'>
-            {descriptions[option.value]}
-          </Text>
-        </div>
-      )}
-      data={[
-        { value: 'PUBLIC', label: 'Public' },
-        { value: 'STUDENT', label: 'Thesis Students' },
-        { value: 'INTERNAL', label: 'Internal' },
-        { value: 'PRIVATE', label: 'Private' },
-      ]}
-    />
-  )
+interface IThesisVisibilitySelectProps extends Omit<IFieldProps, 'hint'> {
+  value: string | null
+  onChange: (value: string) => void
 }
+
+/** Choice of who can see a thesis. It explains the chosen option. */
+const ThesisVisibilitySelect = ({ value, onChange, ...field }: IThesisVisibilitySelectProps) => (
+  <SearchSelectField
+    {...field}
+    required
+    hint={OPTIONS.find((option) => option.value === value)?.description}
+    options={OPTIONS}
+    value={value}
+    onChange={(next) => next && onChange(next)}
+  />
+)
 
 export default ThesisVisibilitySelect

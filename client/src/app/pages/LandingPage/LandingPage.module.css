@@ -1,0 +1,12 @@
+@layer app {
+  .switches {
+    display: flex;
+    flex-wrap: wrap;
+    align-self: stretch;
+    gap: 0.5rem 1rem;
+  }
+
+  .layout {
+    margin-inline-start: auto;
+  }
+}

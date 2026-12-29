@@ -2,7 +2,7 @@ import { test, expect, TestInfo } from '@playwright/test'
 import { authStatePath, navigateTo, navigateToThesisConfig } from '../helpers'
 
 // Anonymization is irreversible. Once a test attempt anonymizes a thesis, a
-// Playwright retry against the same row would fail at the "Anonymize Thesis"
+// Playwright retry against the same row would fail at the "Anonymize thesis"
 // button visibility check (the button is gated on !anonymizedAt). Each test
 // attempt therefore uses a different seed thesis, indexed by `testInfo.retry`.
 // The retry-slot rows (suffixes a0/b0/a1/b1/a2/b2) are seeded with identical
@@ -36,28 +36,30 @@ test.describe('Thesis Delete (Anonymize) - Admin', () => {
 
   test.describe.configure({ mode: 'serial' })
 
-  test('admin can anonymize old non-terminal thesis with state warning only', async ({ page }, testInfo) => {
+  test('admin can anonymize old non-terminal thesis with state warning only', async ({
+    page,
+  }, testInfo) => {
     const thesisId = thesisIdForAttempt(OLD_THESIS_IDS, testInfo)
     await navigateToThesisConfig(page, thesisId)
 
-    // Anonymize Thesis button should be visible for admin on non-anonymized thesis
-    const deleteButton = page.getByRole('button', { name: 'Anonymize Thesis' })
+    // Anonymize thesis button should be visible for admin on non-anonymized thesis
+    const deleteButton = page.getByRole('button', { name: 'Anonymize thesis' })
     await expect(deleteButton).toBeVisible()
     await deleteButton.click()
 
     // Modal should open with correct title
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('alertdialog')
     await expect(dialog).toBeVisible()
-    await expect(dialog.getByRole('heading', { name: 'Anonymize Thesis' })).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Anonymize thesis?' })).toBeVisible()
 
     // Old GRADED thesis: state warning (not terminal) but NO retention warning (expired)
-    const alert = dialog.locator('.mantine-Alert-root')
-    await expect(alert).toBeVisible()
-    await expect(alert.getByText(/GRADED/i)).toBeVisible()
-    await expect(alert.getByText(/retention period/i)).not.toBeVisible({ timeout: 2_000 })
+    const warnings = dialog.getByRole('status')
+    await expect(warnings.first()).toBeVisible()
+    await expect(warnings.getByText(/GRADED/i)).toBeVisible()
+    await expect(warnings.getByText(/retention period/i)).not.toBeVisible({ timeout: 2_000 })
 
-    // Confirmation text should mention anonymization, not deletion
-    await expect(dialog.getByText(/anonymize this thesis/i)).toBeVisible()
+    // The question says what is lost and what stays
+    await expect(dialog.getByText(/permanently removes personal data/i)).toBeVisible()
     await expect(dialog.getByText(/This action cannot be undone/i)).toBeVisible()
     await expect(dialog.getByText(/structural thesis metadata is retained/i)).toBeVisible()
 
@@ -65,7 +67,7 @@ test.describe('Thesis Delete (Anonymize) - Admin', () => {
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeVisible()
 
     // Confirm anonymize
-    await dialog.getByRole('button', { name: 'Anonymize Thesis' }).click()
+    await dialog.getByRole('button', { name: 'Anonymize thesis' }).click()
 
     // Should redirect to /theses list after successful anonymization
     await expect(page).toHaveURL(/\/theses(?:\?|$)/, { timeout: 15_000 })
@@ -75,46 +77,50 @@ test.describe('Thesis Delete (Anonymize) - Admin', () => {
     const thesisId = thesisIdForAttempt(RECENT_THESIS_IDS, testInfo)
     await navigateToThesisConfig(page, thesisId)
 
-    const deleteButton = page.getByRole('button', { name: 'Anonymize Thesis' })
+    const deleteButton = page.getByRole('button', { name: 'Anonymize thesis' })
     await expect(deleteButton).toBeVisible()
     await deleteButton.click()
 
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('alertdialog')
     await expect(dialog).toBeVisible()
 
     // Recent finished thesis should show retention warning but NOT state warning
-    const alert = dialog.locator('.mantine-Alert-root')
-    await expect(alert).toBeVisible()
-    await expect(alert.getByText(/retention period/i)).toBeVisible()
-    await expect(alert.getByText(/expires on/i)).toBeVisible()
-    await expect(alert.getByText(/WRITING|GRADED|SUBMITTED/i)).not.toBeVisible({ timeout: 2_000 })
+    const warnings = dialog.getByRole('status')
+    await expect(warnings.first()).toBeVisible()
+    await expect(warnings.getByText(/retention period/i)).toBeVisible()
+    await expect(warnings.getByText(/expires on/i)).toBeVisible()
+    await expect(warnings.getByText(/WRITING|GRADED|SUBMITTED/i)).not.toBeVisible({
+      timeout: 2_000,
+    })
 
     // Confirm anonymize despite warning
-    await dialog.getByRole('button', { name: 'Anonymize Thesis' }).click()
+    await dialog.getByRole('button', { name: 'Anonymize thesis' }).click()
 
     await expect(page).toHaveURL(/\/theses(?:\?|$)/, { timeout: 15_000 })
   })
 
-  test('admin can anonymize active thesis with state and retention warnings', async ({ page }, testInfo) => {
+  test('admin can anonymize active thesis with state and retention warnings', async ({
+    page,
+  }, testInfo) => {
     const thesisId = thesisIdForAttempt(ACTIVE_THESIS_IDS, testInfo)
     await navigateToThesisConfig(page, thesisId)
 
-    const deleteButton = page.getByRole('button', { name: 'Anonymize Thesis' })
+    const deleteButton = page.getByRole('button', { name: 'Anonymize thesis' })
     await expect(deleteButton).toBeVisible()
     await deleteButton.click()
 
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('alertdialog')
     await expect(dialog).toBeVisible()
 
     // Active (WRITING) thesis should show state warning
-    const alert = dialog.locator('.mantine-Alert-root')
-    await expect(alert).toBeVisible()
-    await expect(alert.getByText(/WRITING/i)).toBeVisible()
+    const warnings = dialog.getByRole('status')
+    await expect(warnings.first()).toBeVisible()
+    await expect(warnings.getByText(/WRITING/i)).toBeVisible()
     // Should also show retention warning since thesis is only 30 days old
-    await expect(alert.getByText(/retention period/i)).toBeVisible()
+    await expect(warnings.getByText(/retention period/i)).toBeVisible()
 
     // Confirm anonymize despite warnings
-    await dialog.getByRole('button', { name: 'Anonymize Thesis' }).click()
+    await dialog.getByRole('button', { name: 'Anonymize thesis' }).click()
 
     await expect(page).toHaveURL(/\/theses(?:\?|$)/, { timeout: 15_000 })
   })
@@ -127,12 +133,12 @@ test.describe('Thesis Delete (Anonymize) - Modal Interactions', () => {
     // Use thesis 1 which won't be affected by serial delete tests
     await navigateToThesisConfig(page, EXAMINER_THESIS_ID)
 
-    const anonymizeButton = page.getByRole('button', { name: 'Anonymize Thesis' })
+    const anonymizeButton = page.getByRole('button', { name: 'Anonymize thesis' })
     await expect(anonymizeButton).toBeVisible({ timeout: 5_000 })
     await anonymizeButton.click()
 
     // Modal should open
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('alertdialog')
     await expect(dialog).toBeVisible({ timeout: 5_000 })
 
     // Click Cancel
@@ -148,14 +154,14 @@ test.describe('Thesis Delete (Anonymize) - Modal Interactions', () => {
   test('anonymization modal closes via X button', async ({ page }) => {
     await navigateToThesisConfig(page, EXAMINER_THESIS_ID)
 
-    const anonymizeButton = page.getByRole('button', { name: 'Anonymize Thesis' })
+    const anonymizeButton = page.getByRole('button', { name: 'Anonymize thesis' })
     await anonymizeButton.click()
 
-    const dialog = page.getByRole('dialog')
+    const dialog = page.getByRole('alertdialog')
     await expect(dialog).toBeVisible({ timeout: 5_000 })
 
     // Close via the modal close button (X)
-    await dialog.locator('button.mantine-Modal-close').click()
+    await dialog.getByRole('button', { name: 'Close' }).click()
 
     // Modal should close and thesis should remain unchanged
     await expect(dialog).not.toBeVisible({ timeout: 3_000 })
@@ -165,12 +171,12 @@ test.describe('Thesis Delete (Anonymize) - Modal Interactions', () => {
 test.describe('Thesis Delete (Anonymize) - Non-Admin Restrictions', () => {
   test.use({ storageState: authStatePath('examiner') })
 
-  test('examiner does not see Anonymize Thesis button', async ({ page }) => {
+  test('examiner does not see Anonymize thesis button', async ({ page }) => {
     // Use thesis 1 where examiner has EXAMINER role — not affected by admin delete tests
     await navigateToThesisConfig(page, EXAMINER_THESIS_ID)
 
-    // Examiner reaches the config page but does NOT see the Anonymize Thesis button
-    await expect(page.getByRole('button', { name: 'Anonymize Thesis' })).not.toBeVisible({
+    // Examiner reaches the config page but does NOT see the Anonymize thesis button
+    await expect(page.getByRole('button', { name: 'Anonymize thesis' })).not.toBeVisible({
       timeout: 3_000,
     })
   })
@@ -184,10 +190,11 @@ test.describe('Thesis Delete (Anonymize) - Student Restrictions', () => {
     await navigateTo(page, `/theses/${EXAMINER_THESIS_ID}/configuration`)
     await expect(page).toHaveURL(new RegExp(`${EXAMINER_THESIS_ID}$`), { timeout: 15_000 })
 
-    // The Configuration link is hidden from students in the header
-    await expect(page.getByRole('link', { name: 'Configuration' })).toBeHidden()
+    // Students do not find a link to the configuration either
+    await expect(page.getByRole('button', { name: 'More actions for this thesis' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Configuration' })).toHaveCount(0)
 
-    // Anonymize Thesis button must not exist anywhere on the page
-    await expect(page.getByRole('button', { name: 'Anonymize Thesis' })).toBeHidden()
+    // Anonymize thesis button must not exist anywhere on the page
+    await expect(page.getByRole('button', { name: 'Anonymize thesis' })).toBeHidden()
   })
 })

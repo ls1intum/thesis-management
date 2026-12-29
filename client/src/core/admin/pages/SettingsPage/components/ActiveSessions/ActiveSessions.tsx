@@ -1,9 +1,14 @@
-import { Badge, Button, Group, Loader, Paper, Stack, Text, Title } from '@mantine/core'
 import { useCallback, useEffect, useState } from 'react'
-import { doRequest } from '@/core/requests/request'
-import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
+import { Button, Tag } from '@tumaet/ui-react'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import { doRequest } from '@/core/requests/request'
+import { Loading } from '@/core/ui/Loading'
+import { Row } from '@/core/ui/Row'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
 import { formatDateTime } from '@/core/utils/format'
+import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
+import { Entry, EntryList } from '../EntryList'
 
 interface IUserSession {
   id: string
@@ -15,6 +20,13 @@ interface IUserSession {
 }
 
 const formatSessionTimestamp = (value?: string) => (value ? formatDateTime(value) : 'unknown')
+
+const describeSession = ({ ip, createdAt, lastUsedAt }: IUserSession) =>
+  [
+    ...(ip ? [`IP ${ip}`] : []),
+    `Signed in ${formatSessionTimestamp(createdAt)}`,
+    `Last active ${formatSessionTimestamp(lastUsedAt)}`,
+  ].join(' · ')
 
 const ActiveSessions = () => {
   const [sessions, setSessions] = useState<IUserSession[]>([])
@@ -30,7 +42,7 @@ const ActiveSessions = () => {
     })
 
     if (response.ok) {
-      setSessions(response.data)
+      setSessions(response.data ?? [])
       setLoadFailed(false)
     } else {
       setLoadFailed(true)
@@ -52,7 +64,7 @@ const ActiveSessions = () => {
       })
 
       if (response.ok) {
-        showSimpleSuccess('Session ended.')
+        showSimpleSuccess('Session ended')
         await loadSessions()
       } else {
         showSimpleError(getApiResponseErrorMessage(response))
@@ -72,7 +84,7 @@ const ActiveSessions = () => {
       })
 
       if (response.ok) {
-        showSimpleSuccess('All other sessions ended.')
+        showSimpleSuccess('All other sessions ended')
         await loadSessions()
       } else {
         showSimpleError(getApiResponseErrorMessage(response))
@@ -85,65 +97,67 @@ const ActiveSessions = () => {
   const hasOtherSessions = sessions.some((session) => !session.current)
 
   return (
-    <Stack>
-      <Title order={3}>Active sessions</Title>
-      <Text>
-        These are your active Thesis Management sessions. Ending a session invalidates its current
-        access, but a browser still signed in with your university login can sign in again
-        automatically. On a shared computer, use Logout before leaving.
-      </Text>
-      {isLoading && <Loader size='sm' />}
-      {!isLoading && loadFailed && sessions.length === 0 && (
-        <Text size='sm' c='red'>
-          The active sessions could not be loaded. Please try again later.
-        </Text>
-      )}
-      {!isLoading && !loadFailed && sessions.length === 0 && (
-        <Text size='sm' c='dimmed'>
-          No active sessions found.
-        </Text>
-      )}
-      {sessions.map((session) => (
-        <Paper withBorder p='sm' key={session.id}>
-          <Group justify='space-between' align='center'>
-            <Stack gap={0}>
-              <Group gap='xs'>
-                <Text fw={500}>{session.device ?? 'Unknown device'}</Text>
-                {session.current && <Badge variant='light'>This device</Badge>}
-              </Group>
-              <Text size='sm' c='dimmed'>
-                {session.ip ? `IP ${session.ip} · ` : ''}Signed in{' '}
-                {formatSessionTimestamp(session.createdAt)} · Last active{' '}
-                {formatSessionTimestamp(session.lastUsedAt)}
-              </Text>
-            </Stack>
-            {!session.current && (
-              <Button
-                color='red'
-                variant='light'
-                onClick={() => void endSession(session.id)}
-                loading={endingSessionId === session.id}
-                aria-label={`End session on ${session.device ?? 'unknown device'}`}
-              >
-                End session
-              </Button>
-            )}
-          </Group>
-        </Paper>
-      ))}
-      {hasOtherSessions && (
-        <Group>
-          <Button
-            color='red'
-            variant='outline'
-            onClick={() => void endOtherSessions()}
-            loading={isEndingOthers}
-          >
-            End all other sessions
-          </Button>
-        </Group>
-      )}
-    </Stack>
+    <Section title='Active sessions'>
+      <Stack>
+        <p>
+          These are your active Thesis Management sessions. Ending a session invalidates its current
+          access, but a browser still signed in with your university login can sign in again
+          automatically. On a shared computer, log out before leaving.
+        </p>
+        {isLoading && <Loading>Loading active sessions</Loading>}
+        {!isLoading && sessions.length === 0 && (
+          <p>
+            {loadFailed
+              ? 'The active sessions could not be loaded. Please try again later.'
+              : 'No active sessions found.'}
+          </p>
+        )}
+        {sessions.length > 0 && (
+          <EntryList label='Active sessions'>
+            {sessions.map((session) => (
+              <Entry
+                key={session.id}
+                title={session.device ?? 'Unknown device'}
+                tag={
+                  session.current && (
+                    <Tag size='sm' severity='info'>
+                      This device
+                    </Tag>
+                  )
+                }
+                details={describeSession(session)}
+                action={
+                  !session.current && (
+                    <Button
+                      size='small'
+                      variant='outlined'
+                      severity='secondary'
+                      onClick={() => void endSession(session.id)}
+                      loading={endingSessionId === session.id}
+                      aria-label={`End session on ${session.device ?? 'unknown device'}`}
+                    >
+                      End session
+                    </Button>
+                  )
+                }
+              />
+            ))}
+          </EntryList>
+        )}
+        {hasOtherSessions && (
+          <Row>
+            <Button
+              variant='outlined'
+              severity='secondary'
+              onClick={() => void endOtherSessions()}
+              loading={isEndingOthers}
+            >
+              End all other sessions
+            </Button>
+          </Row>
+        )}
+      </Stack>
+    </Section>
   )
 }
 

@@ -1,102 +1,77 @@
-import type { IPublishedThesis, IThesis } from '@/thesis/requests/responses/thesis'
-import { isThesis } from '@/thesis/requests/responses/thesis'
-import { Divider, Grid, Stack, Title } from '@mantine/core'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
+import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
+import { PersonList } from '@/core/ui/PersonList'
+import { LabeledText } from '@/core/ui/rich-text/LabeledText'
+import { Stack } from '@/core/ui/Stack'
+import uiClasses from '@/core/ui/ui.module.css'
+import type { IMinimalUser } from '@/core/user/requests/responses/user'
 import { formatDate, formatThesisType, pluralize } from '@/core/utils/format'
-import ThesisStateBadge from '@/thesis/components/ThesisStateBadge/ThesisStateBadge'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
-import AvatarUserList from '@/core/components/AvatarUserList/AvatarUserList'
-import ThesisCommentsList from '@/thesis/components/ThesisCommentsList/ThesisCommentsList'
 import ThesisCommentsForm from '@/thesis/components/ThesisCommentsForm/ThesisCommentsForm'
+import ThesisCommentsList from '@/thesis/components/ThesisCommentsList/ThesisCommentsList'
+import { ThesisStateTag } from '@/thesis/components/ThesisStateTag/ThesisStateTag'
 import ThesisCommentsProvider from '@/thesis/providers/ThesisCommentsProvider/ThesisCommentsProvider'
 import { useThesisAccess } from '@/thesis/providers/ThesisProvider/hooks'
-import ResearchGroupLink from '@/core/group/components/ResearchGroupLink/ResearchGroupLink'
-
-type availableAdditionalInformation =
-  'title' | 'abstract' | 'info' | 'state' | 'keywords' | 'supervisor-comments'
+import type { IPublishedThesis, IThesis } from '@/thesis/requests/responses/thesis'
+import { isThesis } from '@/thesis/requests/responses/thesis'
+import classes from './ThesisData.module.css'
 
 interface IThesisDataProps {
   thesis: IThesis | IPublishedThesis
-  additionalInformation?: availableAdditionalInformation[]
+  additionalInformation?: Array<'abstract' | 'info' | 'state' | 'keywords' | 'supervisor-comments'>
 }
 
-const ThesisData = (props: IThesisDataProps) => {
-  const { thesis, additionalInformation = [] } = props
-
+/** People, dates and texts of a thesis. */
+const ThesisData = ({ thesis, additionalInformation = [] }: IThesisDataProps) => {
   const access = useThesisAccess(thesis)
 
+  // A published thesis has less to show
+  const fullThesis = isThesis(thesis) ? thesis : undefined
+  const keywords = fullThesis?.keywords ?? []
+
+  const people = (role: string, users: IMinimalUser[] = []) =>
+    users.length > 0 && (
+      <LabeledItem
+        label={pluralize(role, users.length)}
+        value={<PersonList users={users} withUniversityId />}
+      />
+    )
+
   return (
-    <Stack gap='md'>
-      {additionalInformation.includes('title') && (
-        <LabeledItem label='Title' value={thesis.title} />
-      )}
-      <Grid>
-        <Grid.Col span={{ md: 4 }}>
-          <LabeledItem
-            label={pluralize('Examiner', (thesis.examiners ?? []).length)}
-            value={<AvatarUserList users={thesis.examiners ?? []} withUniversityId={true} />}
-          />
-        </Grid.Col>
-        <Grid.Col span={{ md: 4 }}>
-          <LabeledItem
-            label={pluralize('Supervisor', (thesis.supervisors ?? []).length)}
-            value={<AvatarUserList users={thesis.supervisors ?? []} withUniversityId={true} />}
-          />
-        </Grid.Col>
-        <Grid.Col span={{ md: 4 }}>
-          <LabeledItem
-            label={pluralize('Student', (thesis.students ?? []).length)}
-            value={<AvatarUserList users={thesis.students ?? []} withUniversityId={true} />}
-          />
-        </Grid.Col>
-        <Grid.Col span={{ md: 4 }}>
-          <LabeledItem
-            label='Research Group'
-            value={<ResearchGroupLink group={thesis.researchGroup} />}
-          />
-        </Grid.Col>
-        <Grid.Col span={{ md: 4 }}>
-          <LabeledItem label='Thesis Type' value={formatThesisType(thesis.type)} />
-        </Grid.Col>
-        {thesis.startDate && (
-          <Grid.Col span={{ md: 4 }}>
-            <LabeledItem label='Start Date' value={formatDate(thesis.startDate)} />
-          </Grid.Col>
+    <Stack>
+      <div className={uiClasses.fields}>
+        {people('Student', thesis.students)}
+        {people('Supervisor', thesis.supervisors)}
+        {people('Examiner', thesis.examiners)}
+        <LabeledItem
+          label='Research group'
+          value={<ResearchGroupLink group={thesis.researchGroup} />}
+        />
+        <LabeledItem label='Thesis type' value={formatThesisType(thesis.type)} />
+        {thesis.startDate && <LabeledItem label='Start' value={formatDate(thesis.startDate)} />}
+        {thesis.endDate && <LabeledItem label='End' value={formatDate(thesis.endDate)} />}
+        {additionalInformation.includes('keywords') && keywords.length > 0 && (
+          <LabeledItem label='Keywords' value={keywords.join(', ')} />
         )}
-        {thesis.endDate && (
-          <Grid.Col span={{ md: 4 }}>
-            <LabeledItem label='End Date' value={formatDate(thesis.endDate)} />
-          </Grid.Col>
+        {additionalInformation.includes('state') && fullThesis && (
+          <LabeledItem label='State' value={<ThesisStateTag state={fullThesis.state} />} />
         )}
-        {additionalInformation.includes('keywords') &&
-          isThesis(thesis) &&
-          (thesis.keywords ?? []).length > 0 && (
-            <Grid.Col span={{ md: 4 }}>
-              <LabeledItem label='Keywords' value={(thesis.keywords ?? []).join(', ')} />
-            </Grid.Col>
-          )}
-        {additionalInformation.includes('state') && isThesis(thesis) && (
-          <Grid.Col span={{ md: 4 }}>
-            <LabeledItem label='State' value={<ThesisStateBadge state={thesis.state} />} />
-          </Grid.Col>
-        )}
-      </Grid>
+      </div>
       {additionalInformation.includes('abstract') && (
-        <DocumentEditor label='Abstract' value={thesis.abstractText} />
+        <LabeledText label='Abstract' value={thesis.abstractText} />
       )}
-      {additionalInformation.includes('info') && isThesis(thesis) && (
-        <DocumentEditor label='Additional Information' value={thesis.infoText} />
+      {additionalInformation.includes('info') && fullThesis && (
+        <LabeledText label='Additional information' value={fullThesis.infoText} />
       )}
-      {additionalInformation.includes('supervisor-comments') &&
-        access.supervisor &&
-        isThesis(thesis) && (
-          <ThesisCommentsProvider limit={10} thesis={thesis} commentType='SUPERVISOR'>
-            <Divider />
-            <Title order={4}>Supervisor Comments (Not visible to student)</Title>
+      {additionalInformation.includes('supervisor-comments') && access.supervisor && fullThesis && (
+        <ThesisCommentsProvider limit={10} thesis={fullThesis} commentType='SUPERVISOR'>
+          <section className={classes.comments} aria-labelledby='supervisor-comments'>
+            <h3 id='supervisor-comments'>Internal comments</h3>
+            <p>Not visible to students.</p>
             <ThesisCommentsList />
             <ThesisCommentsForm />
-          </ThesisCommentsProvider>
-        )}
+          </section>
+        </ThesisCommentsProvider>
+      )}
     </Stack>
   )
 }
