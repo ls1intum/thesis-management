@@ -193,5 +193,54 @@ class CalendarControllerTest extends BaseIntegrationTest {
 			assertThat(calendarResponse).contains("VEVENT");
 			assertThat(calendarResponse).contains("Interview Slot");
 		}
+
+		@Test
+		void getInterviewCalendar_ExaminerOfTheTopic_ContainsEvents() throws Exception {
+			TestUser examiner = createRandomTestUser(List.of("supervisor"));
+			TestUser supervisor = createRandomTestUser(List.of("advisor"));
+			UUID researchGroupId = createTestResearchGroup("Examiner Calendar RG", examiner.universityId());
+
+			ReplaceTopicPayload topicPayload = new ReplaceTopicPayload(
+					"Examiner Calendar Topic", Set.of("MASTER"),
+					"PS", "Req", "Goals", "Refs",
+					List.of(examiner.userId()), List.of(supervisor.userId()),
+					researchGroupId, null, null, false
+			);
+			String topicResponse = mockMvc.perform(MockMvcRequestBuilders.post("/v2/topics")
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(topicPayload)))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			UUID topicId = UUID.fromString(objectMapper.readTree(topicResponse).get("topicId").asString());
+
+			String examinerAuth = generateTestAuthenticationHeader(examiner.universityId(), List.of("supervisor"));
+			String processResponse = mockMvc.perform(MockMvcRequestBuilders.post("/v2/interview-process")
+							.header("Authorization", examinerAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(new CreateInterviewProcessPayload(topicId, List.of()))))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			UUID processId = UUID.fromString(objectMapper.readTree(processResponse).get("interviewProcessId").asString());
+
+			Instant start = Instant.now().plus(1, ChronoUnit.DAYS);
+			InterviewSlotDto slot = new InterviewSlotDto(
+					null, start, start.plus(30, ChronoUnit.MINUTES), null, "Room 101", null
+			);
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/interview-process/interview-slots")
+							.header("Authorization", examinerAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(new CreateInterviewSlotsPayload(processId, List.of(slot)))))
+					.andExpect(status().isOk());
+
+			for (TestUser user : List.of(examiner, supervisor)) {
+				String calendar = mockMvc.perform(MockMvcRequestBuilders.get("/v2/calendar/interviews/user/{userId}", user.userId()))
+						.andExpect(status().isOk())
+						.andReturn().getResponse().getContentAsString();
+
+				assertThat(calendar).containsOnlyOnce("BEGIN:VEVENT");
+				assertThat(calendar).contains("Examiner Calendar Topic");
+			}
+		}
 	}
 }

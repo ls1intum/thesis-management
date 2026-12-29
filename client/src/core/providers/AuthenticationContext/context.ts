@@ -28,6 +28,9 @@ export interface IAuthenticationContext {
   login: (redirectUri?: string) => Promise<void>
   loginWithPasskey: () => Promise<void>
   registerPasskey: () => Promise<void>
+  /** Logs in to Keycloak again and comes back to this page. The session of the application stays as it is until then. */
+  renewLogin: () => Promise<void>
+  /** Fails with a `KeycloakLoginRequiredError` if the login to Keycloak has expired. */
   listCredentials: () => Promise<IKeycloakCredential[]>
   deleteCredential: (credentialId: string) => Promise<void>
   logout: (redirectUrl: string) => unknown

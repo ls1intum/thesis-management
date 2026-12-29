@@ -45,27 +45,28 @@ test.describe('Interview Booking - Student with existing booking', () => {
   })
 })
 
-test.describe('Interview Booking - Student without booking', () => {
-  // student is not one of the interviewees of the active process 1, so there is never a booking
+test.describe('Interview Booking - Student who is no interviewee', () => {
+  // student is not one of the interviewees of the active process 1
   test.use({ storageState: authStatePath('student') })
 
-  test('student sees slot selection interface for active interview process', async ({ page }) => {
+  test('student does not see the free slots of an interview without them', async ({ page }) => {
     test.setTimeout(60_000)
 
+    const slotsRequest = page.waitForResponse((response) =>
+      response.url().includes('/interview-slots'),
+    )
     await navigateTo(page, BOOKING_URL)
+    expect((await slotsRequest).status()).toBe(403)
 
     await expect(page.getByRole('heading', { name: 'Choose your interview slot' })).toBeVisible({
       timeout: 30_000,
     })
-    await expect(page.getByRole('region', { name: 'Thesis topic' })).toBeVisible()
 
-    const slots = page.getByRole('region', { name: 'Free slots' }).getByRole('radio')
-    await expect(slots.first()).toBeAttached({ timeout: 10_000 })
-
-    // Booking without a time says what is missing
-    await page.getByRole('button', { name: 'Book interview' }).click()
-    await expect(page.getByText('Choose a time first.')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Interview scheduled' })).toBeHidden()
+    const slots = page.getByRole('region', { name: 'Free slots' })
+    await expect(slots.getByText('The free slots could not be loaded')).toBeVisible({
+      timeout: 10_000,
+    })
+    await expect(slots.getByRole('radio')).toHaveCount(0)
   })
 })
 

@@ -166,7 +166,7 @@ const InterviewBookingPage = () => {
             <BookedInterview
               slot={booking.slot}
               topic={topic}
-              onCancelled={() => setBooking({ state: 'open' })}
+              onCancelled={() => setAttempts((count) => count + 1)}
             />
           ) : (
             <SlotChoice topic={topic} onBook={book} />

@@ -15,6 +15,7 @@ import { showSimpleError } from '@/core/utils/notification'
 import { ApiError, getApiResponseErrorMessage } from '@/core/requests/handler'
 import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import { getDeviceName, getPasskeyErrorMessage } from '@/core/utils/passkey'
+import { KeycloakLoginRequiredError } from '@/core/auth/KeycloakLoginRequiredError'
 import {
   ensureKeycloak,
   ensureSsoChecked,
@@ -317,11 +318,11 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
   }
 
   /**
-   * Returns a valid Keycloak access token for Keycloak-native features. When the browser has no
-   * Keycloak session, `allowLoginRedirect` decides whether to send the user to the login page
-   * (explicit actions) or to fail (passive reads such as listing passkeys).
+   * Returns a valid Keycloak access token for Keycloak-native features. Fails with a
+   * `KeycloakLoginRequiredError` when the browser has no Keycloak login: the page then offers a new one,
+   * because going to the login page right away would lose the action and everything typed into the page.
    */
-  const getKeycloakAccessToken = async (allowLoginRedirect: boolean): Promise<string> => {
+  const getKeycloakAccessToken = async (): Promise<string> => {
     let client = getKeycloak()
 
     if (!client?.authenticated) {
@@ -329,15 +330,20 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
       client = getKeycloak()
     }
 
-    if (!client?.authenticated) {
-      if (allowLoginRedirect) {
-        await client?.login({ redirectUri: window.location.href })
+    if (client?.authenticated) {
+      try {
+        await client.updateToken(60)
+      } catch (error) {
+        // keycloak-js forgets a login that has expired, but keeps it if Keycloak could not be reached
+        if (client.authenticated) {
+          throw error
+        }
       }
-
-      throw new Error('Please sign in again to continue')
     }
 
-    await client.updateToken(60)
+    if (!client?.authenticated) {
+      throw new KeycloakLoginRequiredError()
+    }
 
     if (!client.token) {
       throw new Error('Keycloak did not return an access token')
@@ -721,9 +727,12 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
 
           let accessToken: string
           try {
-            accessToken = await getKeycloakAccessToken(true)
+            accessToken = await getKeycloakAccessToken()
           } catch (error) {
-            if (error instanceof KeycloakIdentityMismatchError) {
+            if (
+              error instanceof KeycloakIdentityMismatchError ||
+              error instanceof KeycloakLoginRequiredError
+            ) {
               throw error
             }
 
@@ -807,6 +816,24 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
             )
           }
         }),
+      renewLogin: () =>
+        readySignal.then(async () => {
+          const sessionEndVersion = sessionEndVersionRef.current
+
+          if (!(await isKeycloakReachable())) {
+            showLoginUnavailableNotice(
+              'The login service is currently unavailable. Please try again in a few minutes.',
+            )
+            return
+          }
+
+          const client = await ensureKeycloak()
+          // Another tab may have logged out in the meantime
+          if (isRecoveryBlocked() || sessionEndVersion !== sessionEndVersionRef.current) {
+            return
+          }
+          await client.login({ redirectUri: window.location.href })
+        }),
       listCredentials: () =>
         readySignal.then(async () => {
           if (!hasSessionRef.current) {
@@ -815,13 +842,16 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
 
           let accessToken: string
           try {
-            accessToken = await getKeycloakAccessToken(false)
+            accessToken = await getKeycloakAccessToken()
           } catch (error) {
-            if (error instanceof KeycloakIdentityMismatchError) {
+            if (
+              error instanceof KeycloakIdentityMismatchError ||
+              error instanceof KeycloakLoginRequiredError
+            ) {
               throw error
             }
 
-            throw new Error('Failed to refresh the access token for credential listing', {
+            throw new Error('Your passkeys could not be loaded. Please try again later.', {
               cause: error,
             })
           }
@@ -835,6 +865,10 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
             },
           })
 
+          // The login ended elsewhere while the token was still valid
+          if (response.status === 401) {
+            throw new KeycloakLoginRequiredError()
+          }
           if (!response.ok) {
             throw new Error(await getPasskeyErrorMessage(response))
           }
@@ -854,9 +888,12 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
 
           let accessToken: string
           try {
-            accessToken = await getKeycloakAccessToken(true)
+            accessToken = await getKeycloakAccessToken()
           } catch (error) {
-            if (error instanceof KeycloakIdentityMismatchError) {
+            if (
+              error instanceof KeycloakIdentityMismatchError ||
+              error instanceof KeycloakLoginRequiredError
+            ) {
               throw error
             }
 
@@ -874,6 +911,10 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
             },
           })
 
+          // The login ended elsewhere while the token was still valid
+          if (response.status === 401) {
+            throw new KeycloakLoginRequiredError()
+          }
           if (!response.ok) {
             throw new Error(await getPasskeyErrorMessage(response))
           }

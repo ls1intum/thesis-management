@@ -20,9 +20,12 @@ const ThesisCommentsProvider = (props: PropsWithChildren<IThesisCommentsProvider
   const [submitting, setSubmitting] = useState(false)
   const [page, setPage] = useState(0)
   const [comments, setComments] = useState<PaginationResponse<IThesisComment>>()
+  const [hasFailed, setHasFailed] = useState(false)
+  const [attempts, setAttempts] = useState(1)
 
   useEffect(() => {
     setComments(undefined)
+    setHasFailed(false)
 
     return doRequest<PaginationResponse<IThesisComment>>(
       `/v2/theses/${thesis.thesisId}/comments`,
@@ -43,24 +46,18 @@ const ThesisCommentsProvider = (props: PropsWithChildren<IThesisCommentsProvider
           })
         } else {
           showSimpleError(getApiResponseErrorMessage(res))
-
-          setComments({
-            content: [],
-            totalPages: 0,
-            totalElements: 0,
-            last: true,
-            pageNumber: 0,
-            pageSize: limit,
-          })
+          setHasFailed(true)
         }
       },
     )
-  }, [thesis.thesisId, commentType, page, limit])
+  }, [thesis.thesisId, commentType, page, limit, attempts])
 
   const contextState = useMemo<IThesisCommentsContext>(() => {
     return {
       thesis,
       comments,
+      hasFailed,
+      onRetry: () => setAttempts((count) => count + 1),
       posting: submitting,
       limit,
       page,
@@ -152,7 +149,7 @@ const ThesisCommentsProvider = (props: PropsWithChildren<IThesisCommentsProvider
         }
       },
     }
-  }, [thesis, comments, submitting, commentType, limit, page])
+  }, [thesis, comments, hasFailed, submitting, commentType, limit, page])
 
   return (
     <ThesisCommentsContext value={contextState} key={thesis.thesisId}>

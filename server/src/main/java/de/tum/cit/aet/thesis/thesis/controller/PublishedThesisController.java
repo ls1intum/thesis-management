@@ -1,10 +1,12 @@
 package de.tum.cit.aet.thesis.thesis.controller;
 
 import de.tum.cit.aet.thesis.core.dto.PaginationDto;
+import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.utility.RequestValidator;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisState;
 import de.tum.cit.aet.thesis.thesis.dto.PublishedThesisDto;
 import de.tum.cit.aet.thesis.thesis.entity.Thesis;
+import de.tum.cit.aet.thesis.thesis.entity.ThesisFile;
 import de.tum.cit.aet.thesis.thesis.service.ThesisService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -97,9 +99,12 @@ public class PublishedThesisController {
 			throw new AccessDeniedException("You do not have the required permissions to view this thesis");
 		}
 
+		ThesisFile file = thesis.getLatestFile("THESIS")
+				.orElseThrow(() -> new ResourceNotFoundException("No file is available for this thesis."));
+
 		return ResponseEntity.ok()
 				.contentType(MediaType.APPLICATION_PDF)
 				.header(HttpHeaders.CONTENT_DISPOSITION, String.format("inline; filename=thesis_%s.pdf", thesisId))
-				.body(thesisService.getThesisFile(thesis.getLatestFile("THESIS").orElseThrow()));
+				.body(thesisService.getThesisFile(file));
 	}
 }

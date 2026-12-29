@@ -3,6 +3,7 @@ import { Activity, useState } from 'react'
 import { FileTextIcon } from '@phosphor-icons/react'
 import { EmptyState, Message } from '@tumaet/ui-react'
 import { useParams, useSearchParams } from 'react-router'
+import { useUser } from '@/core/hooks/authentication'
 import { usePageTitle } from '@/core/hooks/theme'
 import { Section } from '@/core/ui/Section'
 import { Stack } from '@/core/ui/Stack'
@@ -19,6 +20,7 @@ import ThesisWritingSection from '@/thesis/pages/ThesisPage/components/ThesisWri
 import ThesisProvider from '@/thesis/providers/ThesisProvider/ThesisProvider'
 import { useLoadedThesisContext } from '@/thesis/providers/ThesisProvider/hooks'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
+import { canReadThesisComments } from '@/thesis/utils/thesis'
 import type { PhaseKey } from './phases'
 import { currentPhase, phasesOf, upcomingPhasesOf } from './phases'
 import classes from './ThesisPage.module.css'
@@ -33,6 +35,7 @@ const PANELS: Record<PhaseKey, ReactNode> = {
 
 const ThesisPageContent = () => {
   const { thesis, access } = useLoadedThesisContext()
+  const user = useUser()
   const [searchParams] = useSearchParams()
 
   usePageTitle(thesis.title)
@@ -87,7 +90,7 @@ const ThesisPageContent = () => {
               />
             </Section>
           )}
-          {access.supervisor && <InternalCommentsSection />}
+          {access.supervisor && canReadThesisComments(thesis, user) && <InternalCommentsSection />}
         </Stack>
         <aside aria-label='About this thesis'>
           <ThesisOverviewSection />

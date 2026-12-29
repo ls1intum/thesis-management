@@ -419,29 +419,30 @@ public class MailingService {
 	 * Sends an interview slot booking confirmation or cancellation email.
 	 *
 	 * @param slot the interview slot that was booked or cancelled
+	 * @param interviewee the interviewee who has or had the slot
 	 * @param type the email type, either "BOOK" or "CANCEL"
 	 */
-	public void sendInterviewSlotConfirmationEmail(InterviewSlot slot, String type) {
+	public void sendInterviewSlotConfirmationEmail(InterviewSlot slot, Interviewee interviewee, String type) {
 		String templateCase = switch (type) {
 			case "BOOK" -> "INTERVIEW_SLOT_BOOKED_CONFORMATION";
 			case "CANCEL" -> "INTERVIEW_SLOT_BOOKED_CANCELLATION";
 			default -> throw new IllegalArgumentException("Invalid interview slot email type: " + type);
 		};
 		EmailTemplate emailTemplate = loadTemplate(
-				slot.getInterviewee().getApplication().getResearchGroup().getId(),
+				interviewee.getApplication().getResearchGroup().getId(),
 				templateCase,
 				"en");
 
 		User supervisor = slot.getInterviewProcess().getTopic().getSupervisors().getFirst();
 
 		MailBuilder mailBuilder = new MailBuilder(config, emailTemplate.getSubject(), emailTemplate.getBodyHtml());
-		applyGroupSignature(mailBuilder, slot.getInterviewee().getApplication().getResearchGroup());
+		applyGroupSignature(mailBuilder, interviewee.getApplication().getResearchGroup());
 		mailBuilder
-				.addPrimaryRecipient(slot.getInterviewee().getApplication().getUser())
+				.addPrimaryRecipient(interviewee.getApplication().getUser())
 				.addSecondaryRecipient(supervisor)
 				.addNotificationName(emailTemplate.getSubject())
-				.fillApplicationPlaceholders(slot.getInterviewee().getApplication())
-				.fillIntervieweePlaceholders(slot.getInterviewee())
+				.fillApplicationPlaceholders(interviewee.getApplication())
+				.fillIntervieweePlaceholders(interviewee)
 				.fillInterviewSlotPlaceholders(slot)
 				.send(mailDelivery, uploadService);
 	}
