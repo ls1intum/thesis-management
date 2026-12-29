@@ -161,6 +161,18 @@ export class Recorder {
     await this.pause(500)
   }
 
+  /** Saves with the bar that appears at the bottom of the window. It is always visible, so the page does not scroll. */
+  async saveChanges() {
+    const bar = this.page.getByRole('region', { name: 'Unsaved changes' })
+    const button = bar.getByRole('button', { name: 'Save changes' })
+    await button.waitFor()
+    // `click` and `hover` of a locator would scroll the page although the button is visible
+    const { x, y, width, height } = (await button.boundingBox())!
+    await this.page.mouse.click(x + width / 2, y + height / 2)
+    await bar.waitFor({ state: 'hidden' })
+    await this.pause(700)
+  }
+
   /** Chooses an option of a list, after typing the given text if there is one. */
   async choose(field: Locator, option: string | RegExp, search?: string) {
     await this.click(field)

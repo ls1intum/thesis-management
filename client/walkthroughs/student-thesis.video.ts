@@ -127,12 +127,14 @@ walkthrough('student-settings', { role: 'student3', path: '/settings' }, async (
   await skills.press('ControlOrMeta+ArrowDown')
   await page.keyboard.type(', Docker', { delay: 60 })
 
-  await video.say('Save your changes at the end of the page.')
-  await video.show(page.getByRole('button', { name: 'Save', exact: true }))
+  await video.say('Agree to the privacy notice and save your changes with the bar at the bottom.')
+  await video.click(page.getByRole('checkbox', { name: /privacy notice/ }))
+  await video.saveChanges()
 
   await video.say('In the notification settings, you decide which emails you get.')
   await video.click(page.getByRole('tab', { name: 'Notification settings' }))
   await video.click(page.getByRole('switch', { name: 'Presentation invitations' }))
+  await video.saveChanges()
 
   await video.say('You can also turn off the emails about a single thesis.')
   await video.show(page.getByRole('region', { name: 'Emails about single theses' }))

@@ -40,9 +40,8 @@ walkthrough('staff-group-information', GROUP, async (video, page) => {
     'We research how teams build and maintain software, with a focus on testing, automation and teaching.',
   )
 
-  await video.say('Save your changes, or discard them.')
-  await video.click(section.getByRole('button', { name: 'Save group information' }))
-  await expect(section.getByRole('button', { name: 'Save group information' })).toBeDisabled()
+  await video.say('A bar appears at the bottom. Save your changes there, or discard them.')
+  await video.saveChanges()
 })
 
 walkthrough('staff-group-settings', GROUP, async (video, page) => {
@@ -56,11 +55,9 @@ walkthrough('staff-group-settings', GROUP, async (video, page) => {
     guide.getByRole('textbox', { name: 'Address of the writing guide' }),
     'https://ase.example.org/writing-guide',
   )
-  await video.click(guide.getByRole('button', { name: 'Save writing guide' }))
 
   await video.say('Applications that nobody decides on can be rejected after some weeks.')
   await video.replace(rejection.getByRole('textbox', { name: 'Rejection period in weeks' }), '6')
-  await video.click(rejection.getByRole('button', { name: 'Save rejection period' }))
 
   await video.say('You can also limit how many open applications a student has in your group.')
   await video.click(limit.getByRole('switch', { name: 'Limit open applications per student' }))
@@ -68,7 +65,9 @@ walkthrough('staff-group-settings', GROUP, async (video, page) => {
     limit.getByRole('textbox', { name: 'Maximum open applications per student' }),
     '5',
   )
-  await video.click(limit.getByRole('button', { name: 'Save maximum' }))
+
+  await video.say('Save all changes at once with the bar at the bottom.')
+  await video.saveChanges()
 
   await video.say('If your group works without proposals, turn off the proposal phase.')
   await video.show(page.getByRole('region', { name: 'Proposal phase' }))

@@ -22,6 +22,9 @@ FROM (VALUES
 ) AS d (university_id, first_name, last_name, email)
 WHERE u.university_id = d.university_id;
 
+-- The pictures of the tests are plain colored squares. Initials look better.
+UPDATE users SET avatar = NULL;
+
 UPDATE users SET study_program_id = (SELECT study_program_id FROM users WHERE university_id = 'student')
 WHERE university_id IN ('student4', 'student5');
 

@@ -25,7 +25,8 @@ seed data every time.
 ## Adding a video
 
 1. Add `walkthrough('<name>', { role, path }, …)` to the file with the same subject. `Recorder` has everything for it:
-   `say` (caption), `show` (scroll), `click`, `type`, `replace`, `choose` (list), `upload` and `chooseFile`.
+   `say` (caption), `show` (scroll), `click`, `type`, `replace`, `choose` (list), `upload`, `chooseFile` and
+   `saveChanges` (bar at the bottom).
 2. Keep it to about one minute and one task. Say what to do and why, in one sentence for each caption.
 3. Record it and add `<Walkthrough name="<name>" title="…" />` to the guide. The text around it has to describe the
    same steps.
