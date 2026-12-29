@@ -1,65 +1,41 @@
+import { buttonAttributes } from '@tumaet/ui-react'
+import { Link } from 'react-router'
+import { ApplicantHeader } from '@/core/application/components/ApplicationData/ApplicantHeader'
+import ApplicationData from '@/core/application/components/ApplicationData/ApplicationData'
 import type { IApplication } from '@/core/application/requests/responses/application'
 import { ApplicationState } from '@/core/application/requests/responses/application'
-import { Button, Divider, Modal, Stack } from '@mantine/core'
-import ApplicationReviewForm from '@/core/application/components/ApplicationReviewForm/ApplicationReviewForm'
-import ApplicationData from '@/core/application/components/ApplicationData/ApplicationData'
-import { Link } from 'react-router'
+import { Modal, ModalBody } from '@/core/ui/Modal'
 
 interface IApplicationModalProps {
   application: IApplication | undefined
-  onClose: () => unknown
-  allowReviews?: boolean
-  allowEdit?: boolean
-  onUpdate?: (application: IApplication) => unknown
+  onClose: () => void
 }
 
-const ApplicationModal = (props: IApplicationModalProps) => {
-  const {
-    application,
-    onUpdate = () => undefined,
-    onClose,
-    allowReviews = false,
-    allowEdit = false,
-  } = props
-
+/** Shows students an application they submitted. */
+const ApplicationModal = ({ application, onClose }: IApplicationModalProps) => {
   return (
-    <Modal centered size='100vw' opened={Boolean(application)} onClose={onClose}>
-      <Stack>
-        {application && (
-          <ApplicationData
-            application={application}
-            rightTitleSection={
-              allowEdit && application.state === ApplicationState.NOT_ASSESSED ? (
-                <Button
-                  ml='auto'
-                  mt='sm'
-                  size='sm'
-                  component={Link}
-                  to={`/edit-application/${application.applicationId}`}
-                  variant='outline'
-                  color='green'
-                >
-                  Edit
-                </Button>
-              ) : undefined
-            }
-            bottomSection={
-              allowReviews ? (
-                <Stack>
-                  <Divider />
-                  <ApplicationReviewForm
-                    application={application}
-                    onUpdate={(newApplication) => {
-                      onUpdate(newApplication)
-                      onClose()
-                    }}
-                  />
-                </Stack>
-              ) : undefined
-            }
-          />
-        )}
-      </Stack>
+    <Modal
+      title={application?.topic?.title ?? application?.thesisTitle ?? 'Application'}
+      size='large'
+      opened={Boolean(application)}
+      onClose={onClose}
+    >
+      {application && (
+        <ModalBody
+          actions={
+            application.state === ApplicationState.NOT_ASSESSED && (
+              <Link to={`/edit-application/${application.applicationId}`} {...buttonAttributes()}>
+                Edit application
+              </Link>
+            )
+          }
+        >
+          <ApplicantHeader application={application} />
+          <div>
+            <ApplicationData application={application} own />
+          </div>
+        </ModalBody>
+      )}
     </Modal>
   )
 }

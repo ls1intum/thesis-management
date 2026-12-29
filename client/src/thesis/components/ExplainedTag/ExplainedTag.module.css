@@ -1,0 +1,6 @@
+@layer app {
+  .tag:focus-visible {
+    outline: 2px solid var(--tumaet-ui-primary-color);
+    outline-offset: 2px;
+  }
+}

@@ -8,19 +8,11 @@ import { navigateTo } from '../e2e/helpers'
  * job; it should log and move on so the rest of the batch still runs.
  */
 
-/** Wait for the app skeleton (Mantine Loader) to disappear. Same as e2e. */
-export async function waitForAppReady(page: Page, timeout = 30_000): Promise<void> {
-  await page
-    .locator('.mantine-Loader-root')
-    .waitFor({ state: 'hidden', timeout })
-    .catch(() => {
-      // Loader may never appear on fast public pages.
-    })
-}
-
 /** Go to a route and wait for it to settle. */
 export async function goto(page: Page, path: string): Promise<void> {
   await navigateTo(page, path)
+  // Everything that is still loading says so
+  await expect(page.locator('main')).toBeVisible({ timeout: 30_000 })
   // A short "settle" delay so lazy-loaded avatars & charts finish rendering.
   await page.waitForTimeout(750)
 }
@@ -56,29 +48,47 @@ export async function settle(page: Page, timeoutMs = 3_000): Promise<void> {
 }
 
 /**
- * Highlight a locator by drawing a coloured outline around it. Useful when a
- * screenshot is meant to draw attention to a single button/section. Applied
- * via a temporary CSS style so it does not persist across scenes.
+ * Makes the window as high as the page. Otherwise the header, which stays at the top while scrolling, would
+ * cover a part of a high picture, and the navigation would end in the middle of it.
  */
-export async function highlight(locator: Locator, color = '#e67e22'): Promise<void> {
-  await locator.evaluate((el, c) => {
-    ;(el as HTMLElement).style.outline = `3px solid ${c}`
-    ;(el as HTMLElement).style.outlineOffset = '2px'
-    ;(el as HTMLElement).style.borderRadius = '6px'
-  }, color)
+export async function showWholePage(page: Page): Promise<void> {
+  // The preview of a document is as high as the window allows and would grow along
+  await page.evaluate(() => {
+    for (const { parentElement: preview } of document.querySelectorAll('iframe')) {
+      preview?.style.setProperty('width', `${preview.offsetWidth}px`)
+    }
+  })
+  const size = page.viewportSize()
+  const height = await page.evaluate(() => document.documentElement.scrollHeight)
+  if (size && height > size.height) {
+    await page.setViewportSize({ width: size.width, height })
+    await settle(page)
+  }
 }
 
-/**
- * Scroll a locator into view and wait for the scroll to settle. `scrollIntoView`
- * alone can leave the element flush against the viewport top; the small delay
- * lets the sticky header re-render before the screenshot.
- */
-export async function scrollTo(locator: Locator): Promise<void> {
-  await locator.scrollIntoViewIfNeeded().catch(() => {})
-  await locator.page().waitForTimeout(250)
+/** Hides the messages about finished actions, which would cover a corner of the picture. */
+export async function hideMessages(page: Page): Promise<void> {
+  await page
+    .getByRole('region', { name: 'Notifications' })
+    .evaluate((element) => element.setAttribute('hidden', ''))
 }
 
 /** Assert that a locator is visible with the shared screenshot timeout. */
 export async function expectVisible(locator: Locator, timeout = 15_000): Promise<void> {
   await expect(locator).toBeVisible({ timeout })
+}
+
+/** Opens one phase of a thesis. */
+export async function gotoPhase(
+  page: Page,
+  thesisId: string,
+  phase: 'proposal' | 'thesis' | 'presentation' | 'assessment' | 'grade',
+): Promise<void> {
+  await goto(page, `/theses/${thesisId}?phase=${phase}`)
+  await dismissPasskeyPrompt(page)
+}
+
+/** The surface with the given title, such as "Feedback". */
+export function section(page: Page, title: string): Locator {
+  return page.getByRole('region', { name: title, exact: true })
 }

@@ -1,0 +1,360 @@
+@layer app {
+  .stack {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .row {
+    display: flex;
+    min-width: 0;
+  }
+
+  .row[data-wrap] {
+    flex-wrap: wrap;
+  }
+
+  .row[data-spread] {
+    justify-content: space-between;
+  }
+
+  .row[data-align='start'] {
+    align-items: flex-start;
+  }
+
+  .row[data-align='center'] {
+    align-items: center;
+  }
+
+  .stack[data-gap='xs'],
+  .row[data-gap='xs'] {
+    gap: 0.25rem;
+  }
+
+  .stack[data-gap='sm'],
+  .row[data-gap='sm'] {
+    gap: 0.5rem;
+  }
+
+  .stack[data-gap='md'],
+  .row[data-gap='md'] {
+    gap: 1rem;
+  }
+
+  .stack[data-gap='lg'],
+  .row[data-gap='lg'] {
+    gap: 1.5rem;
+  }
+
+  .pageHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1rem;
+  }
+
+  .pageTitle {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  .pageTitle h1 {
+    margin: 0;
+    font-size: var(--app-font-size-title);
+    font-weight: 650;
+    line-height: 1.25;
+    color: var(--tumaet-ui-text-color);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .pageMeta {
+    margin-top: 0.25rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .pageMeta p {
+    margin: 0;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-inline-start: auto;
+  }
+
+  .pageState {
+    display: grid;
+    place-items: center;
+    min-height: 60vh;
+  }
+
+  .section {
+    /* Content that reaches the border must not cover the rounded corners */
+    overflow: clip;
+    min-width: 0;
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-xl);
+    background: var(--tumaet-ui-content-background);
+  }
+
+  .sectionHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.875rem 1.125rem;
+    border-bottom: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .sectionHeader h2 {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-lg);
+    font-weight: 650;
+    line-height: 1.4;
+    color: var(--tumaet-ui-text-color);
+    overflow-wrap: anywhere;
+  }
+
+  .sectionHeader p {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .sectionContent {
+    padding: 1rem 1.125rem;
+  }
+
+  .sectionContent[data-flush] {
+    padding: 0;
+  }
+
+  .section[data-fill],
+  .section[data-fill] > .sectionContent {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  .personList {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .person {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+    max-width: 100%;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+    white-space: normal;
+    /* Not `anywhere`: a table column would shrink until the name breaks inside a word */
+    overflow-wrap: break-word;
+  }
+
+  .person > :last-child {
+    min-width: 0;
+  }
+
+  .person[data-muted] {
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 10rem;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .modalForm {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  /* Looks like the bar for unsaved changes of a page */
+  .saveFooter {
+    position: relative;
+    isolation: isolate;
+    flex-wrap: wrap;
+    align-items: center;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+    padding-block: 0.75rem;
+    transition:
+      border-color 200ms,
+      background-color 200ms;
+  }
+
+  .saveFooter[data-unsaved] {
+    border-color: var(--tumaet-ui-primary-color);
+    background: var(--tumaet-ui-highlight-background);
+  }
+
+  .saveFooter[data-warning] {
+    border-color: var(--tumaet-ui-state-danger);
+    background: var(--tumaet-ui-content-background);
+  }
+
+  .saveFooter[data-warning]::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--tumaet-ui-state-danger);
+    content: '';
+    opacity: 0.35;
+  }
+
+  /* "Cancel" and "Discard" take the same space */
+  .saveFooter > button:first-of-type {
+    min-width: 5.5rem;
+  }
+
+  .saveFooter > [role='status'] {
+    flex: 1;
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--tumaet-ui-text-color);
+  }
+
+  @media (max-width: 48em) {
+    /* The text has its own line, also while it is empty: nothing moves when it appears */
+    .saveFooter > [role='status'] {
+      flex-basis: 100%;
+      min-height: 1.25em;
+    }
+  }
+
+  .modalContent {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .modalContent > p {
+    margin: 0;
+  }
+
+  .textarea {
+    field-sizing: content;
+    /* A field that fits its text ignores `rows`. The rest is its padding and border. */
+    min-height: calc(var(--rows, 1) * 1lh + 1rem + 2px);
+    max-height: 60vh;
+  }
+
+  /* Browsers that cannot fit a field to its text would show only one line of it */
+  @supports not (field-sizing: content) {
+    .textarea {
+      min-height: 5rem;
+    }
+  }
+
+  .total {
+    margin: 0;
+    padding: 0.75rem;
+    color: var(--tumaet-ui-muted-color);
+    font-size: var(--tumaet-ui-font-size-sm);
+    text-align: center;
+  }
+
+  .fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    align-items: start;
+    gap: 1rem;
+  }
+
+  .optionDescription {
+    display: block;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .checkboxField {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0 0.5rem;
+  }
+
+  .checkboxMessage {
+    grid-column: 2;
+    margin: 0;
+  }
+
+  .checkboxHint {
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .switchField {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .switchField p {
+    margin: 0;
+  }
+
+  .radioField {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.625rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .radioField legend {
+    margin-bottom: 0.625rem;
+    padding: 0;
+    font-weight: 500;
+  }
+
+  .radioField p {
+    margin: 0;
+  }
+
+  .radioOption {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    cursor: pointer;
+  }
+
+  .radioOption .checkboxHint {
+    display: block;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.5rem;
+  }
+
+  .dangerItem {
+    color: var(--tumaet-ui-state-danger);
+  }
+}

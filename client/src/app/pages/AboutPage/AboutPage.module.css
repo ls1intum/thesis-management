@@ -1,0 +1,12 @@
+@layer app {
+  .flowchart {
+    display: block;
+    width: min(100%, 37.5rem);
+    height: auto;
+  }
+
+  /* The picture has black lines and no background */
+  :global([data-theme='dark']) .flowchart {
+    filter: invert(1);
+  }
+}

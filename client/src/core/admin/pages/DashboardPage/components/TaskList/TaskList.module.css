@@ -1,0 +1,41 @@
+@layer app {
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .task {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.75rem 1.125rem;
+  }
+
+  .task + .task,
+  .more {
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  /* On a phone, the button goes below the text */
+  .text {
+    flex: 1 1 16rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .title {
+    font-weight: 600;
+    color: var(--tumaet-ui-text-color);
+  }
+
+  .subtitle {
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .more {
+    padding: 0.375rem 0.5rem;
+  }
+}

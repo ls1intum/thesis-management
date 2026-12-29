@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test'
-import { authStatePath, navigateTo } from './helpers'
+import { authStatePath, confirm, navigateTo, toast } from './helpers'
 
 const PASSKEY_PROMPT_TITLE = 'Register a passkey'
 const NEVER_ASK_AGAIN_STORAGE_KEY_PREFIX = 'passkey_prompt_never_ask_again'
@@ -53,9 +53,7 @@ const navigateToPasskeySettings = async (page: Page) => {
 }
 
 const expectNotification = async (page: Page, text: string) => {
-  await expect(
-    page.locator('.mantine-Notification-description').filter({ hasText: text }).last(),
-  ).toBeVisible({ timeout: 30_000 })
+  await expect(toast(page, text)).toBeVisible({ timeout: 30_000 })
 }
 
 const setupVirtualAuthenticator = async (page: Page) => {
@@ -102,21 +100,24 @@ const waitForVirtualPasskey = async (cdpSession: WebAuthnCdpSession, authenticat
     .toBeGreaterThan(0)
 }
 
-const deleteExistingPasskeys = async (page: Page) => {
-  const passkeysContainer = page.getByRole('heading', { name: 'Passkeys' }).locator('..')
-  const deleteButtons = passkeysContainer.getByRole('button', { name: 'Delete', exact: true })
-  const existingPasskeysCount = await deleteButtons.count()
+const passkeySettings = (page: Page) => page.getByRole('region', { name: 'Passkeys' })
 
-  for (let index = 0; index < existingPasskeysCount; index += 1) {
-    const currentDeleteButton = deleteButtons.first()
-    await expect(currentDeleteButton).toBeEnabled({ timeout: 15_000 })
-    await currentDeleteButton.click()
-    await expectNotification(page, 'Passkey deleted successfully.')
+const deletePasskeyButtons = (page: Page) =>
+  passkeySettings(page).getByRole('button', { name: /^Delete passkey/ })
+
+const deleteExistingPasskeys = async (page: Page) => {
+  await expect(passkeySettings(page).getByText('Loading passkeys')).toBeHidden({ timeout: 15_000 })
+  const deleteButtons = deletePasskeyButtons(page)
+
+  for (let remaining = await deleteButtons.count(); remaining > 0; remaining -= 1) {
+    await deleteButtons.first().click()
+    await confirm(page, 'Delete passkey')
+    await expect(deleteButtons).toHaveCount(remaining - 1, { timeout: 15_000 })
   }
 }
 
 const registerPasskeyFromSettings = async (page: Page) => {
-  await page.getByRole('button', { name: 'Register Passkey', exact: true }).click()
+  await passkeySettings(page).getByRole('button', { name: 'Register passkey' }).click()
   await expectNotification(page, 'Passkey registered. You can now use it to sign in.')
 }
 
@@ -128,7 +129,7 @@ const prepareUserWithoutPasskeys = async (page: Page) => {
 
 const loginWithPassword = async (page: Page, username: string, password: string) => {
   await page.goto('/')
-  await page.locator('header').getByRole('button', { name: 'Login' }).click()
+  await page.locator('header').getByRole('button', { name: 'Log in' }).click()
   await expect(page.locator('#kc-login')).toBeVisible({ timeout: 30_000 })
   await page.locator('#username').fill(username)
   await page.locator('#password').fill(password)
@@ -221,7 +222,7 @@ test.describe('Passkey - Prompt', () => {
         await waitForVirtualPasskey(cdpSession, authenticatorId)
 
         await navigateToPasskeySettings(page)
-        await expect(page.getByRole('button', { name: 'Delete', exact: true })).toBeVisible()
+        await expect(deletePasskeyButtons(page)).toBeVisible()
       } finally {
         await teardownVirtualAuthenticator(cdpSession, authenticatorId)
       }
@@ -241,12 +242,12 @@ test.describe('Passkey - Settings', () => {
       await registerPasskeyFromSettings(page)
       await waitForVirtualPasskey(cdpSession, authenticatorId)
 
-      const passkeysContainer = page.getByRole('heading', { name: 'Passkeys' }).locator('..')
-      const deleteButtons = passkeysContainer.getByRole('button', { name: 'Delete', exact: true })
+      const deleteButtons = deletePasskeyButtons(page)
       await expect(deleteButtons).toHaveCount(1)
 
       await deleteButtons.first().click()
-      await expectNotification(page, 'Passkey deleted successfully')
+      await confirm(page, 'Delete passkey')
+      await expectNotification(page, 'Passkey deleted')
       await expect(page.getByText('No passkeys registered yet.')).toBeVisible()
     } finally {
       await teardownVirtualAuthenticator(cdpSession, authenticatorId)
@@ -269,15 +270,15 @@ test.describe('Passkey - Login', () => {
       await waitForVirtualPasskey(cdpSession, authenticatorId)
 
       await page.goto('/logout')
-      await expect(page.locator('header').getByText('Login')).toBeVisible({ timeout: 60_000 })
+      await expect(page.locator('header').getByText('Log in')).toBeVisible({ timeout: 60_000 })
 
       await page.goto('/dashboard')
-      const loginModal = page.getByRole('dialog', { name: 'Login' })
+      const loginModal = page.getByRole('dialog', { name: 'Log in' })
       await expect(loginModal).toBeVisible({ timeout: 30_000 })
       await loginModal.getByRole('button', { name: 'Passkey' }).click()
 
       await expect(loginModal).toBeHidden({ timeout: 60_000 })
-      await expect(page.locator('header').getByText('Login')).toBeHidden()
+      await expect(page.locator('header').getByText('Log in')).toBeHidden()
     } finally {
       await teardownVirtualAuthenticator(cdpSession, authenticatorId)
     }

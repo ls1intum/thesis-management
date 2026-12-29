@@ -1,57 +1,55 @@
-import type { IThesisGradeResult } from '@/thesis/requests/responses/thesis'
-import { Alert, Button, Modal, Stack, Text, TextInput } from '@mantine/core'
+import { Button, Message } from '@tumaet/ui-react'
+import { useForm, useStoredValues } from '@/core/hooks/form'
+import { ApiError } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
-import { useEffect, useState } from 'react'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
+import { Modal, ModalBody } from '@/core/ui/Modal'
+import { TextField } from '@/core/ui/TextField'
+import { RichTextField } from '@/core/ui/rich-text/RichTextField'
+import ThesisVisibilitySelect from '@/thesis/pages/ThesisPage/components/ThesisVisibilitySelect/ThesisVisibilitySelect'
 import {
   useLoadedThesisContext,
   useThesisUpdateAction,
 } from '@/thesis/providers/ThesisProvider/hooks'
-import { ApiError } from '@/core/requests/handler'
-import ThesisVisibilitySelect from '@/thesis/pages/ThesisPage/components/ThesisVisibilitySelect/ThesisVisibilitySelect'
-import { calculateGradeFromComponents } from '@/thesis/utils/grade'
+import type { IThesis, IThesisGradeResult } from '@/thesis/requests/responses/thesis'
+import { calculateGradeFromComponents, deviatesFromCalculatedGrade } from '@/thesis/utils/grade'
 
 interface ISubmitFinalGradeModalProps {
   opened: boolean
-  onClose: () => unknown
+  onClose: () => void
 }
 
-const SubmitFinalGradeModal = (props: ISubmitFinalGradeModalProps) => {
-  const { opened, onClose } = props
+const MAX_GRADE_LENGTH = 10
 
+const valuesOf = (thesis: IThesis) => ({
+  finalGrade: thesis.grade?.finalGrade ?? '',
+  feedback: thesis.grade?.feedback ?? '',
+  visibility: thesis.visibility,
+})
+
+/** Dialog to give or change the final grade. What is typed stays when the dialog is closed. */
+const SubmitFinalGradeModal = ({ opened, onClose }: ISubmitFinalGradeModalProps) => {
   const { thesis } = useLoadedThesisContext()
 
-  const [finalGrade, setFinalGrade] = useState('')
-  const [feedback, setFeedback] = useState('')
-  const [visibility, setVisibility] = useState(thesis.visibility)
+  const form = useForm({
+    initialValues: valuesOf(thesis),
+    validate: (values) => ({
+      finalGrade: values.finalGrade ? undefined : 'Enter the final grade.',
+    }),
+  })
+  const { reset, values } = form
+  const { finalGrade, feedback, visibility } = values
 
-  useEffect(() => {
-    setFinalGrade(thesis.grade?.finalGrade ?? '')
-    setFeedback(thesis.grade?.feedback ?? '')
-    setVisibility(thesis.visibility)
-  }, [thesis])
+  useStoredValues(valuesOf(thesis), reset)
 
   const gradeComponents = thesis.assessment?.gradeComponents ?? []
   const calculatedGrade =
     gradeComponents.length > 0 ? calculateGradeFromComponents(gradeComponents) : null
 
-  const finalGradeNum = parseFloat(finalGrade)
-  const deviationWarning =
-    calculatedGrade !== null &&
-    !isNaN(finalGradeNum) &&
-    Math.abs(finalGradeNum - calculatedGrade) > 0.3
-
-  const isEmpty = !finalGrade
-
   const [submitting, onGradeSubmit] = useThesisUpdateAction(async () => {
     const response = await doRequest<IThesisGradeResult>(`/v2/theses/${thesis.thesisId}/grade`, {
       method: 'POST',
       requiresAuth: true,
-      data: {
-        finalGrade,
-        finalFeedback: feedback,
-        visibility: visibility,
-      },
+      data: { finalGrade, finalFeedback: feedback, visibility },
     })
 
     if (response.ok) {
@@ -71,41 +69,51 @@ const SubmitFinalGradeModal = (props: ISubmitFinalGradeModalProps) => {
   }, 'Final Grade submitted successfully')
 
   return (
-    <Modal opened={opened} onClose={onClose} size='xl' title='Submit Final Grade'>
-      <Stack gap='md'>
-        <ThesisVisibilitySelect
+    <Modal
+      title={thesis.grade ? 'Edit final grade' : 'Add final grade'}
+      opened={opened}
+      onClose={onClose}
+      size='medium'
+      busy={submitting}
+      closeOnOutsideClick={false}
+    >
+      <ModalBody
+        onSubmit={form.onSubmit(onGradeSubmit)}
+        actions={
+          <>
+            <Button severity='secondary' variant='outlined' disabled={submitting} onClick={onClose}>
+              Cancel
+            </Button>
+            <Button type='submit' loading={submitting}>
+              Submit grade
+            </Button>
+          </>
+        }
+      >
+        <TextField
+          label='Final grade'
           required
-          label='Thesis Visibility'
-          value={visibility}
-          onChange={(e) => e && setVisibility(e)}
+          maxLength={MAX_GRADE_LENGTH}
+          hint={
+            calculatedGrade === null
+              ? undefined
+              : `The grade calculated from the assessment is ${calculatedGrade.toFixed(1)}.`
+          }
+          {...form.field('finalGrade')}
         />
-        {calculatedGrade !== null && (
-          <Text size='sm' c='dimmed'>
-            Calculated from assessment components: {calculatedGrade?.toFixed(1)}
-          </Text>
+        {deviatesFromCalculatedGrade(finalGrade, calculatedGrade) && (
+          <Message severity='warn'>
+            The final grade ({finalGrade}) is more than 0.3 away from the calculated grade (
+            {calculatedGrade?.toFixed(1)}).
+          </Message>
         )}
-        <TextInput
-          required
-          label='Final Grade'
-          value={finalGrade}
-          onChange={(e) => setFinalGrade(e.target.value)}
+        <RichTextField
+          label='Feedback'
+          hint='The student sees it on this page and in the email about the grade.'
+          {...form.field('feedback')}
         />
-        {deviationWarning && (
-          <Alert color='orange' title='Grade Deviation'>
-            The final grade ({finalGrade}) deviates from the calculated assessment grade (
-            {calculatedGrade?.toFixed(1)}) by more than 0.3.
-          </Alert>
-        )}
-        <DocumentEditor
-          label='Feedback (Visible to student)'
-          value={feedback}
-          onChange={(e) => setFeedback(e.target.value)}
-          editMode={true}
-        />
-        <Button loading={submitting} onClick={onGradeSubmit} disabled={isEmpty}>
-          Submit Grade
-        </Button>
-      </Stack>
+        <ThesisVisibilitySelect label='Visibility of the thesis' {...form.field('visibility')} />
+      </ModalBody>
     </Modal>
   )
 }

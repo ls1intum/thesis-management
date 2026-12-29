@@ -1,343 +1,282 @@
-import {
-  Modal,
-  Title,
-  Stack,
-  Group,
-  SegmentedControl,
-  Divider,
-  Flex,
-  ScrollArea,
-  Button,
-  Accordion,
-  Text,
-  Center,
-  NumberInput,
-  Tooltip,
-} from '@mantine/core'
-import { Calendar } from '@mantine/dates'
-import { useEffect, useState } from 'react'
-import dayjs from 'dayjs'
-import { CalendarBlankIcon } from '@phosphor-icons/react'
-import CollapsibleDateCard from '@/interview/pages/InterviewTopicOverviewPage/components/CollapsibleDateCard'
-import { useIsSmallerBreakpoint } from '@/core/hooks/theme'
-import type { IInterviewSlot } from '@/interview/requests/responses/interview'
-import { doRequest } from '@/core/requests/request'
-import { useParams } from 'react-router'
-import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
+import type { FormEvent } from 'react'
+import { useState } from 'react'
+import { Button, EmptyState } from '@tumaet/ui-react'
+import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import { doRequest } from '@/core/requests/request'
+import { Modal, ModalBody } from '@/core/ui/Modal'
+import { MonthCalendar } from '@/core/ui/MonthCalendar'
+import { NumberField } from '@/core/ui/NumberField'
+import { Segments } from '@/core/ui/Segments'
+import { formatDate, pluralize } from '@/core/utils/format'
+import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import { useInterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/hooks'
+import type { IInterviewSlot } from '@/interview/requests/responses/interview'
+import classes from './AddSlotsModal.module.css'
+import segments from './Segments.module.css'
+import { SlotDayEditor } from './SlotDayEditor'
+import type { ISlotLength, ISlotRange } from './slotRanges'
+import { buildSlotRanges, changeTimes, findOverlaps, isBlocking } from './slotRanges'
 
 interface IAddSlotsModalProps {
   slotModalOpen: boolean
   setSlotModalOpen: (open: boolean) => void
+  /** Slots per day, such as `2026-12-27`. */
   interviewSlotItems?: Record<string, IInterviewSlot[]>
 }
 
-const AddSlotsModal = ({
-  slotModalOpen,
-  setSlotModalOpen,
-  interviewSlotItems,
-}: IAddSlotsModalProps) => {
-  const { processId } = useParams<{ processId: string }>()
+const CUSTOM = 'custom'
+const MAX_DURATION = 240
 
-  //Show existing slots on selected dates or just selected dates
-  const [selected, setSelected] = useState<Date[]>(
-    interviewSlotItems ? Object.keys(interviewSlotItems).map((key) => new Date(key)) : [],
+const DURATIONS = [
+  ...['30', '45', '60', '90'].map((value) => ({ value, label: `${value} min` })),
+  { value: CUSTOM, label: 'Custom' },
+]
+
+const PAUSES = [
+  { value: '0', label: 'None' },
+  ...['5', '10', '15', '20', '30'].map((value) => ({ value, label: `${value} min` })),
+]
+
+/** Edits all slots of the interview process. Nothing changes before they are saved. */
+const AddSlotsModal = (props: IAddSlotsModalProps) => {
+  const { slotModalOpen, setSlotModalOpen, interviewSlotItems = {} } = props
+
+  return (
+    <Modal
+      title='Add or edit slots'
+      size='large'
+      opened={slotModalOpen}
+      onClose={() => setSlotModalOpen(false)}
+      closeOnOutsideClick={false}
+    >
+      <SlotsForm savedSlots={interviewSlotItems} onClose={() => setSlotModalOpen(false)} />
+    </Modal>
   )
+}
 
-  const [openDates, setOpenDates] = useState<string[]>(
-    interviewSlotItems
-      ? Object.keys(interviewSlotItems).map((key) => new Date(key).toDateString())
-      : [],
+interface ISlotsFormProps {
+  savedSlots: Record<string, IInterviewSlot[]>
+  onClose: () => void
+}
+
+const SlotsForm = ({ savedSlots, onClose }: ISlotsFormProps) => {
+  const { processId, fetchInterviewSlots } = useInterviewProcessContext()
+
+  // Days in the past are kept as well: the server deletes free slots that are not sent
+  const [savedDays] = useState<Record<string, ISlotRange[]>>(() =>
+    Object.fromEntries(
+      Object.entries(savedSlots).map(([day, slots]) => [day, buildSlotRanges(slots)]),
+    ),
   )
+  const [days, setDays] = useState(savedDays)
+  const hasChanges = JSON.stringify(days) !== JSON.stringify(savedDays)
+  const today = formatDate(new Date())
+  const [openDays, setOpenDays] = useState(() => Object.keys(savedSlots).filter((d) => d >= today))
 
-  const [modalSlots, setModalSlots] = useState<Record<string, IInterviewSlot[]>>(
-    interviewSlotItems ? { ...interviewSlotItems } : {},
-  )
+  const [durationChoice, setDurationChoice] = useState('30')
+  const [customDuration, setCustomDuration] = useState<number | null>(null)
+  const [pause, setPause] = useState('0')
+  const [showErrors, setShowErrors] = useState(false)
+  const [saving, setSaving] = useState(false)
 
-  useEffect(() => {
-    setSelected(
-      interviewSlotItems ? Object.keys(interviewSlotItems).map((key) => new Date(key)) : [],
-    )
-    setOpenDates(
-      interviewSlotItems
-        ? Object.keys(interviewSlotItems).map((key) => new Date(key).toDateString())
-        : [],
-    )
-    setModalSlots(interviewSlotItems ? { ...interviewSlotItems } : {})
-  }, [interviewSlotItems])
-
-  const isSmaller = useIsSmallerBreakpoint('sm')
-
-  const [duration, setDuration] = useState<number>(30) // in minutes
-  const [customDuration, setCustomDuration] = useState<boolean>(false)
-
-  const [breakDuration, setBreakDuration] = useState<number>(0) // in minutes
-
-  const dayHasBookedSlots = (date: string) => {
-    return modalSlots[date]?.filter((slot) => slot.bookedBy !== null).length > 0
+  const lengthOf = (choice: string, custom: number | null, minutes: string): ISlotLength => {
+    const duration = choice === CUSTOM ? (custom ?? 0) : Number(choice)
+    return { duration: duration <= MAX_DURATION ? duration : 0, pause: Number(minutes) }
   }
+  const length = lengthOf(durationChoice, customDuration, pause)
 
-  const handleSelect = (date: Date) => {
-    const isSelected = selected.some((s) => dayjs(s).isSame(date, 'day'))
-    if (isSelected) {
-      if (dayHasBookedSlots(date.toISOString().split('T')[0])) {
-        return
-      }
+  /** Ranges in which no slot had enough time get another chance. The others stay as they are. */
+  const applyLength = (next: ISlotLength) =>
+    setDays((prev) =>
+      Object.fromEntries(
+        Object.entries(prev).map(([day, ranges]) => [
+          day,
+          ranges.map((range) => (range.slots.length === 0 ? changeTimes(range, {}, next) : range)),
+        ]),
+      ),
+    )
 
-      setSelected((current) => current.filter((d) => !dayjs(d).isSame(date, 'day')))
-      setOpenDates((current) => current.filter((d) => d !== date.toDateString()))
+  const slots = Object.values(days).flatMap((ranges) => ranges.flatMap((range) => range.slots))
+  const overlaps = findOverlaps(slots)
+  const incompleteDays = Object.keys(days).filter((day) =>
+    days[day].some((range) => range.slots.length === 0),
+  )
+
+  const problem = isBlocking(overlaps)
+    ? 'Some slots overlap. Change their times before you save.'
+    : showErrors && incompleteDays.length > 0
+      ? `Complete or remove the slots without a valid time on ${incompleteDays.join(', ')}.`
+      : undefined
+
+  const toggleDay = (date: Date) => {
+    const day = formatDate(date)
+    if (day in days) {
+      setDays(({ [day]: _removed, ...others }) => others)
     } else {
-      setSelected((current) => [...current, date])
-      setOpenDates((current) => [...current, date.toDateString()])
+      setDays((prev) => ({ ...prev, [day]: [] }))
+      setOpenDays((prev) => [...prev, day])
     }
   }
 
-  const onClose = () => {
-    setSlotModalOpen(false)
-    setSelected(
-      interviewSlotItems ? Object.keys(interviewSlotItems).map((key) => new Date(key)) : [],
-    )
-    setOpenDates(
-      interviewSlotItems
-        ? Object.keys(interviewSlotItems).map((key) => new Date(key).toDateString())
-        : [],
-    )
+  const describeDay = (date: Date) => {
+    const day = formatDate(date)
+    const ranges = days[day]
+    const isBooked = ranges?.some(({ type }) => type === 'scheduled') ?? false
+    const count = ranges?.flatMap((range) => range.slots).length ?? 0
 
-    setCustomDuration(false)
-    setDuration(30)
-    setBreakDuration(0)
-    setModalSlots(interviewSlotItems ? { ...interviewSlotItems } : {})
+    return {
+      selected: Boolean(ranges),
+      disabled: day < today || isBooked,
+      description: isBooked
+        ? 'has booked slots and cannot be removed'
+        : count > 0
+          ? `${count} ${pluralize('slot', count)}`
+          : undefined,
+    }
   }
 
-  const [saveLoading, setSaveLoading] = useState(false)
+  const save = (event: FormEvent) => {
+    event.preventDefault()
+    setShowErrors(true)
+    if (isBlocking(overlaps) || incompleteDays.length > 0) {
+      setOpenDays((prev) => [...prev, ...incompleteDays])
+      return
+    }
 
-  const { fetchInterviewSlots } = useInterviewProcessContext()
-
-  const saveNewSlots = () => {
-    setSaveLoading(true)
+    setSaving(true)
     doRequest<IInterviewSlot[]>(
       `/v2/interview-process/interview-slots`,
       {
         method: 'POST',
         requiresAuth: true,
-        data: {
-          interviewProcessId: processId,
-          interviewSlots: Object.values(modalSlots).flat(),
-        },
+        data: { interviewProcessId: processId, interviewSlots: slots },
       },
       (res) => {
+        setSaving(false)
         if (res.ok) {
           onClose()
-          showSimpleSuccess('Interview slots added successfully')
+          showSimpleSuccess('Interview slots saved')
           fetchInterviewSlots()
         } else {
           showSimpleError(getApiResponseErrorMessage(res))
         }
-        setSaveLoading(false)
       },
     )
   }
 
-  const overlappingSlotsExist = () => {
-    const allSlots = Object.values(modalSlots).flat()
-    const sortedSlots = allSlots.sort(
-      (a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime(),
-    )
-
-    for (let i = 0; i < sortedSlots.length - 1; i++) {
-      const currentSlotEnd = new Date(sortedSlots[i].endDate).getTime()
-      const nextSlotStart = new Date(sortedSlots[i + 1].startDate).getTime()
-
-      if (currentSlotEnd > nextSlotStart) {
-        return true
-      }
-    }
-
-    return false
-  }
-
   return (
-    <Modal
-      centered
-      size='1000px'
-      opened={slotModalOpen}
-      onClose={() => {
-        onClose()
-      }}
-      title={<Title order={3}>Add Interview Slot</Title>}
-    >
-      <Stack gap={'2.5rem'} h={'70vh'}>
-        <Group justify='flex-start' align='center' gap={isSmaller ? '0.5rem' : '2rem'}>
-          <Stack gap={'0.25rem'}>
-            <Title order={6} c={'dimmed'}>
-              Interview Length
-            </Title>
-            <Group>
-              <SegmentedControl
-                data={['30min', '45min', '60min', '90min', 'Custom']}
-                onChange={(durationString) => {
-                  if (durationString === 'Custom') {
-                    setCustomDuration(true)
-                    return
-                  } else {
-                    setCustomDuration(false)
-                  }
-
-                  const durationValue = parseInt(durationString.replace('min', ''))
-                  setDuration(durationValue)
-                }}
-                defaultValue={[30, 45, 60, 90].includes(duration) ? `${duration}min` : 'Custom'}
-                color='primary'
-              />
-
-              {customDuration && (
-                <NumberInput
-                  value={duration}
-                  onChange={(value) => {
-                    if (value) {
-                      setDuration(typeof value === 'string' ? parseInt(value) : value)
-                    }
-                  }}
-                  min={0}
-                  max={240}
-                  placeholder='Duration'
-                  size='xs'
-                  w={75}
-                />
-              )}
-            </Group>
-          </Stack>
-          <Stack gap={'0.25rem'}>
-            <Title order={6} c={'dimmed'}>
-              Interview Breaks
-            </Title>
-            <Group>
-              <SegmentedControl
-                data={['0min', '5min', '10min', '15min', `20min`, '30min']}
-                onChange={(durationString) => {
-                  const durationValue = parseInt(durationString.replace('min', ''))
-                  setBreakDuration(durationValue)
-                }}
-                color='primary'
-              />
-            </Group>
-          </Stack>
-        </Group>
-
-        <Flex
-          h={'100%'}
-          w={'100%'}
-          direction={{ base: 'column', sm: 'row' }}
-          justify={'space-between'}
-          gap={{ base: '1rem', md: '2rem' }}
-          style={{ overflow: 'auto' }}
-        >
-          <Stack w={{ base: '100%', sm: 'fit-content' }} h={'100%'}>
-            <Title order={5}>Select Dates</Title>
-            <Center w={'100%'}>
-              <Calendar
-                minDate={new Date()}
-                getDayProps={(date) => {
-                  const isPast = dayjs(date).isBefore(dayjs(), 'day')
-                  return {
-                    disabled: isPast,
-                    selected: selected.some((s) => dayjs(s).isSame(date, 'day')),
-                    onClick: isPast ? undefined : () => handleSelect(new Date(date)),
-                  }
-                }}
-                highlightToday
-                size={'md'}
-                renderDay={(date) => {
-                  if (dayHasBookedSlots(date)) {
-                    const day = dayjs(date).date()
-                    return (
-                      <Tooltip label='Can not be removed, slots are already booked' withArrow>
-                        <div>{day}</div>
-                      </Tooltip>
-                    )
-                  } else {
-                    return undefined
-                  }
-                }}
-              />
-            </Center>
-          </Stack>
-          <Divider orientation='vertical' />
-          <Stack h={'100%'} flex={1}>
-            <Title order={5}>Create Slots</Title>
-            {selected.length === 0 ? (
-              <Center h={'100%'} mih={'250px'}>
-                <Stack justify='center' align='center' h={'100%'}>
-                  <CalendarBlankIcon size={40} />
-                  <Stack gap={'0.5rem'} justify='center' align='center'>
-                    <Title order={6}>No Date selected</Title>
-                    <Text c='dimmed'>Please select one or multiple dates in the calendar</Text>
-                  </Stack>
-                </Stack>
-              </Center>
-            ) : (
-              <ScrollArea h={'100%'} w={'100%'} type={'hover'} offsetScrollbars>
-                <Stack mih={'350px'} justify='space-between'>
-                  <Accordion
-                    chevronPosition='left'
-                    variant={'unstyled'}
-                    multiple
-                    value={openDates}
-                    onChange={setOpenDates}
-                  >
-                    {selected
-                      .sort((a, b) => a.getTime() - b.getTime())
-                      .map((date) => (
-                        <CollapsibleDateCard
-                          key={date.toDateString()}
-                          date={date}
-                          duration={duration}
-                          breakDuration={breakDuration}
-                          slots={modalSlots?.[date.toISOString().split('T')[0]]}
-                          addNewSlots={(newSlots: IInterviewSlot[]) => {
-                            setModalSlots((prev) => ({
-                              ...prev,
-                              [date.toISOString().split('T')[0]]: newSlots,
-                            }))
-                          }}
-                        />
-                      ))}
-                  </Accordion>
-                  {/*<Button
-                    variant='outline'
-                    size='xs'
-                    onClick={() => {
-                      setSameSlotsForAllDays(!sameSlotsForAllDays)
-                    }}
-                  >
-                    Same Slots for all days
-                  </Button>*/}
-                </Stack>
-              </ScrollArea>
-            )}
-          </Stack>
-        </Flex>
-
-        <Stack gap={'0.25rem'}>
-          {overlappingSlotsExist() && (
-            <Text c='orange' size='xs'>
-              Overlapping slots exist. Please adjust the slots before saving.
-            </Text>
+    <ModalBody
+      unsaved={hasChanges}
+      submitting={saving}
+      onSubmit={save}
+      actions={
+        <>
+          {problem && (
+            <p role='alert' className={classes.problem}>
+              {problem}
+            </p>
           )}
-          <Button
-            fullWidth
-            onClick={() => {
-              saveNewSlots()
-            }}
-            disabled={overlappingSlotsExist() || saveLoading}
-            loading={saveLoading}
-          >
-            Save Slots
+          <Button type='submit' loading={saving}>
+            Save slots
           </Button>
-        </Stack>
-      </Stack>
-    </Modal>
+        </>
+      }
+    >
+      <div className={classes.lengths}>
+        <LabeledItem
+          label='Interview length'
+          value={
+            <Segments
+              label='Interview length'
+              className={segments.wrap}
+              options={DURATIONS}
+              value={durationChoice}
+              onChange={(choice) => {
+                const custom = choice === CUSTOM ? length.duration || null : customDuration
+                setDurationChoice(choice)
+                setCustomDuration(custom)
+                applyLength(lengthOf(choice, custom, pause))
+              }}
+            />
+          }
+        />
+        {durationChoice === CUSTOM && (
+          <div className={classes.custom}>
+            <NumberField
+              label='Minutes'
+              min={1}
+              max={MAX_DURATION}
+              value={customDuration}
+              onChange={(custom) => {
+                setCustomDuration(custom)
+                applyLength(lengthOf(durationChoice, custom, pause))
+              }}
+              error={length.duration < 1 ? `Enter 1 to ${MAX_DURATION} minutes.` : undefined}
+            />
+          </div>
+        )}
+        <LabeledItem
+          label='Break between interviews'
+          value={
+            <Segments
+              label='Break between interviews'
+              className={segments.wrap}
+              options={PAUSES}
+              value={pause}
+              onChange={(minutes) => {
+                setPause(minutes)
+                applyLength(lengthOf(durationChoice, customDuration, minutes))
+              }}
+            />
+          }
+        />
+      </div>
+      <p className={classes.hint}>
+        Length and break apply to slots that you add, or whose times you change, from now on.
+      </p>
+      <div className={classes.editor}>
+        <div className={classes.column}>
+          <h3>Days</h3>
+          <MonthCalendar label='Days with interviews' dayProps={describeDay} onSelect={toggleDay} />
+          <p className={classes.hint}>
+            Choose the days on which interviews take place. Choosing a day again removes it with its
+            slots. Days with booked slots cannot be removed.
+          </p>
+        </div>
+        <div className={classes.column}>
+          <h3>Slots</h3>
+          {Object.keys(days).length === 0 && (
+            <EmptyState
+              variant='plain'
+              headingLevel={4}
+              title='No day chosen'
+              description='Choose one or more days in the calendar.'
+            />
+          )}
+          {Object.keys(days)
+            .sort()
+            .map((day) => (
+              <SlotDayEditor
+                key={day}
+                day={day}
+                ranges={days[day]}
+                onChange={(ranges) => setDays((prev) => ({ ...prev, [day]: ranges }))}
+                length={length}
+                overlaps={overlaps}
+                showErrors={showErrors}
+                open={openDays.includes(day)}
+                onOpenChange={(open) =>
+                  setOpenDays((prev) =>
+                    open ? [...prev, day] : prev.filter((other) => other !== day),
+                  )
+                }
+              />
+            ))}
+        </div>
+      </div>
+    </ModalBody>
   )
 }
+
 export default AddSlotsModal

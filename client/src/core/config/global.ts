@@ -74,8 +74,8 @@ export const GLOBAL_CONFIG: IGlobalConfig = {
   },
 
   topic_views_options: getEnvironmentVariable('TOPIC_VIEWS_OPTIONS', true) ?? {
-    OPEN: 'Open Topics',
-    PUBLISHED: 'Published Topics',
+    OPEN: 'Open topics',
+    PUBLISHED: 'Published theses',
   },
   research_groups_location: getEnvironmentVariable<Record<string, string>>(
     'RESEARCH_GROUPS_LOCATION',
@@ -112,7 +112,7 @@ export const GLOBAL_CONFIG: IGlobalConfig = {
 
   custom_data: getEnvironmentVariable<IGlobalConfig['custom_data']>('CUSTOM_DATA', true) ?? {
     GITHUB: {
-      label: 'Github Username',
+      label: 'GitHub username',
       required: false,
     },
   },

@@ -2,14 +2,6 @@ export type PartialNull<T> = {
   [P in keyof T]: T[P] | null
 }
 
-export function isNotEmptyUserList(group: 'student' | 'supervisor' | 'examiner') {
-  return (values: string[]) => {
-    if (values.length === 0) {
-      return `You must select at least one ${group}`
-    }
-  }
-}
-
 export function getHtmlTextLength(html: string | undefined) {
   if (!html) {
     return 0

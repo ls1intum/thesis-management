@@ -1,52 +1,24 @@
-import type { ButtonProps } from '@mantine/core'
-import { XCircle } from '@phosphor-icons/react'
-import ConfirmationButton from '@/core/components/ConfirmationButton/ConfirmationButton'
-import { doRequest } from '@/core/requests/request'
-import type { IThesis } from '@/thesis/requests/responses/thesis'
-import {
-  useLoadedThesisContext,
-  useThesisUpdateAction,
-} from '@/thesis/providers/ThesisProvider/hooks'
-import { isThesisClosed } from '@/thesis/utils/thesis'
+import { useState } from 'react'
+import { XCircleIcon } from '@phosphor-icons/react'
+import { Button } from '@tumaet/ui-react'
+import CloseThesisModal from './CloseThesisModal'
 
-/**
- * Closes the thesis (state DROPPED OUT) after a confirmation. Shown in the thesis page header and
- * on the configuration page, so supervisors find it without opening the configuration (#744).
- * Renders nothing for users who are not supervisors or when the thesis is already closed.
- */
-const CloseThesisButton = (props: Pick<ButtonProps, 'variant' | 'size'>) => {
-  const { thesis, access } = useLoadedThesisContext()
-
-  const [closing, onClose] = useThesisUpdateAction(async () => {
-    const response = await doRequest<IThesis>(`/v2/theses/${thesis.thesisId}`, {
-      method: 'DELETE',
-      requiresAuth: true,
-    })
-
-    if (response.ok) {
-      return response.data
-    } else {
-      throw new Error(`Failed to close thesis ${response.status}`)
-    }
-  }, 'Thesis closed successfully')
-
-  if (!access.supervisor || isThesisClosed(thesis)) {
-    return null
-  }
+/** Closes the thesis after a question. The same action is in the menu of the thesis page. */
+const CloseThesisButton = () => {
+  const [opened, setOpened] = useState(false)
 
   return (
-    <ConfirmationButton
-      confirmationText='Are you sure you want to close the thesis? This will set the thesis state to DROPPED OUT and cannot be undone.'
-      confirmationTitle='Close Thesis'
-      variant={props.variant ?? 'outline'}
-      size={props.size}
-      color='red'
-      leftSection={<XCircle />}
-      loading={closing}
-      onClick={onClose}
-    >
-      Close Thesis
-    </ConfirmationButton>
+    <>
+      <Button
+        variant='outlined'
+        severity='danger'
+        icon={<XCircleIcon />}
+        onClick={() => setOpened(true)}
+      >
+        Close thesis
+      </Button>
+      <CloseThesisModal opened={opened} onClose={() => setOpened(false)} />
+    </>
   )
 }
 

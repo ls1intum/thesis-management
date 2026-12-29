@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { renderWithProviders, screen, userEvent } from '@/../test/render'
-import EmailSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/EmailSettingsCard'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
+import SaveBar from '@/core/components/SaveBar/SaveBar'
+import type { IResearchGroupSettings } from '@/core/group/requests/responses/researchGroupSettings'
 import { doRequest } from '@/core/requests/request'
+import EmailSettingsCard from './EmailSettingsCard'
+import { testSettings } from './testSettings'
 
 vi.mock('@/core/requests/request', () => ({ doRequest: vi.fn() }))
 vi.mock('@/core/utils/notification', () => ({
@@ -10,243 +13,128 @@ vi.mock('@/core/utils/notification', () => ({
 }))
 
 const STORED_SIGNATURE = '<p>Kind regards,<br/>The Example Chair</p>'
+const WEEKLY = { applicationDigestEnabled: true, applicationDigestInterval: 'WEEKLY' } as const
+
+const onSaved = vi.fn()
+
+const renderCard = (changes: Partial<IResearchGroupSettings> = {}) => {
+  render(
+    <>
+      <EmailSettingsCard settings={testSettings(changes)} onSaved={onSaved} />
+      <SaveBar />
+    </>,
+  )
+  return userEvent.setup()
+}
+
+const saveButton = () => screen.getByRole('button', { name: 'Save changes' })
+const signature = () => screen.getByRole('textbox', { name: 'Email signature' })
+const digest = () => screen.getByRole('checkbox', { name: 'Send application digest' })
+
+/** The only request, which contains only what was changed. */
+const sentData = () => {
+  expect(doRequest).toHaveBeenCalledTimes(1)
+  return (vi.mocked(doRequest).mock.calls[0][1] as { data: Partial<IResearchGroupSettings> }).data
+}
 
 describe('EmailSettingsCard', () => {
   beforeEach(() => {
-    vi.mocked(doRequest).mockReset()
+    onSaved.mockReset()
+    vi.mocked(doRequest)
+      .mockReset()
+      .mockResolvedValue({
+        ok: true,
+        status: 200,
+        data: testSettings({ applicationDigestSettings: WEEKLY }),
+      } as never)
   })
 
   // The server replaces `emailSettings` as a unit. A save that leaves out the signature would
   // therefore clear the stored one.
-  test('sends the stored email signature back when only the notification email changes', async () => {
-    const user = userEvent.setup()
+  test('sends the stored signature back when only the address changes', async () => {
+    const user = renderCard({
+      emailSettings: {
+        applicationNotificationEmail: 'old@example.edu',
+        emailSignature: STORED_SIGNATURE,
+      },
+    })
 
-    renderWithProviders(
-      <EmailSettingsCard
-        researchgroupEmailSettings={{
-          applicationNotificationEmail: 'old@example.edu',
-          emailSignature: STORED_SIGNATURE,
-        }}
-        setResearchgroupEmailSettings={vi.fn()}
-      />,
-    )
+    const address = screen.getByRole('textbox', { name: 'Additional address for new applications' })
+    await user.clear(address)
+    await user.type(address, 'new@example.edu')
+    await user.click(saveButton())
 
-    const input = screen.getByRole('textbox', { name: /notification email/ })
-    await user.clear(input)
-    await user.type(input, 'new@example.edu')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    expect(doRequest).toHaveBeenCalledTimes(1)
-    const [, options] = vi.mocked(doRequest).mock.calls[0]
-    expect(options).toMatchObject({
-      method: 'POST',
-      data: {
-        emailSettings: {
-          applicationNotificationEmail: 'new@example.edu',
-          emailSignature: STORED_SIGNATURE,
-        },
+    expect(sentData()).toEqual({
+      emailSettings: {
+        applicationNotificationEmail: 'new@example.edu',
+        emailSignature: STORED_SIGNATURE,
       },
     })
   })
 
-  test('sends no signature when none is stored', async () => {
-    const user = userEvent.setup()
-
-    renderWithProviders(
-      <EmailSettingsCard
-        researchgroupEmailSettings={{ applicationNotificationEmail: 'old@example.edu' }}
-        setResearchgroupEmailSettings={vi.fn()}
-      />,
-    )
-
-    const input = screen.getByRole('textbox', { name: /notification email/ })
-    await user.clear(input)
-    await user.type(input, 'new@example.edu')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
-
-    const [, options] = vi.mocked(doRequest).mock.calls[0]
-    expect(options).toMatchObject({
-      data: { emailSettings: { applicationNotificationEmail: 'new@example.edu' } },
-    })
-    expect(
-      (options as { data: { emailSettings: { emailSignature?: unknown } } }).data.emailSettings
-        .emailSignature ?? null,
-    ).toBeNull()
-  })
-
   test('saves an edited signature, trimmed, with its line breaks', async () => {
-    const user = userEvent.setup()
-    renderWithProviders(
-      <EmailSettingsCard researchgroupEmailSettings={{}} setResearchgroupEmailSettings={vi.fn()} />,
-    )
+    const user = renderCard()
 
-    const signature = screen.getByRole('textbox', { name: /Email signature/ })
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
-    await user.type(signature, '  Kind regards,{Enter}Chair of Example Studies  ')
-    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
+    await user.type(signature(), '  Kind regards,{Enter}Chair of Example Studies  ')
+    await user.click(saveButton())
 
-    const [, options] = vi.mocked(doRequest).mock.calls[0]
-    expect(options).toMatchObject({
-      data: { emailSettings: { emailSignature: 'Kind regards,\nChair of Example Studies' } },
+    expect(sentData()).toEqual({
+      emailSettings: {
+        applicationNotificationEmail: null,
+        emailSignature: 'Kind regards,\nChair of Example Studies',
+      },
     })
   })
 
   test('clearing the signature restores the default', async () => {
-    const user = userEvent.setup()
-    renderWithProviders(
-      <EmailSettingsCard
-        researchgroupEmailSettings={{ emailSignature: 'Kind regards' }}
-        setResearchgroupEmailSettings={vi.fn()}
-      />,
-    )
+    const user = renderCard({ emailSettings: { emailSignature: 'Kind regards' } })
 
-    await user.clear(screen.getByRole('textbox', { name: /Email signature/ }))
-    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.clear(signature())
+    await user.click(saveButton())
 
-    const [, options] = vi.mocked(doRequest).mock.calls[0]
-    expect(
-      (options as { data: { emailSettings: { emailSignature: unknown } } }).data.emailSettings
-        .emailSignature,
-    ).toBeNull()
+    expect(sentData().emailSettings?.emailSignature).toBeNull()
   })
 
   test('rejects a signature longer than the server accepts', async () => {
-    const user = userEvent.setup()
-    renderWithProviders(
-      <EmailSettingsCard researchgroupEmailSettings={{}} setResearchgroupEmailSettings={vi.fn()} />,
-    )
+    const user = renderCard()
 
-    const signature = screen.getByRole('textbox', { name: /Email signature/ })
-    await user.click(signature)
+    await user.click(signature())
     await user.paste('x'.repeat(1001))
+    await user.click(saveButton())
 
-    expect(await screen.findByText(/under 1000 characters/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(await screen.findByText(/at most 1000 characters/)).toBeInTheDocument()
+    expect(doRequest).not.toHaveBeenCalled()
   })
 
-  describe('application digest', () => {
-    test('is off by default and saves the chosen interval when switched on', async () => {
-      const user = userEvent.setup()
-      renderWithProviders(
-        <EmailSettingsCard
-          researchgroupEmailSettings={{ emailSignature: STORED_SIGNATURE }}
-          setResearchgroupEmailSettings={vi.fn()}
-          setApplicationDigestSettings={vi.fn()}
-        />,
-      )
+  test('saves the digest with the chosen interval and passes it to the page', async () => {
+    const user = renderCard()
 
-      const digestSwitch = screen.getByRole('switch', { name: 'Send application digest' })
-      expect(digestSwitch).not.toBeChecked()
-      expect(screen.queryByText('Digest interval')).not.toBeInTheDocument()
+    expect(digest()).not.toBeChecked()
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument()
 
-      await user.click(digestSwitch)
-      expect(screen.getByText('Digest interval')).toBeInTheDocument()
-      await user.click(screen.getByRole('radio', { name: 'Weekly' }))
-      await user.click(screen.getByRole('button', { name: 'Save' }))
+    await user.click(digest())
+    await user.click(screen.getByRole('radio', { name: 'Every Monday' }))
+    await user.click(saveButton())
 
-      expect(doRequest).toHaveBeenCalledTimes(1)
-      const [, options] = vi.mocked(doRequest).mock.calls[0]
-      expect(options).toMatchObject({
-        method: 'POST',
-        data: {
-          emailSettings: { emailSignature: STORED_SIGNATURE },
-          applicationDigestSettings: {
-            applicationDigestEnabled: true,
-            applicationDigestInterval: 'WEEKLY',
-          },
-        },
-      })
-    })
+    expect(sentData().applicationDigestSettings).toEqual(WEEKLY)
+    await waitFor(() =>
+      expect(onSaved).toHaveBeenCalledWith(
+        expect.objectContaining({ applicationDigestSettings: WEEKLY }),
+      ),
+    )
+  })
 
-    test('shows the stored setting and keeps the interval when switched off', async () => {
-      const user = userEvent.setup()
-      renderWithProviders(
-        <EmailSettingsCard
-          researchgroupEmailSettings={{}}
-          setResearchgroupEmailSettings={vi.fn()}
-          applicationDigestSettings={{
-            applicationDigestEnabled: true,
-            applicationDigestInterval: 'WEEKLY',
-          }}
-          setApplicationDigestSettings={vi.fn()}
-        />,
-      )
+  test('keeps the interval when the digest is switched off', async () => {
+    const user = renderCard({ applicationDigestSettings: WEEKLY })
 
-      const digestSwitch = screen.getByRole('switch', { name: 'Send application digest' })
-      expect(digestSwitch).toBeChecked()
-      expect(screen.getByRole('radio', { name: 'Weekly' })).toBeChecked()
-      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(screen.getByRole('radio', { name: 'Every Monday' })).toBeChecked()
+    await user.click(digest())
+    await user.click(saveButton())
 
-      await user.click(digestSwitch)
-      await user.click(screen.getByRole('button', { name: 'Save' }))
-
-      const [, options] = vi.mocked(doRequest).mock.calls[0]
-      expect(options).toMatchObject({
-        data: {
-          applicationDigestSettings: {
-            applicationDigestEnabled: false,
-            applicationDigestInterval: 'WEEKLY',
-          },
-        },
-      })
-    })
-
-    test('is left alone when only the other email settings change', async () => {
-      const user = userEvent.setup()
-      renderWithProviders(
-        <EmailSettingsCard
-          researchgroupEmailSettings={{}}
-          setResearchgroupEmailSettings={vi.fn()}
-          applicationDigestSettings={{
-            applicationDigestEnabled: true,
-            applicationDigestInterval: 'DAILY',
-          }}
-          setApplicationDigestSettings={vi.fn()}
-        />,
-      )
-
-      await user.type(screen.getByRole('textbox', { name: /Email signature/ }), 'Kind regards')
-      await user.click(screen.getByRole('button', { name: 'Save' }))
-
-      const [, options] = vi.mocked(doRequest).mock.calls[0]
-      expect((options as { data: Record<string, unknown> }).data).not.toHaveProperty(
-        'applicationDigestSettings',
-      )
-    })
-
-    test('passes the saved digest settings to the page', async () => {
-      const user = userEvent.setup()
-      const setApplicationDigestSettings = vi.fn()
-      vi.mocked(doRequest).mockImplementation((_url, _options, callback) => {
-        callback?.({
-          ok: true,
-          status: 200,
-          headers: {},
-          data: {
-            emailSettings: {},
-            applicationDigestSettings: {
-              applicationDigestEnabled: true,
-              applicationDigestInterval: 'DAILY',
-            },
-          },
-        } as never)
-        return () => undefined
-      })
-      renderWithProviders(
-        <EmailSettingsCard
-          researchgroupEmailSettings={{}}
-          setResearchgroupEmailSettings={vi.fn()}
-          setApplicationDigestSettings={setApplicationDigestSettings}
-        />,
-      )
-
-      await user.click(screen.getByRole('switch', { name: 'Send application digest' }))
-      await user.click(screen.getByRole('button', { name: 'Save' }))
-
-      expect(setApplicationDigestSettings).toHaveBeenCalledWith({
-        applicationDigestEnabled: true,
-        applicationDigestInterval: 'DAILY',
-      })
+    expect(sentData().applicationDigestSettings).toEqual({
+      ...WEEKLY,
+      applicationDigestEnabled: false,
     })
   })
 })

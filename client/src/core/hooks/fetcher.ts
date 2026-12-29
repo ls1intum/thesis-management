@@ -5,6 +5,7 @@ import { showSimpleError } from '@/core/utils/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import type { ITopic, ITopicOverview, TopicState } from '@/core/topic/requests/responses/topic'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import type { IApplicationLimit } from '@/core/application/requests/responses/applicationLimit'
 
 export function useThesis(thesisId: string | undefined) {
@@ -61,43 +62,35 @@ export function useTopic(topicId: string | undefined) {
   return topic
 }
 
-/**
- * Loads a stored PDF once. Returns whether it is still loading or could not be loaded, so that a form
- * does not take it for removed.
- */
-export function useApiPdfFile(
+/** A document the server may have already: not loaded yet, not available at the moment, or none at all. */
+export type StoredFile = File | 'loading' | 'failed' | undefined
+
+/** Loads a stored PDF once, so a form can show it and send it again. Without address there is no file. */
+export function useStoredPdf(
   url: string | undefined,
   filename: string,
-  onLoad: (data: File) => unknown,
-): 'loading' | 'failed' | undefined {
+  onLoad: (file: StoredFile) => unknown,
+) {
   // Saving the form changes what the server has, but the form knows that file already
   const [initialUrl] = useState(url)
-  const [state, setState] = useState<'loading' | 'failed' | undefined>(url ? 'loading' : undefined)
 
   useEffect(() => {
     if (initialUrl) {
       return doRequest<Blob>(
         initialUrl,
-        {
-          method: 'GET',
-          requiresAuth: true,
-          responseType: 'blob',
-        },
+        { method: 'GET', requiresAuth: true, responseType: 'blob' },
         (response) => {
           if (response.ok) {
             onLoad(new File([response.data], filename, { type: 'application/pdf' }))
           } else {
             showSimpleError(getApiResponseErrorMessage(response))
+            onLoad(response.status === 404 ? undefined : 'failed')
           }
-          // Without the file on the server (404), there is nothing that could get lost
-          setState(response.ok || response.status === 404 ? undefined : 'failed')
         },
       )
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the file is loaded once
   }, [initialUrl])
-
-  return state
 }
 
 // Without states, the server returns the open topics.
@@ -158,4 +151,27 @@ export function useApplicationLimit(researchGroupId: string | undefined) {
   }, [researchGroupId])
 
   return limit
+}
+
+/** All research groups, for people who are not logged in as well. `undefined` while they are loading. */
+export function useResearchGroups() {
+  const [researchGroups, setResearchGroups] = useState<ILightResearchGroup[]>()
+
+  useEffect(
+    () =>
+      doRequest<ILightResearchGroup[]>(
+        '/v2/research-groups/light',
+        { method: 'GET', requiresAuth: false, params: { search: '' } },
+        (response) => {
+          if (!response.ok) {
+            showSimpleError(getApiResponseErrorMessage(response))
+          }
+
+          setResearchGroups(response.ok ? response.data : [])
+        },
+      ),
+    [],
+  )
+
+  return researchGroups
 }

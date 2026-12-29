@@ -100,7 +100,7 @@ test.describe('Profile picture prompt', () => {
     })
 
     const uploadRequest = page.waitForResponse(isPostTo('/v2/user-info/avatar'))
-    await page.getByRole('button', { name: 'Save Avatar' }).click()
+    await page.getByRole('button', { name: 'Use this picture' }).click()
 
     const response = await uploadRequest
     expect(response.ok()).toBe(true)

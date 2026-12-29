@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import ActiveSessions from '@/core/admin/pages/SettingsPage/components/ActiveSessions/ActiveSessions'
 import { doRequest } from '@/core/requests/request'
 
@@ -36,7 +36,7 @@ describe('ActiveSessions', () => {
   test('lists the sessions and marks the current one without an end button', async () => {
     vi.mocked(doRequest).mockResolvedValue(sessionsResponse([current, other]) as never)
 
-    renderWithProviders(<ActiveSessions />)
+    render(<ActiveSessions />)
 
     expect(await screen.findByText('Chrome on macOS')).toBeInTheDocument()
     expect(screen.getByText('Safari on iOS')).toBeInTheDocument()
@@ -51,7 +51,7 @@ describe('ActiveSessions', () => {
       .mockResolvedValueOnce({ ok: true, status: 204, data: undefined } as never)
       .mockResolvedValueOnce(sessionsResponse([current]) as never)
 
-    renderWithProviders(<ActiveSessions />)
+    render(<ActiveSessions />)
     await user.click(await screen.findByRole('button', { name: /^End session/ }))
 
     await waitFor(() => expect(screen.queryByText('Safari on iOS')).not.toBeInTheDocument())
@@ -68,7 +68,7 @@ describe('ActiveSessions', () => {
       .mockResolvedValueOnce({ ok: true, status: 204, data: undefined } as never)
       .mockResolvedValueOnce(sessionsResponse([current]) as never)
 
-    renderWithProviders(<ActiveSessions />)
+    render(<ActiveSessions />)
     await user.click(await screen.findByRole('button', { name: 'End all other sessions' }))
 
     await waitFor(() =>
@@ -85,7 +85,7 @@ describe('ActiveSessions', () => {
   test('tolerates missing optional fields', async () => {
     vi.mocked(doRequest).mockResolvedValue(sessionsResponse([{ id: 'x' }]) as never)
 
-    renderWithProviders(<ActiveSessions />)
+    render(<ActiveSessions />)
 
     expect(await screen.findByText('Unknown device')).toBeInTheDocument()
   })
@@ -97,7 +97,7 @@ describe('ActiveSessions', () => {
       data: undefined,
     } as never)
 
-    renderWithProviders(<ActiveSessions />)
+    render(<ActiveSessions />)
 
     expect(await screen.findByText(/could not be loaded/)).toBeInTheDocument()
     expect(screen.queryByText('No active sessions found.')).not.toBeInTheDocument()

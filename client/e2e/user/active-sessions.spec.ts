@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { SERVER_ORIGIN, loginWithApi, logoutWithApi, navigateTo } from '../helpers'
+import { SERVER_ORIGIN, loginWithApi, logoutWithApi, navigateTo, toast } from '../helpers'
 
 // A browser family and system that no other spec presents, so the row of the second device can be told apart
 // from the sessions of the same seed user that other specs hold in parallel.
@@ -30,18 +30,14 @@ test.describe('Active sessions', () => {
       await expect(myPage.getByText('This device', { exact: true })).toBeVisible()
       // sessions are listed oldest first, so the newest matching row is the one created above
       const otherDevice = myPage
-        .locator('.mantine-Paper-root', { hasText: LINUX_FIREFOX_LABEL })
+        .getByRole('listitem')
+        .filter({ hasText: LINUX_FIREFOX_LABEL })
         .last()
       await expect(otherDevice).toBeVisible()
 
       await otherDevice.getByRole('button', { name: 'End session' }).click()
 
-      await expect(
-        myPage
-          .locator('.mantine-Notification-description')
-          .filter({ hasText: 'Session ended.' })
-          .last(),
-      ).toBeVisible({ timeout: 15_000 })
+      await expect(toast(myPage, 'Session ended')).toBeVisible({ timeout: 15_000 })
       expect((await other.request.get(`${SERVER_ORIGIN}/api/v2/auth/session`)).status()).toBe(401)
       expect((await mine.request.get(`${SERVER_ORIGIN}/api/v2/auth/session`)).status()).toBe(200)
     } finally {

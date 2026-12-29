@@ -2,9 +2,9 @@ import { test, expect, type Page } from '@playwright/test'
 import {
   authStatePath,
   navigateTo,
-  expandAccordion,
   hideDevServerOverlay,
   createAbstractTestPdfBuffer,
+  uploadInDialog,
 } from '../helpers'
 
 // Seeded thesis in WRITING state owned by the "student" user (same thesis the
@@ -16,27 +16,13 @@ const THESIS_1_URL = `/theses/${THESIS_1_ID}`
 const EXTRACTED = /comprehensive evaluation of automated review systems/i
 
 async function uploadThesisPdf(page: Page) {
-  await expandAccordion(page, 'Thesis', page.getByText('Files').first())
-  await expandAccordion(page, 'Files', page.getByRole('button', { name: 'Upload Thesis' }))
-
-  const uploadThesisButton = page.getByRole('button', { name: 'Upload Thesis' })
-  await uploadThesisButton.scrollIntoViewIfNeeded()
-  await uploadThesisButton.click()
-
-  // Scope to the upload dialog by name: after upload the confirmation modal opens, so a bare
-  // getByRole('dialog') would match two dialogs.
-  const dialog = page.getByRole('dialog', { name: 'File Upload' })
-  await expect(dialog).toBeVisible({ timeout: 10_000 })
-  await dialog.locator('input[type="file"]').setInputFiles({
+  // The seed data contains a thesis file, so this is a new version of it
+  await page.getByRole('button', { name: 'New version of Thesis' }).click()
+  await uploadInDialog(page, 'New version of Thesis', {
     name: 'thesis-with-abstract.pdf',
     mimeType: 'application/pdf',
     buffer: createAbstractTestPdfBuffer(),
   })
-
-  const uploadFileButton = dialog.getByRole('button', { name: 'Upload File' })
-  await expect(uploadFileButton).toBeEnabled({ timeout: 10_000 })
-  await uploadFileButton.click()
-  await expect(dialog).toBeHidden({ timeout: 10_000 })
 }
 
 test.describe('Abstract auto-extraction - Student', () => {
@@ -59,17 +45,20 @@ test.describe('Abstract auto-extraction - Student', () => {
     await expect(page.getByText(EXTRACTED)).toBeVisible({ timeout: 15_000 })
 
     // 2) Replace the abstract with a manual edit; a later upload must NOT overwrite it silently.
-    await page.getByRole('button', { name: 'Edit' }).first().click()
-    const abstractEditor = page
-      .locator('.mantine-InputWrapper-root', { hasText: 'Abstract' })
-      .locator('.ProseMirror')
-      .first()
+    await page.getByRole('button', { name: 'Edit details' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Edit details' })
+    const abstractEditor = dialog.getByRole('textbox', { name: 'Abstract', exact: true })
     await abstractEditor.click()
     await page.keyboard.press('ControlOrMeta+A')
     await page.keyboard.press('Backspace')
-    await abstractEditor.pressSequentially('A manually written abstract that must not be overwritten.')
-    await page.getByRole('button', { name: 'Save' }).click()
-    await expect(page.getByText(/manually written abstract that must not be overwritten/i)).toBeVisible({
+    await abstractEditor.pressSequentially(
+      'A manually written abstract that must not be overwritten.',
+    )
+    await dialog.getByRole('button', { name: 'Save details' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(
+      page.getByText(/manually written abstract that must not be overwritten/i),
+    ).toBeVisible({
       timeout: 10_000,
     })
 

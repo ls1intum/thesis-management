@@ -1,0 +1,46 @@
+@layer app {
+  .form {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  .note {
+    margin: 0 0 1rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  /* Not a part of the form above */
+  .otherActions {
+    min-width: 0;
+    margin: 1.5rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+    padding: 2.5rem 0 0;
+  }
+
+  .actions {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .actions > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding: 0.875rem 1.125rem;
+  }
+
+  .actions > li + li {
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .actions p {
+    flex: 1 1 18rem;
+    margin: 0;
+  }
+}

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo } from '../helpers'
+import { appears, authStatePath, navigateTo } from '../helpers'
 
 const draftTopicTitle = 'E2E Gap4: Closable Draft Topic'
 
@@ -11,7 +11,7 @@ test.describe.serial('Topic 7 - Edit then Close', () => {
     test.setTimeout(60_000)
 
     await navigateTo(page, '/topics')
-    await expect(page.getByRole('heading', { name: 'Manage Topics', exact: true })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Manage topics', exact: true })).toBeVisible({
       timeout: 30_000,
     })
 
@@ -19,32 +19,27 @@ test.describe.serial('Topic 7 - Edit then Close', () => {
     const row = page.locator('tr').filter({ hasText: openTopicTitlePattern }).first()
     await expect(row).toBeVisible({ timeout: 10_000 })
 
-    // Click the edit button — first ActionIcon in the row actions
-    const editButton = row.getByRole('button').first()
-    await editButton.click()
+    await row.getByRole('button', { name: /^Edit / }).click()
 
     // Verify modal opens with correct title
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible({ timeout: 10_000 })
-    await expect(dialog.getByRole('heading', { name: 'Edit Topic', exact: true })).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Edit topic', exact: true })).toBeVisible()
 
     // Verify the title field is pre-filled with the current topic title
-    const titleInput = dialog.getByLabel('Title')
-    await expect(titleInput).toBeVisible()
+    const titleInput = dialog.getByRole('textbox', { name: 'Title' })
+    await expect(titleInput).toBeVisible({ timeout: 10_000 })
     await expect(titleInput).toHaveValue(openTopicTitlePattern)
 
     // Verify other required fields are present in the modal
-    await expect(dialog.getByText('Thesis Types')).toBeVisible()
-    await expect(dialog.getByText('Problem Statement')).toBeVisible()
+    await expect(dialog.getByRole('combobox', { name: 'Thesis types' })).toBeVisible()
+    await expect(dialog.getByRole('textbox', { name: 'Problem statement' })).toBeVisible()
 
     // Change the title
     await titleInput.clear()
     await titleInput.fill('E2E Gap4: Edited Open Topic')
 
-    // Click "Save Changes" button
-    const saveButton = dialog.getByRole('button', { name: 'Save Changes' })
-    await expect(saveButton).toBeEnabled({ timeout: 10_000 })
-    await saveButton.click()
+    await dialog.getByRole('button', { name: 'Save changes' }).click()
 
     // Verify modal closes
     await expect(dialog).not.toBeVisible({ timeout: 15_000 })
@@ -64,22 +59,24 @@ test.describe.serial('Topic 7 - Edit then Close', () => {
     test.setTimeout(60_000)
 
     await navigateTo(page, '/topics')
-    await expect(page.getByRole('heading', { name: 'Manage Topics', exact: true })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Manage topics', exact: true })).toBeVisible({
       timeout: 30_000,
     })
 
-    const openTab = page.getByText('Open', { exact: true })
-    const closedTab = page.getByText('Closed', { exact: true })
+    const openTab = page.getByRole('button', { name: 'Open', exact: true })
+    const closedTab = page.getByRole('button', { name: 'Closed', exact: true })
 
     await openTab.click()
 
     // Find the row with the current title. Retries may re-enter after the edit already succeeded.
     const row = page.locator('tr').filter({ hasText: openTopicTitlePattern }).first()
-    const rowVisible = await row.isVisible({ timeout: 5_000 }).catch(() => false)
+    const rowVisible = await appears(row)
 
     if (!rowVisible) {
       await closedTab.click()
-      await expect(page.locator('tr').filter({ hasText: openTopicTitlePattern }).first()).toBeVisible({
+      await expect(
+        page.locator('tr').filter({ hasText: openTopicTitlePattern }).first(),
+      ).toBeVisible({
         timeout: 10_000,
       })
       return
@@ -87,28 +84,24 @@ test.describe.serial('Topic 7 - Edit then Close', () => {
 
     await expect(row).toBeVisible({ timeout: 10_000 })
 
-    // Click the close button — last ActionIcon in the row
-    const closeButton = row.getByRole('button').last()
-    await closeButton.click()
+    await row.getByRole('button', { name: /^More actions for / }).click()
+    await page.getByRole('menuitem', { name: 'Close topic' }).click()
 
     // Verify modal opens with correct title for non-draft topics
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible({ timeout: 10_000 })
-    await expect(dialog.getByRole('heading', { name: 'Close Topic', exact: true })).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Close topic', exact: true })).toBeVisible()
 
     // Verify confirmation text for non-draft topic (mentions rejecting applications)
-    await expect(dialog.getByText(/reject all applications/i)).toBeVisible()
+    await expect(dialog.getByText(/all open applications for this topic are rejected/i)).toBeVisible()
 
     // Verify Reason select is present (only for non-draft topics)
     const reasonInput = dialog.getByRole('combobox', { name: 'Reason' })
     await expect(reasonInput).toBeVisible()
 
-    // The form preselects the first reason, and a Mantine Select clears its value when the selected option is picked
-    // again. Pick a different option; Mantine renders them in a portal, so look them up on the page.
     await reasonInput.click()
-    await expect(page.getByRole('option').first()).toBeVisible({ timeout: 5_000 })
-    await page.getByRole('option').nth(1).click()
-    await expect(reasonInput).not.toHaveValue('')
+    await page.getByRole('option', { name: 'Topic is outdated' }).click()
+    await expect(reasonInput).toHaveText('Topic is outdated')
 
     // Verify "Notify Students" checkbox is present and check it
     const notifyCheckbox = dialog.getByRole('checkbox', { name: /Notify Students/i })
@@ -138,18 +131,18 @@ test.describe('Topic 8 - Close Draft', () => {
     test.setTimeout(60_000)
 
     await navigateTo(page, '/topics')
-    await expect(page.getByRole('heading', { name: 'Manage Topics', exact: true })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Manage topics', exact: true })).toBeVisible({
       timeout: 30_000,
     })
 
-    const draftTab = page.getByText('Draft', { exact: true })
-    const closedTab = page.getByText('Closed', { exact: true })
+    const draftTab = page.getByRole('button', { name: 'Draft', exact: true })
+    const closedTab = page.getByRole('button', { name: 'Closed', exact: true })
 
     await draftTab.click()
 
     // Find the draft topic row
     const row = page.locator('tr').filter({ hasText: draftTopicTitle }).first()
-    const rowVisible = await row.isVisible({ timeout: 5_000 }).catch(() => false)
+    const rowVisible = await appears(row)
 
     if (!rowVisible) {
       await closedTab.click()
@@ -161,17 +154,16 @@ test.describe('Topic 8 - Close Draft', () => {
 
     await expect(row).toBeVisible({ timeout: 10_000 })
 
-    // Click the close button
-    const closeButton = row.getByRole('button').last()
-    await closeButton.click()
+    await row.getByRole('button', { name: /^More actions for / }).click()
+    await page.getByRole('menuitem', { name: 'Close draft' }).click()
 
     // Verify modal opens with "Close Draft" title (not "Close Topic")
     const dialog = page.getByRole('dialog')
     await expect(dialog).toBeVisible({ timeout: 10_000 })
-    await expect(dialog.getByRole('heading', { name: 'Close Draft', exact: true })).toBeVisible()
+    await expect(dialog.getByRole('heading', { name: 'Close draft', exact: true })).toBeVisible()
 
     // Verify draft-specific confirmation text
-    await expect(dialog.getByText(/close this draft/i)).toBeVisible()
+    await expect(dialog.getByText('The draft moves to the closed topics.')).toBeVisible()
 
     // Verify that Reason select is NOT present for drafts
     await expect(dialog.getByRole('combobox', { name: 'Reason' })).toBeHidden()

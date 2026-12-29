@@ -8,7 +8,7 @@ const requestMock = vi.hoisted(() => ({ doRequest: vi.fn() }))
 vi.mock('@/core/requests/request', () => requestMock)
 vi.mock('@/core/utils/notification', () => ({ showSimpleError: vi.fn() }))
 
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
 import { AuthenticatedFilePreview } from '@/core/components/AuthenticatedFilePreview/AuthenticatedFilePreview'
 
 const respondWithFile = (content: BlobPart = '%PDF-1.4') => {
@@ -34,9 +34,7 @@ describe('AuthenticatedFilePreview', () => {
   test('opens a PDF in a full-screen view with the viewer toolbar', async () => {
     respondWithFile()
     const user = userEvent.setup()
-    renderWithProviders(
-      <AuthenticatedFilePreview url='/v2/files/cv' filename='cv.pdf' type='pdf' />,
-    )
+    render(<AuthenticatedFilePreview url='/v2/files/cv' filename='cv.pdf' type='pdf' />)
 
     await user.click(await screen.findByRole('button', { name: 'Full screen' }))
 
@@ -50,9 +48,7 @@ describe('AuthenticatedFilePreview', () => {
     respondWithFile()
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
     const user = userEvent.setup()
-    renderWithProviders(
-      <AuthenticatedFilePreview url='/v2/files/cv' filename='cv.pdf' type='pdf' />,
-    )
+    render(<AuthenticatedFilePreview url='/v2/files/cv' filename='cv.pdf' type='pdf' />)
 
     await user.click(await screen.findByRole('button', { name: 'Open in new tab' }))
 
@@ -61,9 +57,7 @@ describe('AuthenticatedFilePreview', () => {
 
   test('offers neither for a file the browser cannot show', async () => {
     respondWithFile()
-    renderWithProviders(
-      <AuthenticatedFilePreview url='/v2/files/archive' filename='archive.zip' type='any' />,
-    )
+    render(<AuthenticatedFilePreview url='/v2/files/archive' filename='archive.zip' type='any' />)
 
     await waitFor(() =>
       expect(screen.getByRole('button', { name: 'Download' })).toBeInTheDocument(),
@@ -81,7 +75,7 @@ describe('AuthenticatedFilePreview', () => {
     async (_, filename, type, content) => {
       respondWithFile(content)
       const open = vi.spyOn(window, 'open').mockReturnValue(null)
-      const { container } = renderWithProviders(
+      const { container } = render(
         <AuthenticatedFilePreview url='/v2/files/doc' filename={filename} type={type} />,
       )
 
@@ -96,9 +90,7 @@ describe('AuthenticatedFilePreview', () => {
 
   test('shows a real PNG image', async () => {
     respondWithFile(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0]))
-    renderWithProviders(
-      <AuthenticatedFilePreview url='/v2/files/doc' filename='photo.png' type='image' />,
-    )
+    render(<AuthenticatedFilePreview url='/v2/files/doc' filename='photo.png' type='image' />)
 
     expect(await screen.findByRole('button', { name: 'Open in new tab' })).toBeInTheDocument()
     expect(screen.getByRole('img', { name: 'photo.png' })).toBeInTheDocument()

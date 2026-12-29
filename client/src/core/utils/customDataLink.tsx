@@ -1,4 +1,3 @@
-import { Anchor, Text } from '@mantine/core'
 import type { ReactNode } from 'react'
 
 // GitHub username rules (from the GitHub UI):
@@ -46,14 +45,9 @@ export const renderCustomDataValue = (key: string, value: string): ReactNode => 
     return value
   }
 
-  // Wrap in a truncating Text so long URLs/usernames don't break the
-  // surrounding LabeledItem layout (which previously truncated string
-  // values via the Text branch in LabeledItem).
   return (
-    <Text fz='sm' truncate>
-      <Anchor href={href} target='_blank' rel='noopener noreferrer' inherit>
-        {value}
-      </Anchor>
-    </Text>
+    <a href={href} target='_blank' rel='noopener noreferrer'>
+      {value}
+    </a>
   )
 }

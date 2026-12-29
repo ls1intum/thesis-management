@@ -1,86 +1,83 @@
-import { Loader, Modal, Title, Group, Button } from '@mantine/core'
-import type { IIntervieweeLightWithNextSlot } from '@/interview/requests/responses/interview'
-import ApplicationReviewForm from '@/core/application/components/ApplicationReviewForm/ApplicationReviewForm'
-import type { IApplication } from '@/core/application/requests/responses/application'
-import { useEffect, useState } from 'react'
+import { useRef, useState } from 'react'
+import { CheckIcon, XIcon } from '@phosphor-icons/react'
+import { Button } from '@tumaet/ui-react'
+import { AcceptApplicationDialog } from '@/core/application/components/AcceptApplicationDialog/AcceptApplicationDialog'
+import { RejectApplicationDialog } from '@/core/application/components/RejectApplicationDialog/RejectApplicationDialog'
 import { useApplicationsContext } from '@/core/application/providers/ApplicationsProvider/hooks'
-import ApplicationRejectButton from '@/core/application/components/ApplicationRejectButton/ApplicationRejectButton'
-import { CheckIcon } from '@phosphor-icons/react/dist/ssr'
-import { XIcon } from '@phosphor-icons/react'
+import type { IApplication } from '@/core/application/requests/responses/application'
+import { Row } from '@/core/ui/Row'
+import type { IIntervieweeLightWithNextSlot } from '@/interview/requests/responses/interview'
 
 interface AcceptApplicantModalProps {
   interviewee: IIntervieweeLightWithNextSlot
+  /** Called after the application is accepted or rejected. */
   onAcceptSuccessfull?: () => void
 }
 
+/** Decision about somebody who was interviewed. */
 const AcceptApplicantModal = ({ interviewee, onAcceptSuccessfull }: AcceptApplicantModalProps) => {
-  const [application, setApplication] = useState<IApplication | null>(null)
-  const [modalOpen, setModalOpen] = useState(false)
-
   const { fetchApplication } = useApplicationsContext()
 
-  useEffect(() => {
-    const fetchData = async () => {
-      const app = await fetchApplication(interviewee.applicationId)
-      setApplication(app)
+  const [application, setApplication] = useState<IApplication>()
+  const [loading, setLoading] = useState<'accept' | 'reject'>()
+  const [dialog, setDialog] = useState<'accept' | 'reject'>()
+
+  // A button loses the focus while it is loading
+  const finalFocus = useRef<HTMLElement>(null)
+
+  const openDialog = async (next: 'accept' | 'reject', button: HTMLElement) => {
+    finalFocus.current = button
+    setLoading(next)
+    const loaded = await fetchApplication(interviewee.applicationId)
+    setLoading(undefined)
+
+    // Otherwise a message says why it could not be loaded
+    if (loaded) {
+      setApplication(loaded)
+      setDialog(next)
     }
-    void fetchData()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchApplication is recreated each render by the provider; effect should only re-run when applicationId changes
-  }, [interviewee.applicationId])
+  }
+
+  const dialogProps = { onClose: () => setDialog(undefined), finalFocus }
 
   return (
-    <Group>
+    <Row wrap>
       <Button
-        variant='outline'
-        size='xs'
-        leftSection={<CheckIcon size={16} />}
-        onClick={() => {
-          setModalOpen(true)
-        }}
-        color={'green'}
+        size='small'
+        variant='outlined'
+        icon={<CheckIcon />}
+        loading={loading === 'accept'}
+        onClick={(event) => void openDialog('accept', event.currentTarget)}
       >
-        Accept Applicant
+        Accept applicant
       </Button>
-
-      {application && (
-        <ApplicationRejectButton
-          application={application}
-          onUpdate={() => {
-            //TODO: SET State of interviewee
-            onAcceptSuccessfull?.()
-          }}
-          size='xs'
-          leftSection={<XIcon size={16} />}
-        >
-          Reject Applicant
-        </ApplicationRejectButton>
-      )}
-
-      <Modal
-        opened={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={<Title order={3}>Accept Applicant</Title>}
-        size={'xl'}
-        centered
+      <Button
+        size='small'
+        variant='outlined'
+        severity='danger'
+        icon={<XIcon />}
+        loading={loading === 'reject'}
+        onClick={(event) => void openDialog('reject', event.currentTarget)}
       >
-        {application ? (
-          <ApplicationReviewForm
+        Reject applicant
+      </Button>
+      {application && (
+        <>
+          <AcceptApplicationDialog
+            {...dialogProps}
             application={application}
-            onUpdate={() => {
-              //TODO: SET State of interviewee
-            }}
-            includeCommentSection={false}
-            acceptOnly={true}
-            onAcceptSuccessfull={() => {
-              setModalOpen(false)
-              onAcceptSuccessfull?.()
-            }}
+            opened={dialog === 'accept'}
+            onAccepted={() => onAcceptSuccessfull?.()}
           />
-        ) : (
-          <Loader />
-        )}
-      </Modal>
-    </Group>
+          <RejectApplicationDialog
+            {...dialogProps}
+            application={application}
+            opened={dialog === 'reject'}
+            onRejected={() => onAcceptSuccessfull?.()}
+          />
+        </>
+      )}
+    </Row>
   )
 }
 

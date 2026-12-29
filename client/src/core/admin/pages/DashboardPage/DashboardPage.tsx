@@ -1,121 +1,142 @@
 import { useState } from 'react'
-import { usePageTitle } from '@/core/hooks/theme'
+import { buttonAttributes, EmptyState } from '@tumaet/ui-react'
+import { Link } from 'react-router'
+import TaskList from '@/core/admin/pages/DashboardPage/components/TaskList/TaskList'
+import ApplicationModal from '@/core/application/components/ApplicationModal/ApplicationModal'
 import ApplicationsTable from '@/core/application/components/ApplicationsTable/ApplicationsTable'
-import ThesesTable from '@/thesis/components/ThesesTable/ThesesTable'
 import ApplicationsProvider from '@/core/application/providers/ApplicationsProvider/ApplicationsProvider'
-import ThesesProvider from '@/thesis/providers/ThesesProvider/ThesesProvider'
-import { Button, Center, Group, Stack, Title } from '@mantine/core'
 import type { IApplication } from '@/core/application/requests/responses/application'
 import { ApplicationState } from '@/core/application/requests/responses/application'
-import ThesesGanttChart from '@/thesis/components/ThesesGanttChart/ThesesGanttChart'
 import { useManagementAccess } from '@/core/hooks/authentication'
-import { Link } from 'react-router'
-import ApplicationModal from '@/core/application/components/ApplicationModal/ApplicationModal'
-import MyTasksSection from '@/core/admin/pages/DashboardPage/components/MyTasksSection/MyTasksSection'
-import { Pencil } from '@phosphor-icons/react'
+import { useLocalStorage } from '@/core/hooks/local-storage'
+import { usePageTitle } from '@/core/hooks/theme'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { Section } from '@/core/ui/Section'
+import { Segments } from '@/core/ui/Segments'
+import { Stack } from '@/core/ui/Stack'
+import ThesesGanttChart from '@/thesis/components/ThesesGanttChart/ThesesGanttChart'
+import ThesesTable from '@/thesis/components/ThesesTable/ThesesTable'
+import ThesesProvider from '@/thesis/providers/ThesesProvider/ThesesProvider'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
+
+/** Leaves the applications in sight. */
+const SHORT_LENGTH = 10
+
+const RUNNING_STATES = [
+  ThesisState.PROPOSAL,
+  ThesisState.WRITING,
+  ThesisState.SUBMITTED,
+  ThesisState.ASSESSED,
+  ThesisState.GRADED,
+]
 
 const DashboardPage = () => {
   usePageTitle('Dashboard')
 
-  const [application, setApplication] = useState<IApplication>()
-
   const managementAccess = useManagementAccess()
 
   return (
-    <Stack gap='md'>
-      <Title order={1}>Dashboard</Title>
-      <MyTasksSection />
+    <Stack className='tumaet-ui-root'>
+      <PageHeader title='Dashboard' />
+      <TaskList />
       <ThesesProvider
         hideIfEmpty
-        defaultStates={
-          managementAccess
-            ? [
-                ThesisState.PROPOSAL,
-                ThesisState.WRITING,
-                ThesisState.SUBMITTED,
-                ThesisState.ASSESSED,
-                ThesisState.GRADED,
-              ]
-            : undefined
-        }
         limit={200}
+        defaultStates={managementAccess ? RUNNING_STATES : undefined}
+        // Staff see what is due first, students their current thesis before the finished ones
+        defaultSort={{ column: 'endDate', direction: managementAccess ? 'asc' : 'desc' }}
       >
-        <Stack gap='xs'>
-          <Title order={2}>My Theses</Title>
-          {managementAccess ? <ThesesGanttChart /> : <ThesesTable />}
-        </Stack>
+        {managementAccess ? (
+          <SupervisedTheses />
+        ) : (
+          <Section title='My theses' flush>
+            <ThesesTable columns={['title', 'supervisors', 'state', 'deadline']} />
+          </Section>
+        )}
       </ThesesProvider>
       <ApplicationsProvider
-        hideIfEmpty={true}
+        hideIfEmpty
         limit={10}
         defaultTopics={[]}
         defaultStates={[]}
         emptyComponent={
-          !managementAccess ? (
-            <Stack>
-              <Title order={2} mb='sm'>
-                My Applications
-              </Title>
-              <Center>
-                <Button mb='md' component={Link} to='/applications/thesis'>
-                  New Application
-                </Button>
-              </Center>
-            </Stack>
-          ) : undefined
+          !managementAccess && (
+            <Section title='My applications'>
+              <EmptyState
+                variant='plain'
+                headingLevel={3}
+                title='No applications yet'
+                description='Apply for a topic or suggest your own.'
+                actions={
+                  <Link to='/submit-application' {...buttonAttributes({})}>
+                    New application
+                  </Link>
+                }
+              />
+            </Section>
+          )
         }
       >
-        <Stack gap='xs'>
-          <Title order={2}>My Applications</Title>
-          <ApplicationsTable
-            onApplicationClick={setApplication}
-            columns={[
-              'state',
-              'thesis_title',
-              'research_group',
-              'thesis_type',
-              'user',
-              'reviewed_at',
-              'created_at',
-              'actions',
-            ]}
-            extraColumns={{
-              actions: {
-                accessor: 'actions',
-                title: 'Actions',
-                textAlign: 'center',
-                noWrap: true,
-                width: 80,
-                render: (row) => (
-                  <Group
-                    preventGrowOverflow={false}
-                    justify='center'
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    {row.state === ApplicationState.NOT_ASSESSED && (
-                      <Button
-                        size='xs'
-                        component={Link}
-                        to={`/edit-application/${row.applicationId}`}
-                      >
-                        <Pencil />
-                      </Button>
-                    )}
-                  </Group>
-                ),
-              },
-            }}
-          />
-          <ApplicationModal
-            application={application}
-            onClose={() => setApplication(undefined)}
-            allowReviews={false}
-            allowEdit={true}
-          />
-        </Stack>
+        <OwnApplications />
       </ApplicationsProvider>
     </Stack>
+  )
+}
+
+const SupervisedTheses = () => {
+  const [storedView, setView] = useLocalStorage('dashboard_theses_view')
+  const view = storedView === 'timeline' ? 'timeline' : 'list'
+
+  return (
+    <Section
+      title='My theses'
+      flush={view === 'list'}
+      actions={
+        <Segments
+          label='View'
+          options={[
+            { value: 'list', label: 'List' },
+            { value: 'timeline', label: 'Timeline' },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+      }
+    >
+      {view === 'list' ? (
+        <ThesesTable
+          columns={['title', 'students', 'state', 'deadline']}
+          shortLength={SHORT_LENGTH}
+        />
+      ) : (
+        <ThesesGanttChart />
+      )}
+    </Section>
+  )
+}
+
+const OwnApplications = () => {
+  const [application, setApplication] = useState<IApplication>()
+
+  return (
+    <Section title='My applications' flush>
+      <ApplicationsTable
+        onOpen={setApplication}
+        columns={['title', 'state', 'researchGroup', 'type', 'reviewed', 'created']}
+        renderActions={(row) =>
+          row.state === ApplicationState.NOT_ASSESSED && (
+            <Link
+              to={`/edit-application/${row.applicationId}`}
+              aria-label={`Edit the application for ${row.thesisTitle ?? row.topic?.title}`}
+              {...buttonAttributes({ size: 'small', variant: 'outlined' })}
+            >
+              Edit
+            </Link>
+          )
+        }
+      />
+      <ApplicationModal application={application} onClose={() => setApplication(undefined)} />
+    </Section>
   )
 }
 

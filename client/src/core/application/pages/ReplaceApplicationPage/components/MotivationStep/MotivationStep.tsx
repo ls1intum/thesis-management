@@ -1,244 +1,213 @@
-import type { ITopic } from '@/core/topic/requests/responses/topic'
-import { isNotEmpty, useForm } from '@mantine/form'
-import { Accordion, Button, Select, Stack, TextInput } from '@mantine/core'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
 import { useEffect, useState } from 'react'
-import { doRequest } from '@/core/requests/request'
-import { showSimpleError } from '@/core/utils/notification'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import { DateInput } from '@mantine/dates'
-import { getHtmlTextLength } from '@/core/utils/validation'
-import { GLOBAL_CONFIG } from '@/core/config/global'
+import { Button } from '@tumaet/ui-react'
+import { Link } from 'react-router'
+import ApplicationLimitInfo from '@/core/application/components/ApplicationLimitInfo/ApplicationLimitInfo'
 import type { IApplication } from '@/core/application/requests/responses/application'
-import TopicAccordionItem from '@/core/topic/components/TopicAccordionItem/TopicAccordionItem'
-import { formatThesisType } from '@/core/utils/format'
-import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import { isApplicationLimitReached } from '@/core/application/requests/responses/applicationLimit'
+import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
+import { GLOBAL_CONFIG } from '@/core/config/global'
 import type { ILightResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import { useApplicationLimit } from '@/core/hooks/fetcher'
-import ApplicationLimitInfo from '@/core/application/components/ApplicationLimitInfo/ApplicationLimitInfo'
-import { isApplicationLimitReached } from '@/core/application/requests/responses/applicationLimit'
+import { useForm } from '@/core/hooks/form'
+import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import { doRequest } from '@/core/requests/request'
+import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import type { ITopic } from '@/core/topic/requests/responses/topic'
+import { DateField } from '@/core/ui/DateField'
+import { SearchSelectField } from '@/core/ui/SearchSelectField'
+import { Section } from '@/core/ui/Section'
+import { SelectField } from '@/core/ui/SelectField'
+import { Stack } from '@/core/ui/Stack'
+import { TextField } from '@/core/ui/TextField'
+import { RichTextField } from '@/core/ui/rich-text/RichTextField'
+import uiClasses from '@/core/ui/ui.module.css'
+import { formatThesisType } from '@/core/utils/format'
+import { showSimpleError } from '@/core/utils/notification'
+import { getHtmlTextLength } from '@/core/utils/validation'
+import classes from './MotivationStep.module.css'
+
+const MAX_TEXT_LENGTH = 1000
 
 interface IMotivationStepProps {
+  /** `undefined` for an own topic. */
   topic: ITopic | undefined
+  /** A submitted application that is edited. */
   application: IApplication | undefined
-  onComplete: () => unknown
+  /** The server validates this flag and records a consent timestamp (GDPR Art. 7(1)). */
   consentToPrivacyPolicy: boolean
-}
-
-interface IMotivationStepForm {
-  thesisTitle: string
-  researchGroupId: string
-  thesisType: string | null
-  desiredStartDate: Date | null
-  motivation: string
+  onComplete: () => unknown
 }
 
 const MotivationStep = (props: IMotivationStepProps) => {
-  const { topic, application, onComplete, consentToPrivacyPolicy } = props
+  const { application, onComplete, consentToPrivacyPolicy } = props
 
-  const [researchGroups, setResearchGroups] = useState<PaginationResponse<ILightResearchGroup>>()
-  const [loading, setLoading] = useState(false)
+  const topic = application?.topic ?? props.topic
+  // An application stays in its research group; a different group needs a new application
+  const fixedGroup = application?.researchGroup ?? topic?.researchGroup
+  const researchGroups = useGroupsForOwnTopics(!fixedGroup)
 
-  const mergedTopic = application?.topic ?? topic
+  const [initialValues] = useState(() => ({
+    thesisTitle: application?.thesisTitle ?? '',
+    researchGroupId: null as string | null,
+    thesisType: application?.thesisType ?? null,
+    desiredStartDate: (application
+      ? new Date(application.desiredStartDate)
+      : new Date()) as Date | null,
+    motivation: application?.motivation ?? '',
+  }))
 
-  const form = useForm<IMotivationStepForm>({
-    mode: 'controlled',
-    initialValues: {
-      thesisTitle: '',
-      researchGroupId: '',
-      thesisType: null,
-      desiredStartDate: new Date(),
-      motivation: '',
-    },
-    validateInputOnBlur: true,
-    validate: {
-      thesisTitle: (value) => {
-        if (!mergedTopic && !value) {
-          return 'Please state your suggested thesis title'
-        }
-      },
-      researchGroupId: isNotEmpty('Please select a research group'),
-      thesisType: isNotEmpty('Please state your thesis type'),
-      desiredStartDate: isNotEmpty('Please state your desired start date'),
-      motivation: (value) => {
-        if (!value) {
-          return 'Please state your motivation'
-        } else if (getHtmlTextLength(value) > 1000) {
-          return 'The maximum allowed number of characters is 1000'
-        }
-      },
-    },
+  const offeredTypes = topic?.thesisTypes ?? Object.keys(GLOBAL_CONFIG.thesis_types)
+  // The topic may have changed since the application was submitted
+  const submittedType = application?.thesisType
+  const thesisTypes =
+    submittedType && !offeredTypes.includes(submittedType)
+      ? [...offeredTypes, submittedType]
+      : offeredTypes
+
+  /** Where there is only one possibility, nobody has to choose. A choice for another topic may not fit any more. */
+  const groupOf = ({ researchGroupId }: typeof initialValues) =>
+    fixedGroup?.id ??
+    researchGroupId ??
+    (researchGroups?.length === 1 ? researchGroups[0].id : null)
+  const typeOf = ({ thesisType }: typeof initialValues) => {
+    if (thesisTypes.length === 1) {
+      return thesisTypes[0]
+    }
+    return thesisType && thesisTypes.includes(thesisType) ? thesisType : null
+  }
+
+  const form = useForm({
+    initialValues,
+    validate: (values) => ({
+      thesisTitle: topic || values.thesisTitle ? undefined : 'Enter a title for your topic.',
+      researchGroupId: groupOf(values) ? undefined : 'Choose a research group.',
+      thesisType: typeOf(values) ? undefined : 'Choose a thesis type.',
+      desiredStartDate: values.desiredStartDate ? undefined : 'Choose when you want to start.',
+      motivation: !values.motivation
+        ? 'Describe your motivation.'
+        : getHtmlTextLength(values.motivation) > MAX_TEXT_LENGTH
+          ? `Use at most ${MAX_TEXT_LENGTH} characters.`
+          : undefined,
+    }),
   })
 
-  useEffect(() => {
-    if (application) {
-      form.setValues({
-        motivation: application.motivation,
-        desiredStartDate: new Date(application.desiredStartDate),
-        thesisType: application.thesisType,
-        thesisTitle: application.thesisTitle ?? '',
-        researchGroupId: application.researchGroup.id,
-      })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable and `application` itself is captured via applicationId; rerunning on full application identity would loop
-  }, [application?.applicationId])
-
-  useEffect(() => {
-    if (mergedTopic) {
-      setResearchGroups({
-        content: mergedTopic.researchGroup ? [mergedTopic.researchGroup] : [],
-        totalPages: 1,
-        totalElements: mergedTopic.researchGroup ? 1 : 0,
-        last: true,
-        pageNumber: 0,
-        pageSize: -1,
-      })
-      form.setValues({ researchGroupId: mergedTopic.researchGroup.id })
-      return
-    }
-
-    setLoading(true)
-    return doRequest<PaginationResponse<ILightResearchGroup>>(
-      '/v2/research-groups',
-      {
-        method: 'GET',
-        requiresAuth: true,
-        params: {
-          page: 0,
-          limit: -1,
-        },
-      },
-      (res) => {
-        if (res.ok) {
-          setResearchGroups({
-            ...res.data,
-            content: res.data.content,
-          })
-
-          if ((res.data.content ?? []).length === 1) {
-            form.setValues({ researchGroupId: (res.data.content ?? [])[0].id })
-          }
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-
-          setResearchGroups({
-            content: [],
-            totalPages: 0,
-            totalElements: 0,
-            last: true,
-            pageNumber: 0,
-            pageSize: -1,
-          })
-        }
-        setLoading(false)
-      },
-    )
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-run when the merged topic changes
-  }, [mergedTopic])
-
-  const applicationLimit = useApplicationLimit(form.values.researchGroupId)
-  // An application cannot move to another research group and already counts towards its group's limit, so
-  // editing it is always possible.
+  const researchGroupId = groupOf(form.values)
+  const applicationLimit = useApplicationLimit(researchGroupId ?? undefined)
+  // An edited application already counts towards the limit of its group, so editing it is always possible
   const limitApplies = !application
   const limitReached = limitApplies && isApplicationLimitReached(applicationLimit)
 
-  const onSubmit = async (values: IMotivationStepForm) => {
-    setLoading(true)
-
-    try {
-      const response = await doRequest(
-        application ? `/v2/applications/${application.applicationId}` : '/v2/applications',
-        {
-          method: application ? 'PUT' : 'POST',
-          requiresAuth: true,
-          data: {
-            topicId: mergedTopic?.topicId,
-            researchGroupId: values.researchGroupId,
-            thesisTitle: values.thesisTitle || null,
-            thesisType: values.thesisType,
-            desiredStartDate: values.desiredStartDate,
-            motivation: values.motivation,
-            // Forward the consent state from UserInformationForm (step 1). The server validates
-            // this flag and records a consent timestamp (GDPR Art. 7(1)).
-            // On updates (PUT), the field is omitted because the server ignores it.
-            ...(application ? {} : { consentToPrivacyPolicy }),
-          },
+  const submit = async (values: typeof initialValues) => {
+    const response = await doRequest(
+      application ? `/v2/applications/${application.applicationId}` : '/v2/applications',
+      {
+        method: application ? 'PUT' : 'POST',
+        requiresAuth: true,
+        data: {
+          topicId: topic?.topicId,
+          researchGroupId: groupOf(values),
+          thesisTitle: topic && !application ? null : values.thesisTitle || null,
+          thesisType: typeOf(values),
+          desiredStartDate: values.desiredStartDate,
+          motivation: values.motivation,
+          // The server ignores the consent when an application is updated
+          ...(application ? {} : { consentToPrivacyPolicy }),
         },
-      )
+      },
+    )
 
-      if (response.ok) {
-        onComplete()
-      } else {
-        showSimpleError(getApiResponseErrorMessage(response))
-      }
-    } finally {
-      setLoading(false)
+    if (response.ok) {
+      onComplete()
+    } else {
+      showSimpleError(getApiResponseErrorMessage(response))
     }
   }
 
   return (
-    <form onSubmit={form.onSubmit((values) => onSubmit(values))}>
-      <Stack gap='md'>
-        {mergedTopic ? (
-          <Accordion variant='separated'>
-            <TopicAccordionItem topic={mergedTopic} />
-          </Accordion>
-        ) : (
-          <TextInput
-            label='Suggested Thesis Title'
-            required={true}
-            {...form.getInputProps('thesisTitle')}
+    <form onSubmit={(event) => void form.onSubmit(submit)(event)}>
+      <Section>
+        <Stack gap='md'>
+          <div className={uiClasses.fields}>
+            {topic ? (
+              <LabeledItem
+                label='Topic'
+                value={
+                  <Link to={`/topics/${topic.topicId}`} target='_blank'>
+                    {topic.title}
+                  </Link>
+                }
+              />
+            ) : (
+              <TextField
+                label='Thesis title'
+                hint='A working title for the topic you suggest'
+                required
+                {...form.field('thesisTitle')}
+              />
+            )}
+            {fixedGroup ? (
+              <LabeledItem label='Research group' value={fixedGroup.name} />
+            ) : (
+              <SearchSelectField
+                label='Research group'
+                placeholder='Choose'
+                required
+                options={(researchGroups ?? []).map(({ id, name }) => ({ value: id, label: name }))}
+                {...form.field('researchGroupId')}
+                value={researchGroupId}
+              />
+            )}
+          </div>
+          <ApplicationLimitInfo limit={applicationLimit} showLimitReached={limitApplies} />
+          <div className={uiClasses.fields}>
+            <SelectField
+              label='Thesis type'
+              placeholder='Choose'
+              required
+              options={thesisTypes.map((type) => ({ value: type, label: formatThesisType(type) }))}
+              {...form.field('thesisType')}
+              value={typeOf(form.values)}
+            />
+            <DateField label='Desired start date' required {...form.field('desiredStartDate')} />
+          </div>
+          <RichTextField
+            label='Motivation'
+            hint='Why do you want to write this thesis?'
+            required
+            maxLength={MAX_TEXT_LENGTH}
+            {...form.field('motivation')}
           />
-        )}
-        <Select
-          label='Research Group'
-          required
-          nothingFoundMessage={!loading ? 'Nothing found...' : 'Loading...'}
-          // An application stays in its research group; a different group needs a new application.
-          disabled={Boolean(mergedTopic) || Boolean(application)}
-          data={(researchGroups?.content ?? []).map((researchGroup: ILightResearchGroup) => ({
-            label: researchGroup.name,
-            value: researchGroup.id,
-          }))}
-          {...form.getInputProps('researchGroupId')}
-        />
-        <ApplicationLimitInfo limit={applicationLimit} showLimitReached={limitApplies} />
-        <Select
-          label='Thesis Type'
-          required={true}
-          data={(mergedTopic?.thesisTypes ?? Object.keys(GLOBAL_CONFIG.thesis_types)).map(
-            (thesisType) => ({
-              label: formatThesisType(thesisType),
-              value: thesisType,
-            }),
-          )}
-          {...form.getInputProps('thesisType')}
-        />
-        <DateInput
-          label='Desired Start Date'
-          valueFormat='YYYY-MM-DD'
-          required={true}
-          {...form.getInputProps('desiredStartDate')}
-          onChange={(date) => form.setFieldValue('desiredStartDate', date ? new Date(date) : null)}
-        />
-        <DocumentEditor
-          label='Motivation'
-          required={true}
-          editMode={true}
-          maxLength={1000}
-          {...form.getInputProps('motivation')}
-        />
-        <Button
-          type='submit'
-          ml='auto'
-          disabled={!form.isValid() || limitReached}
-          loading={loading}
-        >
-          {application ? 'Update Application' : 'Submit Application'}
-        </Button>
-      </Stack>
+          <div className={classes.actions}>
+            <Button type='submit' disabled={limitReached} loading={form.submitting}>
+              {application ? 'Save changes' : 'Submit application'}
+            </Button>
+          </div>
+        </Stack>
+      </Section>
     </form>
   )
+}
+
+/** `undefined` while they are loading. */
+const useGroupsForOwnTopics = (enabled: boolean) => {
+  const [groups, setGroups] = useState<ILightResearchGroup[]>()
+
+  useEffect(() => {
+    if (enabled) {
+      return doRequest<PaginationResponse<ILightResearchGroup>>(
+        '/v2/research-groups',
+        { method: 'GET', requiresAuth: true, params: { page: 0, limit: -1 } },
+        (response) => {
+          if (!response.ok) {
+            showSimpleError(getApiResponseErrorMessage(response))
+          }
+          setGroups(response.ok ? (response.data.content ?? []) : [])
+        },
+      )
+    }
+  }, [enabled])
+
+  return groups
 }
 
 export default MotivationStep

@@ -11,31 +11,17 @@ test.describe('Interview Workflow', () => {
     // Navigate directly to the interviewee assessment page
     await navigateTo(page, `/interviews/${INTERVIEW_PROCESS_ID}/interviewee/${INTERVIEWEE_ID}`)
 
-    // Wait for page to load with the interviewee name
-    await expect(page.getByRole('heading', { name: /Interview - Student4 User/i })).toBeVisible({
+    await expect(page.getByRole('heading', { name: /Interview with Student4 User/i })).toBeVisible({
       timeout: 15_000,
     })
+    const assessment = page.getByRole('region', { name: 'Assessment' })
+    await expect(assessment).toBeVisible()
 
-    // Verify "Interview Assessment" section title
-    await expect(page.getByRole('heading', { name: 'Interview Assessment' })).toBeVisible()
+    const score = assessment.getByRole('radio', { name: 'Great candidate' })
+    await score.check()
+    await expect(score).toBeChecked()
 
-    // Verify "Score" card title is visible
-    await expect(page.getByRole('heading', { name: 'Score', exact: true })).toBeVisible()
-
-    // Set score using SegmentedControl - click on "Great Candidate" (score 4)
-    await page.getByText('Great Candidate').click()
-
-    // Verify score selection registered — Mantine SegmentedControl sets data-active on the label
-    const scoreLabel = page
-      .getByText('Great Candidate')
-      .locator('xpath=ancestor::label[@data-active]')
-    await expect(scoreLabel).toBeVisible({ timeout: 5_000 })
-
-    // Verify "Interview Note" card title is visible
-    await expect(page.getByRole('heading', { name: 'Interview Note', exact: true })).toBeVisible()
-
-    // Fill interview note using the ProseMirror editor
-    const noteEditor = page.locator('.ProseMirror').first()
+    const noteEditor = assessment.getByRole('textbox', { name: 'Interview note' })
     await noteEditor.click()
     const modifier = process.platform === 'darwin' ? 'Meta' : 'Control'
     await page.keyboard.press(`${modifier}+a`)
@@ -43,76 +29,67 @@ test.describe('Interview Workflow', () => {
       'Good understanding of streaming concepts and anomaly detection methods.',
     )
 
-    // Wait for auto-save (debounced at 1000ms) — look for "Saved" indicator
-    await expect(page.getByText('Saved')).toBeVisible({ timeout: 10_000 })
+    // The assessment is saved by itself a moment after the last change
+    await expect(assessment.getByText('Saved', { exact: true })).toBeVisible({ timeout: 10_000 })
   })
 
-  test('examiner can open the add slot modal on interview process page', async ({ page }) => {
+  test('examiner can add slots in the dialog of the interview process', async ({ page }) => {
     await navigateTo(page, `/interviews/${INTERVIEW_PROCESS_ID}`)
 
-    // Wait for interview management page to load
-    await expect(page.getByRole('heading', { name: /interview management/i })).toBeVisible({
+    await expect(page.getByRole('heading', { name: 'Interview management' })).toBeVisible({
       timeout: 15_000,
-    })
-
-    // Verify interviewees section is visible
-    await expect(page.getByRole('heading', { name: 'Interviewees', exact: true })).toBeVisible({
-      timeout: 10_000,
     })
 
     // Seeded interviewees for process 1: student4 (NULL score) and student5 (scored 45)
-    await expect(page.getByText(/Student4/i).first()).toBeVisible({ timeout: 10_000 })
-    await expect(page.getByText(/Student5/i).first()).toBeVisible({ timeout: 10_000 })
-
-    // Click "Add Slot" button to open the modal
-    await page.getByRole('button', { name: /Add Slot|^Add$/i }).click()
-
-    // Modal should open with "Add Interview Slot" title
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible({ timeout: 5_000 })
-    await expect(dialog.getByText('Add Interview Slot')).toBeVisible()
-
-    // Verify Interview Length SegmentedControl is visible with all options
-    await expect(dialog.getByText('Interview Length')).toBeVisible()
-    await expect(dialog.getByText('30min').first()).toBeVisible()
-    await expect(dialog.getByText('45min').first()).toBeVisible()
-
-    // Verify "Select Dates" section is visible
-    await expect(dialog.getByText('Select Dates')).toBeVisible()
-
-    // Verify "Save Slots" button exists and is initially present
-    await expect(dialog.getByRole('button', { name: 'Save Slots' })).toBeVisible()
-
-    // Close modal via Cancel/close without saving
-    const closeButton = dialog
-      .getByRole('button', { name: 'Cancel' })
-      .or(dialog.locator('button.mantine-Modal-close'))
-    await closeButton.first().click()
-    await expect(dialog).not.toBeVisible({ timeout: 3_000 })
-  })
-
-  test('interview process page shows interview slots section', async ({ page }) => {
-    await navigateTo(page, `/interviews/${INTERVIEW_PROCESS_ID}`)
-
-    await expect(page.getByRole('heading', { name: /interview management/i })).toBeVisible({
-      timeout: 15_000,
-    })
-
-    // Should show the "Add Slot" button (examiner2 can add slots)
-    await expect(page.getByRole('button', { name: /Add Slot|^Add$/i })).toBeVisible({
+    const interviewees = page.getByRole('list', { name: 'Interviewees' })
+    await expect(interviewees.getByRole('link', { name: /Student4/i })).toBeVisible({
       timeout: 10_000,
     })
+    await expect(interviewees.getByRole('link', { name: /Student5/i })).toBeVisible()
 
-    // Should show Interviewees section header
+    await page.getByRole('button', { name: 'Add or edit slots' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Add or edit slots' })
+    await expect(dialog).toBeVisible({ timeout: 5_000 })
+
+    const lengths = dialog.getByRole('group', { name: 'Interview length' }).last()
+    await expect(lengths.getByRole('button', { name: '30 min' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await lengths.getByRole('button', { name: '45 min' }).click()
+
+    // The seeded slots are within the next days, so this day has none
+    const calendar = dialog.getByRole('group', { name: 'Days with interviews' })
+    await calendar.getByRole('button', { name: 'Next month' }).click()
+    await calendar.getByRole('button', { name: 'Next month' }).click()
+    const day = calendar.getByRole('button', { name: /^Wednesday/ }).nth(1)
+    await day.click()
+    await expect(day).toHaveAttribute('aria-pressed', 'true')
+
+    // It is the last one of the chosen days
+    await dialog.getByRole('button', { name: 'Add slot', exact: true }).last().click()
+    await dialog.getByRole('combobox', { name: 'Start time' }).last().fill('09:00')
+    await expect(dialog.getByText('09:00 - 09:45').last()).toBeVisible()
+    await expect(dialog.getByRole('button', { name: 'Save slots' })).toBeEnabled()
+
+    // Nothing is saved without the button
+    await dialog.getByRole('button', { name: 'Discard', exact: true }).click()
+    await expect(dialog).toBeHidden({ timeout: 3_000 })
+  })
+
+  test('interview process page shows slots and the states of interviewees', async ({ page }) => {
+    await navigateTo(page, `/interviews/${INTERVIEW_PROCESS_ID}`)
+
+    const slots = page.getByRole('region', { name: 'Interview slots' })
+    await expect(slots).toBeVisible({ timeout: 15_000 })
+    await expect(slots.getByRole('button', { name: 'Add or edit slots' })).toBeEnabled()
+    await expect(slots.getByRole('button', { name: 'Subscribe to calendar' })).toBeVisible()
+
     await expect(page.getByRole('heading', { name: 'Interviewees', exact: true })).toBeVisible()
 
-    // Should show filter tabs for interviewees (Mantine SegmentedControl)
-    const filterTabs = page.getByRole('radiogroup')
-    await expect(filterTabs).toBeVisible()
-    await expect(filterTabs.getByText('All')).toBeVisible()
-    await expect(filterTabs.getByText('Uncontacted')).toBeVisible()
-    await expect(filterTabs.getByText('Invited')).toBeVisible()
-    await expect(filterTabs.getByText('Scheduled')).toBeVisible()
-    await expect(filterTabs.getByText('Completed')).toBeVisible()
+    const states = page.getByRole('group', { name: 'State', exact: true })
+    for (const state of ['All', 'Uncontacted', 'Invited', 'Scheduled', 'Completed']) {
+      await expect(states.getByRole('button', { name: state, exact: true })).toBeVisible()
+    }
   })
 })

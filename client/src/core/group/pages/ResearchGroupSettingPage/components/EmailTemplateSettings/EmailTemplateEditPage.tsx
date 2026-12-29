@@ -1,35 +1,68 @@
-import { Button, Divider, Flex, Group, Paper, Stack, Text, TextInput, Title } from '@mantine/core'
-import { ArrowLeftIcon } from '@phosphor-icons/react'
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Button, Message } from '@tumaet/ui-react'
+import { useParams } from 'react-router'
+import NotFound from '@/core/components/NotFound/NotFound'
+import PageLoader from '@/core/components/PageLoader/PageLoader'
+import { useStoredForm } from '@/core/group/hooks/useStoredForm'
+import { useSaveBar } from '@/core/hooks/save-bar'
+import type { IEmailTemplate } from '@/core/group/requests/responses/emailtemplate'
+import { usePageTitle } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
-import type { IEmailTemplate } from '@/core/group/requests/responses/emailtemplate'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import { BackLink } from '@/core/ui/BackLink'
+import { Loading } from '@/core/ui/Loading'
+import { LoadingFailed } from '@/core/ui/LoadingFailed'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { Row } from '@/core/ui/Row'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
+import { TextField } from '@/core/ui/TextField'
+import uiClasses from '@/core/ui/ui.module.css'
 import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
-import EmailTextEditor from '@/core/group/pages/ResearchGroupSettingPage/components/EmailTemplateSettings/EmailTextEditor/EmailTextEditor'
-import DOMPurify from 'dompurify'
+import { EmailPreview } from './EmailPreview'
+import classes from './EmailTemplateSettings.module.css'
+import EmailTextEditor from './EmailTextEditor/EmailTextEditor'
+import { useTemplateVariables } from './useTemplateVariables'
+
+interface ITemplates {
+  defaultTemplate?: IEmailTemplate
+  /** Version of the research group, used instead of the default. */
+  groupTemplate?: IEmailTemplate
+}
+
+const valuesOf = (template: IEmailTemplate | undefined) => ({
+  subject: template?.subject ?? '',
+  bodyHtml: template?.bodyHtml ?? '',
+})
 
 const EmailTemplateEditPage = () => {
-  const navigate = useNavigate()
+  usePageTitle('Edit email template')
+
   const { researchGroupId, templateCase } = useParams<{
     researchGroupId: string
     templateCase: string
   }>()
 
-  const [defaultTemplate, setDefaultTemplate] = useState<IEmailTemplate | null>(null)
-  const [researchGroupTemplate, setResearchGroupTemplate] = useState<IEmailTemplate | null>(null)
-  const [editingTemplate, setEditingTemplate] = useState<IEmailTemplate | null>(null)
-  const [exampleText, setExampleText] = useState<string>('')
-  const [loading, setLoading] = useState<boolean>(true)
-  const [saving, setSaving] = useState<boolean>(false)
+  const [templates, setTemplates] = useState<ITemplates>()
+  const [failed, setFailed] = useState(false)
+  const [attempts, setAttempts] = useState(0)
+  /** The template that the form was filled with. */
+  const [source, setSource] = useState<IEmailTemplate>()
+
+  const form = useStoredForm(valuesOf(source), ({ subject }) => ({
+    subject: subject.trim() ? undefined : 'Enter a subject.',
+  }))
+  const { reset } = form
 
   useEffect(() => {
-    if (!templateCase) return
-    if (!researchGroupId) return
+    if (!templateCase || !researchGroupId) {
+      return
+    }
 
-    setLoading(true)
-    doRequest<PaginationResponse<IEmailTemplate>>(
+    setTemplates(undefined)
+    setFailed(false)
+    return doRequest<PaginationResponse<IEmailTemplate>>(
       '/v2/email-templates',
       {
         method: 'GET',
@@ -38,187 +71,177 @@ const EmailTemplateEditPage = () => {
           templateCases: templateCase,
           page: 0,
           limit: -1,
-          researchGroupId: researchGroupId,
+          researchGroupId,
         },
       },
       (res) => {
         if (res.ok) {
-          const currentDefault =
-            (res.data.content ?? []).find((template) => !template.researchGroup) ?? null
-          const currentResearchGroup =
-            (res.data.content ?? []).find((template) => Boolean(template.researchGroup)) ?? null
+          const content = res.data.content ?? []
+          const defaultTemplate = content.find((template) => !template.researchGroup)
+          const groupTemplate = content.find((template) => template.researchGroup)
 
-          setDefaultTemplate(currentDefault)
-          setResearchGroupTemplate(currentResearchGroup)
-          setEditingTemplate(currentResearchGroup ?? currentDefault)
+          setTemplates({ defaultTemplate, groupTemplate })
+          setSource(groupTemplate ?? defaultTemplate)
+          reset(valuesOf(groupTemplate ?? defaultTemplate))
         } else {
+          setFailed(true)
           showSimpleError(getApiResponseErrorMessage(res))
         }
-        setLoading(false)
       },
     )
-  }, [templateCase, researchGroupId])
+  }, [templateCase, researchGroupId, reset, attempts])
 
-  const deleteTemplate = () => {
-    if (!researchGroupTemplate) return
+  const { defaultTemplate, groupTemplate } = templates ?? {}
 
-    setLoading(true)
-    doRequest(
-      `/v2/email-templates/${researchGroupTemplate.id}`,
-      {
-        method: 'DELETE',
-        requiresAuth: true,
-      },
-      (res) => {
-        if (res.ok) {
-          showSimpleSuccess('Custom template deleted. Reverted to default template.')
-          setResearchGroupTemplate(null)
-          setEditingTemplate(defaultTemplate)
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-        setLoading(false)
-      },
-    )
+  // Both versions have the same variables. The default one stays when the other one is created or deleted.
+  const variables = useTemplateVariables((defaultTemplate ?? groupTemplate)?.id)
+
+  const showTemplate = (template: IEmailTemplate | undefined) => {
+    setSource(template)
+    reset(valuesOf(template))
   }
 
-  const saveChanges = () => {
-    if (!editingTemplate) return
+  const showsDefault = source === defaultTemplate && !form.isDirty
+  const showsSaved = source === (groupTemplate ?? defaultTemplate) && !form.isDirty
 
-    if (editingTemplate === defaultTemplate) {
-      deleteTemplate()
+  const deleteGroupTemplate = async (template: IEmailTemplate) => {
+    const response = await doRequest(`/v2/email-templates/${template.id}`, {
+      method: 'DELETE',
+      requiresAuth: true,
+    })
+
+    if (response.ok) {
+      setTemplates({ defaultTemplate })
+      showSimpleSuccess('Custom template deleted. Your research group uses the default template.')
+    } else {
+      showSimpleError(getApiResponseErrorMessage(response))
+    }
+  }
+
+  const save = async ({ subject, bodyHtml }: { subject: string; bodyHtml: string }) => {
+    if (!source) {
+      return
+    }
+    if (showsDefault) {
+      if (groupTemplate) {
+        await deleteGroupTemplate(groupTemplate)
+      }
       return
     }
 
-    setSaving(true)
-    const url = editingTemplate.researchGroup
-      ? `/v2/email-templates/${editingTemplate.id}`
-      : `/v2/email-templates`
-    const method = editingTemplate.researchGroup ? 'PUT' : 'POST'
-    const currentResearchGroupId = editingTemplate.researchGroup
-      ? editingTemplate.researchGroup.id
-      : researchGroupId
-
-    doRequest<IEmailTemplate>(
-      url,
+    const response = await doRequest<IEmailTemplate>(
+      source.researchGroup ? `/v2/email-templates/${source.id}` : '/v2/email-templates',
       {
-        method,
+        method: source.researchGroup ? 'PUT' : 'POST',
         requiresAuth: true,
         data: {
-          researchGroupId: currentResearchGroupId,
-          templateCase: editingTemplate.templateCase,
-          description: editingTemplate.description,
-          subject: editingTemplate.subject,
-          bodyHtml: editingTemplate.bodyHtml,
-          language: editingTemplate.language,
+          researchGroupId: source.researchGroup?.id ?? researchGroupId,
+          templateCase: source.templateCase,
+          description: source.description,
+          subject,
+          bodyHtml,
+          language: source.language,
         },
       },
-      (res) => {
-        if (res.ok) {
-          showSimpleSuccess('Email template updated successfully')
-          setResearchGroupTemplate(res.data.researchGroup ? res.data : null)
-          setEditingTemplate(res.data)
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-        setSaving(false)
-      },
+    )
+
+    if (response.ok) {
+      setTemplates({ defaultTemplate, groupTemplate: response.data })
+      setSource(response.data)
+      form.reset(valuesOf(response.data))
+      showSimpleSuccess('Email template saved')
+    } else {
+      showSimpleError(getApiResponseErrorMessage(response))
+    }
+  }
+
+  // Going back to the default template is a change as well, although nobody typed anything
+  const formProps = useSaveBar(
+    {
+      ...form,
+      isDirty: Boolean(source) && !showsSaved,
+      reset: () => showTemplate(groupTemplate ?? defaultTemplate),
+    },
+    save,
+  )
+
+  if (failed) {
+    return (
+      <div className={uiClasses.pageState}>
+        <LoadingFailed
+          title='The email template could not be loaded'
+          onRetry={() => setAttempts((count) => count + 1)}
+        />
+      </div>
     )
   }
 
-  if (loading) {
-    return <Text>Loading template...</Text>
+  if (!templates) {
+    return <PageLoader />
   }
 
-  if (!editingTemplate) {
-    return <Text>Template not found.</Text>
+  if (!source) {
+    return <NotFound />
   }
 
   return (
-    <Stack>
-      <Stack
-        gap='0.5rem'
-        styles={{
-          root: {
-            cursor: 'pointer',
-          },
-        }}
-        onClick={() => void navigate(`/research-groups/${researchGroupId}?setting=email-templates`)}
-      >
-        <Group align='center'>
-          <ArrowLeftIcon size={32} weight='bold' />
-          <Title>Edit Email Template</Title>
-        </Group>
-        <Title order={4} c='dimmed'>
-          {editingTemplate.subject}
-        </Title>
+    <Stack className='tumaet-ui-root'>
+      <Stack gap='sm'>
+        <BackLink to={`/research-groups/${researchGroupId}?setting=email-templates`}>
+          All email templates
+        </BackLink>
+        <PageHeader title='Edit email template' meta={source.description} />
       </Stack>
-
-      <Flex flex={1} w='100%' direction={{ base: 'column-reverse', md: 'row' }} gap='1rem'>
-        <Stack flex={1}>
-          <Title order={3}>Edit Template</Title>
-          <TextInput
-            label='Subject'
-            placeholder='Enter subject of your email...'
-            value={editingTemplate.subject ?? ''}
-            onChange={(event) => {
-              setEditingTemplate({
-                ...editingTemplate,
-                subject: event.currentTarget.value,
-              })
-            }}
-            mih={60}
-          />
-          <EmailTextEditor
-            editingTemplate={editingTemplate}
-            setEditingTemplate={setEditingTemplate}
-            stickyOffset={50}
-            setExampleText={setExampleText}
-          />
+      <form noValidate {...formProps}>
+        <Stack>
+          {groupTemplate && showsDefault && (
+            <Message severity='info'>
+              This is the default template. When you save it, the version of your research group is
+              deleted.
+            </Message>
+          )}
+          <div className={classes.columns}>
+            <Section title='Template'>
+              <Stack>
+                <TextField label='Subject' required {...form.field('subject')} />
+                {variables ? (
+                  <EmailTextEditor
+                    value={form.values.bodyHtml}
+                    onChange={form.field('bodyHtml').onChange}
+                    variables={variables}
+                  />
+                ) : (
+                  <Loading>Loading text</Loading>
+                )}
+              </Stack>
+            </Section>
+            <Section title='Preview'>
+              <Stack>
+                <p className={classes.description}>
+                  The preview uses example data. Real values are filled in when emails are sent.
+                </p>
+                <p className={classes.subject}>
+                  <span className={classes.subjectLabel}>Subject:</span>{' '}
+                  {form.values.subject.trim() || '–'}
+                </p>
+                {variables && (
+                  <EmailPreview bodyHtml={form.values.bodyHtml} variables={variables} />
+                )}
+              </Stack>
+            </Section>
+          </div>
+          <Row>
+            <Button
+              variant='outlined'
+              severity='secondary'
+              disabled={!defaultTemplate || showsDefault}
+              onClick={() => showTemplate(defaultTemplate)}
+            >
+              Reset to default
+            </Button>
+          </Row>
         </Stack>
-
-        <Divider orientation='vertical' />
-
-        <Stack flex={1}>
-          <Title order={3}>Preview Template</Title>
-          <Stack mih={60} justify={'flex-end'} align={'end'}>
-            <Text c='dimmed' size='sm'>
-              This preview uses example data. Real values are filled in when emails are sent.
-            </Text>
-          </Stack>
-          <Paper withBorder radius='sm' flex={1}>
-            <div
-              style={{ padding: '1rem' }}
-              // eslint-disable-next-line react/no-danger -- content sanitized via DOMPurify on the line below
-              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(exampleText) }}
-            />
-          </Paper>
-        </Stack>
-      </Flex>
-
-      <Group justify='space-between'>
-        <Button
-          variant='default'
-          onClick={() => {
-            setEditingTemplate(defaultTemplate)
-          }}
-          disabled={!defaultTemplate || editingTemplate.id === defaultTemplate.id}
-        >
-          Reset to default
-        </Button>
-        <Group>
-          <Button
-            variant='default'
-            onClick={() => setEditingTemplate(researchGroupTemplate ?? defaultTemplate)}
-            disabled={!researchGroupTemplate && !defaultTemplate}
-          >
-            Discard changes
-          </Button>
-          <Button onClick={saveChanges} loading={saving}>
-            Save changes
-          </Button>
-        </Group>
-      </Group>
+      </form>
     </Stack>
   )
 }

@@ -1,55 +1,50 @@
-import { Button, Group, Stack, Title } from '@mantine/core'
-import { usePageTitle } from '@/core/hooks/theme'
 import { useState } from 'react'
+import { Button } from '@tumaet/ui-react'
 import { useManagementAccess } from '@/core/hooks/authentication'
-import ThesesProvider from '@/thesis/providers/ThesesProvider/ThesesProvider'
-import { Plus } from '@phosphor-icons/react'
+import { usePageTitle } from '@/core/hooks/theme'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
 import ThesesFilters from '@/thesis/components/ThesesFilters/ThesesFilters'
 import ThesesTable from '@/thesis/components/ThesesTable/ThesesTable'
 import CreateThesisModal from '@/thesis/pages/BrowseThesesPage/components/CreateThesisModal/CreateThesisModal'
+import ThesesProvider from '@/thesis/providers/ThesesProvider/ThesesProvider'
 
 const BrowseThesesPage = () => {
-  usePageTitle('Browse Theses')
+  usePageTitle('Browse theses')
 
-  const [openCreateThesisModal, setOpenCreateThesisModal] = useState(false)
-
+  const [isCreating, setIsCreating] = useState(false)
   const managementAccess = useManagementAccess()
 
   return (
-    <ThesesProvider fetchAll={true} limit={20}>
-      <Stack>
-        <Group>
-          <Title>Browse Theses</Title>
-          {managementAccess && (
-            <Button
-              ml='auto'
-              leftSection={<Plus />}
-              onClick={() => setOpenCreateThesisModal(true)}
-              visibleFrom='md'
-            >
-              Create Thesis
-            </Button>
-          )}
-        </Group>
-        <ThesesFilters />
-        {managementAccess && (
-          <Group>
-            <Button
-              ml='auto'
-              leftSection={<Plus />}
-              onClick={() => setOpenCreateThesisModal(true)}
-              hiddenFrom='md'
-            >
-              Create Thesis
-            </Button>
-          </Group>
-        )}
-        <ThesesTable />
-        <CreateThesisModal
-          opened={openCreateThesisModal}
-          onClose={() => setOpenCreateThesisModal(false)}
+    <ThesesProvider fetchAll limit={20}>
+      <Stack className='tumaet-ui-root'>
+        <PageHeader
+          title='Browse theses'
+          actions={
+            managementAccess && (
+              <Button size='small' onClick={() => setIsCreating(true)}>
+                Create thesis
+              </Button>
+            )
+          }
         />
+        <ThesesFilters />
+        <Section flush>
+          <ThesesTable
+            columns={[
+              'title',
+              'students',
+              'supervisors',
+              'researchGroup',
+              'state',
+              'start',
+              'deadline',
+            ]}
+          />
+        </Section>
       </Stack>
+      <CreateThesisModal opened={isCreating} onClose={() => setIsCreating(false)} />
     </ThesesProvider>
   )
 }

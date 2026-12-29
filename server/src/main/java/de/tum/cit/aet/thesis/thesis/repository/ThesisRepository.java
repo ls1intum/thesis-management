@@ -3,6 +3,7 @@ package de.tum.cit.aet.thesis.thesis.repository;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisState;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisVisibility;
+import de.tum.cit.aet.thesis.thesis.dto.ThesisStudentRow;
 import de.tum.cit.aet.thesis.thesis.dto.ThesisTaskRow;
 import de.tum.cit.aet.thesis.thesis.dto.ThesisTexts;
 import de.tum.cit.aet.thesis.thesis.entity.Thesis;
@@ -13,6 +14,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -108,6 +110,20 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 			@Param("userId") UUID userId,
 			@Param("researchGroupId") UUID researchGroupId
 	);
+
+	/**
+	 * Reads the names of the students of several theses in one statement, without loading users or theses as entities.
+	 *
+	 * @param thesisIds the IDs of the theses
+	 * @return one row per student, in the order of the students on their thesis
+	 */
+	@Query("""
+			SELECT new de.tum.cit.aet.thesis.thesis.dto.ThesisStudentRow(r.thesis.id, u.firstName, u.lastName)
+			FROM ThesisRole r JOIN r.user u
+			WHERE r.thesis.id IN :thesisIds AND r.id.role = 'STUDENT'
+			ORDER BY r.position, u.id
+			""")
+	List<ThesisStudentRow> findStudentNames(@Param("thesisIds") Collection<UUID> thesisIds);
 
 	/**
 	 * Reads the abstract and the additional information of a thesis together.

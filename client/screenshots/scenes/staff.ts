@@ -1,6 +1,14 @@
 import type { Locator, Page } from '@playwright/test'
 import type { Scene } from '../types'
-import { dismissPasskeyPrompt, expectVisible, goto, scrollTo, settle, tryClick } from '../helpers'
+import {
+  dismissPasskeyPrompt,
+  expectVisible,
+  goto,
+  gotoPhase,
+  hideMessages,
+  section,
+  settle,
+} from '../helpers'
 import {
   earlierIterationThesis,
   mockGuidelines,
@@ -8,6 +16,7 @@ import {
   rewriteThesis,
   SECOND_REVIEW_PREVIEW,
 } from '../aiFixtures'
+import { showSampleDocument, withDraftedPresentation, withRequestedChange } from '../pageFixtures'
 
 /**
  * Seed thesis IDs used by staff scenes. See
@@ -16,9 +25,9 @@ import {
  */
 const SEED_THESIS_WRITING = '00000000-0000-4000-d000-000000000001'
 const SEED_THESIS_PROPOSAL = '00000000-0000-4000-d000-000000000002'
+const THESIS_PROPOSAL_TITLE = 'CI Pipeline Optimization Through Intelligent Test Selection'
 const SEED_THESIS_ASSESSED = '00000000-0000-4000-d000-000000000003' // examiner2 assigned
 const SEED_THESIS_FINISHED = '00000000-0000-4000-d000-000000000004' // examiner assigned; has final grade
-const SEED_THESIS_DROPPED = '00000000-0000-4000-d000-000000000005' // examiner2 assigned; has DRAFTED presentation
 
 const SEED_INTERVIEW_PROCESS = '00000000-0000-4000-e600-000000000001' // topic 3, active
 const SEED_INTERVIEWEE = '00000000-0000-4000-e700-000000000005' // student3, assessed
@@ -52,32 +61,21 @@ const IMPORTED_ENTRIES = [
   },
 ]
 
-/** Opens the Request Changes dialog in the Proposal section of the proposal-phase thesis. */
+/** Opens the dialog to request changes to the proposal of the seeded thesis. */
 async function openRequestChangesDialog(page: Page): Promise<Locator> {
-  await goto(page, `/theses/${SEED_THESIS_PROPOSAL}`)
-  await dismissPasskeyPrompt(page)
-  const proposalHeading = page.getByRole('button', { name: 'Proposal', exact: true })
-  await expectVisible(proposalHeading)
-  // Thesis 2 is PROPOSAL-state so the panel is usually open on load; toggling it would hide
-  // the Request Changes button.
-  if ((await proposalHeading.getAttribute('aria-expanded')) !== 'true') {
-    await proposalHeading.click()
-  }
-  await page.getByRole('button', { name: 'Request Changes' }).first().click()
+  await gotoPhase(page, SEED_THESIS_PROPOSAL, 'proposal')
+  await page.getByRole('button', { name: 'Request changes' }).click()
   const dialog = page.getByRole('dialog')
   await expectVisible(dialog)
   return dialog
 }
 
-/** Opens the research group settings and scrolls to the AI Review Guidelines card. */
+/** Opens the settings of the research group and returns the AI review guidelines. */
 async function openGuidelinesCard(page: Page): Promise<Locator> {
   await goto(page, `/research-groups/${SEED_RESEARCH_GROUP_ASE}`)
   await dismissPasskeyPrompt(page)
-  const card = page
-    .locator('.mantine-Card-root')
-    .filter({ has: page.getByRole('heading', { name: 'AI Review Guidelines' }) })
+  const card = section(page, 'AI review guidelines')
   await expectVisible(card)
-  await card.scrollIntoViewIfNeeded()
   return card
 }
 
@@ -90,228 +88,198 @@ async function openGuidelinesCard(page: Page): Promise<Locator> {
 export const staffScenes: Scene[] = [
   {
     filename: 'staff-01-dashboard',
-    description: 'Examiner dashboard — My Tasks, My Theses, open applications',
+    description: 'Dashboard of an examiner — tasks and theses',
     role: 'examiner',
     run: async (page) => {
       await goto(page, '/dashboard')
       await dismissPasskeyPrompt(page)
+      await expectVisible(section(page, 'Waiting for you'))
       await settle(page)
     },
   },
   {
     filename: 'staff-02-topic-create',
-    description: '"Create Topic" modal with the empty topic form',
+    description: '"Create topic" dialog with an empty form',
     role: 'examiner',
     run: async (page) => {
       await goto(page, '/topics')
-      await expectVisible(page.getByRole('heading', { name: /manage topics/i }))
-      const createButton = page.getByRole('button', { name: 'Create Topic', exact: true })
-      await expectVisible(createButton)
-      await createButton.click()
+      await page.getByRole('button', { name: 'Create topic', exact: true }).click()
       await expectVisible(page.getByRole('dialog'))
       await settle(page)
     },
   },
   {
     filename: 'staff-03-topics-list',
-    description: 'Manage Topics page with state filter and topic rows',
+    description: 'Topics with their state filter',
     role: 'examiner',
     run: async (page) => {
       await goto(page, '/topics')
-      await expectVisible(page.getByRole('heading', { name: /manage topics/i }))
+      await dismissPasskeyPrompt(page)
+      await expectVisible(page.getByRole('table'))
       await settle(page)
     },
   },
   {
     filename: 'staff-04-application-review',
-    description: 'Application review page — sidebar + application detail pane',
+    description: 'Review of applications — list and the opened application',
     role: 'examiner',
     run: async (page) => {
       await goto(page, '/applications')
       await dismissPasskeyPrompt(page)
-      // Click the first application in the sidebar if one exists.
-      const firstApplication = page
-        .locator('a[href^="/applications/"], [role="listitem"] a')
-        .first()
-      await tryClick(firstApplication, 5_000)
+      await page.getByRole('list', { name: 'Applications' }).getByRole('button').first().click()
+      await expectVisible(page.getByRole('button', { name: 'Accept…', exact: true }))
       await settle(page)
     },
   },
   {
     filename: 'staff-05-interview-new',
-    description: '"New Interview Process" modal',
+    description: 'Dialog for a new interview process',
     role: 'examiner',
     run: async (page) => {
       await goto(page, '/interviews')
       await dismissPasskeyPrompt(page)
-      const newButton = page.getByRole('button', { name: /new interview process/i }).first()
-      await expectVisible(newButton)
-      await newButton.click()
+      await page.getByRole('button', { name: 'New interview process' }).click()
       await expectVisible(page.getByRole('dialog'))
       await settle(page)
     },
   },
   {
     filename: 'staff-06-interview-process',
-    description: 'Interview process detail — interviewees + slot calendar',
+    description: 'Interview process — applicants and slots',
     role: 'examiner2',
+    fullPage: true,
     run: async (page) => {
-      // Navigate directly to the seeded active process for topic 3 (anomaly
-      // detection). examiner2 owns that topic.
+      // The seeded process for topic 3 (anomaly detection), which examiner2 owns
       await goto(page, `/interviews/${SEED_INTERVIEW_PROCESS}`)
       await dismissPasskeyPrompt(page)
+      await expectVisible(page.getByRole('heading', { level: 1 }))
       await settle(page)
     },
   },
   {
     filename: 'staff-07-interview-assessment',
-    description: 'Interviewee assessment page — score input + notes editor',
+    description: 'Assessment of an interviewee — score and notes',
     role: 'examiner2',
     run: async (page) => {
       await goto(page, `/interviews/${SEED_INTERVIEW_PROCESS}/interviewee/${SEED_INTERVIEWEE}`)
       await dismissPasskeyPrompt(page)
+      await expectVisible(page.getByRole('radio').first())
       await settle(page)
     },
   },
   {
     filename: 'staff-08-thesis-config',
-    description: 'Thesis Config accordion expanded (staff view)',
+    description: 'Configuration of a thesis',
     role: 'examiner',
+    fullPage: true,
     run: async (page) => {
-      // Direct navigation — the /theses table uses onRowClick, not <a> tags.
-      await goto(page, `/theses/${SEED_THESIS_WRITING}`)
-      const configHeading = page.getByRole('button', { name: 'Configuration', exact: true })
-      await expectVisible(configHeading)
-      await tryClick(configHeading)
-      await scrollTo(configHeading)
+      await goto(page, `/theses/${SEED_THESIS_WRITING}/configuration`)
+      await dismissPasskeyPrompt(page)
+      await expectVisible(page.getByRole('heading', { level: 1 }))
       await settle(page)
     },
   },
   {
     filename: 'staff-09-proposal',
-    description: 'Proposal review with Request Changes / Accept Proposal buttons',
+    description: 'Proposal phase with the buttons to request changes and to accept',
     role: 'examiner',
+    fullPage: true,
     run: async (page) => {
-      // Use the seeded PROPOSAL-state thesis so Accept / Request-Changes are
-      // both visible and enabled.
-      await goto(page, `/theses/${SEED_THESIS_PROPOSAL}`)
-      const proposalHeading = page.getByRole('button', { name: 'Proposal', exact: true })
-      await expectVisible(proposalHeading)
-      await tryClick(proposalHeading)
-      await scrollTo(proposalHeading)
+      await rewriteThesis(page, SEED_THESIS_PROPOSAL, withRequestedChange)
+      await showSampleDocument(page, 'Proposal', THESIS_PROPOSAL_TITLE)
+      await gotoPhase(page, SEED_THESIS_PROPOSAL, 'proposal')
+      await expectVisible(page.getByRole('button', { name: 'Request changes' }))
       await settle(page)
     },
   },
   {
     filename: 'staff-10-presentation-approval',
-    description: 'Presentation card in DRAFTED state (thesis 5 has a drafted presentation)',
+    description: 'Presentation phase with a drafted presentation',
     role: 'examiner2',
     run: async (page) => {
-      await goto(page, `/theses/${SEED_THESIS_DROPPED}`)
-      const presentationHeading = page.getByRole('button', { name: 'Presentation', exact: true })
-      await expectVisible(presentationHeading)
-      await tryClick(presentationHeading)
-      await scrollTo(presentationHeading)
+      await rewriteThesis(page, SEED_THESIS_ASSESSED, withDraftedPresentation)
+      await gotoPhase(page, SEED_THESIS_ASSESSED, 'presentation')
+      await expectVisible(page.getByRole('main').getByText('Draft').first())
       await settle(page)
     },
   },
   {
     filename: 'staff-11-assessment',
-    description:
-      'Assessment section on thesis 3 — summary, strengths, weaknesses, grade components',
+    description: 'Assessment phase — summary, strengths, weaknesses and suggested grade',
     role: 'examiner2',
+    fullPage: true,
     run: async (page) => {
-      // We aim for the *read* view of a saved assessment, not the Edit modal:
-      // the modal-only path is fragile because e2e runs can advance thesis 3
-      // to FINISHED, at which point `isThesisClosed()` hides the Edit button.
-      // The read view surfaces the same content the guide caption describes.
-      await goto(page, `/theses/${SEED_THESIS_ASSESSED}`)
-      const summaryLabel = page.getByText('Summary').first()
-      await expectVisible(summaryLabel)
-      await scrollTo(summaryLabel)
+      await gotoPhase(page, SEED_THESIS_ASSESSED, 'assessment')
+      await expectVisible(page.getByText('Summary').first())
       await settle(page)
     },
   },
   {
     filename: 'staff-12-final-grade',
-    description: 'Final Grade section on thesis 4 (FINISHED, examiner view)',
+    description: 'Grade phase of a finished thesis',
     role: 'examiner',
     run: async (page) => {
-      await goto(page, `/theses/${SEED_THESIS_FINISHED}`)
-      const finalGradeHeading = page.getByRole('button', { name: 'Final Grade', exact: true })
-      await expectVisible(finalGradeHeading)
-      await tryClick(finalGradeHeading)
-      await scrollTo(finalGradeHeading)
+      await gotoPhase(page, SEED_THESIS_FINISHED, 'grade')
+      await expectVisible(section(page, 'Final grade'))
       await settle(page)
     },
   },
   {
     filename: 'staff-13-overview-gantt',
-    description: 'Overview Gantt with several theses (staff view)',
+    description: 'Theses of a group as a timeline',
     role: 'examiner',
     run: async (page) => {
       await goto(page, '/overview')
       await dismissPasskeyPrompt(page)
+      await expectVisible(page.getByRole('heading', { level: 1 }))
       await settle(page)
     },
   },
   {
     filename: 'staff-14-presentations-overview',
-    description: 'Presentations calendar carousel + upcoming list',
-    role: 'examiner',
+    description: 'Presentations by day with the calendar',
+    // The only public presentation of the seeded data is in this examiner's group
+    role: 'examiner2',
     run: async (page) => {
       await goto(page, '/presentations')
       await dismissPasskeyPrompt(page)
+      await expectVisible(page.getByRole('heading', { level: 1 }))
       await settle(page)
     },
   },
   {
     filename: 'staff-15-feedback',
-    description: 'Feedback overview table (staff view) — thesis 2 has a pending row',
+    description: 'Feedback on a proposal (staff view)',
     role: 'examiner',
     run: async (page) => {
-      await goto(page, `/theses/${SEED_THESIS_PROPOSAL}`)
-      const proposalHeading = page.getByRole('button', { name: 'Proposal', exact: true })
-      await expectVisible(proposalHeading)
-      await tryClick(proposalHeading)
-      const feedbackAnchor = page.getByText(/feedback/i).first()
-      await scrollTo(feedbackAnchor)
+      await rewriteThesis(page, SEED_THESIS_PROPOSAL, withRequestedChange)
+      await gotoPhase(page, SEED_THESIS_PROPOSAL, 'proposal')
+      await expectVisible(section(page, 'Feedback'))
       await settle(page)
+      return section(page, 'Feedback')
     },
   },
   {
     filename: 'staff-16-notifications',
-    description: 'Settings — staff notification options + per-thesis table',
+    description: 'Settings — notifications of staff',
     role: 'examiner',
+    fullPage: true,
     run: async (page) => {
       await goto(page, '/settings/notifications')
       await dismissPasskeyPrompt(page)
+      await expectVisible(page.getByRole('heading', { level: 1 }))
       await settle(page)
     },
   },
   {
     filename: 'staff-18-request-changes-dialog',
-    description:
-      'Redesigned Request Changes dialog — structured entry with category/severity dropdowns and the "Generate with AI" button',
+    description: 'Dialog to request changes with one empty entry',
     role: 'supervisor',
     run: async (page) => {
-      await goto(page, `/theses/${SEED_THESIS_PROPOSAL}`)
-      const proposalHeading = page.getByRole('button', { name: 'Proposal', exact: true })
-      await expectVisible(proposalHeading)
-      // Only click when the accordion is collapsed — thesis 2 is PROPOSAL-state so the panel
-      // is already open on load, and toggling it would hide the Request Changes button.
-      const proposalExpanded = (await proposalHeading.getAttribute('aria-expanded')) === 'true'
-      if (!proposalExpanded) {
-        await proposalHeading.click()
-      }
-      const requestChangesButton = page.getByRole('button', { name: 'Request Changes' }).first()
-      await expectVisible(requestChangesButton)
-      await requestChangesButton.click()
-      const dialog = page.getByRole('dialog')
-      await expectVisible(dialog)
-      await expectVisible(
-        dialog.getByPlaceholder('Describe the change you want the student to make…').first(),
-      )
+      await rewriteThesis(page, SEED_THESIS_PROPOSAL, withRequestedChange)
+      await showSampleDocument(page, 'Proposal', THESIS_PROPOSAL_TITLE)
+      const dialog = await openRequestChangesDialog(page)
+      await expectVisible(dialog.getByRole('textbox', { name: 'What should change?' }).first())
       await settle(page)
     },
   },
@@ -320,7 +288,7 @@ export const staffScenes: Scene[] = [
     // Tall enough that the element fits without scrolling, so nothing sticky overlaps it.
     viewport: { width: 1440, height: 2600 },
     description:
-      'Request Changes dialog after "Generate with AI" on a second proposal version — score, resolved entry, editable drafts incl. follow-up and deferral',
+      'Dialog to request changes after "Generate with AI" on a second proposal version — score, resolved entry, editable drafts incl. follow-up and deferral',
     role: 'supervisor',
     run: async (page) => {
       // The thesis carries the first review's history so the drafts can follow up on it; the
@@ -342,7 +310,7 @@ export const staffScenes: Scene[] = [
     // Tall enough that the element fits without scrolling, so nothing sticky overlaps it.
     viewport: { width: 1440, height: 1400 },
     description:
-      'Request Changes dialog — "Import notes" panel with shorthand reading notes pasted in',
+      'Dialog to request changes — "Import notes" with shorthand reading notes pasted in',
     role: 'supervisor',
     run: async (page) => {
       await rewriteThesis(page, SEED_THESIS_PROPOSAL, earlierIterationThesis)
@@ -357,7 +325,7 @@ export const staffScenes: Scene[] = [
     filename: 'staff-21-import-notes-result',
     // Tall enough that the element fits without scrolling, so nothing sticky overlaps it.
     viewport: { width: 1440, height: 2400 },
-    description: 'Request Changes dialog after importing notes — one classified entry per issue',
+    description: 'Dialog to request changes after importing notes — one classified entry per issue',
     role: 'supervisor',
     run: async (page) => {
       await rewriteThesis(page, SEED_THESIS_PROPOSAL, earlierIterationThesis)
@@ -370,10 +338,8 @@ export const staffScenes: Scene[] = [
       await dialog.getByLabel('Your notes').fill(READING_NOTES)
       await dialog.getByRole('button', { name: 'Import', exact: true }).click()
       await expectVisible(dialog.getByText('Entry 5'))
-      // The "Added 5 entries" toast would sit on top of the dialog's corner.
-      await page.addStyleTag({
-        content: '.mantine-Notifications-root { display: none !important; }',
-      })
+      // The "Added 5 entries" message would sit on top of the dialog's corner
+      await hideMessages(page)
       await settle(page)
       return dialog
     },
@@ -382,8 +348,7 @@ export const staffScenes: Scene[] = [
     filename: 'staff-22-ai-guidelines-setup',
     // Tall enough that the element fits without scrolling, so nothing sticky overlaps it.
     viewport: { width: 1440, height: 3200 },
-    description:
-      'AI Review Guidelines card before any guidelines are saved — feature off, text pasted',
+    description: 'AI review guidelines before any are saved — feature off, text pasted',
     role: 'admin',
     run: async (page) => {
       await mockGuidelines(page, {})
@@ -398,7 +363,7 @@ export const staffScenes: Scene[] = [
     // Tall enough that the element fits without scrolling, so nothing sticky overlaps it.
     viewport: { width: 1440, height: 3200 },
     description:
-      'AI Review Guidelines card after processing — active, with per-category rules to refine',
+      'AI review guidelines after processing — active, with rules per category to refine',
     role: 'admin',
     run: async (page) => {
       await mockGuidelines(page, READY_GUIDELINES)
@@ -410,11 +375,12 @@ export const staffScenes: Scene[] = [
   },
   {
     filename: 'staff-17-group-settings',
-    description: 'Research-group settings page (admin view)',
+    description: 'Settings of a research group',
     role: 'admin',
     run: async (page) => {
       await goto(page, `/research-groups/${SEED_RESEARCH_GROUP_ASE}`)
       await dismissPasskeyPrompt(page)
+      await expectVisible(page.getByRole('tab', { name: 'Members' }))
       await settle(page)
     },
   },

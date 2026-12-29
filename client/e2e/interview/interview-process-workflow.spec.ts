@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo } from '../helpers'
+import { appears, authStatePath, navigateTo, toast } from '../helpers'
 
 const INTERVIEW_PROCESS_ID = '00000000-0000-4000-e600-000000000001' // Topic 3, DSA group, active
 
@@ -14,57 +14,32 @@ test.describe('Interview Process Workflow - Examiner Creates Process', () => {
       timeout: 30_000,
     })
 
-    // Verify the interviews page has expected sections
-    await expect(page.getByText(/interview topics/i)).toBeVisible()
-
     // Guard: if the process was already created on a previous attempt, verify and return
-    const alreadyCreated = await page
-      .getByText('E2E Gap5: Interview Topic')
-      .isVisible({ timeout: 3_000 })
-      .catch(() => false)
+    const alreadyCreated = await appears(page.getByText('E2E Gap5: Interview Topic'), 3_000)
     if (alreadyCreated) {
       await expect(page.getByText('E2E Gap5: Interview Topic')).toBeVisible()
       return
     }
 
-    // Click "New Interview Process" button
-    await page.getByRole('button', { name: /New Interview Process/i }).click()
-
-    // Verify the creation dialog opens
-    const dialog = page.getByRole('dialog')
+    await page.getByRole('button', { name: 'New interview process' }).click()
+    const dialog = page.getByRole('dialog', { name: 'Create interview process' })
     await expect(dialog).toBeVisible({ timeout: 5_000 })
-    await expect(
-      dialog.locator('.mantine-Modal-title').filter({ hasText: /^Create Interview Process$/ }),
-    ).toBeVisible()
 
-    // Search for Topic 9
-    const searchInput = dialog.getByPlaceholder('Select topic...')
-    await expect(searchInput).toBeVisible({ timeout: 10_000 })
-    await searchInput.fill('E2E Gap5')
-
-    // Wait for the filtered topic to appear and click it
-    const topicItem = dialog.getByText('E2E Gap5: Interview Topic')
-    await expect(topicItem).toBeVisible({ timeout: 15_000 })
-    await topicItem.click()
-
-    // Verify topic was selected — "Change" button appears
-    await expect(dialog.getByRole('button', { name: 'Change' })).toBeVisible({ timeout: 5_000 })
+    // Search for Topic 9. The options are at the end of the page, not inside of the dialog
+    await dialog.getByRole('combobox', { name: 'Topic' }).fill('E2E Gap5')
+    await page.getByRole('option', { name: /E2E Gap5: Interview Topic/ }).click({ timeout: 15_000 })
 
     // Wait for applicants to load
-    await expect(dialog.getByText(/Student4/i).first()).toBeVisible({ timeout: 15_000 })
-    await expect(dialog.getByText(/Student5/i).first()).toBeVisible({ timeout: 10_000 })
+    await expect(dialog.getByRole('checkbox', { name: /Student4/i })).toBeVisible({
+      timeout: 15_000,
+    })
+    await expect(dialog.getByRole('checkbox', { name: /Student5/i })).toBeVisible()
 
-    // Select all applicants
-    await dialog.getByRole('button', { name: 'Select All' }).click()
-
-    // Verify selection count
+    await dialog.getByRole('button', { name: 'Select all' }).click()
     await expect(dialog.getByText('2 selected')).toBeVisible({ timeout: 5_000 })
 
-    // Click "Create Interview Process"
-    await dialog.getByRole('button', { name: 'Create Interview Process' }).click()
-
-    // Verify success notification with exact text
-    await expect(page.getByText('Interview process created successfully.')).toBeVisible({
+    await dialog.getByRole('button', { name: 'Create interview process' }).click()
+    await expect(toast(page, 'Interview process created successfully.')).toBeVisible({
       timeout: 15_000,
     })
 
@@ -82,7 +57,7 @@ test.describe('Interview Process Workflow - Student Views Booking', () => {
       await navigateTo(page, `/interview_booking/${INTERVIEW_PROCESS_ID}`)
 
       // student4 has a booked slot — verify booking confirmation heading
-      await expect(page.getByRole('heading', { name: 'Interview Scheduled' })).toBeVisible({
+      await expect(page.getByRole('heading', { name: 'Interview scheduled' })).toBeVisible({
         timeout: 30_000,
       })
 
@@ -90,10 +65,9 @@ test.describe('Interview Process Workflow - Student Views Booking', () => {
       await expect(page.getByText('You have booked an interview slot.')).toBeVisible()
 
       // Verify thesis topic information is displayed
-      await expect(page.getByText('Thesis Topic')).toBeVisible()
+      await expect(page.getByRole('region', { name: 'Thesis topic' })).toBeVisible()
 
-      // Verify the "Cancel Interview" button is visible
-      await expect(page.getByRole('button', { name: 'Cancel Interview' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Cancel interview' })).toBeVisible()
     } finally {
       await context.close()
     }

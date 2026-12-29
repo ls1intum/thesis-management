@@ -1,55 +1,52 @@
-import { ActionIcon, Tooltip } from '@mantine/core'
+import { useId } from 'react'
 import { TrashIcon } from '@phosphor-icons/react'
+import {
+  Button,
+  Tooltip,
+  TooltipPopup,
+  TooltipPortal,
+  TooltipPositioner,
+  TooltipTrigger,
+} from '@tumaet/ui-react'
 
-type IDeleteButtonProps = {
-  onClick: () => void
-  disabled?: boolean
-  iconSize?: number
-  buttonSize?: number
-  tooltipText?: string
-  tooltipTextPosition?: 'top' | 'bottom' | 'left' | 'right'
-  tooltipOnlyWhenDisabled?: boolean
+interface IDeleteButtonProps {
+  /** Names the thing that is deleted, such as "Delete comment". */
+  label: string
+  onClick: () => unknown
+  /** Reason why it cannot be deleted. The button stays reachable, so that people can find it out. */
+  blockedBy?: string
 }
 
-const DeleteButton = ({
-  onClick,
-  disabled = false,
-  iconSize = 16,
-  buttonSize,
-  tooltipText,
-  tooltipTextPosition = 'top',
-  tooltipOnlyWhenDisabled = false,
-}: IDeleteButtonProps) => {
-  const renderButton = () => {
-    return (
-      <ActionIcon
-        color='red'
-        variant='light'
-        onClick={onClick}
-        disabled={disabled}
-        size={buttonSize}
-      >
-        <TrashIcon size={iconSize} />
-      </ActionIcon>
-    )
-  }
+const DeleteButton = ({ label, onClick, blockedBy }: IDeleteButtonProps) => {
+  const reasonId = useId()
 
   return (
-    <>
-      {tooltipText && (tooltipOnlyWhenDisabled ? disabled : true) ? (
-        <Tooltip
-          label={tooltipText}
-          position={tooltipTextPosition}
-          withArrow
-          multiline
-          maw={'50vw'}
-        >
-          {renderButton()}
-        </Tooltip>
-      ) : (
-        renderButton()
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            severity='danger'
+            variant='text'
+            size='small'
+            icon={<TrashIcon />}
+            aria-label={label}
+            aria-disabled={blockedBy ? true : undefined}
+            aria-describedby={blockedBy ? reasonId : undefined}
+            onClick={blockedBy ? undefined : () => onClick()}
+          />
+        }
+      />
+      {blockedBy && (
+        <span id={reasonId} hidden>
+          {blockedBy}
+        </span>
       )}
-    </>
+      <TooltipPortal>
+        <TooltipPositioner>
+          <TooltipPopup>{blockedBy ?? label}</TooltipPopup>
+        </TooltipPositioner>
+      </TooltipPortal>
+    </Tooltip>
   )
 }
 

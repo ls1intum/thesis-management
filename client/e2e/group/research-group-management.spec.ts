@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, hideDevServerOverlay, navigateTo } from '../helpers'
+import { appears, authStatePath, hideDevServerOverlay, navigateTo, toast } from '../helpers'
 
 test.describe('Research Group Management - Admin', () => {
   test.use({ storageState: authStatePath('admin') })
@@ -18,29 +18,23 @@ test.describe('Research Group Management - Admin', () => {
     await expect(page.getByText('Data Science and Analytics').first()).toBeVisible()
 
     // Guard: if the group was already created on a previous attempt, verify and return
-    const alreadyCreated = await page
-      .getByText('E2E Test Group')
-      .first()
-      .isVisible({ timeout: 3_000 })
-      .catch(() => false)
+    const alreadyCreated = await appears(page.getByText('E2E Test Group').first(), 3_000)
     if (alreadyCreated) {
       await expect(page.getByText('E2E Test Group').first()).toBeVisible()
       return
     }
 
-    // Click the "Create Research Group" button
     await page.getByRole('button', { name: /create research group/i }).click()
 
-    // Verify modal appears
-    const modal = page.locator('.mantine-Modal-content')
+    const modal = page.getByRole('dialog', { name: 'Create research group' })
     await expect(modal).toBeVisible({ timeout: 5_000 })
 
     // Fill in the form fields
     await modal.getByRole('textbox', { name: 'Name' }).fill('E2E Test Group')
     await modal.getByRole('textbox', { name: 'Abbreviation' }).fill('E2E')
 
-    // Select a Group Head — uses KeycloakUserAutocomplete with 300ms debounce + API call.
-    // Retry typing if no options appear (Keycloak may be slow under parallel load).
+    // Choose the head. The search starts 300 ms after the last key and asks Keycloak, which may be
+    // slow under parallel load: type again if no options appear.
     //
     // Use the dedicated `e2e_grouphead` user (not a shared user like `admin`) as the
     // head. The group head cannot be removed (server blocks it) and groups cannot be
@@ -48,7 +42,7 @@ test.describe('Research Group Management - Admin', () => {
     // run. Picking `admin` here would scope the admin's user-search (`/v2/users` is
     // research-group-scoped) and break the order-independent admin tests in
     // account-deletion.spec.ts, which require the admin to remain group-less.
-    const groupHeadInput = modal.getByRole('combobox', { name: 'Group Head' })
+    const groupHeadInput = modal.getByRole('combobox', { name: 'Group head' })
     const option = page.getByRole('option').first()
     let optionFound = false
     for (let attempt = 0; attempt < 3 && !optionFound; attempt++) {
@@ -59,7 +53,7 @@ test.describe('Research Group Management - Admin', () => {
         await page.keyboard.press(`${modifier}+a`)
       }
       await groupHeadInput.pressSequentially('e2e_grouphead', { delay: 50 })
-      optionFound = await option.isVisible({ timeout: 15_000 }).catch(() => false)
+      optionFound = await appears(option, 15_000)
     }
     await expect(option).toBeVisible({ timeout: 5_000 })
     await option.click()
@@ -67,86 +61,59 @@ test.describe('Research Group Management - Admin', () => {
     // Submit the form
     await modal.getByRole('button', { name: /create research group/i }).click()
 
-    // Verify success notification with exact text
-    await expect(page.getByText('Research group created.')).toBeVisible({ timeout: 10_000 })
+    await expect(toast(page, 'Research group created.')).toBeVisible({ timeout: 10_000 })
 
     // Verify modal closes
     await expect(modal).toBeHidden({ timeout: 5_000 })
 
     // Verify the new group appears in the list
-    await expect(page.getByText('E2E Test Group').first()).toBeVisible({ timeout: 10_000 })
-    await expect(page.getByText('E2E').first()).toBeVisible()
+    const group = page.getByRole('listitem', { name: 'E2E Test Group' })
+    await expect(group).toBeVisible({ timeout: 10_000 })
+    await expect(group.getByText(/^E2E · /)).toBeVisible()
   })
 })
 
-test.describe('Research Group Management - Admin Settings', () => {
+test.describe('Research Group Management - Members', () => {
   test.use({ storageState: authStatePath('admin') })
 
-  const aseSettingsUrl = '/research-groups/00000000-0000-4000-a000-000000000001'
-
-  test('admin can view and edit group settings', async ({ page }) => {
-    await navigateTo(page, aseSettingsUrl)
+  test('admin sees the members with their roles and actions', async ({ page }) => {
+    await navigateTo(page, '/research-groups/00000000-0000-4000-a000-000000000001?setting=members')
     await hideDevServerOverlay(page)
 
-    // Verify page heading
-    await expect(page.getByRole('heading', { name: /research group settings/i })).toBeVisible({
-      timeout: 15_000,
-    })
+    const members = page.getByRole('region', { name: 'Members', exact: true })
+    const examiner = members.getByRole('row', { name: /Examiner User/ })
+    const supervisor = members.getByRole('row', { name: /Supervisor User/ }).first()
+    await expect(examiner).toBeVisible({ timeout: 30_000 })
+    await expect(supervisor.getByRole('combobox', { name: /^Role of/ })).toHaveText('Supervisor')
 
-    // Verify General tab is active by default
-    const generalTab = page.getByRole('tab', { name: 'General' })
-    await expect(generalTab).toBeVisible()
-    await expect(generalTab).toHaveAttribute('aria-selected', 'true')
+    // The head has no actions, and the reason is written next to the name
+    const head = members.getByRole('row').filter({ hasText: 'The head cannot be removed' })
+    await expect(head).toHaveCount(1)
+    await expect(head.getByRole('button', { name: /^More actions/ })).toHaveCount(0)
 
-    // Verify all three tabs exist
-    await expect(page.getByRole('tab', { name: 'Members' })).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Email Settings' })).toBeVisible()
+    await members.getByRole('searchbox', { name: 'Search members' }).fill('Examiner User')
+    await expect(examiner).toBeVisible()
+    await expect(supervisor).toBeHidden()
 
-    // Verify Group Information card
-    await expect(page.getByRole('heading', { name: 'Group Information', level: 3 })).toBeVisible()
-    await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(
-      'Applied Software Engineering',
-    )
-
-    // Verify settings cards are visible
-    await expect(page.getByRole('heading', { name: 'Application Settings', level: 3 })).toBeVisible(
-      { timeout: 10_000 },
-    )
-    await expect(page.getByRole('heading', { name: 'Proposal Settings', level: 3 })).toBeVisible()
-    await expect(
-      page.getByRole('heading', { name: 'Presentation Settings', level: 3 }),
-    ).toBeVisible()
-
-    // Verify switch controls are present in settings cards
-    await expect(page.getByRole('switch').first()).toBeVisible()
+    await members.getByRole('button', { name: 'Add member' }).click()
+    const dialog = page.getByRole('dialog', { name: /^Add member to/ })
+    await dialog.getByRole('button', { name: 'Add member' }).click()
+    await expect(dialog.getByText('Choose a person.')).toBeVisible()
   })
 
-  test('admin can view group members', async ({ page }) => {
-    await navigateTo(page, aseSettingsUrl)
+  test('removing a member has to be confirmed', async ({ page }) => {
+    await navigateTo(page, '/research-groups/00000000-0000-4000-a000-000000000001?setting=members')
     await hideDevServerOverlay(page)
-    await expect(page.getByRole('heading', { name: /research group settings/i })).toBeVisible({
-      timeout: 15_000,
-    })
 
-    // Click the Members tab
-    await page.getByRole('tab', { name: 'Members' }).click()
+    const supervisor = page.getByRole('row', { name: /Supervisor User/ }).first()
+    await supervisor.getByRole('button', { name: /^More actions/ }).click({ timeout: 30_000 })
+    await expect(page.getByRole('menuitem', { name: /group admin/ })).toBeVisible()
+    await page.getByRole('menuitem', { name: 'Remove from group' }).click()
 
-    // Verify the Group Members card heading
-    await expect(page.getByRole('heading', { name: 'Group Members', level: 3 })).toBeVisible({
-      timeout: 10_000,
-    })
-
-    // Verify member list loads with expected seeded members
-    const membersTable = page.locator('table')
-    await expect(membersTable.getByText('Supervisor User', { exact: true })).toBeVisible({
-      timeout: 10_000,
-    })
-    await expect(membersTable.getByText('Examiner User', { exact: true })).toBeVisible()
-
-    // Verify "Add Member" button is visible
-    await expect(page.getByRole('button', { name: /add member/i })).toBeVisible()
-
-    // Verify the search input for filtering members
-    await expect(page.getByPlaceholder(/search research group member/i)).toBeVisible()
+    const question = page.getByRole('alertdialog', { name: 'Remove member' })
+    await expect(question.getByText(/open theses and topics/)).toBeVisible()
+    await question.getByRole('button', { name: 'Close' }).click()
+    await expect(question).toBeHidden()
+    await expect(supervisor).toBeVisible()
   })
 })

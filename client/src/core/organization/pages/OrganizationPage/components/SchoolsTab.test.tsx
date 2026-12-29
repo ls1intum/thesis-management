@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { renderWithProviders, screen, userEvent, waitFor, within } from '@/../test/render'
+import { render, screen, userEvent, waitFor, within } from '@/../test/render'
 import SchoolsTab from '@/core/organization/pages/OrganizationPage/components/SchoolsTab'
 import type { ISchool } from '@/core/organization/requests/responses/organization'
 
@@ -26,7 +26,7 @@ const schools: ISchool[] = [
 ]
 
 const renderTab = (onChanged = vi.fn()) => {
-  renderWithProviders(<SchoolsTab schools={schools} onChanged={onChanged} />)
+  render(<SchoolsTab schools={schools} onChanged={onChanged} />)
   return { onChanged }
 }
 
@@ -66,13 +66,15 @@ describe('SchoolsTab', () => {
     renderTab()
 
     await user.click(screen.getByRole('button', { name: /add school/i }))
-    const dialog = await screen.findByRole('dialog', { name: 'Add School' })
+    const dialog = await screen.findByRole('dialog', { name: 'Add school' })
     await user.type(within(dialog).getByLabelText(/^Name/), 'New School')
     await user.type(within(dialog).getByLabelText(/^Abbreviation/), 'NEW')
     await user.type(within(dialog).getByLabelText(/^Thesis portal/), 'javascript:alert(1)')
     await user.click(within(dialog).getByRole('button', { name: 'Create' }))
 
-    expect(await within(dialog).findByText('Please enter a valid http(s) URL')).toBeInTheDocument()
+    expect(
+      await within(dialog).findByText('Enter an address that starts with https:// or http://.'),
+    ).toBeInTheDocument()
     expect(doRequest).not.toHaveBeenCalled()
   })
 
@@ -82,7 +84,7 @@ describe('SchoolsTab', () => {
     doRequest.mockResolvedValue({ ok: true, status: 200, data: {} })
 
     await user.click(screen.getByRole('button', { name: /add school/i }))
-    const dialog = await screen.findByRole('dialog', { name: 'Add School' })
+    const dialog = await screen.findByRole('dialog', { name: 'Add school' })
     await user.type(within(dialog).getByLabelText(/^Name/), 'TUM School of Medicine and Health')
     await user.type(within(dialog).getByLabelText(/^Abbreviation/), 'MH')
     await user.type(within(dialog).getByLabelText(/^Thesis portal/), 'https://portal.mh.tum.de/')
@@ -116,7 +118,7 @@ describe('SchoolsTab', () => {
     })
 
     await user.click(screen.getByRole('button', { name: /add school/i }))
-    const dialog = await screen.findByRole('dialog', { name: 'Add School' })
+    const dialog = await screen.findByRole('dialog', { name: 'Add school' })
     await user.type(within(dialog).getByLabelText(/^Name/), 'Duplicate')
     await user.type(within(dialog).getByLabelText(/^Abbreviation/), 'MGT')
     await user.click(within(dialog).getByRole('button', { name: 'Create' }))
@@ -135,8 +137,8 @@ describe('SchoolsTab', () => {
     doRequest.mockResolvedValue({ ok: true, status: 200, data: {} })
 
     await user.click(screen.getByText('TUM School of Management'))
-    await user.click(await screen.findByRole('button', { name: 'Edit School' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Edit School' })
+    await user.click(await screen.findByRole('button', { name: /edit school/i }))
+    const dialog = await screen.findByRole('dialog', { name: 'Edit school' })
     const portal = within(dialog).getByLabelText(/^Thesis portal/)
     await user.clear(portal)
     await user.type(portal, 'https://portal.new.tum.de/')
@@ -191,10 +193,11 @@ describe('SchoolsTab', () => {
     })
 
     await user.click(screen.getByText('TUM School of Management'))
-    await user.click(await screen.findByRole('button', { name: 'Delete School' }))
+    await user.click(await screen.findByRole('button', { name: 'Delete school' }))
     expect(doRequest).not.toHaveBeenCalled()
 
-    await user.click(await screen.findByRole('button', { name: 'Confirm' }))
+    const question = await screen.findByRole('alertdialog', { name: 'Delete school?' })
+    await user.click(within(question).getByRole('button', { name: 'Delete school' }))
 
     await waitFor(() =>
       expect(showSimpleError).toHaveBeenCalledWith(

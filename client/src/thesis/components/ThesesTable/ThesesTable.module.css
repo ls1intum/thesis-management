@@ -1,0 +1,18 @@
+@layer app {
+  .thesis {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.125rem;
+  }
+
+  .type {
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .more {
+    padding: 0.5rem;
+    text-align: center;
+  }
+}

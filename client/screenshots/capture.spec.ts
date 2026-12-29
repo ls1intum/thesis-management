@@ -2,6 +2,7 @@ import { test } from '@playwright/test'
 import path from 'node:path'
 import fs from 'node:fs'
 import { authStatePath } from '../e2e/helpers'
+import { showWholePage } from './helpers'
 import { scenes } from './scenes'
 import type { SceneRole } from './types'
 
@@ -65,6 +66,9 @@ for (const role of ROLES) {
         }
 
         const target = await scene.run(page)
+        if (target || scene.fullPage) {
+          await showWholePage(page)
+        }
 
         const outputPath = path.join(OUTPUT_DIR, `${scene.filename}.png`)
         if (target) {

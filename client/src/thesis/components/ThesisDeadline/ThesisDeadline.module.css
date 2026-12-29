@@ -1,0 +1,27 @@
+@layer app {
+  .deadline {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+    min-width: 11rem;
+  }
+
+  .dates {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .muted {
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .muted[data-overdue] {
+    font-weight: 600;
+    color: var(--tumaet-ui-state-danger);
+  }
+}

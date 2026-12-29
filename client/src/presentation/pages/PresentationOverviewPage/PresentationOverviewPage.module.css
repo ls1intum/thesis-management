@@ -1,0 +1,40 @@
+@layer app {
+  .groupField {
+    max-width: 26rem;
+  }
+
+  .panel {
+    padding-top: 1rem;
+  }
+
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .hint {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  /* Not behind the header, which stays at the top of the window */
+  .day {
+    scroll-margin-top: calc(var(--header-height, 0px) + 1rem);
+  }
+
+  @media (min-width: 62.01em) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      align-items: start;
+      gap: 1.5rem;
+    }
+
+    .calendar {
+      position: sticky;
+      top: calc(var(--header-height, 0px) + 1rem);
+      order: 1;
+    }
+  }
+}

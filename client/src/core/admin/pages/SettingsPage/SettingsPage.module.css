@@ -1,0 +1,10 @@
+@layer app {
+  /* The sections below start at the same edge as the title */
+  .panels {
+    padding: 1rem 0 0;
+  }
+
+  .account p {
+    margin: 0;
+  }
+}

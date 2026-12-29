@@ -1,0 +1,69 @@
+@layer app {
+  .layout {
+    --page-padding: 1rem;
+    --page-padding-block: 1rem;
+  }
+
+  .header {
+    position: sticky;
+    top: 0;
+
+    /* Below the dialogs */
+    z-index: 100;
+    border-bottom: 1px solid var(--tumaet-ui-border-color);
+    background: var(--tumaet-ui-content-background);
+  }
+
+  .headerBar {
+    box-sizing: border-box;
+    height: calc(var(--header-bar-height) - 1px);
+    padding-inline: var(--page-padding);
+  }
+
+  .body {
+    display: flex;
+    align-items: flex-start;
+  }
+
+  /* A grid gives the page a definite height, so that `height: 100%` works inside */
+  .page {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    min-width: 0;
+    min-height: calc(100dvh - var(--header-height));
+  }
+
+  .main {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--page-padding-block) var(--page-padding);
+  }
+
+  .footer {
+    padding-inline: var(--page-padding);
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .layout[data-centered] .width {
+    width: 100%;
+    max-width: 100rem;
+    margin-inline: auto;
+  }
+
+  @media (min-width: 48em) {
+    .layout {
+      --page-padding: 2rem;
+      --page-padding-block: 1.5rem;
+    }
+
+    .headerBar {
+      padding-inline: 1.25rem;
+    }
+
+    .layout[data-centered] .headerBar {
+      padding-inline: var(--page-padding);
+    }
+  }
+}

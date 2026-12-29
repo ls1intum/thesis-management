@@ -1,19 +1,10 @@
-import {
-  ActionIcon,
-  Card,
-  Center,
-  Group,
-  Input,
-  rem,
-  Stack,
-  Text,
-  useMantineTheme,
-} from '@mantine/core'
-import { ImageSquare, UploadSimple, X } from '@phosphor-icons/react'
-import { Dropzone, IMAGE_MIME_TYPE, PDF_MIME_TYPE } from '@mantine/dropzone'
-import { showSimpleError } from '@/core/utils/notification'
+import { useEffect, useId, useRef, useState } from 'react'
+import { UploadSimpleIcon } from '@phosphor-icons/react'
+import { Button, ProgressSpinner } from '@tumaet/ui-react'
 import type { UploadFileType } from '@/core/config/types'
 import FilePreview from '@/core/components/FilePreview/FilePreview'
+import { describeAcceptedFiles, getAcceptAttribute, getFileProblem } from '@/core/utils/file'
+import classes from './UploadArea.module.css'
 
 interface IUploadAreaProps {
   value: File | undefined
@@ -22,84 +13,141 @@ interface IUploadAreaProps {
   accept: UploadFileType
   label?: string
   required?: boolean
-  loading?: boolean
+  /** What the form has to say about it, such as that it is missing. */
   error?: string
+  /** The server has a file that is not here yet. Until then, no other one can be chosen. */
+  loading?: boolean
 }
 
+/** Field for one file: chosen with a click or the keyboard, or dropped. */
 const UploadArea = (props: IUploadAreaProps) => {
-  const { label, required, loading, error, value, onChange, maxSize, accept } = props
+  const { label, required, value, onChange, maxSize, accept, error, loading = false } = props
 
-  const theme = useMantineTheme()
+  const [dragging, setDragging] = useState(false)
+  const [refusal, setRefusal] = useState<string>()
+  const problem = refusal ?? error
+  const inputRef = useRef<HTMLInputElement>(null)
+  const removed = useRef(false)
 
-  const getMimeTypes = () => {
-    if (accept === 'image') {
-      return IMAGE_MIME_TYPE
+  const id = useId()
+  const labelId = `${id}-label`
+  const promptId = `${id}-prompt`
+  const hintId = `${id}-hint`
+  const problemId = `${id}-problem`
+
+  // The button that removed the file is gone, so the focus moves to the field
+  useEffect(() => {
+    if (!value && removed.current) {
+      removed.current = false
+      inputRef.current?.focus()
     }
+  }, [value])
 
-    if (accept === 'pdf') {
-      return PDF_MIME_TYPE
+  const onSelect = (file: File | undefined) => {
+    if (!file || loading) return
+
+    const nextRefusal = getFileProblem(file, accept, maxSize)
+    setRefusal(nextRefusal)
+    if (!nextRefusal) {
+      onChange(file)
     }
-
-    return undefined
   }
 
-  const mimeTypes = getMimeTypes()
-
   return (
-    <Input.Wrapper label={label} required={required} error={error}>
-      {value ? (
-        <Card shadow='sm' withBorder>
-          <Center>
-            <Stack>
-              <FilePreview file={value} type={accept} />
-              <ActionIcon
-                mx='auto'
-                onClick={() => {
-                  onChange(undefined)
-                }}
-              >
-                <X />
-              </ActionIcon>
-            </Stack>
-          </Center>
-        </Card>
-      ) : (
-        <Dropzone
-          name={label}
-          loading={loading}
-          onDrop={(files) => {
-            onChange(files[0])
-          }}
-          onReject={() => {
-            showSimpleError(
-              `Failed upload file. Max file size is ${Math.floor(maxSize / 1024 / 1024)}MB`,
-            )
-          }}
-          maxSize={maxSize}
-          accept={mimeTypes}
-        >
-          <Group align='center' gap='xl' style={{ minHeight: rem(150), pointerEvents: 'none' }}>
-            <Dropzone.Accept>
-              <UploadSimple size='3.2rem' color={theme.colors[theme.primaryColor][4]} />
-            </Dropzone.Accept>
-            <Dropzone.Reject>
-              <X size='3.2rem' color={theme.colors.red[4]} />
-            </Dropzone.Reject>
-            <Dropzone.Idle>
-              <ImageSquare size='3.2rem' />
-            </Dropzone.Idle>
-            <Stack>
-              <Text size='xl' inline>
-                Drag the file here or click to select file
-              </Text>
-              <Text size='sm' c='dimmed' inline>
-                The file should not exceed {Math.floor(maxSize / 1024 / 1024)}MB
-              </Text>
-            </Stack>
-          </Group>
-        </Dropzone>
+    <div
+      role='group'
+      aria-labelledby={label ? labelId : promptId}
+      className={classes.field}
+      onDragOver={(event) => {
+        event.preventDefault()
+        setDragging(!loading)
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setDragging(false)
+        }
+      }}
+      onDrop={(event) => {
+        event.preventDefault()
+        setDragging(false)
+        onSelect(event.dataTransfer.files[0])
+      }}
+    >
+      {label && (
+        <div id={labelId} className={classes.label}>
+          {label}
+          {required && <span aria-hidden='true'> *</span>}
+        </div>
       )}
-    </Input.Wrapper>
+      <label
+        className={classes.dropArea}
+        data-dragging={dragging || undefined}
+        data-loading={loading || undefined}
+        hidden={!!value}
+      >
+        <input
+          ref={inputRef}
+          type='file'
+          className='tumaet-ui-sr-only'
+          accept={getAcceptAttribute(accept)}
+          required={required && !value}
+          aria-labelledby={label ? `${labelId} ${promptId}` : promptId}
+          aria-describedby={problem ? `${hintId} ${problemId}` : hintId}
+          aria-invalid={problem ? true : undefined}
+          // Not `disabled`: the form leads here to say why it cannot be saved yet
+          aria-disabled={loading || undefined}
+          onClick={(event) => loading && event.preventDefault()}
+          onChange={(event) => {
+            onSelect(event.currentTarget.files?.[0])
+            // Otherwise choosing the same file again would not be noticed
+            event.currentTarget.value = ''
+          }}
+        />
+        {loading ? (
+          <ProgressSpinner aria-hidden />
+        ) : (
+          <UploadSimpleIcon className={classes.icon} aria-hidden='true' />
+        )}
+        <span id={promptId} className={classes.prompt}>
+          {loading ? 'Loading your stored file' : 'Choose a file or drop it here'}
+        </span>
+        <span id={hintId} className={classes.hint}>
+          {describeAcceptedFiles(accept, maxSize)}
+        </span>
+      </label>
+      {value && (
+        <div className={classes.chosen}>
+          <FilePreview file={value} type={accept} />
+          <div className={classes.actions}>
+            <Button
+              severity='secondary'
+              variant='outlined'
+              size='small'
+              onClick={() => inputRef.current?.click()}
+            >
+              Choose another file
+            </Button>
+            <Button
+              severity='secondary'
+              variant='text'
+              size='small'
+              onClick={() => {
+                removed.current = true
+                setRefusal(undefined)
+                onChange(undefined)
+              }}
+            >
+              Remove file
+            </Button>
+          </div>
+        </div>
+      )}
+      {problem && (
+        <p id={problemId} role='alert' className={classes.problem}>
+          {problem}
+        </p>
+      )}
+    </div>
   )
 }
 

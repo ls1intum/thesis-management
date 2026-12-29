@@ -135,11 +135,11 @@ reviews:
         - Ensure hooks follow rules of hooks (no conditional hooks)
         - Verify proper cleanup in useEffect hooks to prevent memory leaks
         - Check for proper key props in lists
-        - Mantine UI: use Mantine components consistently, avoid raw HTML where Mantine provides equivalents
+        - User interface: use @tumaet/ui-react and the components in client/src/core/ui consistently, avoid raw HTML where they provide equivalents
         - React Router for navigation
         - TipTap for rich text editing
         - Keycloak for authentication
-        - Mantine DataTable for tabular data
+        - ListTable (client/src/core/ui) for tabular data
         - Single quotes for strings, 2-space indentation, arrow functions
         - Types/Enums: PascalCase; functions/props: camelCase
         - Check for proper error handling with user-friendly notifications

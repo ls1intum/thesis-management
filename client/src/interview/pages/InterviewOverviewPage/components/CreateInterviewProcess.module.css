@@ -1,0 +1,24 @@
+@layer app {
+  .applicants {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .applicants legend {
+    margin-bottom: 0.25rem;
+    padding: 0;
+    font-weight: 500;
+  }
+
+  .applicants p {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+}

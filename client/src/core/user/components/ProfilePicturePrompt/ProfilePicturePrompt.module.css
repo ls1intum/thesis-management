@@ -1,0 +1,45 @@
+@layer app {
+  .welcome {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .welcome h3,
+  .welcome p {
+    margin: 0;
+  }
+
+  .welcome h3 {
+    font-size: var(--tumaet-ui-font-size-lg);
+    font-weight: 650;
+  }
+
+  .welcome p,
+  .note {
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .benefits {
+    display: grid;
+    gap: 0.625rem;
+    margin: 0;
+    padding: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: 1.5;
+    list-style: none;
+  }
+
+  .benefits li {
+    display: grid;
+    grid-template-columns: 1.25rem minmax(0, 1fr);
+    gap: 0.625rem;
+  }
+
+  .benefits svg {
+    margin-top: 0.125rem;
+    font-size: var(--tumaet-ui-font-size-lg);
+    color: var(--tumaet-ui-accent-color);
+  }
+}

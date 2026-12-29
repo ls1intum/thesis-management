@@ -1,10 +1,20 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo, navigateToDetail } from '../helpers'
+import type { Page } from '@playwright/test'
+import { authStatePath, confirm, navigateTo, navigateToDetail, toast } from '../helpers'
 
 const OLD_REJECTED_APPLICATION_ID = '00000000-0000-4000-c000-000000000009'
 const RECENT_REJECTED_APPLICATION_ID = '00000000-0000-4000-c000-000000000006'
 // NOT_ASSESSED application in ASE research group that the supervisor can access
 const SUPERVISOR_VISIBLE_APPLICATION_ID = '00000000-0000-4000-c000-000000000004'
+
+async function deleteExpiredApplications(page: Page) {
+  await page.getByRole('button', { name: 'Delete expired applications' }).click()
+  await expect(page.getByRole('alertdialog')).toContainText('permanently deleted')
+  await confirm(page, 'Delete expired applications')
+  await expect(
+    toast(page, /Deleted \d+ expired rejected application|No expired applications found/),
+  ).toBeVisible({ timeout: 15_000 })
+}
 
 test.describe('Data Retention - Admin Operations', () => {
   test.use({ storageState: authStatePath('admin') })
@@ -16,19 +26,11 @@ test.describe('Data Retention - Admin Operations', () => {
     const heading = page.getByRole('heading', { name: /Student2 User/i })
     await navigateToDetail(page, `/applications/${OLD_REJECTED_APPLICATION_ID}`, heading)
 
-    const deleteButton = page.getByRole('button', { name: 'Delete', exact: true })
-    await expect(deleteButton).toBeVisible({ timeout: 5_000 })
-    await deleteButton.click()
+    await page.getByRole('button', { name: 'Delete application', exact: true }).click()
 
-    // Confirm in modal
-    const dialog = page.getByRole('dialog')
-    await expect(dialog).toBeVisible({ timeout: 5_000 })
-    await expect(dialog.getByRole('heading', { name: 'Delete Application' })).toBeVisible()
-    await expect(
-      page.getByText('Are you sure you want to permanently delete this application?'),
-    ).toBeVisible()
-
-    await dialog.getByRole('button', { name: 'Delete Application' }).click()
+    const dialog = page.getByRole('alertdialog')
+    await expect(dialog).toContainText('permanently deleted')
+    await confirm(page, 'Delete application')
 
     // Wait for the dialog to close (indicates the delete request completed)
     await expect(dialog).not.toBeVisible({ timeout: 15_000 })
@@ -38,9 +40,10 @@ test.describe('Data Retention - Admin Operations', () => {
 
     // Verify the deleted application is no longer accessible
     await navigateTo(page, `/applications/${OLD_REJECTED_APPLICATION_ID}`)
-    await expect(page.getByRole('heading', { name: /Student2 User/i })).not.toBeVisible({
-      timeout: 10_000,
-    })
+    await expect(
+      toast(page, `Application with id ${OLD_REJECTED_APPLICATION_ID} not found.`),
+    ).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { name: /Student2 User/i })).toBeHidden()
   })
 
   test('admin can trigger batch cleanup from admin page', async ({ page }) => {
@@ -50,19 +53,12 @@ test.describe('Data Retention - Admin Operations', () => {
       timeout: 30_000,
     })
 
-    await expect(page.getByRole('heading', { name: 'Data Retention' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Data retention' })).toBeVisible()
 
     // Verify the cleanup description text is shown
     await expect(page.getByText(/permanently delete rejected applications/i)).toBeVisible()
 
-    const cleanupButton = page.getByRole('button', { name: 'Run Cleanup' })
-    await expect(cleanupButton).toBeVisible()
-    await cleanupButton.click()
-
-    // Verify a success notification appears (either deleted count or no expired)
-    await expect(
-      page.getByText(/Deleted \d+ expired rejected application|No expired applications found/),
-    ).toBeVisible({ timeout: 15_000 })
+    await deleteExpiredApplications(page)
   })
 
   test('recent rejected application survives cleanup', async ({ page }) => {
@@ -73,10 +69,7 @@ test.describe('Data Retention - Admin Operations', () => {
     await expect(page.getByRole('heading', { name: 'Administration' })).toBeVisible({
       timeout: 30_000,
     })
-    await page.getByRole('button', { name: 'Run Cleanup' }).click()
-    await expect(
-      page.getByText(/Deleted \d+ expired rejected application|No expired applications found/),
-    ).toBeVisible({ timeout: 15_000 })
+    await deleteExpiredApplications(page)
 
     // Now verify the recent rejected application still exists
     const heading = page.getByRole('heading', { name: /Student5 User/i })
@@ -98,8 +91,7 @@ test.describe('Data Retention - Non-Admin Restrictions', () => {
     await navigateToDetail(page, `/applications/${SUPERVISOR_VISIBLE_APPLICATION_ID}`, heading)
 
     // Delete button should not be visible for non-admin users
-    const deleteButton = page.getByRole('button', { name: 'Delete', exact: true })
-    await expect(deleteButton).not.toBeVisible({ timeout: 3_000 })
+    await expect(page.getByRole('button', { name: 'Delete application' })).toHaveCount(0)
   })
 
   test('supervisor cannot see admin page in navigation', async ({ page }) => {
@@ -119,9 +111,9 @@ test.describe('Data Retention - Non-Admin Restrictions', () => {
   test('supervisor cannot access admin page directly via URL', async ({ page }) => {
     await navigateTo(page, '/admin')
 
-    // Should not see the admin page content
-    await expect(page.getByRole('heading', { name: 'Administration' })).not.toBeVisible({
-      timeout: 10_000,
-    })
+    await expect(
+      page.getByRole('heading', { name: 'You do not have access to this page' }),
+    ).toBeVisible({ timeout: 30_000 })
+    await expect(page.getByRole('heading', { name: 'Administration' })).toBeHidden()
   })
 })

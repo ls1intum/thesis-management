@@ -1,0 +1,29 @@
+@layer app {
+  .form {
+    padding-top: 1rem;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .form h3 {
+    margin: 0 0 0.25rem;
+    font-size: var(--tumaet-ui-font-size-base);
+    font-weight: 650;
+    color: var(--tumaet-ui-text-color);
+  }
+
+  .panels {
+    padding-inline: 0;
+    padding-bottom: 0;
+  }
+
+  .rule {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 0.25rem;
+  }
+
+  .add {
+    align-self: flex-start;
+  }
+}

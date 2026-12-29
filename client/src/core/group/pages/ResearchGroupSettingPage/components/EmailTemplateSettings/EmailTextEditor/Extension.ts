@@ -1,7 +1,7 @@
 import { Node } from '@tiptap/core'
 import { ReactNodeViewRenderer } from '@tiptap/react'
-import VariableComponent from '@/core/group/pages/ResearchGroupSettingPage/components/EmailTemplateSettings/EmailTextEditor/VariableComponent'
 import type { IMailVariableDto } from '@/core/group/requests/responses/emailtemplate'
+import VariableComponent from './VariableComponent'
 
 export default Node.create({
   name: 'react-component',

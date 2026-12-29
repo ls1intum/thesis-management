@@ -1,0 +1,140 @@
+@layer app {
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 1rem;
+  }
+
+  @media (min-width: 62em) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+    }
+  }
+
+  .text {
+    margin: 0;
+  }
+
+  .days {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  .day {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .day legend {
+    margin-bottom: 0.5rem;
+    padding: 0;
+    font-weight: 600;
+  }
+
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  .slot {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 3.25rem;
+    padding: 0.375rem 0.75rem;
+    border: 1px solid var(--tumaet-ui-control-border-color);
+    border-radius: var(--tumaet-ui-radius-md);
+    background: var(--tumaet-ui-content-background);
+    cursor: pointer;
+  }
+
+  .slot:hover {
+    border-color: var(--tumaet-ui-accent-color);
+  }
+
+  .slot:has(:checked) {
+    border-color: var(--tumaet-ui-primary-color);
+    background: var(--tumaet-ui-primary-color);
+    color: var(--tumaet-ui-content-background);
+  }
+
+  .slot:has(:focus-visible) {
+    outline: 2px solid var(--tumaet-ui-primary-color);
+    outline-offset: 2px;
+  }
+
+  /* The whole slot shows whether it is chosen */
+  .slot input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  .time {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .length {
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .slot:has(:checked) .length {
+    color: inherit;
+  }
+
+  /* Stays in reach while the slots scroll */
+  .confirm {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 0.875rem 1.125rem;
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-xl);
+    background: var(--tumaet-ui-content-background);
+    box-shadow: var(--tumaet-ui-shadow-md);
+  }
+
+  .choice {
+    flex: 1 1 14rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .choice strong {
+    display: block;
+    font-weight: 600;
+  }
+
+  .choice[data-missing] {
+    color: var(--tumaet-ui-state-danger);
+  }
+
+  .place {
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  @media (max-width: 48em) {
+    .confirm > button {
+      width: 100%;
+    }
+  }
+}

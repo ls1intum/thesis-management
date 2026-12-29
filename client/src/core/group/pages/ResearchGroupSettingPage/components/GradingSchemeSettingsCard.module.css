@@ -1,0 +1,31 @@
+@layer app {
+  .name {
+    width: 100%;
+    min-width: 10rem;
+  }
+
+  .weight {
+    min-width: 7rem;
+    max-width: 9rem;
+  }
+
+  .total {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The table reaches the border, everything else keeps the distance of a section */
+  .text {
+    padding: 1rem 1.125rem;
+  }
+
+  .text + * {
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .footer {
+    padding: 1rem 1.125rem;
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+}

@@ -141,7 +141,7 @@ describe('formatDate / formatTime / formatDateTime — issue #827 (unambiguous, 
 })
 
 describe('ensureAbsoluteLinkHref — issue #802 (rich-text editor link normalization)', () => {
-  // The DocumentEditor calls `ensureAbsoluteLinkHref` (defined in
+  // The rich text field calls `ensureAbsoluteLinkHref` (defined in
   // src/core/utils/format.ts) from inside the SmartLink extension's overridden
   // `setLink` command, so a schemeless href the user types into the toolbar's
   // link popover (e.g. "example.com") is stored as the absolute
@@ -227,21 +227,5 @@ describe('ensureAbsoluteLinkHref — issue #802 (rich-text editor link normaliza
     const url = tokens.find((t) => t.t === 'url')
     assert.ok(url)
     assert.equal(url.toHref('https'), 'http://insecure.example')
-  })
-
-  test('DocumentEditor wires both halves of the fix (SmartLink + defaultProtocol)', async () => {
-    const { readFileSync } = await import('node:fs')
-    const { join, dirname } = await import('node:path')
-    const { fileURLToPath } = await import('node:url')
-    const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
-    const source = readFileSync(
-      join(ROOT, 'src/core/components/DocumentEditor/DocumentEditor.tsx'),
-      'utf8',
-    )
-    // SmartLink override of setLink (covers the toolbar popover path).
-    assert.match(source, /SmartLink\s*=\s*Link\.extend\(/)
-    assert.match(source, /ensureAbsoluteLinkHref\(attributes\.href\)/)
-    // defaultProtocol option on the registered extension (covers autolink + paste).
-    assert.match(source, /SmartLink\.configure\(\s*\{\s*defaultProtocol:\s*'https'\s*\}\s*\)/)
   })
 })

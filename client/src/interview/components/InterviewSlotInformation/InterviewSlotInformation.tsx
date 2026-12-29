@@ -1,38 +1,30 @@
-import { Stack } from '@mantine/core'
-import type { IInterviewSlot } from '@/interview/requests/responses/interview'
-import InterviewInfoItem from '@/interview/components/InterviewInfoItem/InterviewInfoItem'
 import { CalendarBlankIcon, ClockIcon, MapPinIcon, WebcamIcon } from '@phosphor-icons/react'
+import { Stack } from '@/core/ui/Stack'
 import { formatDate, formatTime } from '@/core/utils/format'
+import InterviewInfoItem from '@/interview/components/InterviewInfoItem/InterviewInfoItem'
+import type { IInterviewSlot } from '@/interview/requests/responses/interview'
 
 interface IInterviewSlotInformationProps {
   slot: IInterviewSlot
 }
 
-const InterviewSlotInformation = ({ slot }: IInterviewSlotInformationProps) => {
-  return (
-    <Stack gap={'0.25rem'}>
+/** Date, time and place of an interview. */
+const InterviewSlotInformation = ({ slot }: IInterviewSlotInformationProps) => (
+  <Stack gap='xs'>
+    <InterviewInfoItem icon={<CalendarBlankIcon aria-hidden />} text={formatDate(slot.startDate)} />
+    <InterviewInfoItem
+      icon={<ClockIcon aria-hidden />}
+      text={`${formatTime(slot.startDate)} - ${formatTime(slot.endDate)}`}
+    />
+    {slot.location && <InterviewInfoItem icon={<MapPinIcon aria-hidden />} text={slot.location} />}
+    {slot.streamUrl && (
       <InterviewInfoItem
-        icon={<CalendarBlankIcon color='gray' />}
-        text={formatDate(slot.startDate)}
+        icon={<WebcamIcon aria-hidden />}
+        text='Online meeting'
+        link={slot.streamUrl}
       />
-
-      <InterviewInfoItem
-        icon={<ClockIcon color='gray' />}
-        text={`${formatTime(slot.startDate)} - ${formatTime(slot.endDate)}`}
-      />
-
-      {slot.location && (
-        <InterviewInfoItem icon={<MapPinIcon color='gray' />} text={slot.location} />
-      )}
-      {slot.streamUrl && (
-        <InterviewInfoItem
-          icon={<WebcamIcon color='gray' />}
-          text='Virtual'
-          link={slot.streamUrl}
-        />
-      )}
-    </Stack>
-  )
-}
+    )}
+  </Stack>
+)
 
 export default InterviewSlotInformation

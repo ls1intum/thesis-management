@@ -1,11 +1,14 @@
-import { Button, Center, Group, Stack } from '@mantine/core'
-import { ArrowLeft } from '@phosphor-icons/react'
 import { useEffect } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Message } from '@tumaet/ui-react'
+import { useNavigate, useParams } from 'react-router'
+import { usePageTitle } from '@/core/hooks/theme'
+import { Loading } from '@/core/ui/Loading'
+import { BackLink } from '@/core/ui/BackLink'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { Stack } from '@/core/ui/Stack'
 import ThesisConfigSection from '@/thesis/pages/ThesisPage/components/ThesisConfigSection/ThesisConfigSection'
 import ThesisProvider from '@/thesis/providers/ThesisProvider/ThesisProvider'
 import { useLoadedThesisContext } from '@/thesis/providers/ThesisProvider/hooks'
-import { usePageTitle } from '@/core/hooks/theme'
 
 const ThesisConfigPageContent = () => {
   const { thesis, access } = useLoadedThesisContext()
@@ -20,21 +23,20 @@ const ThesisConfigPageContent = () => {
   }, [access.supervisor, navigate, thesis.thesisId])
 
   if (!access.supervisor) {
-    return <Center>Redirecting…</Center>
+    return <Loading>Opening the thesis</Loading>
   }
 
   return (
-    <Stack>
-      <Group>
-        <Button
-          component={Link}
-          to={`/theses/${thesis.thesisId}`}
-          variant='subtle'
-          leftSection={<ArrowLeft />}
-        >
-          Back to Thesis
-        </Button>
-      </Group>
+    <Stack className='tumaet-ui-root'>
+      <Stack gap='sm'>
+        <BackLink to={`/theses/${thesis.thesisId}`}>Back to the thesis</BackLink>
+        <PageHeader title='Configuration' />
+      </Stack>
+      {thesis.anonymizedAt && (
+        <Message severity='warn'>
+          This thesis is anonymized, so it cannot be changed any more.
+        </Message>
+      )}
       <ThesisConfigSection />
     </Stack>
   )

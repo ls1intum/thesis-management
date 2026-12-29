@@ -1,0 +1,77 @@
+@layer app {
+  .list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .item,
+  .submission {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.875rem;
+    padding: 0.75rem 1.125rem;
+  }
+
+  .item + .item,
+  .submission,
+  .more:not(:empty) {
+    border-top: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--tumaet-ui-hover-background);
+    font-size: var(--tumaet-ui-font-size-lg);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .icon[data-uploaded] {
+    color: var(--tumaet-ui-state-success);
+  }
+
+  .text {
+    flex: 1 1 10rem;
+    min-width: 0;
+  }
+
+  .name {
+    font-weight: 600;
+    color: var(--tumaet-ui-text-color);
+    overflow-wrap: anywhere;
+  }
+
+  .state {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .submission .state {
+    flex: 1 1 14rem;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  @media (max-width: 700px) {
+    /* In line with the text, below the icon. The buttons with a border stay below each other. */
+    .actions {
+      flex-flow: row-reverse wrap;
+      flex-basis: 100%;
+      justify-content: flex-end;
+      padding-inline-start: 2.875rem;
+    }
+  }
+}

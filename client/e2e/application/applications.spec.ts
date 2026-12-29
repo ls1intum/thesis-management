@@ -2,17 +2,16 @@ import { test, expect } from '@playwright/test'
 import { authStatePath, navigateTo, navigateToDetail } from '../helpers'
 
 test.describe('Applications - Student', () => {
-  test('submit application page shows stepper form with topic selection', async ({ page }) => {
+  test('applying starts with the choice of a topic', async ({ page }) => {
     await navigateTo(page, '/submit-application')
 
     await expect(page).toHaveURL(/\/submit-application/)
-    // The multi-step stepper form should be visible
-    await expect(page.locator('.mantine-Stepper-root')).toBeVisible({ timeout: 15_000 })
-
-    // Should show the heading
+    await expect(page.getByRole('heading', { name: 'Submit application', level: 1 })).toBeVisible({
+      timeout: 15_000,
+    })
     await expect(
-      page.getByRole('heading', { name: 'Submit Application', exact: true }),
-    ).toBeVisible()
+      page.getByRole('navigation', { name: 'Steps' }).locator('[aria-current="step"]'),
+    ).toContainText('Topic')
 
     // Should show available open topics from seed data
     await expect(page.getByText(/Continuous Integration/i).first()).toBeVisible({ timeout: 10_000 })
@@ -33,8 +32,9 @@ test.describe('Applications - Student', () => {
 
     await expect(page).toHaveURL(/\/submit-application\/00000000/)
 
-    // Should show the stepper form (topic already selected, may be on step 2)
-    await expect(page.locator('.mantine-Stepper-root')).toBeVisible({ timeout: 15_000 })
+    await expect(page.getByRole('heading', { name: 'Your information' })).toBeVisible({
+      timeout: 15_000,
+    })
   })
 
   test('dashboard shows student applications section with data', async ({ page }) => {
@@ -54,16 +54,20 @@ test.describe('Applications - Student', () => {
 test.describe('Applications - Supervisor review', () => {
   test.use({ storageState: authStatePath('supervisor') })
 
-  test('review page loads with application sidebar and search', async ({ page }) => {
+  test('review page loads with the list of applications and the search', async ({ page }) => {
     await navigateTo(page, '/applications')
 
     await expect(page).toHaveURL(/\/applications/)
-    // The page should show the application filter sidebar
+    await expect(page.getByRole('heading', { name: 'Review applications', level: 1 })).toBeVisible({
+      timeout: 15_000,
+    })
     const searchInput = page.getByPlaceholder(/search applications/i)
     await expect(searchInput).toBeVisible({ timeout: 15_000 })
 
-    // Should show application data from seed — supervisor reviewed apps 1, 2
-    await expect(page.getByText(/Student/i).first()).toBeVisible({ timeout: 10_000 })
+    // Should show application data from seed
+    await expect(
+      page.getByRole('list', { name: 'Applications' }).getByRole('button').first(),
+    ).toContainText(/Student/, { timeout: 10_000 })
 
     // Supervisor should NOT see Submit Application link (not a student)
     await expect(page.getByRole('link', { name: 'Submit Application' })).toBeHidden()
@@ -82,27 +86,24 @@ test.describe('Applications - Supervisor review', () => {
     const searchInput = page.getByPlaceholder(/search applications/i)
     await expect(searchInput).toBeVisible({ timeout: 15_000 })
 
-    // Remove every selected pill from the topic / type / states MultiSelects.
-    // The supervisor lands on the page with a default state ("Not Assessed")
-    // and assigned-topic pills already populated.
-    const removeButtons = page.locator(
-      '.mantine-MultiSelect-root .mantine-Pill-remove, .mantine-MultiSelect-root [data-pill-remove]',
-    )
-    // Loop with a re-query each iteration: each click triggers a re-render so
-    // stale handles would detach.
-    for (let safety = 0; safety < 50; safety++) {
-      const remaining = await removeButtons.count()
-      if (remaining === 0) break
-      await removeButtons.first().click()
+    // The supervisor lands on the page with their own topics and applications that are not assessed
+    for (const [name, all] of [
+      ['State', 'All'],
+      ['Topic', 'All topics'],
+    ]) {
+      const filter = page.getByRole('combobox', { name, exact: true })
+      await filter.click()
+      await page.getByRole('option', { name: all, exact: true }).click()
+      await page.keyboard.press('Escape')
+      await expect(filter).toHaveText(`${name}: All`)
     }
-    await expect(removeButtons).toHaveCount(0)
 
     // Type into the search input — this is what crashed the app pre-fix.
     await searchInput.click()
     await searchInput.fill('alice')
     await expect(searchInput).toHaveValue('alice')
 
-    // The sidebar (and search input) must still be mounted — i.e. no white
+    // The list (and search input) must still be mounted — i.e. no white
     // screen — and no unhandled exception should have reached the page.
     await expect(searchInput).toBeVisible()
     expect(pageErrors, pageErrors.map((e) => e.message).join('\n')).toHaveLength(0)
@@ -119,7 +120,9 @@ test.describe('Applications - Examiner review', () => {
     await expect(page.getByPlaceholder(/search applications/i)).toBeVisible({ timeout: 15_000 })
 
     // Should show applications from seed data
-    await expect(page.getByText(/Student/i).first()).toBeVisible({ timeout: 10_000 })
+    await expect(
+      page.getByRole('list', { name: 'Applications' }).getByRole('button').first(),
+    ).toContainText(/Student/, { timeout: 10_000 })
 
     // Examiner should NOT see Submit Application link (not a student)
     await expect(page.getByRole('link', { name: 'Submit Application' })).toBeHidden()
@@ -131,13 +134,17 @@ test.describe('Applications - Examiner review', () => {
     const heading = page.getByRole('heading', { name: 'Student User' })
     await navigateToDetail(page, '/applications/00000000-0000-4000-c000-000000000001', heading)
 
-    // Topic accordion button with topic title
-    await expect(
-      page.getByRole('button', { name: 'Automated Code Review Using Large Language Models' }),
-    ).toBeVisible()
+    // The title of the topic shows its details
+    const topic = page.getByRole('button', {
+      name: 'Automated Code Review Using Large Language Models',
+      exact: true,
+    })
+    await expect(topic).toHaveAttribute('aria-expanded', 'false')
+    await topic.click()
+    await expect(page.getByText(/^Problem statement$/)).toBeVisible()
 
     // Motivation section with actual content from seed data
-    await expect(page.getByText('Motivation')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Motivation' })).toBeVisible()
     await expect(page.getByText(/passionate about LLMs/)).toBeVisible()
 
     // Student detail values from seed data
@@ -159,10 +166,13 @@ test.describe('Applications - Examiner review', () => {
 
     // Topic should be LLM Code Review
     await expect(
-      page.getByRole('button', { name: 'Automated Code Review Using Large Language Models' }),
+      page.getByRole('button', {
+        name: 'Automated Code Review Using Large Language Models',
+        exact: true,
+      }),
     ).toBeVisible()
 
-    // Application state should be NOT_ASSESSED (displayed as "Not Assessed")
+    // Application state should be NOT_ASSESSED (displayed as "Not assessed")
     await expect(page.getByText(/not assessed/i).first()).toBeVisible({ timeout: 5_000 })
   })
 })

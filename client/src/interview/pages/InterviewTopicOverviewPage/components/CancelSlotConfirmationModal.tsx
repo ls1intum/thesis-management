@@ -1,79 +1,67 @@
-import { Modal, Stack, Title, Text, Paper, Group, Button, Input } from '@mantine/core'
-import { useIsSmallerBreakpoint } from '@/core/hooks/theme'
-import type { IInterviewSlot } from '@/interview/requests/responses/interview'
+import { Button } from '@tumaet/ui-react'
+import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
+import { Modal, ModalBody } from '@/core/ui/Modal'
+import { Person } from '@/core/ui/Person'
 import { useInterviewProcessContext } from '@/interview/providers/InterviewProcessProvider/hooks'
-import SlotItem from '@/interview/pages/InterviewTopicOverviewPage/components/SlotItem'
-import AvatarUser from '@/core/components/AvatarUser/AvatarUser'
+import type { IInterviewSlot } from '@/interview/requests/responses/interview'
+import SlotItem from './SlotItem'
 
 interface ICancelSlotConfirmationModalProps {
   cancelModalOpen: boolean
   setCancelModalOpen: (open: boolean) => void
-
   slot?: IInterviewSlot
   onCancelSucessfull?: () => void
 }
 
-const CancelSlotConfirmationModal = ({
-  cancelModalOpen,
-  setCancelModalOpen,
-  slot,
-  onCancelSucessfull,
-}: ICancelSlotConfirmationModalProps) => {
-  const isSmaller = useIsSmallerBreakpoint('sm')
-
+/** Asks interviewees as well as staff before an interview is cancelled. */
+const CancelSlotConfirmationModal = (props: ICancelSlotConfirmationModalProps) => {
+  const { cancelModalOpen, setCancelModalOpen, slot, onCancelSucessfull } = props
   const { bookingLoading, cancelSlot } = useInterviewProcessContext()
+
+  const close = () => setCancelModalOpen(false)
 
   return (
     <Modal
+      title='Confirm cancellation'
       opened={cancelModalOpen}
-      onClose={() => setCancelModalOpen(false)}
-      title={<Title order={3}>Confirm Cancellation</Title>}
-      size={isSmaller ? 'md' : 'xl'}
-      centered
+      onClose={close}
+      busy={bookingLoading}
     >
-      <Stack>
-        <Text>Are you sure you want to cancel this interview slot booking?</Text>
-
+      <ModalBody
+        actions={
+          <>
+            <Button
+              variant='outlined'
+              severity='secondary'
+              disabled={bookingLoading}
+              onClick={close}
+            >
+              Close
+            </Button>
+            <Button
+              severity='danger'
+              loading={bookingLoading}
+              disabled={!slot}
+              onClick={() => {
+                if (slot) {
+                  cancelSlot(slot.slotId, () => {
+                    close()
+                    onCancelSucessfull?.()
+                  })
+                }
+              }}
+            >
+              Cancel interview
+            </Button>
+          </>
+        }
+      >
+        <p>The slot can be booked again afterwards. An email informs about the cancellation.</p>
         {slot?.bookedBy && (
-          <Input.Wrapper label='Interviewee'>
-            <Paper withBorder p='xs'>
-              <AvatarUser user={slot?.bookedBy?.user} />
-            </Paper>
-          </Input.Wrapper>
+          <LabeledItem label='Interviewee' value={<Person user={slot.bookedBy.user} />} />
         )}
-
-        {slot && (
-          <Input.Wrapper label='Booked Slot'>
-            <SlotItem slot={slot} hoverEffect={false} withDate={true} />
-          </Input.Wrapper>
-        )}
-
-        <Group justify='end' align='center'>
-          <Button
-            variant='default'
-            onClick={() => {
-              setCancelModalOpen(false)
-            }}
-          >
-            Close
-          </Button>
-
-          <Button
-            color='red'
-            loading={bookingLoading}
-            disabled={!slot || !cancelSlot}
-            onClick={() => {
-              if (!slot || !cancelSlot) return
-              cancelSlot(slot.slotId, () => {
-                setCancelModalOpen(false)
-                onCancelSucessfull?.()
-              })
-            }}
-          >
-            Cancel Interview
-          </Button>
-        </Group>
-      </Stack>
+        {slot && <LabeledItem label='Booked slot' value={<SlotItem slot={slot} withDate />} />}
+      </ModalBody>
     </Modal>
   )
 }

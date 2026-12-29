@@ -1,0 +1,49 @@
+@layer app {
+  .title {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-base);
+    font-weight: 650;
+    color: var(--tumaet-ui-text-color);
+  }
+
+  .restored {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.75rem;
+    margin-top: 0.375rem;
+    font-weight: 400;
+  }
+
+  .entries {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .entry {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem 1rem;
+    border: 1px solid var(--tumaet-ui-border-color);
+    border-radius: var(--tumaet-ui-radius-md);
+  }
+
+  .entryHeader {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.625rem;
+  }
+
+  .entryTitle {
+    font-weight: 600;
+    color: var(--tumaet-ui-text-color);
+  }
+
+  .entryActions {
+    display: flex;
+    margin-inline-start: auto;
+  }
+}

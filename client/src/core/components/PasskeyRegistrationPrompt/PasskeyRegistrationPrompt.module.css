@@ -1,0 +1,45 @@
+@layer app {
+  .intro {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .intro > p {
+    margin: 0;
+  }
+
+  .icon {
+    flex: none;
+    color: var(--tumaet-ui-primary-color);
+  }
+
+  .apps,
+  .benefits {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .apps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .benefits {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .benefits > li {
+    display: flex;
+    gap: 0.75rem;
+  }
+
+  .benefits svg {
+    flex: none;
+    margin-top: 0.125rem;
+    color: var(--tumaet-ui-state-success);
+  }
+}

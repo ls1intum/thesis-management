@@ -1,49 +1,7 @@
-# @tiptap/* 3.35.3 (published 2026-12-18 18:07 UTC) and tsrs 7.1.0 (published 2026-12-18 18:41 UTC) are used before
-# pnpm's 24-hour release cooldown has passed. The exception is pinned to these exact versions; remove it once they
-# are older.
+# @tumaet/ui-react 0.3.0 (published 2026-12-27 22:29 UTC) is used before pnpm's 24-hour release cooldown has passed. The
+# exception is pinned to this exact version; remove it once it is older.
 minimumReleaseAgeExclude:
-  - '@tiptap/core@3.35.3'
-  - '@tiptap/extension-blockquote@3.35.3'
-  - '@tiptap/extension-bold@3.35.3'
-  - '@tiptap/extension-bubble-menu@3.35.3'
-  - '@tiptap/extension-bullet-list@3.35.3'
-  - '@tiptap/extension-code-block@3.35.3'
-  - '@tiptap/extension-code@3.35.3'
-  - '@tiptap/extension-document@3.35.3'
-  - '@tiptap/extension-dropcursor@3.35.3'
-  - '@tiptap/extension-floating-menu@3.35.3'
-  - '@tiptap/extension-gapcursor@3.35.3'
-  - '@tiptap/extension-hard-break@3.35.3'
-  - '@tiptap/extension-heading@3.35.3'
-  - '@tiptap/extension-highlight@3.35.3'
-  - '@tiptap/extension-horizontal-rule@3.35.3'
-  - '@tiptap/extension-italic@3.35.3'
-  - '@tiptap/extension-link@3.35.3'
-  - '@tiptap/extension-list-item@3.35.3'
-  - '@tiptap/extension-list-keymap@3.35.3'
-  - '@tiptap/extension-list@3.35.3'
-  - '@tiptap/extension-ordered-list@3.35.3'
-  - '@tiptap/extension-paragraph@3.35.3'
-  - '@tiptap/extension-strike@3.35.3'
-  - '@tiptap/extension-subscript@3.35.3'
-  - '@tiptap/extension-superscript@3.35.3'
-  - '@tiptap/extension-text-align@3.35.3'
-  - '@tiptap/extension-text-style@3.35.3'
-  - '@tiptap/extension-text@3.35.3'
-  - '@tiptap/extension-underline@3.35.3'
-  - '@tiptap/extensions@3.35.3'
-  - '@tiptap/pm@3.35.3'
-  - '@tiptap/react@3.35.3'
-  - '@tiptap/starter-kit@3.35.3'
-  - '@tsrs/darwin-arm64@7.1.0'
-  - '@tsrs/darwin-x64@7.1.0'
-  - '@tsrs/linux-arm64-gnu@7.1.0'
-  - '@tsrs/linux-arm64-musl@7.1.0'
-  - '@tsrs/linux-x64-gnu@7.1.0'
-  - '@tsrs/linux-x64-musl@7.1.0'
-  - '@tsrs/win32-arm64@7.1.0'
-  - '@tsrs/win32-x64@7.1.0'
-  - tsrs@7.1.0
+  - '@tumaet/ui-react@0.3.0'
 # Pin transitive dependency versions across the entire dep tree. These
 # eliminate older / vulnerable copies that ship as transitive deps of
 # vite, vitest, jsdom, etc.

@@ -1,0 +1,28 @@
+@layer app {
+  .student {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .student p {
+    margin: 0;
+  }
+
+  .sort {
+    flex: 0 1 15rem;
+    margin-inline-start: auto;
+  }
+
+  /* Label in front of the field, so that everything fits in one row */
+  .sort > div {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .sort label {
+    white-space: nowrap;
+  }
+}

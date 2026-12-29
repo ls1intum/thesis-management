@@ -8,8 +8,10 @@ import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
 import de.tum.cit.aet.thesis.core.topic.entity.Topic;
 import de.tum.cit.aet.thesis.core.topic.repository.TopicRepository;
 import de.tum.cit.aet.thesis.core.user.entity.User;
+import de.tum.cit.aet.thesis.core.utility.DataFormatter;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisRoleName;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisState;
+import de.tum.cit.aet.thesis.thesis.dto.ThesisStudentRow;
 import de.tum.cit.aet.thesis.thesis.dto.ThesisTaskRow;
 import de.tum.cit.aet.thesis.thesis.dto.ThesisTexts;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisRepository;
@@ -25,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** Generates prioritized task lists for the user dashboard based on thesis states and role assignments. */
 @Service
@@ -69,7 +72,9 @@ public class DashboardService {
 			ResearchGroupSettings settings = researchGroup.getResearchGroupSettings();
 			if (settings != null && settings.getScientificWritingGuideLink() != null && !settings.getScientificWritingGuideLink().isBlank()) {
 				tasks.add(new TaskDto(
-						"Please make yourself familiar with scientific writing",
+						"Get familiar with scientific writing",
+						null,
+						"Open guide",
 						settings.getScientificWritingGuideLink(),
 						50
 				));
@@ -78,12 +83,15 @@ public class DashboardService {
 
 		// One statement reads everything the thesis tasks need; the categories below only filter its rows.
 		Map<UUID, UserThesis> theses = loadActiveTheses(user.getId(), researchGroupId);
+		Map<UUID, List<String>> studentNames = loadStudentNames(theses);
 
 		// general student tasks
 		for (ThesisTaskRow thesis : theses(theses, Set.of(ThesisRoleName.STUDENT), null)) {
 			if (isAbstractOrInfoBlank(thesis)) {
 				tasks.add(new TaskDto(
-						"Add the abstract and additional information to thesis \"" + thesis.title() + "\"",
+						"Add the abstract and additional information",
+						thesis.title(),
+						"Add abstract",
 						getThesisLink(thesis),
 						50
 				));
@@ -98,7 +106,9 @@ public class DashboardService {
 
 			if (thesis.startDate() == null || thesis.endDate() == null) {
 				tasks.add(new TaskDto(
-						"Add start and end date to thesis \"" + thesis.title() + "\"",
+						"Set the start and end date for " + students(thesis, studentNames),
+						thesis.title(),
+						"Set dates",
 						getThesisLink(thesis),
 						50
 				));
@@ -106,8 +116,10 @@ public class DashboardService {
 
 			for (long draft = 0; draft < thesis.draftedPresentationCount(); draft++) {
 				tasks.add(new TaskDto(
-						"There is a presentation draft for thesis \"" + thesis.title() + "\". Please review and confirm it.",
-						getThesisLink(thesis),
+						"Confirm the presentation of " + students(thesis, studentNames),
+						thesis.title(),
+						"Review presentation",
+						getPresentationLink(thesis),
 						80
 				));
 			}
@@ -120,7 +132,9 @@ public class DashboardService {
 			}
 
 			tasks.add(new TaskDto(
-					"Add a proposal to thesis \"" + thesis.title() + "\"",
+					"Upload your proposal",
+					thesis.title(),
+					"Upload proposal",
 					getThesisLink(thesis),
 					100
 			));
@@ -132,7 +146,9 @@ public class DashboardService {
 			}
 
 			tasks.add(new TaskDto(
-					"A proposal was submitted to thesis \"" + thesis.title() + "\". Please review and accept it or send feedback to the student.",
+					"Review the proposal of " + students(thesis, studentNames),
+					thesis.title(),
+					"Review proposal",
 					getThesisLink(thesis),
 					100
 			));
@@ -141,7 +157,9 @@ public class DashboardService {
 		// thesis submission task
 		for (ThesisTaskRow thesis : theses(theses, Set.of(ThesisRoleName.STUDENT), Set.of(ThesisState.WRITING))) {
 			tasks.add(new TaskDto(
-					"Submit your final thesis and presentation. You can check your submission deadline on the thesis page.",
+					"Submit your thesis and presentation",
+					thesis.endDate() == null ? thesis.title() : thesis.title() + ", due " + DataFormatter.formatDate(thesis.endDate()),
+					"Open thesis",
 					getThesisLink(thesis),
 					80
 			));
@@ -159,8 +177,10 @@ public class DashboardService {
 			}
 
 			tasks.add(new TaskDto(
-					"Schedule a presentation date for thesis \"" + thesis.title() + "\" with the supervisor.",
-					getThesisLink(thesis),
+					"Schedule the presentation",
+					thesis.title(),
+					"Schedule presentation",
+					getPresentationLink(thesis),
 					40
 			));
 		}
@@ -168,7 +188,9 @@ public class DashboardService {
 		// thesis assessment task
 		for (ThesisTaskRow thesis : theses(theses, Set.of(ThesisRoleName.SUPERVISOR), Set.of(ThesisState.SUBMITTED))) {
 			tasks.add(new TaskDto(
-					"Thesis \"" + thesis.title() + "\" was submitted. Please review the thesis and add an assessment.",
+					"Assess the thesis of " + students(thesis, studentNames),
+					thesis.title(),
+					"Assess thesis",
 					getThesisLink(thesis),
 					100
 			));
@@ -177,7 +199,9 @@ public class DashboardService {
 		// grade thesis task
 		for (ThesisTaskRow thesis : theses(theses, Set.of(ThesisRoleName.EXAMINER), Set.of(ThesisState.ASSESSED))) {
 			tasks.add(new TaskDto(
-					"Review assessment of thesis \"" + thesis.title() + "\" and add a final grade.",
+					"Grade the thesis of " + students(thesis, studentNames),
+					thesis.title(),
+					"Add grade",
 					getThesisLink(thesis),
 					100
 			));
@@ -186,7 +210,9 @@ public class DashboardService {
 		// close thesis task
 		for (ThesisTaskRow thesis : theses(theses, Set.of(ThesisRoleName.EXAMINER), Set.of(ThesisState.GRADED))) {
 			tasks.add(new TaskDto(
-					"Thesis \"" + thesis.title() + "\" is graded but not completed yet.",
+					"Complete the thesis of " + students(thesis, studentNames),
+					thesis.title(),
+					"Complete thesis",
 					getThesisLink(thesis),
 					20
 			));
@@ -199,7 +225,9 @@ public class DashboardService {
 
 			if (unreviewedApplications > 0) {
 				tasks.add(new TaskDto(
-						"You have " + unreviewedApplications + " unreviewed applications.",
+						unreviewedApplications == 1 ? "Review 1 application" : "Review " + unreviewedApplications + " applications",
+						null,
+						"Review applications",
 						"/applications",
 						10
 				));
@@ -210,7 +238,9 @@ public class DashboardService {
 
 			if (openTopics == 0) {
 				tasks.add(new TaskDto(
-						"There are currently no open Topics. Please create a topic.",
+						"Create a topic",
+						researchGroupId == null ? "There is no open topic" : "Your research group has no open topic",
+						"Create topic",
 						"/topics",
 						10
 				));
@@ -233,8 +263,24 @@ public class DashboardService {
 		return thesis.hasBlankText(fullTexts);
 	}
 
+	/** Names the students of a thesis within a sentence, such as "Ada Lovelace and Grace Hopper". */
+	private static String students(ThesisTaskRow thesis, Map<UUID, List<String>> studentNames) {
+		List<String> names = studentNames.getOrDefault(thesis.thesisId(), List.of());
+
+		return switch (names.size()) {
+			case 0 -> "the student";
+			case 1 -> names.getFirst();
+			default -> String.join(", ", names.subList(0, names.size() - 1)) + " and " + names.getLast();
+		};
+	}
+
 	private static String getThesisLink(ThesisTaskRow thesis) {
 		return "/theses/" + thesis.thesisId();
+	}
+
+	/** Presentations take place while other phases are running, so the page of the thesis never starts with them. */
+	private static String getPresentationLink(ThesisTaskRow thesis) {
+		return getThesisLink(thesis) + "?phase=presentation";
 	}
 
 	/** An unfinished thesis of the user with all roles the user holds on it. */
@@ -250,6 +296,21 @@ public class DashboardService {
 		}
 
 		return theses;
+	}
+
+	/** Reads the names of the students of all theses the user supervises or examines in one statement. */
+	private Map<UUID, List<String>> loadStudentNames(Map<UUID, UserThesis> theses) {
+		List<UUID> thesisIds = theses(theses, Set.of(ThesisRoleName.SUPERVISOR, ThesisRoleName.EXAMINER), null).stream()
+				.map(ThesisTaskRow::thesisId)
+				.toList();
+
+		if (thesisIds.isEmpty()) {
+			return Map.of();
+		}
+
+		return thesisRepository.findStudentNames(thesisIds).stream().collect(Collectors.groupingBy(
+				ThesisStudentRow::thesisId, Collectors.mapping(ThesisStudentRow::fullName, Collectors.toList())
+		));
 	}
 
 	/**

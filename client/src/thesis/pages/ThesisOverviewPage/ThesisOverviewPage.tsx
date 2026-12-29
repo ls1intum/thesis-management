@@ -1,16 +1,18 @@
-import ThesesFilters from '@/thesis/components/ThesesFilters/ThesesFilters'
-import ThesesProvider from '@/thesis/providers/ThesesProvider/ThesesProvider'
 import { usePageTitle } from '@/core/hooks/theme'
+import { PageHeader } from '@/core/ui/PageHeader'
+import { Section } from '@/core/ui/Section'
+import { Stack } from '@/core/ui/Stack'
+import ThesesFilters from '@/thesis/components/ThesesFilters/ThesesFilters'
 import ThesesGanttChart from '@/thesis/components/ThesesGanttChart/ThesesGanttChart'
-import { Stack, Title } from '@mantine/core'
+import ThesesProvider from '@/thesis/providers/ThesesProvider/ThesesProvider'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
 
 const ThesisOverviewPage = () => {
-  usePageTitle('Theses Overview')
+  usePageTitle('Theses overview')
 
   return (
     <ThesesProvider
-      fetchAll={true}
+      fetchAll
       defaultStates={[
         ThesisState.PROPOSAL,
         ThesisState.WRITING,
@@ -20,10 +22,12 @@ const ThesisOverviewPage = () => {
       ]}
       limit={200}
     >
-      <Stack>
-        <Title>Theses Overview</Title>
+      <Stack className='tumaet-ui-root'>
+        <PageHeader title='Theses overview' />
         <ThesesFilters />
-        <ThesesGanttChart />
+        <Section>
+          <ThesesGanttChart />
+        </Section>
       </Stack>
     </ThesesProvider>
   )

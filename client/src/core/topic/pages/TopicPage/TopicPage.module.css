@@ -1,0 +1,23 @@
+@layer app {
+  .note {
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .columns {
+    display: grid;
+    gap: 1rem;
+  }
+
+  @media (min-width: 62em) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr) 19rem;
+      align-items: start;
+    }
+
+    .details {
+      order: 1;
+    }
+  }
+}

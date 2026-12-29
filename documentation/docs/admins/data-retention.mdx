@@ -88,9 +88,9 @@ The **nightly job** (`DataRetentionService`) checks all soft-deleted accounts. O
 
 ### Preconditions
 
-Deletion is blocked if the user:
-- Is a **research group head** (must transfer leadership first).
-- Has **active (non-terminal) theses** (must complete or drop out first).
+Deletion is blocked if the user is a **research group head** (must transfer leadership first).
+
+Active theses do not block it: they count as thesis data under retention, so the account is deactivated as in Scenario B.
 
 ### Endpoints
 

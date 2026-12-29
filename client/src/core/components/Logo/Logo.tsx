@@ -1,7 +1,8 @@
-import { useMantineTheme, useComputedColorScheme } from '@mantine/core'
+import classes from './Logo.module.css'
 
 interface ILogoProps {
   size?: number | string
+  /** Default: the blue of the logo, or its light blue in dark mode. */
   color?: string
 }
 
@@ -13,36 +14,22 @@ const PATH_OUTLINE =
 const PATH_MAJOR_DETAIL =
   'M18.59,17.84c.47,1.32-.89,1.53-.69,1.92.04.08.27.16.39.11l3.98-1.5c.16-.06.29-.29.26-.42-.13-.53-1.44.38-2.03-1.23l-2.58-7.07,1.89-.69c1.9-.7,2.55.74,3.06.32l-.87-2.3c-.04-.11-.39-.08-.52-.04l-10.31,3.75c-.11.04-.21.31-.17.42l.59,1.81c.03.1.22.27.31.24.49-.16.06-1.38,1.69-1.96l2.31-.83,2.69,7.46Z'
 
-const Logo = ({ size = 44, color }: ILogoProps) => {
-  const theme = useMantineTheme()
-  const computedColorScheme = useComputedColorScheme()
-
-  const strokeColor =
-    color ?? (computedColorScheme === 'dark' ? theme.colors.dark[2] : theme.colors.blue[9])
-
-  return (
-    <svg
-      xmlns='http://www.w3.org/2000/svg'
-      version='1.1'
-      viewBox='0 0 40 40'
-      width={size}
-      height={size}
-      stroke={strokeColor}
-      strokeWidth='0.1'
-      fill={strokeColor}
-    >
-      <path className='st0' d={PATH_OUTLINE} />
-      <path className='st0' d={PATH_MAJOR_DETAIL} />
-      <path
-        className='st0'
-        d='M16.89,23.37c.15.2.46.32.76.22l7.29-2.71c.36-.14.62-.25.93-.43.14-.08.09-.48,0-.63-.08-.15-.32-.38-.56-.29l-8.33,3.09c-.31.12-.22.6-.1.77Z'
-      />
-      <path
-        className='st0'
-        d='M24.61,21.93l-5.09,1.93c-.18.18-.08.54.03.67.17.2.42.25.72.13l4.49-1.7c.29-.11.43-.31.4-.6-.02-.19-.27-.54-.56-.43Z'
-      />
-    </svg>
-  )
-}
+const Logo = ({ size = 44, color }: ILogoProps) => (
+  <svg
+    xmlns='http://www.w3.org/2000/svg'
+    viewBox='0 0 40 40'
+    width={size}
+    height={size}
+    strokeWidth='0.1'
+    className={classes.logo}
+    style={{ color }}
+    aria-hidden
+  >
+    <path d={PATH_OUTLINE} />
+    <path d={PATH_MAJOR_DETAIL} />
+    <path d='M16.89,23.37c.15.2.46.32.76.22l7.29-2.71c.36-.14.62-.25.93-.43.14-.08.09-.48,0-.63-.08-.15-.32-.38-.56-.29l-8.33,3.09c-.31.12-.22.6-.1.77Z' />
+    <path d='M24.61,21.93l-5.09,1.93c-.18.18-.08.54.03.67.17.2.42.25.72.13l4.49-1.7c.29-.11.43-.31.4-.6-.02-.19-.27-.54-.56-.43Z' />
+  </svg>
+)
 
 export default Logo

@@ -1,17 +1,22 @@
-import { Center, Group, Text } from '@mantine/core'
-import { SmileySad } from '@phosphor-icons/react'
+import { SmileySadIcon } from '@phosphor-icons/react'
+import { buttonAttributes, EmptyState } from '@tumaet/ui-react'
+import { Link } from 'react-router'
+import classes from '@/core/ui/ui.module.css'
 
-const NotFound = () => {
-  return (
-    <Center h='100vh'>
-      <Group>
-        <SmileySad size={32} />
-        <Text c='dimmed' fw={500} fz='md'>
-          404 Page Not Found
-        </Text>
-      </Group>
-    </Center>
-  )
-}
+const NotFound = () => (
+  <div className={classes.pageState}>
+    <EmptyState
+      variant='plain'
+      icon={<SmileySadIcon />}
+      title='Page not found'
+      description='The address may be wrong, or you do not have access to this page.'
+      actions={
+        <Link to='/' {...buttonAttributes({ variant: 'outlined' })}>
+          Go to the start page
+        </Link>
+      }
+    />
+  </div>
+)
 
 export default NotFound

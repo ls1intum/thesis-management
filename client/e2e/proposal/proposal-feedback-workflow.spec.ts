@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, createTestPdfBuffer, navigateToDetail } from '../helpers'
+import { authStatePath, createTestPdfBuffer, navigateToDetail, uploadInDialog } from '../helpers'
 import {
   snapshotMailbox,
   waitForNewMessages,
@@ -23,33 +23,17 @@ test.describe('Proposal Upload - Student uploads proposal', () => {
     const heading = page.getByRole('heading', { name: THESIS_TITLE })
     await navigateToDetail(page, THESIS_URL, heading)
 
-    // The Proposal section should be visible and expanded (default for PROPOSAL state)
-    await expect(page.getByRole('button', { name: 'Upload Proposal' })).toBeVisible({
-      timeout: 10_000,
-    })
-
-    // Click "Upload Proposal" button - this opens a file upload modal
-    await page.getByRole('button', { name: 'Upload Proposal' }).click()
-
-    // Modal should open with "File Upload" title
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 10_000 })
-
-    // Set file on the hidden file input inside the dropzone
-    const fileInput = page.getByRole('dialog').locator('input[type="file"]')
-    await fileInput.setInputFiles({
-      name: 'test-proposal.pdf',
-      mimeType: 'application/pdf',
-      buffer: createTestPdfBuffer(),
-    })
+    // The page starts with the current phase. The seed data contains a proposal, so this is a new version of it.
+    await page.getByRole('button', { name: 'Upload new version' }).click({ timeout: 10_000 })
 
     // Snapshot mailbox BEFORE the upload action
     const beforeIds = await snapshotMailbox('supervisor@test.local')
 
-    // Click "Upload File" button in the modal
-    await page.getByRole('dialog').getByRole('button', { name: 'Upload File' }).click()
-
-    // Modal should close after successful upload
-    await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 15_000 })
+    await uploadInDialog(page, 'Upload new version', {
+      name: 'test-proposal.pdf',
+      mimeType: 'application/pdf',
+      buffer: createTestPdfBuffer(),
+    })
 
     // --- Email verification ---
     // THESIS_PROPOSAL_UPLOADED is sent to the thesis supervisors with the proposal attached
@@ -88,36 +72,30 @@ test.describe('Proposal Feedback - Supervisor requests changes', () => {
     const heading = page.getByRole('heading', { name: THESIS_TITLE })
     await navigateToDetail(page, THESIS_URL, heading)
 
-    // Scroll to and click "Request Changes" button (red outline button in Proposal section)
-    const requestChangesButton = page.getByRole('button', { name: 'Request Changes' }).first()
-    await requestChangesButton.scrollIntoViewIfNeeded()
-    await requestChangesButton.click()
+    await page.getByRole('button', { name: 'Request changes' }).click()
 
-    // Modal should open with "Request Changes" title
-    await expect(page.getByRole('dialog')).toBeVisible({ timeout: 10_000 })
+    const dialog = page.getByRole('dialog', { name: 'Request changes' })
+    await expect(dialog).toBeVisible({ timeout: 10_000 })
 
-    // The redesigned dialog has one empty entry ready to fill. Type the first change into it,
-    // then use the "Add Entry" button to add a second one before saving.
-    const entryTextareas = page
-      .getByRole('dialog')
-      .getByPlaceholder('Describe the change you want the student to make…')
+    // The dialog has one empty entry ready to fill. Type the first change into it, then add a second one.
+    const entryTextareas = dialog.getByRole('textbox', { name: 'What should change?' })
     await entryTextareas.first().fill('Please add a literature review section')
-    await page.getByRole('dialog').getByRole('button', { name: 'Add Entry' }).click()
+    await dialog.getByRole('button', { name: 'Add entry' }).click()
     await entryTextareas.nth(1).fill('Fix the formatting of the references')
 
     // Snapshot mailbox BEFORE the action
     const beforeIds = await snapshotMailbox('student2@test.local')
 
-    // Click "Request Changes" button in the modal
-    await page.getByRole('dialog').getByRole('button', { name: 'Request Changes' }).click()
+    await dialog.getByRole('button', { name: 'Request changes' }).click()
 
     // Modal should close after successful submission
-    await expect(page.getByRole('dialog')).not.toBeVisible({ timeout: 15_000 })
+    await expect(dialog).not.toBeVisible({ timeout: 15_000 })
 
-    // Feedback should appear in the proposal section
-    await expect(page.getByText('Please add a literature review section').first()).toBeVisible({
-      timeout: 10_000,
-    })
+    // The changes are on the page, still open
+    const feedback = page.getByRole('list', { name: 'Feedback on the proposal' })
+    await expect(
+      feedback.getByRole('checkbox', { name: 'Please add a literature review section' }).first(),
+    ).not.toBeChecked({ timeout: 10_000 })
 
     // --- Email verification ---
     // THESIS_PROPOSAL_REJECTED is sent to the thesis students

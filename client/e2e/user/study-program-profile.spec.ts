@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo } from '../helpers'
+import { authStatePath, navigateTo, saveChanges } from '../helpers'
 
 // Seed: student4 studies "Other".
 test.describe('Study program in the profile', () => {
@@ -13,7 +13,7 @@ test.describe('Study program in the profile', () => {
     await navigateTo(page, '/settings')
     await expect(page.getByText('My Information')).toBeVisible({ timeout: 15_000 })
 
-    const studyProgram = page.getByRole('combobox', { name: 'Study Program', exact: true })
+    const studyProgram = page.getByRole('combobox', { name: 'Study program', exact: true })
     await expect(studyProgram).toHaveValue('Other', { timeout: 15_000 })
 
     const save = async () => {
@@ -21,32 +21,32 @@ test.describe('Study program in the profile', () => {
       if (!(await privacyCheckbox.isChecked())) {
         await privacyCheckbox.check()
       }
-      await page.getByRole('button', { name: 'Update Information', exact: true }).click()
-      await expect(page.getByText('You successfully updated your profile')).toBeVisible({
+      await saveChanges(page)
+      await expect(page.getByText('Profile saved')).toBeVisible({
         timeout: 15_000,
       })
     }
 
     try {
       await studyProgram.click()
-      // options are grouped by school
-      await expect(
-        page.getByText('TUM School of Computation, Information and Technology'),
-      ).toBeVisible()
-      await page.getByRole('option', { name: 'Information Systems' }).click()
+      const option = page.getByRole('option', { name: 'Information Systems' })
+      await expect(option).toContainText('TUM School of Computation, Information and Technology')
+      await option.click()
       await save()
 
       await page.reload()
-      await expect(page.getByRole('combobox', { name: 'Study Program', exact: true })).toHaveValue(
+      await expect(page.getByRole('combobox', { name: 'Study program', exact: true })).toHaveValue(
         'Information Systems',
         {
           timeout: 30_000,
         },
       )
     } finally {
-      await page.getByRole('combobox', { name: 'Study Program', exact: true }).click()
-      await page.getByRole('option', { name: 'Other', exact: true }).click()
-      await save()
+      if ((await studyProgram.inputValue()) !== 'Other') {
+        await studyProgram.click()
+        await page.getByRole('option', { name: 'Other', exact: true }).click()
+        await save()
+      }
     }
   })
 })

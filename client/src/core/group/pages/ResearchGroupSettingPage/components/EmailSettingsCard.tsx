@@ -1,255 +1,119 @@
-import { useEffect, useState } from 'react'
-import {
-  ActionIcon,
-  Button,
-  Divider,
-  Group,
-  SegmentedControl,
-  Stack,
-  Switch,
-  Text,
-  TextInput,
-  Textarea,
-  Tooltip,
-} from '@mantine/core'
-import { ResearchGroupSettingsCard } from '@/core/group/pages/ResearchGroupSettingPage/components/ResearchGroupSettingsCard'
-import { useForm } from '@mantine/form'
-import { doRequest } from '@/core/requests/request'
-import { getApiResponseErrorMessage } from '@/core/requests/handler'
-import { showSimpleError } from '@/core/utils/notification'
-import { showNotification } from '@mantine/notifications'
-import { useParams } from 'react-router'
-import { Info } from '@phosphor-icons/react'
-import type {
-  ApplicationDigestInterval,
-  IResearchGroupSettings,
-  IResearchGroupSettingsApplicationDigest,
-  IResearchGroupSettingsEmail,
-} from '@/core/group/requests/responses/researchGroupSettings'
-
-interface EmailSettingsCardProps {
-  researchgroupEmailSettings?: IResearchGroupSettingsEmail
-  setResearchgroupEmailSettings: (data: IResearchGroupSettingsEmail) => void
-  applicationDigestSettings?: IResearchGroupSettingsApplicationDigest
-  setApplicationDigestSettings?: (data: IResearchGroupSettingsApplicationDigest) => void
-}
+import type { ISettingsCardProps } from '@/core/group/hooks/useSaveSettings'
+import { useSaveSettings } from '@/core/group/hooks/useSaveSettings'
+import { useStoredForm } from '@/core/group/hooks/useStoredForm'
+import { useSaveBar } from '@/core/hooks/save-bar'
+import { CheckboxField } from '@/core/ui/CheckboxField'
+import { RadioField } from '@/core/ui/RadioField'
+import { Stack } from '@/core/ui/Stack'
+import { TextareaField } from '@/core/ui/TextareaField'
+import { TextField } from '@/core/ui/TextField'
+import { showSimpleSuccess } from '@/core/utils/notification'
+import { ResearchGroupSettingsCard } from './ResearchGroupSettingsCard'
 
 // The server stores up to this many characters (ResearchGroupSettingsController).
 const MAX_SIGNATURE_LENGTH = 1000
+const EMAIL_ADDRESS = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-const EmailSettingsCard = ({
-  researchgroupEmailSettings,
-  setResearchgroupEmailSettings,
+const INTERVALS = [
+  { value: 'DAILY', label: 'Every day' },
+  { value: 'WEEKLY', label: 'Every Monday' },
+] as const
+
+const valuesOf = ({
+  emailSettings,
   applicationDigestSettings,
-  setApplicationDigestSettings,
-}: EmailSettingsCardProps) => {
-  const { researchGroupId } = useParams<{ researchGroupId: string }>()
-  const [saving, setSaving] = useState(false)
+}: ISettingsCardProps['settings']) => ({
+  notificationEmail: emailSettings.applicationNotificationEmail ?? '',
+  signature: emailSettings.emailSignature ?? '',
+  digestEnabled: applicationDigestSettings?.applicationDigestEnabled ?? false,
+  digestInterval: applicationDigestSettings?.applicationDigestInterval ?? 'DAILY',
+})
 
-  const storedDigestEnabled = applicationDigestSettings?.applicationDigestEnabled ?? false
-  const storedDigestInterval: ApplicationDigestInterval =
-    applicationDigestSettings?.applicationDigestInterval ?? 'DAILY'
+type EmailValues = ReturnType<typeof valuesOf>
 
-  const form = useForm({
-    initialValues: {
-      applicationNotificationEmail: researchgroupEmailSettings?.applicationNotificationEmail ?? '',
-      emailSignature: researchgroupEmailSettings?.emailSignature ?? '',
-      applicationDigestEnabled: storedDigestEnabled,
-      applicationDigestInterval: storedDigestInterval,
-    },
-    validateInputOnChange: true,
-    validate: {
-      applicationNotificationEmail: (value) => {
-        const trimmed = value.trim()
-        if (!trimmed) return null
-        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed) ? null : 'Enter a valid email address'
+const validate = ({ notificationEmail, signature }: EmailValues) => ({
+  notificationEmail:
+    notificationEmail.trim() && !EMAIL_ADDRESS.test(notificationEmail.trim())
+      ? 'Enter a valid email address.'
+      : undefined,
+  signature:
+    signature.trim().length > MAX_SIGNATURE_LENGTH
+      ? `Use at most ${MAX_SIGNATURE_LENGTH} characters.`
+      : undefined,
+})
+
+const EmailSettingsCard = ({ settings, onSaved }: ISettingsCardProps) => {
+  const save = useSaveSettings()
+  const stored = valuesOf(settings)
+  const form = useStoredForm(stored, validate)
+
+  const submit = async (values: EmailValues) => {
+    const digestChanged =
+      values.digestEnabled !== stored.digestEnabled ||
+      values.digestInterval !== stored.digestInterval
+
+    const saved = await save({
+      // The server replaces both together. An empty signature brings back the default.
+      emailSettings: {
+        applicationNotificationEmail: values.notificationEmail.trim() || null,
+        emailSignature: values.signature.trim() || null,
       },
-      emailSignature: (value) =>
-        value.trim().length > MAX_SIGNATURE_LENGTH
-          ? `Keep the signature under ${MAX_SIGNATURE_LENGTH} characters`
-          : null,
-    },
-  })
-
-  useEffect(() => {
-    form.setValues({
-      applicationNotificationEmail: researchgroupEmailSettings?.applicationNotificationEmail ?? '',
-      emailSignature: researchgroupEmailSettings?.emailSignature ?? '',
-      applicationDigestEnabled: storedDigestEnabled,
-      applicationDigestInterval: storedDigestInterval,
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- form is stable; only re-sync when the server-provided values change
-  }, [
-    researchgroupEmailSettings?.applicationNotificationEmail,
-    researchgroupEmailSettings?.emailSignature,
-    storedDigestEnabled,
-    storedDigestInterval,
-  ])
-
-  const digestChanged =
-    storedDigestEnabled !== form.values.applicationDigestEnabled ||
-    storedDigestInterval !== form.values.applicationDigestInterval
-
-  const hasChanges =
-    (researchgroupEmailSettings?.applicationNotificationEmail ?? '') !==
-      form.values.applicationNotificationEmail ||
-    (researchgroupEmailSettings?.emailSignature ?? '') !== form.values.emailSignature ||
-    digestChanged
-
-  const updateEmailSettings = () => {
-    setSaving(true)
-    doRequest<IResearchGroupSettings>(
-      `/v2/research-group-settings/${researchGroupId}`,
-      {
-        method: 'POST',
-        requiresAuth: true,
-        data: {
-          emailSettings: {
-            applicationNotificationEmail: form.values.applicationNotificationEmail.trim() || null,
-            // The server replaces emailSettings as a unit; an empty signature restores the default.
-            emailSignature: form.values.emailSignature.trim() || null,
-          },
-          // Only sent when changed, so saving the other fields never switches the digest.
-          ...(digestChanged && {
-            applicationDigestSettings: {
-              applicationDigestEnabled: form.values.applicationDigestEnabled,
-              applicationDigestInterval: form.values.applicationDigestInterval,
-            },
-          }),
+      // Only sent when changed, so saving the other fields never switches the digest.
+      ...(digestChanged && {
+        applicationDigestSettings: {
+          applicationDigestEnabled: values.digestEnabled,
+          applicationDigestInterval: values.digestInterval,
         },
-      },
-      (res) => {
-        setSaving(false)
-        if (res.ok) {
-          setResearchgroupEmailSettings(res.data.emailSettings)
-          if (res.data.applicationDigestSettings) {
-            setApplicationDigestSettings?.(res.data.applicationDigestSettings)
-          }
-          showNotification({
-            title: 'Success',
-            message: 'Email settings updated successfully.',
-            color: 'green',
-          })
-        } else {
-          showSimpleError(getApiResponseErrorMessage(res))
-        }
-      },
-    )
+      }),
+    })
+
+    if (saved) {
+      const changes = {
+        emailSettings: saved.emailSettings,
+        ...(saved.applicationDigestSettings && {
+          applicationDigestSettings: saved.applicationDigestSettings,
+        }),
+      }
+      onSaved(changes)
+      // Also removes spaces around a text, which leave the stored one as it was
+      form.reset(valuesOf({ ...settings, ...changes }))
+      showSimpleSuccess('Email settings saved.')
+    }
   }
 
+  const formProps = useSaveBar(form, submit)
+  const { value: digestEnabled, ...digestField } = form.field('digestEnabled')
+
   return (
-    <ResearchGroupSettingsCard title='Email Settings' subtle='Manage additional email settings.'>
-      <form onSubmit={form.onSubmit(updateEmailSettings)}>
-        <Stack>
-          <TextInput
-            label='Additional application notification email (optional)'
-            description={
-              'Send a copy of every new application notification (with attachments) to an additional address, ' +
-              'even if supervisors or examiners muted their alerts. Leave empty to turn this off.'
-            }
+    <ResearchGroupSettingsCard title='Email settings'>
+      <form noValidate {...formProps}>
+        <Stack gap='lg'>
+          <TextField
+            label='Additional address for new applications'
+            type='email'
             placeholder='notifications@example.edu'
-            value={form.values.applicationNotificationEmail}
-            onChange={(event) =>
-              form.setFieldValue('applicationNotificationEmail', event.currentTarget.value)
-            }
-            error={form.errors.applicationNotificationEmail}
-            disabled={saving}
+            hint='Gets a copy of every email about a new application with all attachments, even if supervisors and examiners have turned theirs off. Leave it empty to send no copies.'
+            {...form.field('notificationEmail')}
           />
-          <Group justify='space-between' align='center' wrap='nowrap'>
-            <Stack gap={2}>
-              <Group gap={6} align='center'>
-                <Text size='sm' fw={500}>
-                  Send application digest
-                </Text>
-                <Tooltip
-                  label={
-                    'Send one summary of all new applications per day or week instead of a ' +
-                    'separate email for every application.'
-                  }
-                  multiline
-                  w={300}
-                  events={{ hover: true, focus: true, touch: false }}
-                >
-                  <ActionIcon
-                    variant='subtle'
-                    color='gray'
-                    size='sm'
-                    aria-label='Information about the application digest'
-                  >
-                    <Info size={16} />
-                  </ActionIcon>
-                </Tooltip>
-              </Group>
-              <Text size='xs' c='dimmed'>
-                When enabled, supervisors and examiners get one email at 8:00 (German time) that
-                lists the student name, thesis topic, and a link for each new application, following
-                their notification settings. The digest never includes attachments or other personal
-                details. Copies to the additional notification address are still sent one by one.
-              </Text>
-            </Stack>
-            <Switch
-              aria-label='Send application digest'
-              checked={form.values.applicationDigestEnabled}
-              onChange={(event) =>
-                form.setFieldValue('applicationDigestEnabled', event.currentTarget.checked)
-              }
-              disabled={saving}
+          <CheckboxField
+            label='Send application digest'
+            hint='Supervisors and examiners get one email at 8:00 (German time) with the student, the thesis topic and a link for each new application, instead of an email per application. It never contains attachments or other personal details. The additional address still gets one email per application.'
+            checked={digestEnabled}
+            {...digestField}
+          />
+          {digestEnabled && (
+            <RadioField
+              label='Digest interval'
+              options={INTERVALS}
+              {...form.field('digestInterval')}
             />
-          </Group>
-          {form.values.applicationDigestEnabled && (
-            <Group ml='1rem' wrap='nowrap'>
-              <Divider orientation='vertical' />
-              <Stack gap={2} w='100%'>
-                <Text size='sm' fw={500}>
-                  Digest interval
-                </Text>
-                <Text size='xs' c='dimmed'>
-                  The daily digest is sent every day, the weekly digest every Monday, both at 8:00
-                  (German time).
-                </Text>
-                <SegmentedControl
-                  mt={6}
-                  w='fit-content'
-                  value={form.values.applicationDigestInterval}
-                  onChange={(value) =>
-                    form.setFieldValue(
-                      'applicationDigestInterval',
-                      value === 'WEEKLY' ? 'WEEKLY' : 'DAILY',
-                    )
-                  }
-                  data={[
-                    { label: 'Daily', value: 'DAILY' },
-                    { label: 'Weekly', value: 'WEEKLY' },
-                  ]}
-                  disabled={saving}
-                />
-              </Stack>
-            </Group>
           )}
-          <Textarea
-            label='Email signature (optional)'
-            description={
-              'Ends every email sent for your research group, instead of "Regards, The Thesis Management Team." ' +
-              'Plain text; line breaks are kept. Leave empty to use the default.'
-            }
+          <TextareaField
+            label='Email signature'
             placeholder={'Kind regards,\nChair of Example Studies'}
-            autosize
-            minRows={3}
-            maxRows={8}
-            value={form.values.emailSignature}
-            onChange={(event) => form.setFieldValue('emailSignature', event.currentTarget.value)}
-            error={form.errors.emailSignature}
-            disabled={saving}
+            hint='Ends every email that is sent for your group, instead of "Regards, The Thesis Management Team." It is plain text; line breaks are kept.'
+            {...form.field('signature')}
           />
-          <Group justify='flex-end'>
-            <Button
-              type='submit'
-              loading={saving}
-              disabled={!hasChanges || Object.keys(form.errors).length > 0}
-            >
-              Save
-            </Button>
-          </Group>
         </Stack>
       </form>
     </ResearchGroupSettingsCard>

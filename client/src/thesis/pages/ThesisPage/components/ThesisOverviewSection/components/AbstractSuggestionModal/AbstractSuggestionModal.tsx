@@ -1,72 +1,83 @@
-import { Button, Group, Modal, Stack, Text } from '@mantine/core'
-import { Sparkle } from '@phosphor-icons/react'
-import DocumentEditor from '@/core/components/DocumentEditor/DocumentEditor'
-
-interface IAbstractSuggestionModalProps {
-  opened: boolean
-  currentAbstract: string
-  suggestion: string
-  loading: boolean
-  onConfirm: () => void
-  onDeny: () => void
-}
-
-// Detect visible text by parsing the HTML and reading its text content, rather than stripping
-// tags with a regex (which is incomplete and flagged as unsafe sanitization). The parsed document
-// is detached and inert, so no scripts run.
-const hasText = (html: string) =>
-  (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '').trim().length > 0
+import { Button } from '@tumaet/ui-react'
+import { ApiError } from '@/core/requests/handler'
+import { doRequest } from '@/core/requests/request'
+import { Modal, ModalBody } from '@/core/ui/Modal'
+import { LabeledText } from '@/core/ui/rich-text/LabeledText'
+import { getHtmlTextLength } from '@/core/utils/validation'
+import {
+  useLoadedThesisContext,
+  useThesisUpdateAction,
+} from '@/thesis/providers/ThesisProvider/hooks'
+import type { IThesis } from '@/thesis/requests/responses/thesis'
 
 /**
- * Shown right after an upload when an abstract was extracted that would replace the current one,
- * so the student explicitly confirms or denies the change rather than overlooking an inline hint.
- * Closing the modal denies the change and keeps the current abstract.
+ * Shown right after an upload when an abstract was extracted that would replace the current one, so
+ * the student decides about the change rather than overlooking an inline hint. Closing the dialog
+ * keeps the current abstract. The dialog waits as long as it is not `enabled`.
  */
-const AbstractSuggestionModal = (props: IAbstractSuggestionModalProps) => {
-  const { opened, currentAbstract, suggestion, loading, onConfirm, onDeny } = props
+const AbstractSuggestionModal = ({ enabled }: { enabled: boolean }) => {
+  const { thesis } = useLoadedThesisContext()
+
+  const answer = async (action: 'accept' | 'dismiss') => {
+    const response = await doRequest<IThesis>(
+      `/v2/theses/${thesis.thesisId}/abstract-suggestion/${action}`,
+      { method: 'POST', requiresAuth: true },
+    )
+
+    if (!response.ok) {
+      throw new ApiError(response)
+    }
+    return response.data
+  }
+
+  const [accepting, accept] = useThesisUpdateAction(
+    () => answer('accept'),
+    'Abstract updated from the suggestion',
+  )
+  const [dismissing, dismiss] = useThesisUpdateAction(
+    () => answer('dismiss'),
+    'Abstract suggestion dismissed',
+  )
+  const busy = accepting || dismissing
+
+  const currentAbstract = thesis.abstractText ?? ''
 
   return (
     <Modal
-      opened={opened}
-      onClose={() => {
-        // Don't let a close-based deny fire while an accept/deny request is already in flight.
-        if (!loading) {
-          onDeny()
-        }
-      }}
-      size='lg'
-      closeOnClickOutside={false}
-      closeOnEscape={!loading}
-      withCloseButton={!loading}
-      title={
-        <Group gap='xs'>
-          <Sparkle size={18} />
-          <Text fw={600}>Use the abstract extracted from your upload?</Text>
-        </Group>
-      }
+      title='Use the abstract extracted from your upload?'
+      opened={enabled && Boolean(thesis.abstractSuggestion)}
+      onClose={() => void dismiss()}
+      size='large'
+      closeOnOutsideClick={false}
+      busy={busy}
     >
-      <Stack>
-        <Text size='sm'>
+      <ModalBody
+        actions={
+          <>
+            <Button
+              severity='secondary'
+              variant='outlined'
+              disabled={accepting}
+              loading={dismissing}
+              onClick={() => void dismiss()}
+            >
+              Keep current
+            </Button>
+            <Button disabled={dismissing} loading={accepting} onClick={() => void accept()}>
+              Use extracted abstract
+            </Button>
+          </>
+        }
+      >
+        <p>
           We extracted this abstract from the document you just uploaded. Replace the current
           abstract with it, or keep the one you have.
-        </Text>
-        <DocumentEditor label='Extracted from your upload' value={suggestion} editMode={false} />
-        {hasText(currentAbstract) && (
-          <DocumentEditor
-            label='Current abstract (kept if you decline)'
-            value={currentAbstract}
-            editMode={false}
-          />
+        </p>
+        <LabeledText label='Extracted from your upload' value={thesis.abstractSuggestion} />
+        {getHtmlTextLength(currentAbstract.trim()) > 0 && (
+          <LabeledText label='Current abstract (kept if you decline)' value={currentAbstract} />
         )}
-        <Group justify='flex-end'>
-          <Button variant='default' color='gray' loading={loading} onClick={onDeny}>
-            Keep current
-          </Button>
-          <Button loading={loading} onClick={onConfirm}>
-            Use extracted abstract
-          </Button>
-        </Group>
-      </Stack>
+      </ModalBody>
     </Modal>
   )
 }

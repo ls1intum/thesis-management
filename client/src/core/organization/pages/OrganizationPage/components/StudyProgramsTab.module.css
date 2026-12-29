@@ -1,0 +1,28 @@
+@layer app {
+  .search {
+    padding: 1rem 1.125rem;
+  }
+
+  .empty {
+    padding: 1.5rem 1.125rem;
+  }
+
+  .key {
+    font-family: ui-monospace, monospace;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+    overflow-wrap: anywhere;
+  }
+
+  .actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.25rem;
+  }
+
+  @media (max-width: 700px) {
+    .actions {
+      justify-content: flex-start;
+    }
+  }
+}

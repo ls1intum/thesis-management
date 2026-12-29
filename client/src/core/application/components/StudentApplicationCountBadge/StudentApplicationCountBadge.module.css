@@ -1,0 +1,35 @@
+@layer app {
+  .link {
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-accent-color);
+    text-decoration: none;
+  }
+
+  .link:hover {
+    text-decoration: underline;
+  }
+
+  .link:focus-visible {
+    border-radius: var(--tumaet-ui-radius-sm);
+    outline: 2px solid var(--tumaet-ui-primary-color);
+    outline-offset: 2px;
+  }
+
+  .counts {
+    display: grid;
+    gap: 0.25rem;
+    margin: 0;
+  }
+
+  .counts > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .counts dd {
+    margin: 0;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+  }
+}

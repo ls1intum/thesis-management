@@ -29,14 +29,17 @@ test.describe('Application comment auto-save — issue #754', () => {
     const studentAHeading = page.getByRole('heading', { name: /Student2 User/i })
     await navigateToDetail(page, `/applications/${APPLICATION_A_ID}`, studentAHeading)
 
-    const commentField = page.getByLabel('Comment')
+    const commentField = page.getByLabel('Internal comment')
     await expect(commentField).toBeVisible({ timeout: 15_000 })
 
     // Resolve applicant B's sidebar row up-front so step 3 below is a bare
     // click with no preceding waits — that's the timing window the bug
     // lives in. Student3 has only one NOT_ASSESSED application (the one
-    // seeded in §42), so the regex matches exactly one row in the sidebar.
-    const studentBSidebarItem = page.getByText(/^Student3 User$/).first()
+    // seeded in §42), so the regex matches exactly one row in the list.
+    const studentBSidebarItem = page
+      .getByRole('list', { name: 'Applications' })
+      .getByRole('button', { name: /^Student3 User/ })
+      .first()
     await expect(studentBSidebarItem).toBeVisible({ timeout: 15_000 })
 
     // Clear any leftover text from previous runs and reset the saved
@@ -70,7 +73,7 @@ test.describe('Application comment auto-save — issue #754', () => {
     await page.goto(`/applications/${APPLICATION_A_ID}`)
     await expect(studentAHeading).toBeVisible({ timeout: 15_000 })
 
-    const reloadedCommentField = page.getByLabel('Comment')
+    const reloadedCommentField = page.getByLabel('Internal comment')
     await expect(reloadedCommentField).toBeVisible({ timeout: 15_000 })
     await expect(reloadedCommentField).toHaveValue(COMMENT_TEXT, { timeout: 10_000 })
 

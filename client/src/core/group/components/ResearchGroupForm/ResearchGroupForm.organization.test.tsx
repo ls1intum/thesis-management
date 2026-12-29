@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { renderWithProviders, screen, userEvent, waitFor } from '@/../test/render'
+import { render, screen, userEvent, waitFor } from '@/../test/render'
+import SaveBar from '@/core/components/SaveBar/SaveBar'
 import ResearchGroupForm from '@/core/group/components/ResearchGroupForm/ResearchGroupForm'
 import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import type { ISchool } from '@/core/organization/requests/responses/organization'
@@ -25,7 +26,7 @@ const schools: ISchool[] = [
 ]
 
 // The organization hook loads /v2/schools and /v2/study-programs through the callback form of
-// doRequest; the Keycloak autocomplete of the form also uses doRequest, which we leave inert.
+// doRequest; the search for the head also uses doRequest, which we leave inert.
 // The lists arrive asynchronously like over the network (`loadDelay`).
 let loadDelay = 0
 vi.mock('@/core/requests/request', () => ({
@@ -50,20 +51,25 @@ const initial: Partial<IResearchGroup> = {
 }
 
 const renderForm = (
-  initialResearchGroup: Partial<IResearchGroup> = initial,
+  group: Partial<IResearchGroup> = initial,
   onSubmit: (values: unknown) => void = () => undefined,
 ) =>
-  renderWithProviders(
-    <ResearchGroupForm
-      initialResearchGroup={initialResearchGroup}
-      onSubmit={onSubmit}
-      submitLabel='Save'
-    />,
+  render(
+    <>
+      <ResearchGroupForm
+        group={group}
+        onSubmit={async (values) => {
+          onSubmit(values)
+          return undefined
+        }}
+      />
+      <SaveBar />
+    </>,
   )
 
 const choose = async (user: ReturnType<typeof userEvent.setup>, select: string, option: string) => {
   await user.click(screen.getByRole('combobox', { name: select }))
-  await user.click(await screen.findByRole('option', { name: option, hidden: true }))
+  await user.click(await screen.findByRole('option', { name: option }))
 }
 
 describe('ResearchGroupForm - school and department', () => {
@@ -80,15 +86,12 @@ describe('ResearchGroupForm - school and department', () => {
     expect(screen.getByRole('combobox', { name: 'School' })).toHaveValue('School of CIT (CIT)')
     expect(screen.getByRole('combobox', { name: 'Department' })).toHaveValue('Computer Science')
 
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: /discard changes/i })).toBeDisabled(),
-    )
     await new Promise((resolve) => setTimeout(resolve, 120))
 
     expect(screen.getByRole('combobox', { name: 'School' })).toHaveValue('School of CIT (CIT)')
     expect(screen.getByRole('combobox', { name: 'Department' })).toHaveValue('Computer Science')
     // nothing was changed by loading, so there is nothing to save
-    expect(screen.getByRole('button', { name: /^save$/i })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument()
   })
 
   test('the department can only be chosen after a school was selected', () => {
@@ -104,16 +107,10 @@ describe('ResearchGroupForm - school and department', () => {
     await choose(user, 'School', 'School of CIT (CIT)')
     await user.click(screen.getByRole('combobox', { name: 'Department' }))
 
-    expect(
-      await screen.findByRole('option', { name: 'Computer Science', hidden: true }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Mathematics', hidden: true })).toBeInTheDocument()
-    expect(
-      screen.queryByRole('option', { name: 'Operations', hidden: true }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.queryByRole('option', { name: 'Retired Department', hidden: true }),
-    ).not.toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: 'Computer Science' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: 'Mathematics' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Operations' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Retired Department' })).not.toBeInTheDocument()
   })
 
   test('does not offer inactive schools', async () => {
@@ -122,12 +119,8 @@ describe('ResearchGroupForm - school and department', () => {
 
     await user.click(screen.getByRole('combobox', { name: 'School' }))
 
-    expect(
-      await screen.findByRole('option', { name: 'School of CIT (CIT)', hidden: true }),
-    ).toBeInTheDocument()
-    expect(
-      screen.queryByRole('option', { name: 'Closed School (OLD)', hidden: true }),
-    ).not.toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: 'School of CIT (CIT)' })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: 'Closed School (OLD)' })).not.toBeInTheDocument()
   })
 
   test('changing the school clears the department', async () => {
@@ -148,7 +141,7 @@ describe('ResearchGroupForm - school and department', () => {
 
     await choose(user, 'School', 'School of CIT (CIT)')
     await choose(user, 'Department', 'Mathematics')
-    await user.click(screen.getByRole('button', { name: /^save$/i }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled())
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ schoolId: 's-cit', departmentId: 'd-math' })
@@ -160,7 +153,7 @@ describe('ResearchGroupForm - school and department', () => {
     renderForm(initial, onSubmit)
 
     await user.type(screen.getByLabelText(/description/i), ' changed')
-    await user.click(screen.getByRole('button', { name: /^save$/i }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalled())
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ schoolId: null, departmentId: null })
