@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from '@playwright/test'
+import { expect, type BrowserContext, type Page } from '@playwright/test'
 
 interface Entry {
   topic?: { title?: string }
@@ -86,5 +86,6 @@ export async function storeDocuments(page: Page) {
     (response) => response.request().method() === 'PUT' && response.url().includes('/user-info'),
   )
   await page.getByRole('button', { name: /^Save/ }).first().click()
-  await saved
+  expect((await saved).ok(), 'The documents could not be stored in the profile').toBe(true)
+  await page.getByText('Profile saved').waitFor()
 }

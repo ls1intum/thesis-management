@@ -39,4 +39,4 @@ video. **Only use it with a throwaway database:** it runs only with `WALKTHROUGH
 ## Git LFS
 
 The videos are stored with [Git LFS](https://git-lfs.com). Run `git lfs install` once, otherwise your checkout has
-small text files instead of the videos.
+small text files instead of the videos. If you already have such a checkout, run `git lfs pull` afterwards.
