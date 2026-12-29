@@ -253,6 +253,8 @@
 
   .textarea {
     field-sizing: content;
+    /* A field that fits its text ignores `rows`. The rest is its padding and border. */
+    min-height: calc(var(--rows, 1) * 1lh + 1rem + 2px);
     max-height: 60vh;
   }
 

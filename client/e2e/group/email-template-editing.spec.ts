@@ -13,7 +13,7 @@ test.describe('Email template editing', () => {
     await expect(page.getByRole('heading', { name: /research group settings/i })).toBeVisible({
       timeout: 15_000,
     })
-    await page.getByRole('tab', { name: 'Email Settings' }).click()
+    await page.getByRole('tab', { name: 'Email' }).click()
     await expect(page.getByRole('heading', { name: 'Email templates' })).toBeVisible()
   }
 

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { FormField, Textarea } from '@tumaet/ui-react'
 import type { IFieldProps } from './field-props'
 import classes from './ui.module.css'
@@ -23,6 +24,7 @@ export const TextareaField = (props: ITextareaFieldProps) => {
           {...control}
           rows={rows}
           className={classes.textarea}
+          style={{ '--rows': rows } as CSSProperties}
           aria-required={required}
           value={value}
           onChange={(event) => onChange(event.target.value)}

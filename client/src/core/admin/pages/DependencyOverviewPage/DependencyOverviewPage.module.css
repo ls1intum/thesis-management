@@ -1,10 +1,16 @@
 @layer app {
   .filters {
     display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 1.25rem;
     padding: 1rem 1.125rem;
     border-bottom: 1px solid var(--tumaet-ui-border-color);
+  }
+
+  .search {
+    flex: 1 1 18rem;
+    max-width: 24rem;
   }
 
   .choices {
@@ -16,6 +22,7 @@
   }
 
   .count {
+    flex-basis: 100%;
     margin: 0;
     font-size: var(--tumaet-ui-font-size-sm);
     color: var(--tumaet-ui-muted-color);

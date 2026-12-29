@@ -71,7 +71,8 @@ export const DependencyList = ({ dependencies, checked }: IDependencyListProps) 
     <Section title='Components' flush>
       <div className={classes.filters}>
         <SearchField
-          placeholder='Search name, group, version, license'
+          placeholder='Search components'
+          className={classes.search}
           value={search}
           onValueChange={fromStart(setSearch)}
         />

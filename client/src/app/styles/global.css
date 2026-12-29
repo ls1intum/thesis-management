@@ -33,4 +33,31 @@
   :where(a:not([class])) {
     color: var(--tumaet-ui-accent-color);
   }
+
+  /* Tabs of the library with less space around the texts */
+  .tumaet-ui-tab-list {
+    padding: 0;
+  }
+
+  .tumaet-ui-tab {
+    padding: 0.5rem 1rem 0.625rem;
+  }
+
+  /* Inside, because the list cuts off what reaches over its edge */
+  .tumaet-ui-tab:focus-visible {
+    outline-offset: -2px;
+  }
+
+  /* What is chosen looks like the open page in the navigation. Forced colors keep the ones of the library. */
+  @media (forced-colors: none) {
+    .tumaet-ui-select-button-option {
+      background-color: var(--tumaet-ui-content-background);
+    }
+
+    .tumaet-ui-select-button-option[data-pressed] {
+      border-color: var(--tumaet-ui-border-color);
+      color: var(--tumaet-ui-accent-color);
+      background-color: var(--tumaet-ui-highlight-background);
+    }
+  }
 }

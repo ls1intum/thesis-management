@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeftIcon } from '@phosphor-icons/react'
-import { Message, buttonAttributes } from '@tumaet/ui-react'
-import { Link, useParams } from 'react-router'
+import { Message } from '@tumaet/ui-react'
+import { useParams } from 'react-router'
 import PageLoader from '@/core/components/PageLoader/PageLoader'
 import { usePageTitle } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
+import { BackLink } from '@/core/ui/BackLink'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { Stack } from '@/core/ui/Stack'
 import { formatUser } from '@/core/utils/format'
@@ -42,19 +42,10 @@ const IntervieweeAssesmentPage = () => {
 
   return (
     <Stack className='tumaet-ui-root'>
-      <PageHeader
-        title={title}
-        meta={interviewee?.application?.thesisTitle}
-        actions={
-          <Link
-            to={`/interviews/${processId}`}
-            {...buttonAttributes({ size: 'small', variant: 'outlined', severity: 'secondary' })}
-          >
-            <ArrowLeftIcon aria-hidden />
-            All interviewees
-          </Link>
-        }
-      />
+      <Stack gap='sm'>
+        <BackLink to={`/interviews/${processId}`}>All interviewees</BackLink>
+        <PageHeader title={title} meta={interviewee?.application?.thesisTitle} />
+      </Stack>
       {problem && (
         <Message severity='error'>The interviewee could not be loaded. {problem}</Message>
       )}

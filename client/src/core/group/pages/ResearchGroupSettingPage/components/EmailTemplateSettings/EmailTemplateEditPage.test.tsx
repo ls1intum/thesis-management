@@ -44,7 +44,13 @@ describe('EmailTemplateEditPage', () => {
     )
     const subject = screen.getByRole('textbox', { name: 'Subject' })
 
+    expect(screen.getByRole('link', { name: 'All email templates' })).toHaveAttribute(
+      'href',
+      '/research-groups/group-1?setting=email-templates',
+    )
+
     await userEvent.type(subject, ' today ')
+    expect(screen.getByText('Subject:').parentElement).toHaveTextContent('Subject: Accepted today')
     await userEvent.click(screen.getByRole('button', { name: 'Save changes' }))
     await act(async () => finish({ ok: true, data: { ...template, subject: 'Accepted today' } }))
     expect(subject).toHaveValue('Accepted today')

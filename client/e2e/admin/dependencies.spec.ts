@@ -41,9 +41,7 @@ test.describe('Admin Dependencies Page', () => {
       timeout: 30_000,
     })
 
-    await expect(
-      page.getByRole('searchbox', { name: /search name, group, version/i }),
-    ).toBeVisible()
+    await expect(page.getByRole('searchbox', { name: 'Search components' })).toBeVisible()
     await expect(page.getByRole('button', { name: /^All \(\d+\)$/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /^Server \(\d+\)$/ })).toBeVisible()
     await expect(page.getByRole('button', { name: /^Client \(\d+\)$/ })).toBeVisible()
