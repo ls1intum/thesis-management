@@ -1,0 +1,91 @@
+// Keeps the server small: fails if a library that was removed on purpose comes back as a dependency of
+// another one, or if two libraries contain the same class. In the second case the JVM loads whichever comes
+// first, so an update of only one of them can fail at runtime without any error during the build.
+//
+// It checks the resolved runtimeClasspath, i.e. what the JAR contains, and is part of `check`.
+// If it fails, exclude the library where it is brought in (./gradlew dependencyInsight --dependency <name>
+// --configuration runtimeClasspath), or change the lists below and state the reason.
+
+/** Libraries that must not be shipped, as group:name or as a whole group, with the reason. */
+def forbiddenLibraries = [
+	"com.openai"                               : "The SDK has 75 MB. OpenAiCompatibleChatModel sends the requests.",
+	"org.jetbrains.kotlin"                     : "Only the OpenAI SDK and OkHttp need it.",
+	"com.squareup.okhttp3"                     : "The HTTP client of the JDK is used, see HttpRequestFactories.",
+	"io.netty"                                 : "Only WebClient needs it. Use RestClient with HttpRequestFactories.",
+	"org.springframework:spring-webflux"       : "Use RestClient with HttpRequestFactories instead of WebClient.",
+	"org.hibernate.orm:hibernate-envers"       : "No entity is audited, and it slows down the start.",
+	"com.knuddels:jtokkit"                     : "Only counts tokens for embeddings and text splitting, which are not used.",
+	"com.opencsv:opencsv"                      : "Liquibase only needs it for loadData, which no changelog uses.",
+	"com.itextpdf:itext-core"                  : "Declare the modules that are used instead of the whole bundle.",
+	"com.itextpdf:sign"                        : "No document is signed. It also brings xmlsec and Woodstox.",
+	"org.projectlombok:lombok"                 : "Only needed for compiling.",
+]
+
+/** Libraries that may contain the same classes: their names, sorted and joined with " + ", and the reason. */
+def allowedDuplicates = [:]
+
+/** Returns the classes that exist in more than one library, by the names of the libraries. */
+def findSharedClasses = { Map<String, Collection<String>> classesByLibrary ->
+	def owners = [:].withDefault { new TreeSet<String>() }
+	classesByLibrary.each { library, classes ->
+		classes.findAll { !it.startsWith("META-INF/") && !it.endsWith("module-info.class") && !it.endsWith("package-info.class") }
+			.each { owners[it] << library }
+	}
+	return owners.findAll { it.value.size() > 1 }
+		.groupBy { it.value.join(" + ") }
+		.collectEntries { libraries, classes -> [libraries, classes.keySet().sort()] }
+}
+
+tasks.register("verifyRuntimeLibraries") {
+	group = "verification"
+	description = "Fails if the server would contain a forbidden library or the same class twice."
+
+	def artifacts = configurations.named("runtimeClasspath").flatMap { it.incoming.artifacts.resolvedArtifacts }
+	inputs.files(configurations.named("runtimeClasspath")).withPropertyName("libraries").withNormalizer(ClasspathNormalizer)
+	inputs.property("forbidden", forbiddenLibraries)
+	inputs.property("allowed", allowedDuplicates)
+	def result = layout.buildDirectory.file("reports/runtime-libraries.txt")
+	outputs.file(result)
+
+	doLast {
+		// A search that finds nothing would let everything pass, so it is tried on a known case first
+		if (findSharedClasses(["a:1": ["p/A.class", "p/B.class"], "b:2": ["p/A.class"]]) != ["a:1 + b:2": ["p/A.class"]]) {
+			throw new GradleException("The search for duplicate classes does not work.")
+		}
+
+		def problems = []
+		def classesByLibrary = [:]
+		artifacts.get().findAll { it.file.name.endsWith(".jar") }.each { artifact ->
+			def id = artifact.id.componentIdentifier
+			def library = "${id.group}:${id.module}".toString()
+			def reason = forbiddenLibraries[library] ?: forbiddenLibraries[id.group]
+			if (reason) {
+				problems << "${library}:${id.version} must not be shipped. ${reason}"
+			}
+			new java.util.zip.ZipFile(artifact.file).withCloseable { zip ->
+				// Files of the same library, such as those for different platforms, are different entries
+				def name = classesByLibrary.containsKey(library) ? "${library} (${artifact.file.name})".toString() : library
+				classesByLibrary[name] = zip.entries().collect { it.name }.findAll { it.endsWith(".class") }
+			}
+		}
+		if (classesByLibrary.size() < 50) {
+			throw new GradleException("Only ${classesByLibrary.size()} libraries were checked, which cannot be all of them.")
+		}
+
+		def shared = findSharedClasses(classesByLibrary)
+		shared.findAll { !allowedDuplicates.containsKey(it.key) }.each { libraries, classes ->
+			problems << "${classes.size()} classes exist in more than one library: ${libraries}, e.g. ${classes.take(3).join(', ')}"
+		}
+		allowedDuplicates.keySet().findAll { !shared.containsKey(it) }.each {
+			problems << "allowedDuplicates contains '${it}', but these libraries no longer share classes. Remove the entry."
+		}
+		if (problems) {
+			throw new GradleException("The libraries of the server need attention:\n" + problems.collect { "  - ${it}" }.join("\n"))
+		}
+		result.get().asFile.text = classesByLibrary.keySet().sort().join("\n") + "\n"
+	}
+}
+
+tasks.named("check") {
+	dependsOn "verifyRuntimeLibraries"
+}

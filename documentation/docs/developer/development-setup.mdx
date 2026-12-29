@@ -195,7 +195,7 @@ Two endpoints are exposed by `ReviewController`:
 |----------------------------------|---------|--------------------------------------------------------------------------------------|
 | `thesis-management.ai.enabled`   | `false` | Master switch. Env var: `AI_FEATURES_ENABLED`. **Shared server + client setting** — the client reads the same `AI_FEATURES_ENABLED` to show/hide the AI buttons. Set to `true` in `application-dev.yml` (server) and defaulted to `true` by `pnpm dev` (client). |
 | `thesis-management.ai.review-include-images` | _(auto-detect)_ | Env var: `AI_REVIEW_INCLUDE_IMAGES`. Force per-page image rendering on/off; when unset, the pipeline enables it for vision-capable models (`gpt-4o`, `claude-3+`, `gemini-1.5+`, `qwen-vl`, `pixtral`, …). |
-| `spring.ai.openai.api-key`       | —       | Env var: `OPENAI_API_KEY`. Required when the flag is on so Spring AI can build the chat model. |
+| `spring.ai.openai.api-key`       | —       | Env var: `OPENAI_API_KEY`. Sent as bearer token, may be empty for a local endpoint.              |
 | `spring.ai.openai.base-url`      | `https://gpu.aet.cit.tum.de/api` | Env var: `OPENAI_BASE_URL`. Point at any OpenAI-compatible endpoint. |
 | `spring.ai.openai.chat.model`    | `google/gemma-4-26B-A4B-it` | Env var: `OPENAI_CHAT_MODEL`.                                          |
 
@@ -205,7 +205,14 @@ Two endpoints are exposed by `ReviewController`:
 - The flag is shared with the client: `pnpm dev` defaults `AI_FEATURES_ENABLED` to `true` (Vite `define` in `client/vite.config.mts`) so the AI buttons show up against the dev server without any extra setup. Set `AI_FEATURES_ENABLED=false` in the shell before `pnpm dev` to hide them again. Production images read the value at container start via `runtime-env.js`, so it must be forwarded to **both** the `server` and `client` services in `docker-compose.prod.yml`.
 - The `test` profile keeps the flag off by default; the tests that exercise the controller (`ReviewControllerTest`) re-enable it via `@TestPropertySource` and mock `AIFeedbackService`.
 - The E2E screenshot pipeline mocks `/v2/ai-review/auto` and `/v2/ai-review/preview` at the network layer (`page.route`) so shots do not depend on a reachable LLM.
-- Spring AI's `OpenAiChatAutoConfiguration` instantiates `openAiChatModel` eagerly whenever the Spring AI jars are on the classpath, regardless of this flag. That is why `application.yml` ships a non-empty `OPENAI_API_KEY` placeholder and the test config sets a stub key — neither is used unless the flag is on, but both are needed so the autoconfig can build the bean.
+- The requests are sent by `OpenAiCompatibleChatModel`, a small client for the Chat Completions API. The OpenAI module of Spring AI is deliberately not used, because its SDK alone has 75 MB. The rest of Spring AI (`ChatClient`, structured output, tools) works on top of it. The model only exists while the flag is on.
+
+## Size and Start of the Server
+
+- **Libraries**: `./gradlew verifyRuntimeLibraries` (part of `check`, and run in CI) fails if a library that was removed on purpose comes back through another one, or if two libraries contain the same class. The list and the reasons are in `server/gradle/dependency-hygiene.gradle`.
+- **HTTP calls**: use `RestClient` with `HttpRequestFactories.withReadTimeout(...)`, not `WebClient`, which needs WebFlux and Netty.
+- **Docker image**: `server.Dockerfile` unpacks the JAR and starts the application once without a database, to store its loaded classes in a cache (`/app/server.aot`) that every later start uses. Beans must therefore not connect to other services while they are created. If the cache cannot be used, the server logs a warning and starts without it.
+- **Slow start on macOS**: if the server pauses for five seconds after `HikariPool-1 - Start completed`, macOS cannot resolve the name of your computer. Add it to `/etc/hosts`: `echo "127.0.0.1 $(hostname)" | sudo tee -a /etc/hosts`.
 
 ## Database Migrations (Liquibase)
 

@@ -17,6 +17,7 @@ node_modules/
 # misc
 .DS_Store
 **.gradle
+!server/gradle/*.gradle
 
 # E2E test runner
 .e2e-pids/

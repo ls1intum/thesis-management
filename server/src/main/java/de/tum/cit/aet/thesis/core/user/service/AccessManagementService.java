@@ -6,15 +6,20 @@ import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.core.user.entity.UserGroup;
 import de.tum.cit.aet.thesis.core.user.entity.key.UserGroupId;
 import de.tum.cit.aet.thesis.core.user.repository.UserGroupRepository;
+import de.tum.cit.aet.thesis.core.utility.HttpRequestFactories;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.web.reactive.function.BodyInserters;
-import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
+import org.springframework.web.client.RestClient;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -30,7 +35,9 @@ import java.util.UUID;
 public class AccessManagementService {
 	private static final Logger log = LoggerFactory.getLogger(AccessManagementService.class);
 
-	private final WebClient webClient;
+	private static final Duration KEYCLOAK_TIMEOUT = Duration.ofSeconds(30);
+
+	private final RestClient keycloakClient;
 
 	private final String keycloakRealmName;
 	private final String serviceClientId;
@@ -69,7 +76,8 @@ public class AccessManagementService {
 		this.serviceClientId = serviceClientId;
 		this.serviceClientSecret = serviceClientSecret;
 
-		this.webClient = WebClient.builder()
+		this.keycloakClient = RestClient.builder()
+				.requestFactory(HttpRequestFactories.withReadTimeout(KEYCLOAK_TIMEOUT))
 				.baseUrl(keycloakHost)
 				.build();
 	}
@@ -185,16 +193,17 @@ public class AccessManagementService {
 	private HttpHeaders getAuthenticationHeaders() {
 		synchronized (tokenLock) {
 			if (tokenExpiration == null || Instant.now().isAfter(tokenExpiration)) {
-				TokensResponse response = webClient.post()
+				MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
+				form.add("grant_type", "client_credentials");
+				form.add("client_id", serviceClientId);
+				form.add("client_secret", serviceClientSecret);
+
+				TokensResponse response = keycloakClient.post()
 						.uri("/realms/" + keycloakRealmName + "/protocol/openid-connect/token")
-						.body(
-								BodyInserters.fromFormData("grant_type", "client_credentials")
-										.with("client_id", serviceClientId)
-										.with("client_secret", serviceClientSecret)
-						)
+						.contentType(MediaType.APPLICATION_FORM_URLENCODED)
+						.body(form)
 						.retrieve()
-						.bodyToMono(TokensResponse.class)
-						.block();
+						.body(TokensResponse.class);
 
 				if (response == null) {
 					throw new RuntimeException("Access token not returned");
@@ -219,19 +228,17 @@ public class AccessManagementService {
 	 * @return the Keycloak user information
 	 */
 	public KeycloakUserInformation getUserByUsername(String username) {
-		List<KeycloakUserInformation> users = webClient.get()
+		List<KeycloakUserInformation> users = keycloakClient.get()
 				.uri(uriBuilder -> uriBuilder
 						.path("/admin/realms/" + keycloakRealmName + "/users")
-						.queryParam("username", username)
+						.queryParam("username", "{username}")
 						.queryParam("exact", "true")
 						.queryParam("briefRepresentation", "false")
-						.build()
+						.build(username)
 				)
 				.headers(headers -> headers.addAll(getAuthenticationHeaders()))
 				.retrieve()
-				.bodyToFlux(KeycloakUserInformation.class)
-				.collectList()
-				.block();
+				.body(new ParameterizedTypeReference<>() { });
 
 		if (users == null) {
 			throw new RuntimeException("Users request was empty");
@@ -289,21 +296,20 @@ public class AccessManagementService {
 	 */
 	public List<KeycloakUserInformation> getAllUsers(String searchKey, Integer maxResults) {
 		try {
-			return webClient.get()
+			return keycloakClient.get()
 					.uri(uriBuilder -> {
+						// As a variable, so that characters such as + and { in the text are encoded
 						uriBuilder
 								.path("/admin/realms/" + keycloakRealmName + "/users")
-								.queryParam("search", searchKey);
+								.queryParam("search", "{searchKey}");
 						if (maxResults != null) {
 							uriBuilder.queryParam("max", maxResults);
 						}
-						return uriBuilder.build();
+						return uriBuilder.build(searchKey);
 					})
 					.headers(headers -> headers.addAll(getAuthenticationHeaders()))
 					.retrieve()
-					.bodyToFlux(KeycloakUserInformation.class)
-					.collectList()
-					.block();
+					.body(new ParameterizedTypeReference<>() { });
 		} catch (RuntimeException exception) {
 			throw new RuntimeException("Could not fetch users from keycloak", exception);
 		}

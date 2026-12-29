@@ -160,8 +160,7 @@ public final class EvalApplication {
 
 	/**
 	 * Boots one cell's context. The model, temperature and seed are set as ordinary Spring
-	 * properties, which is all it takes: Spring AI binds {@code spring.ai.openai.chat.*} into the
-	 * chat model's default options, so every call the pipeline makes inherits them without either
+	 * properties, which is all it takes: they are the chat model's default options, so every call the pipeline makes inherits them without either
 	 * reviewer knowing an evaluation is running.
 	 *
 	 * <p>They are passed as command-line arguments, not through
@@ -198,8 +197,7 @@ public final class EvalApplication {
 						"--spring.ai.openai.base-url=" + plan.baseUrl(),
 						"--spring.ai.openai.api-key=" + plan.apiKey(),
 						// Set explicitly: the sweep runs on the test classpath, whose application.yml
-						// shadows the main one, so the server's 10m would otherwise fall back to Spring
-						// AI's 60s and a reasoning model's long answer would be cancelled and retried.
+						// shadows the main one with the server's value.
 						"--spring.ai.openai.timeout=" + REQUEST_TIMEOUT,
 						"--spring.ai.openai.chat.model=" + model,
 						"--spring.ai.openai.chat.temperature=" + plan.temperature(),
@@ -210,7 +208,7 @@ public final class EvalApplication {
 						"--logging.level.de.tum.cit.aet.thesis=INFO"));
 		if (plan.thinkingModels().contains(model)) {
 			// Brackets keep the underscores: relaxed binding strips them from unbracketed map keys.
-			// Spring AI sends extra-body verbatim as additional fields of every request.
+			// The chat model sends extra-body verbatim as additional fields of every request.
 			args.add("--spring.ai.openai.chat.extra-body[chat_template_kwargs][enable_thinking]=true");
 		}
 		return new SpringApplicationBuilder(EvalContext.class)
