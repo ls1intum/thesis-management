@@ -6,6 +6,8 @@ interface Entry {
 
 /** Leaves only the applications for one topic on the dashboard, as for a student who applies for the first time. */
 export async function showOnlyTopic(page: Page, topic: string) {
+  let openApplications = 0
+
   await page.route(/\/api\/v2\//, async (route) => {
     if (route.request().method() !== 'GET') {
       return route.fallback()
@@ -18,10 +20,16 @@ export async function showOnlyTopic(page: Page, topic: string) {
     if (/\/v2\/(theses|applications)$/.test(pathname)) {
       const list = (await response.json()) as { content?: Entry[] }
       const content = (list.content ?? []).filter((entry) => entry.topic?.title === topic)
+      if (pathname.endsWith('/applications')) {
+        openApplications = content.length
+      }
       return route.fulfill({
         response,
         json: { ...list, content, totalElements: content.length, totalPages: 1, last: true },
       })
+    }
+    if (pathname.endsWith('/application-limit')) {
+      return route.fulfill({ response, json: { ...(await response.json()), openApplications } })
     }
     if (pathname.endsWith('/dashboard/tasks')) {
       return route.fulfill({ response, json: [] })

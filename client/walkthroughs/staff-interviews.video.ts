@@ -141,7 +141,7 @@ walkthrough('staff-assign-interviewee', PROCESS, async (video, page) => {
   await video.say('If you agreed on a time with a student, assign the slot yourself.')
   await video.click(page.getByRole('button', { name: /^Assign the slot/ }).first())
 
-  await video.say('Choose the interviewee. Only people without a slot are listed.')
+  await video.say('Choose the interviewee. You can choose everybody who has no slot yet.')
   await video.click(dialog.getByRole('radio', { name: /Jan Novak/ }))
 
   await video.say('The student gets an email with the details of the interview.')

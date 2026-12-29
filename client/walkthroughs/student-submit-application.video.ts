@@ -27,9 +27,7 @@ test('student-submit-application', async ({ context, page }) => {
   const video = new Recorder(page, 'student-submit-application')
   await video.start()
 
-  await video.say(
-    'After you log in, the start page lists all open topics. Open one that interests you.',
-  )
+  await video.say('The start page lists all open topics. Open one that interests you.')
   await video.click(page.locator('main').getByRole('link', { name: topic, exact: true }))
   await expect(page.getByRole('heading', { name: topic, level: 1 })).toBeVisible()
 

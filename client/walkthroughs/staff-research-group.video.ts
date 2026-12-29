@@ -30,7 +30,7 @@ walkthrough('staff-group-information', GROUP, async (video, page) => {
   const section = page.getByRole('region', { name: 'Group information' })
 
   await video.say('As head or group admin, you can change the information about your group.')
-  await video.say('Name and abbreviation appear next to all topics and theses of the group.')
+  await video.say('The name appears next to all topics and theses of the group.')
   await video.show(section.getByRole('textbox', { name: 'Name', exact: true }))
 
   await video.say('Keep the website and the description up to date.')

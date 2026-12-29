@@ -10,6 +10,7 @@ the same as for the [screenshots](../screenshots/README.md). Then:
 
 ```bash
 cd client
+export WALKTHROUGH_CHANGE_DATA=1  # changes names, titles and dates in the whole database
 pnpm exec playwright test -c walkthroughs/playwright.config.ts                        # all videos
 pnpm exec playwright test -c walkthroughs/playwright.config.ts -g staff-create-topic  # one video
 ```
@@ -19,7 +20,7 @@ With `WALKTHROUGH_PREVIEW=1`, the scripts run without breaks and only take a pic
 computer makes the videos stutter.
 
 The video and its start picture are written to `documentation/static/videos/`. The raw recording stays in
-`client/.walkthrough-artifacts/`. A script changes data, for example it submits an application, so start with fresh
+`client/.walkthrough-artifacts/` until the next run. A script changes data, for example it submits an application, so start with fresh
 seed data every time.
 
 ## Adding a video
@@ -32,7 +33,7 @@ seed data every time.
    same steps.
 
 `demo-data.sql` replaces the names and titles of the seed data, such as "E2E Gap5", in the database before the first
-video. **Only use it with a throwaway database.** Set `WALKTHROUGH_PSQL` if the database does not run in the container of
+video. **Only use it with a throwaway database:** it runs only with `WALKTHROUGH_CHANGE_DATA=1`. Set `WALKTHROUGH_PSQL` if the database does not run in the container of
 `docker-compose.yml`. `demoData.ts` has documents to upload and hides entries that distract.
 
 ## Git LFS

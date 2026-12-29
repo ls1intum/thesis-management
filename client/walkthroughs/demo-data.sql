@@ -143,7 +143,7 @@ SELECT ('00000000-0000-4000-f400-' || lpad(a.number::text, 12, '0'))::uuid, '000
        ('00000000-0000-4000-f300-' || lpad(a.number::text, 12, '0'))::uuid,
        CASE WHEN a.interview = 'invited' THEN now() - interval '3 days' END
 FROM applicants a WHERE a.interview <> 'none' ON CONFLICT DO NOTHING;
-UPDATE interviewees SET score = 4 WHERE score > 5 AND score >= 80;
+UPDATE interviewees SET score = 4 WHERE score >= 80;
 UPDATE interviewees SET score = 2 WHERE score > 5;
 
 -- Free and booked slots in the week after next, and an interview that took place yesterday (times in UTC)

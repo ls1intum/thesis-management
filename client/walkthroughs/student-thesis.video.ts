@@ -121,7 +121,7 @@ walkthrough('student-settings', { role: 'student3', path: '/settings' }, async (
   const semester = page.getByLabel('Semester in this program')
   await video.replace(semester, '4')
 
-  await video.say('Your interests and skills help supervisors to find the right topic for you.')
+  await video.say('Supervisors see your interests and skills when you apply.')
   const skills = page.getByRole('textbox', { name: 'Special skills', exact: true })
   await video.click(skills)
   await skills.press('ControlOrMeta+ArrowDown')

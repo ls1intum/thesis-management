@@ -74,9 +74,14 @@ export async function showSampleDocument(
       await route.continue()
       return
     }
-    // The seed data has entries without a stored file, for which the server answers with an error
+    const response = await route.fetch()
+    // The seed data has entries without a stored file. Everything else is a real problem.
+    if (!response.ok() && !(await response.text()).includes('Failed to load file')) {
+      await route.fulfill({ response })
+      return
+    }
     await route.fulfill({
-      response: await route.fetch(),
+      response,
       status: 200,
       contentType: 'application/pdf',
       body,
