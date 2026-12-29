@@ -6,7 +6,6 @@ import type {
 } from '@/core/providers/AuthenticationContext/context'
 import { AuthenticationContext } from '@/core/providers/AuthenticationContext/context'
 import { GLOBAL_CONFIG } from '@/core/config/global'
-import { jwtDecode } from 'jwt-decode'
 import { useSignal } from '@/core/hooks/utility'
 import { useClearAvatarCacheOnSignOut } from '@/core/components/CustomAvatar/useClearAvatarCacheOnSignOut'
 import type { IUser } from '@/core/user/requests/responses/user'
@@ -352,13 +351,7 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
     // The application session and the browser's Keycloak login are independent: Keycloak may have switched to
     // another account (in another application or tab). Credential operations must act on the account this tab is
     // logged in as, never on whichever account Keycloak currently knows.
-    let keycloakUsername: unknown
-    try {
-      keycloakUsername = jwtDecode<IDecodedAccessToken>(client.token).preferred_username
-    } catch {
-      keycloakUsername = undefined
-    }
-
+    const keycloakUsername: unknown = client.tokenParsed?.preferred_username
     if (!universityIdRef.current || keycloakUsername !== universityIdRef.current) {
       throw new KeycloakIdentityMismatchError()
     }
@@ -745,14 +738,9 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
             )
           }
 
-          const challenge = await requestPasskeyChallenge()
+          const decodedToken = getKeycloak()?.tokenParsed as IDecodedAccessToken | undefined
 
-          let decodedToken: IDecodedAccessToken | undefined
-          try {
-            decodedToken = jwtDecode<IDecodedAccessToken>(accessToken)
-          } catch {
-            decodedToken = undefined
-          }
+          const challenge = await requestPasskeyChallenge()
 
           const userHandle = decodedToken?.sub
           if (!userHandle) {

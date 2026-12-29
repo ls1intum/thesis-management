@@ -1,5 +1,5 @@
 import { createContext } from 'react'
-import type { JwtPayload } from 'jwt-decode'
+import type { KeycloakTokenParsed } from 'keycloak-js'
 import type { IUser } from '@/core/user/requests/responses/user'
 import type { IUpdateUserInformationPayload } from '@/core/user/requests/payloads/user'
 import type { PartialNull } from '@/core/utils/validation'
@@ -40,11 +40,10 @@ export interface IAuthenticationContext {
 
 export const AuthenticationContext = createContext<IAuthenticationContext | undefined>(undefined)
 
-export interface IDecodedAccessToken extends JwtPayload {
+export interface IDecodedAccessToken extends KeycloakTokenParsed {
   given_name: string
   family_name: string
   email: string
   preferred_username: string
-  resource_access: Partial<Record<string, { roles: string[] }>>
   [key: string]: unknown
 }

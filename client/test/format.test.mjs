@@ -208,24 +208,4 @@ describe('ensureAbsoluteLinkHref — issue #802 (rich-text editor link normaliza
     assert.match(source, /href\.trim\(\)/)
     assert.match(source, /`https:\/\/\$\{trimmed\}`/)
   })
-
-  test('autolink + paste paths still rely on Tiptap defaultProtocol via linkifyjs', async () => {
-    // linkifyjs is what Tiptap uses internally for both autolinking and the
-    // paste handler. Verifying it here ensures that `defaultProtocol: 'https'`
-    // continues to deliver schemeless-to-https promotion for those code paths,
-    // which the toolbar override does not cover.
-    const { tokenize } = await import('linkifyjs')
-    const tokens = tokenize('Visit example.com for more')
-    const url = tokens.find((t) => t.t === 'url')
-    assert.ok(url, 'expected a URL token to be detected in the input')
-    assert.equal(url.toHref('https'), 'https://example.com')
-  })
-
-  test('linkifyjs preserves an explicit http:// scheme without rewriting', async () => {
-    const { tokenize } = await import('linkifyjs')
-    const tokens = tokenize('Visit http://insecure.example for more')
-    const url = tokens.find((t) => t.t === 'url')
-    assert.ok(url)
-    assert.equal(url.toHref('https'), 'http://insecure.example')
-  })
 })

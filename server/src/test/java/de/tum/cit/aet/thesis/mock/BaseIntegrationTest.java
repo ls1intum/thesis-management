@@ -2,8 +2,6 @@ package de.tum.cit.aet.thesis.mock;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.auth0.jwt.JWT;
-import com.auth0.jwt.algorithms.Algorithm;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.client.WireMock;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
@@ -289,15 +287,7 @@ public abstract class BaseIntegrationTest {
 	}
 
 	protected String generateTestAuthenticationHeader(String universityId, List<String> roles) {
-		return "Bearer " + JWT.create()
-				.withSubject(universityId)
-				.withIssuedAt(Instant.now())
-				.withExpiresAt(Instant.now().plusSeconds(3600))
-				.withClaim("roles", roles)
-				.withClaim("given_name", universityId)
-				.withClaim("family_name", universityId)
-				.withClaim("email", universityId + "@example.com")
-				.sign(Algorithm.HMAC256("test-secret-key-for-jwt-tokens"));
+		return "Bearer " + TestTokens.create(universityId, roles);
 	}
 
 	public record TestUser(UUID userId, String universityId) {}

@@ -2,8 +2,8 @@ package de.tum.cit.aet.thesis.core.upload.service;
 
 import de.tum.cit.aet.thesis.core.exception.UploadException;
 import de.tum.cit.aet.thesis.core.upload.constants.UploadFileType;
+import de.tum.cit.aet.thesis.core.utility.FileNames;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.io.FilenameUtils;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.FileSystemResource;
@@ -89,14 +89,10 @@ public class UploadService {
 			}
 
 			String originalFilename = file.getOriginalFilename();
-			String extension = FilenameUtils.getExtension(originalFilename);
-
-			if (extension != null) {
-				extension = extension.toLowerCase(java.util.Locale.ROOT);
-			}
+			String extension = FileNames.extensionOf(originalFilename).toLowerCase(java.util.Locale.ROOT);
 
 			if (allowedExtensions != null && !allowedExtensions.contains(extension)) {
-				String uploadedExtension = (extension == null || extension.isEmpty())
+				String uploadedExtension = extension.isEmpty()
 						? "no extension"
 						: "." + extension;
 				String allowedList = new TreeSet<>(allowedExtensions).stream()

@@ -1,6 +1,5 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
-import { visualizer } from 'rollup-plugin-visualizer'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -33,12 +32,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
-    plugins: [
-      react(),
-      runtimeEnvCacheBuster(),
-      env.BUNDLE_SIZE === 'true' &&
-        visualizer({ filename: 'build/bundle-stats.html', gzipSize: true, open: !env.CI }),
-    ],
+    plugins: [react(), runtimeEnvCacheBuster()],
     define: {
       __BUILD_TIME_ENV__: JSON.stringify(buildTimeEnv),
     },

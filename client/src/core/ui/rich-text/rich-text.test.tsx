@@ -84,6 +84,16 @@ describe('RichTextField', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
+  test.each([
+    ['example.com', 'https://example.com'],
+    ['http://insecure.example', 'http://insecure.example'],
+  ])('links the pasted address %s to %s', (pasted, href) => {
+    render(<Field initial='<p>Hello</p>' />)
+    // jsdom has no ClipboardEvent, which pasteText would create itself
+    act(() => void editor().view.pasteText(pasted, new Event('paste') as ClipboardEvent))
+    expect(screen.getByText(pasted).closest('a')).toHaveAttribute('href', href)
+  })
+
   test('shows the message instead of the hint', () => {
     render(<Field error='Write a few sentences.' />)
     expect(text()).toHaveAccessibleDescription('Write a few sentences.')

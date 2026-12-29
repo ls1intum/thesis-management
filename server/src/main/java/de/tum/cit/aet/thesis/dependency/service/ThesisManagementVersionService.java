@@ -2,10 +2,10 @@ package de.tum.cit.aet.thesis.dependency.service;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
-import com.vdurmont.semver4j.Semver;
-import com.vdurmont.semver4j.SemverException;
 import de.tum.cit.aet.thesis.core.utility.HttpRequestFactories;
 import de.tum.cit.aet.thesis.dependency.dto.ThesisManagementVersionDTO;
+import org.semver4j.Semver;
+import org.semver4j.SemverException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
