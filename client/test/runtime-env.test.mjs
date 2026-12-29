@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, test } from 'node:test'
 import assert from 'node:assert/strict'
 
-// Pure-Node tests for `client/public/generate-runtime-env.js`.
+// Tests for `client/nginx/generate-runtime-env.sh`.
 //
 // Regression test for #782: setting RESEARCH_GROUPS_LOCATION (and TOPIC_VIEWS_OPTIONS)
 // on the client container had no effect because they were missing from the script's
@@ -16,14 +16,14 @@ import assert from 'node:assert/strict'
 const SCRIPT = join(
   dirname(fileURLToPath(import.meta.url)),
   '..',
-  'public',
-  'generate-runtime-env.js',
+  'nginx',
+  'generate-runtime-env.sh',
 )
 
 function runGenerator(env) {
   const dir = mkdtempSync(join(tmpdir(), 'tm-runtime-env-'))
   try {
-    execFileSync('node', [SCRIPT], {
+    execFileSync('sh', [SCRIPT], {
       cwd: dir,
       env: { ...env, PATH: process.env.PATH ?? '' },
       stdio: 'pipe',
@@ -37,7 +37,7 @@ function runGenerator(env) {
   }
 }
 
-describe('generate-runtime-env.js — allowed env vars', () => {
+describe('generate-runtime-env.sh — allowed env vars', () => {
   test('RESEARCH_GROUPS_LOCATION is exposed to the client (regression for #782)', () => {
     const payload = '{"AACHEN":"Aachen","HEILBRONN":"Heilbronn"}'
     const out = runGenerator({ RESEARCH_GROUPS_LOCATION: payload })
@@ -83,6 +83,14 @@ describe('generate-runtime-env.js — allowed env vars', () => {
     })
     assert.equal(out.SECRET_TOKEN, undefined)
     assert.equal(out.RESEARCH_GROUPS_LOCATION, '{"AACHEN":"Aachen"}')
+  })
+
+  test('values with special characters arrive unchanged', () => {
+    const env = {
+      CHAIR_NAME: 'Lehrstuhl für "Applied" Teaching \\ $HOME `id` %s & 学生 😀',
+      MAINTENANCE_MESSAGE: 'First line\n\tSecond line\r\n\u0001',
+    }
+    assert.deepEqual(runGenerator(env), env)
   })
 
   test('empty env produces empty config', () => {

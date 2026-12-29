@@ -18,7 +18,7 @@ export default defineConfig(({ command, mode }) => {
   const env = { ...loadEnv(mode, here, ''), ...process.env }
 
   // Values baked into the bundle at build time. Each one can be overridden at container start
-  // through runtime-env.js (see src/core/config/global.ts and public/generate-runtime-env.js).
+  // through runtime-env.js (see src/core/config/global.ts and nginx/generate-runtime-env.sh).
   const buildTimeEnv = {
     SERVER_HOST: env.SERVER_HOST,
     // Default AI features on in dev so `pnpm dev` mirrors the server's `dev` profile

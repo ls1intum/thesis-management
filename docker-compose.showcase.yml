@@ -137,7 +137,7 @@ services:
       server:
         condition: service_started
     environment:
-      # The values below are read by client/public/generate-runtime-env.js
+      # The values below are read by client/nginx/generate-runtime-env.sh
       # at container start and written into /usr/share/nginx/html/runtime-env.js.
       SERVER_HOST: http://localhost:8180
       KEYCLOAK_HOST: http://localhost:8181

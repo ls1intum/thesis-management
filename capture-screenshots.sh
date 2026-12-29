@@ -242,7 +242,7 @@ if [[ "$need_client_start" == "1" ]]; then
     exit 1
   }
   log "Generating runtime-env.js..."
-  (cd "$CLIENT_DIR/build" && node ../public/generate-runtime-env.js)
+  (cd "$CLIENT_DIR/build" && ../nginx/generate-runtime-env.sh)
   log "Starting static client server (serve)..."
   (cd "$CLIENT_DIR" && exec pnpm dlx serve@14 -s build -l 3100 -c ../serve.e2e.json --no-clipboard --no-port-switching \
     > "$ROOT_DIR/.capture-client.log" 2>&1) &

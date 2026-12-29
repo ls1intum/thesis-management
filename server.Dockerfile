@@ -1,4 +1,4 @@
-FROM azul/zulu-openjdk:25.0.5.1-jdk AS build
+FROM azul/zulu-openjdk-alpine:25.0.5.1-jdk AS build
 WORKDIR /home/gradle/thesis-management/server
 
 # Copy dependency files first for layer caching
@@ -26,7 +26,21 @@ RUN mkdir /extracted \
   && cd /extracted \
   && java -Djarmode=tools -jar server.jar extract --destination app
 
-FROM azul/zulu-openjdk:25.0.5.1-jre
+# A Java runtime with only the modules that the server needs. The one of the vendor also contains a compiler, a debugger
+# and other tools. java.se has everything of the Java standard; the others are for more character sets and languages,
+# diagnosis in production (jcmd, Flight Recorder), and libraries that use internal functions of the JDK. If a library
+# needs another module, it fails with "module not found" or NoClassDefFoundError: add the module here.
+RUN jlink --no-header-files --no-man-pages --output /jre --add-modules java.se,\
+jdk.charsets,jdk.crypto.ec,jdk.localedata,jdk.naming.dns,jdk.net,jdk.nio.mapmode,jdk.unsupported,jdk.zipfs,\
+jdk.jcmd,jdk.jfr,jdk.management,jdk.management.agent,jdk.management.jfr
+
+FROM alpine:3.25.1
+
+# Java needs these to draw text in images
+RUN apk add --no-cache fontconfig freetype font-dejavu
+
+ENV LANG=en_US.UTF-8 JAVA_HOME=/opt/java PATH=/opt/java/bin:$PATH
+COPY --from=build /jre /opt/java
 
 EXPOSE 8080
 
@@ -46,5 +60,10 @@ RUN mkdir /tmp/training && cd /tmp/training \
     --spring.jpa.properties.hibernate.boot.allow_jdbc_metadata_access=false \
   && test -s /app/server.aot \
   && cd / && rm -rf /tmp/training
+
+# Prepare the queries of a repository when it is used for the first time, which saves almost a third of the startup time.
+# Everywhere else, for example in the tests, the server checks all queries when it starts. This comes after the training
+# run, so that the cache also contains what the queries need.
+ENV SPRING_DATA_JPA_REPOSITORIES_BOOTSTRAP_MODE=lazy
 
 ENTRYPOINT ["java", "-XX:AOTCache=/app/server.aot", "-Djava.security.egd=file:/dev/./urandom", "-jar", "/app/server.jar"]
