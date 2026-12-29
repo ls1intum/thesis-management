@@ -49,8 +49,8 @@ test.describe('Research Groups - Admin', () => {
     await expect(page.getByRole('tab', { name: 'General' })).toBeVisible()
     // Members tab should exist
     await expect(page.getByRole('tab', { name: 'Members' })).toBeVisible()
-    // Email settings tab should also exist
-    await expect(page.getByRole('tab', { name: 'Email settings' })).toBeVisible()
+    // Email tab should also exist
+    await expect(page.getByRole('tab', { name: 'Email' })).toBeVisible()
 
     // Group name should be in the Name input field
     await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(
@@ -72,7 +72,7 @@ test.describe('Research Group Settings - Examiner', () => {
   })
 })
 
-test.describe('Research Group Settings - Email settings tab', () => {
+test.describe('Research Group Settings - Email tab', () => {
   test.use({ storageState: authStatePath('admin') })
 
   const emailSettingsUrl =
@@ -155,9 +155,9 @@ test.describe('Research Groups - DSA group settings', () => {
       'Data Science and Analytics',
     )
 
-    // Should have General, Members, and Email settings tabs
+    // Should have General, Members, and Email tabs
     await expect(page.getByRole('tab', { name: 'General' })).toBeVisible()
     await expect(page.getByRole('tab', { name: 'Members' })).toBeVisible()
-    await expect(page.getByRole('tab', { name: 'Email settings' })).toBeVisible()
+    await expect(page.getByRole('tab', { name: 'Email' })).toBeVisible()
   })
 })

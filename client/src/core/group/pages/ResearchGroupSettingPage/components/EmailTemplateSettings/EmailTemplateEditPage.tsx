@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Button, Message, buttonAttributes } from '@tumaet/ui-react'
-import { Link, useParams } from 'react-router'
+import { Button, Message } from '@tumaet/ui-react'
+import { useParams } from 'react-router'
 import NotFound from '@/core/components/NotFound/NotFound'
 import PageLoader from '@/core/components/PageLoader/PageLoader'
 import { useStoredForm } from '@/core/group/hooks/useStoredForm'
@@ -10,6 +10,7 @@ import { usePageTitle } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import { BackLink } from '@/core/ui/BackLink'
 import { Loading } from '@/core/ui/Loading'
 import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { PageHeader } from '@/core/ui/PageHeader'
@@ -185,18 +186,12 @@ const EmailTemplateEditPage = () => {
 
   return (
     <Stack className='tumaet-ui-root'>
-      <PageHeader
-        title='Edit email template'
-        meta={source.description}
-        actions={
-          <Link
-            to={`/research-groups/${researchGroupId}?setting=email-templates`}
-            {...buttonAttributes({ variant: 'outlined', severity: 'secondary' })}
-          >
-            Back to email templates
-          </Link>
-        }
-      />
+      <Stack gap='sm'>
+        <BackLink to={`/research-groups/${researchGroupId}?setting=email-templates`}>
+          All email templates
+        </BackLink>
+        <PageHeader title='Edit email template' meta={source.description} />
+      </Stack>
       <form noValidate {...formProps}>
         <Stack>
           {groupTemplate && showsDefault && (
@@ -224,6 +219,10 @@ const EmailTemplateEditPage = () => {
               <Stack>
                 <p className={classes.description}>
                   The preview uses example data. Real values are filled in when emails are sent.
+                </p>
+                <p className={classes.subject}>
+                  <span className={classes.subjectLabel}>Subject:</span>{' '}
+                  {form.values.subject.trim() || '–'}
                 </p>
                 {variables && (
                   <EmailPreview bodyHtml={form.values.bodyHtml} variables={variables} />

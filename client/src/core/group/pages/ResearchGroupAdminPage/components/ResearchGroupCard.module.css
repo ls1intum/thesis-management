@@ -1,12 +1,11 @@
 @layer app {
   .description {
-    flex-basis: 100%;
     display: -webkit-box;
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
-    margin: 0;
-    overflow-wrap: anywhere;
+    margin: 0.5rem 0 0;
+    color: var(--tumaet-ui-text-color);
   }
 
   .head {

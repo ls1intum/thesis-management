@@ -115,7 +115,7 @@ const ResearchGroupAdminPage = () => {
     }
 
     return (
-      <CardList label='Research groups' busy={isLoading}>
+      <CardList label='Research groups' layout='grid' busy={isLoading}>
         {content.map((group) => (
           <ResearchGroupCard key={group.id} group={group} />
         ))}

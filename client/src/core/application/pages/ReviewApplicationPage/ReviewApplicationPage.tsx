@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeftIcon } from '@phosphor-icons/react'
-import { Button } from '@tumaet/ui-react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import ApplicationsFilters from '@/core/application/components/ApplicationsFilters/ApplicationsFilters'
 import ApplicationReview from '@/core/application/pages/ReviewApplicationPage/components/ApplicationReview/ApplicationReview'
@@ -13,6 +11,7 @@ import { useIsSmallerBreakpoint, usePageTitle } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import { Loading } from '@/core/ui/Loading'
+import { BackLink } from '@/core/ui/BackLink'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { Section } from '@/core/ui/Section'
 import { Stack } from '@/core/ui/Stack'
@@ -139,29 +138,18 @@ const ReviewApplications = () => {
 
   return (
     <Stack className={`tumaet-ui-root ${classes.page}`}>
-      <PageHeader
-        title='Review applications'
-        meta={
-          listVisible &&
-          // The empty line keeps the page from moving while another page of the list is loading
-          (total === undefined ? '\u00a0' : `${total} ${pluralize('application', total)}`)
-        }
-      />
-      {listVisible ? (
-        <ApplicationsFilters />
-      ) : (
-        <div>
-          <Button
-            size='small'
-            variant='outlined'
-            severity='secondary'
-            icon={<ArrowLeftIcon />}
-            onClick={showList}
-          >
-            All applications
-          </Button>
-        </div>
-      )}
+      <Stack gap='sm'>
+        {!listVisible && <BackLink onClick={showList}>All applications</BackLink>}
+        <PageHeader
+          title='Review applications'
+          meta={
+            listVisible &&
+            // The empty line keeps the page from moving while another page of the list is loading
+            (total === undefined ? '\u00a0' : `${total} ${pluralize('application', total)}`)
+          }
+        />
+      </Stack>
+      {listVisible && <ApplicationsFilters />}
       <Section flush fill>
         <div ref={columns} tabIndex={-1} className={classes.columns}>
           {listVisible && (
