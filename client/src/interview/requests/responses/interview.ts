@@ -65,3 +65,8 @@ export interface IApplicationInterviewProcess {
   applicantName: string
   state: ApplicationState
 }
+
+export interface IInterviewCalendar {
+  /** Secret last part of the calendar address. */
+  token: string
+}

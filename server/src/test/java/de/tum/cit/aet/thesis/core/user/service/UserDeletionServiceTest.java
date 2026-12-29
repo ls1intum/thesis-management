@@ -11,6 +11,7 @@ import de.tum.cit.aet.thesis.core.topic.repository.TopicRoleRepository;
 import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.core.user.repository.UserGroupRepository;
 import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
+import de.tum.cit.aet.thesis.interview.repository.InterviewCalendarRepository;
 import de.tum.cit.aet.thesis.mock.BaseIntegrationTest;
 import de.tum.cit.aet.thesis.thesis.controller.payload.CreateThesisPayload;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisRoleRepository;
@@ -57,6 +58,9 @@ class UserDeletionServiceTest extends BaseIntegrationTest {
 
 	@Autowired
 	private UserGroupRepository userGroupRepository;
+
+	@Autowired
+	private InterviewCalendarRepository interviewCalendarRepository;
 
 	@Autowired
 	private NotificationSettingRepository notificationSettingRepository;
@@ -347,10 +351,13 @@ class UserDeletionServiceTest extends BaseIntegrationTest {
 			assertThat(userGroupRepository.findAll().stream()
 					.anyMatch(ug -> ug.getId().getUserId().equals(student.userId()))).isTrue();
 
+			interviewCalendarRepository.createIfMissing(student.userId(), "token-of-deleted-user");
+
 			userDeletionService.deleteOrAnonymizeUser(student.userId());
 
 			assertThat(userGroupRepository.findAll().stream()
 					.anyMatch(ug -> ug.getId().getUserId().equals(student.userId()))).isFalse();
+			assertThat(interviewCalendarRepository.findById(student.userId())).isEmpty();
 		}
 	}
 
@@ -426,10 +433,13 @@ class UserDeletionServiceTest extends BaseIntegrationTest {
 		void deletesUserGroupsDuringRetention() throws Exception {
 			StudentWithThesis swt = createStudentWithCompletedThesis(2);
 
+			interviewCalendarRepository.createIfMissing(swt.student().userId(), "token-of-deactivated-user");
+
 			userDeletionService.deleteOrAnonymizeUser(swt.student().userId());
 
 			assertThat(userGroupRepository.findAll().stream()
 					.anyMatch(ug -> ug.getId().getUserId().equals(swt.student().userId()))).isFalse();
+			assertThat(interviewCalendarRepository.findById(swt.student().userId())).isEmpty();
 		}
 
 		@Test
