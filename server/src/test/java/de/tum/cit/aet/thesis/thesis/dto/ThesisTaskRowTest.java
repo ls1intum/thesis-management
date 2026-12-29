@@ -15,7 +15,7 @@ class ThesisTaskRowTest {
 	/** A row as the query returns it: the first characters of a text and its length. */
 	private static ThesisTaskRow row(String abstractText, String info) {
 		return new ThesisTaskRow(UUID.randomUUID(), "Title", ThesisState.WRITING, null, null, ThesisRoleName.STUDENT,
-				start(abstractText), length(abstractText), start(info), length(info), 0L, 0L, 0L);
+				start(abstractText), length(abstractText), start(info), length(info), 0L, 0L, 0L, null);
 	}
 
 	private static String start(String text) {

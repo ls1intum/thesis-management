@@ -167,6 +167,15 @@ class PublishedThesisControllerTest extends BaseIntegrationTest {
 		}
 
 		@Test
+		void getThesisFile_ThesisWithoutFile_SaysSo() throws Exception {
+			UUID thesisId = createFinishedThesis("Thesis Without File");
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/published-theses/{id}/thesis", thesisId))
+					.andExpect(status().isNotFound())
+					.andExpect(jsonPath("$.message").value("No file is available for this thesis."));
+		}
+
+		@Test
 		void getThesisFile_NonFinishedThesis_AccessDenied() throws Exception {
 			UUID thesisId = createTestThesis("Private Thesis");
 

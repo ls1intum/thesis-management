@@ -48,6 +48,13 @@ test.describe('Interview Slot Booking - Full Flow', () => {
       /Anomaly Detection/i,
     )
 
+    // Booking without a time says what is missing
+    const slots = page.getByRole('region', { name: 'Free slots' }).getByRole('radio')
+    await expect(slots.first()).toBeAttached({ timeout: 10_000 })
+    await page.getByRole('button', { name: 'Book interview' }).click()
+    await expect(page.getByText('Choose a time first.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Interview scheduled' })).toBeHidden()
+
     await bookFirstSlot(page)
 
     await expect(toast(page, 'Interview booked')).toBeVisible()

@@ -98,7 +98,8 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 				), LENGTH(t.info),
 				(SELECT COUNT(p) FROM ThesisProposal p WHERE p.thesis.id = t.id),
 				(SELECT COUNT(pr) FROM ThesisPresentation pr WHERE pr.thesis.id = t.id),
-				(SELECT COUNT(pr) FROM ThesisPresentation pr WHERE pr.thesis.id = t.id AND pr.state = 'DRAFTED')
+				(SELECT COUNT(pr) FROM ThesisPresentation pr WHERE pr.thesis.id = t.id AND pr.state = 'DRAFTED'),
+				(SELECT s.scientificWritingGuideLink FROM ResearchGroupSettings s WHERE s.researchGroupId = t.researchGroup.id)
 			)
 			FROM Thesis t JOIN ThesisRole r ON r.thesis.id = t.id
 			WHERE r.user.id = :userId

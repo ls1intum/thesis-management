@@ -2,8 +2,6 @@ package de.tum.cit.aet.thesis.core.admin.service;
 
 import de.tum.cit.aet.thesis.core.application.repository.ApplicationRepository;
 import de.tum.cit.aet.thesis.core.dto.TaskDto;
-import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
-import de.tum.cit.aet.thesis.core.group.entity.ResearchGroupSettings;
 import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
 import de.tum.cit.aet.thesis.core.topic.entity.Topic;
 import de.tum.cit.aet.thesis.core.topic.repository.TopicRepository;
@@ -23,6 +21,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -67,23 +66,18 @@ public class DashboardService {
 		List<TaskDto> tasks = new ArrayList<>();
 		UUID researchGroupId = user.getResearchGroup() != null ? user.getResearchGroup().getId() : null;
 
-		ResearchGroup researchGroup = user.getResearchGroup();
-		if (user.hasAnyGroup("student") && researchGroup != null) {
-			ResearchGroupSettings settings = researchGroup.getResearchGroupSettings();
-			if (settings != null && settings.getScientificWritingGuideLink() != null && !settings.getScientificWritingGuideLink().isBlank()) {
-				tasks.add(new TaskDto(
-						"Get familiar with scientific writing",
-						null,
-						"Open guide",
-						settings.getScientificWritingGuideLink(),
-						50
-				));
-			}
-		}
-
 		// One statement reads everything the thesis tasks need; the categories below only filter its rows.
 		Map<UUID, UserThesis> theses = loadActiveTheses(user.getId(), researchGroupId);
 		Map<UUID, List<String>> studentNames = loadStudentNames(theses);
+
+		// Students do not belong to a research group themselves, so the guides are those of their theses
+		Set<String> writingGuides = theses(theses, Set.of(ThesisRoleName.STUDENT), null).stream()
+				.map(ThesisTaskRow::writingGuideLink)
+				.filter(link -> link != null && !link.isBlank())
+				.collect(Collectors.toCollection(LinkedHashSet::new));
+		for (String link : writingGuides) {
+			tasks.add(new TaskDto("Get familiar with scientific writing", null, "Open guide", link, 50));
+		}
 
 		// general student tasks
 		for (ThesisTaskRow thesis : theses(theses, Set.of(ThesisRoleName.STUDENT), null)) {

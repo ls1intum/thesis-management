@@ -3,11 +3,14 @@ package de.tum.cit.aet.thesis.interview.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doCallRealMethod;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -19,6 +22,8 @@ import de.tum.cit.aet.thesis.core.admin.service.MailingService;
 import de.tum.cit.aet.thesis.core.application.constants.ApplicationState;
 import de.tum.cit.aet.thesis.core.application.entity.Application;
 import de.tum.cit.aet.thesis.core.application.service.ApplicationService;
+import de.tum.cit.aet.thesis.core.exception.request.AccessDeniedException;
+import de.tum.cit.aet.thesis.core.exception.request.ResourceInvalidParametersException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
@@ -36,6 +41,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.beans.factory.ObjectProvider;
@@ -85,7 +91,8 @@ class InterviewProcessServiceTest {
 				intervieweeRepository,
 				mailingService,
 				calendarService,
-				new InternetAddress("noreply@example.com")
+				new InternetAddress("noreply@example.com"),
+				"https://thesis.example.com"
 		);
 
 		lenient().when(currentUserProviderProvider.getObject()).thenReturn(currentUserProvider);
@@ -322,14 +329,73 @@ class InterviewProcessServiceTest {
 		process.setInterviewees(List.of(interviewee));
 
 		when(interviewProcessRepository.findById(processId)).thenReturn(Optional.of(process));
-		when(interviewProcessRepository.save(any(InterviewProcess.class))).thenReturn(process);
+		when(interviewProcessRepository.bookSlotIfFree(slotId, interviewee)).thenReturn(1);
 
 		InterviewSlot bookedSlot = interviewProcessService.bookInterviewSlot(processId, slotId, intervieweeUserId);
 
 		assertNotNull(bookedSlot);
 		assertEquals(interviewee, bookedSlot.getInterviewee());
-		verify(interviewProcessRepository).save(process);
-		verify(mailingService).sendInterviewSlotConfirmationEmail(slot, "BOOK");
+		verify(mailingService).sendInterviewSlotConfirmationEmail(slot, interviewee, "BOOK");
+	}
+
+	private InterviewSlot slotForInvitedStudent(UUID processId, Instant start) {
+		User student = createUser("Student");
+		when(currentUserProvider.getUser()).thenReturn(student);
+		Interviewee interviewee = createInterviewee(UUID.randomUUID(), student.getId());
+		interviewee.setLastInvited(Instant.now());
+
+		InterviewProcess process = new InterviewProcess();
+		process.setId(processId);
+		process.setTopic(new Topic());
+		process.setInterviewees(List.of(interviewee));
+		InterviewSlot slot = createSlot(process, start, start.plusSeconds(1800));
+		process.setSlots(List.of(slot));
+		when(interviewProcessRepository.findById(processId)).thenReturn(Optional.of(process));
+		return slot;
+	}
+
+	@Test
+	void bookInterviewSlot_WhenSomebodyElseWasFaster_ThrowsWithoutMail() {
+		UUID processId = UUID.randomUUID();
+		InterviewSlot slot = slotForInvitedStudent(processId, Instant.now().plusSeconds(3600));
+		UUID studentId = currentUserProvider.getUser().getId();
+		when(interviewProcessRepository.bookSlotIfFree(any(), any())).thenReturn(0);
+
+		assertThrows(IllegalStateException.class, () ->
+				interviewProcessService.bookInterviewSlot(processId, slot.getId(), studentId));
+
+		assertNull(slot.getInterviewee());
+		verify(mailingService, never()).sendInterviewSlotConfirmationEmail(any(), any(), any());
+	}
+
+	@Test
+	void bookInterviewSlot_StudentForSlotThatHasStarted_Throws() {
+		UUID processId = UUID.randomUUID();
+		InterviewSlot slot = slotForInvitedStudent(processId, Instant.now().minusSeconds(60));
+		UUID studentId = currentUserProvider.getUser().getId();
+
+		assertThrows(ResourceInvalidParametersException.class, () ->
+				interviewProcessService.bookInterviewSlot(processId, slot.getId(), studentId));
+
+		verify(interviewProcessRepository, never()).bookSlotIfFree(any(), any());
+	}
+
+	@Test
+	void addInterviewSlotsToProcess_WhenProcessIsCompleted_Throws() {
+		User currentUser = createUser("Advisor");
+		currentUser.setResearchGroup(new ResearchGroup());
+		when(currentUserProvider.getUser()).thenReturn(currentUser);
+		InterviewProcess process = new InterviewProcess();
+		process.setTopic(new Topic());
+		process.setCompleted(true);
+		UUID processId = UUID.randomUUID();
+		when(interviewProcessRepository.findById(processId)).thenReturn(Optional.of(process));
+		Instant start = Instant.now().plusSeconds(3600);
+
+		assertThrows(ResourceInvalidParametersException.class, () ->
+				interviewProcessService.addInterviewSlotsToProcess(processId, List.of(createFreeSlotDto(start, start.plusSeconds(1800)))));
+
+		verify(interviewProcessRepository, never()).save(any());
 	}
 
 	@Test
@@ -542,6 +608,7 @@ class InterviewProcessServiceTest {
 		User currentUser = createUser("Advisor");
 		currentUser.setResearchGroup(new ResearchGroup());
 		when(currentUserProvider.getUser()).thenReturn(currentUser);
+		when(currentUserProvider.isAdmin()).thenReturn(true);
 
 		InterviewProcess process = new InterviewProcess();
 		Topic topic = new Topic();
@@ -559,6 +626,58 @@ class InterviewProcessServiceTest {
 		List<InterviewSlot> result = interviewProcessService.getInterviewProcessInterviewSlots(processId, true);
 		assertEquals(1, result.size());
 		assertEquals(futureUnbooked, result.getFirst());
+	}
+
+	@Test
+	void getInterviewProcessInterviewSlots_StaffOfAnArchivedGroup_IsForbidden() {
+		UUID processId = UUID.randomUUID();
+		ResearchGroup archived = new ResearchGroup();
+		archived.setId(UUID.randomUUID());
+		archived.setArchived(true);
+		User supervisor = createUser("Advisor");
+		supervisor.setResearchGroup(archived);
+		when(currentUserProvider.getUser()).thenReturn(supervisor);
+		when(currentUserProvider.isSupervisor()).thenReturn(true);
+		doCallRealMethod().when(currentUserProvider).assertCanAccessResearchGroup(archived);
+
+		InterviewProcess process = new InterviewProcess();
+		Topic topic = new Topic();
+		topic.setResearchGroup(archived);
+		process.setTopic(topic);
+		when(interviewProcessRepository.findById(processId)).thenReturn(Optional.of(process));
+
+		assertThrows(AccessDeniedException.class,
+				() -> interviewProcessService.getInterviewProcessInterviewSlots(processId, false));
+	}
+
+	@Test
+	void getInterviewProcessInterviewSlots_StudentWithoutInvitationInAnArchivedGroup_IsForbidden() {
+		UUID processId = UUID.randomUUID();
+		ResearchGroup archived = new ResearchGroup();
+		archived.setId(UUID.randomUUID());
+		archived.setArchived(true);
+		User student = createUser("Student");
+		student.setId(UUID.randomUUID());
+		when(currentUserProvider.getUser()).thenReturn(student);
+		doCallRealMethod().when(currentUserProvider).assertCanAccessResearchGroup(archived);
+
+		Application application = new Application();
+		application.setUser(student);
+		Interviewee interviewee = new Interviewee();
+		interviewee.setApplication(application);
+		Topic topic = new Topic();
+		topic.setResearchGroup(archived);
+		InterviewProcess process = new InterviewProcess();
+		process.setTopic(topic);
+		process.setInterviewees(List.of(interviewee));
+		when(interviewProcessRepository.findById(processId)).thenReturn(Optional.of(process));
+
+		assertThrows(AccessDeniedException.class,
+				() -> interviewProcessService.getInterviewProcessInterviewSlots(processId, true));
+
+		// Invited students still see their appointment and can cancel it
+		interviewee.setLastInvited(Instant.now());
+		assertEquals(List.of(), interviewProcessService.getInterviewProcessInterviewSlots(processId, true));
 	}
 
 	@Test
@@ -597,14 +716,17 @@ class InterviewProcessServiceTest {
 		UUID intervieweeBId = UUID.randomUUID();
 
 		InterviewProcess process = new InterviewProcess();
+		process.setId(processId);
 		Topic topic = new Topic();
 		topic.setResearchGroup(new ResearchGroup());
 		process.setTopic(topic);
 		when(interviewProcessRepository.findById(processId)).thenReturn(Optional.of(process));
 
 		Interviewee first = createInterviewee(intervieweeAId, UUID.randomUUID());
+		first.setInterviewProcess(process);
 		first.setLastInvited(null);
 		Interviewee second = createInterviewee(intervieweeBId, UUID.randomUUID());
+		second.setInterviewProcess(process);
 		second.setLastInvited(Instant.now().minusSeconds(1000));
 		when(intervieweeRepository.findAllById(List.of(intervieweeAId, intervieweeBId))).thenReturn(List.of(first, second));
 
@@ -623,6 +745,37 @@ class InterviewProcessServiceTest {
 		assertThrows(IllegalStateException.class, () ->
 				interviewProcessService.bookInterviewSlot(UUID.randomUUID(), UUID.randomUUID(), null)
 		);
+	}
+
+	@Test
+	void bookInterviewSlot_WhenProcessIsCompleted_Throws() {
+		UUID processId = UUID.randomUUID();
+		UUID slotId = UUID.randomUUID();
+		User intervieweeUser = createUser("Student");
+		intervieweeUser.setId(UUID.randomUUID());
+		when(currentUserProvider.isAdmin()).thenReturn(true);
+		when(currentUserProvider.getUser()).thenReturn(createUser("Admin"));
+
+		Application application = new Application();
+		application.setUser(intervieweeUser);
+		Interviewee interviewee = new Interviewee();
+		interviewee.setApplication(application);
+		InterviewSlot slot = new InterviewSlot();
+		slot.setId(slotId);
+
+		InterviewProcess process = new InterviewProcess();
+		process.setTopic(new Topic());
+		process.setSlots(List.of(slot));
+		process.setInterviewees(List.of(interviewee));
+		process.setCompleted(true);
+		when(interviewProcessRepository.findById(processId)).thenReturn(Optional.of(process));
+
+		assertThrows(ResourceInvalidParametersException.class, () ->
+				interviewProcessService.bookInterviewSlot(processId, slotId, intervieweeUser.getId())
+		);
+
+		assertNull(slot.getInterviewee());
+		verify(mailingService, never()).sendInterviewSlotConfirmationEmail(any(), any(), any());
 	}
 
 	@Test
@@ -687,8 +840,9 @@ class InterviewProcessServiceTest {
 		InterviewSlot result = interviewProcessService.cancelInterviewSlotBooking(processId, slotId);
 
 		assertEquals(null, result.getInterviewee());
-		verify(mailingService).sendInterviewSlotConfirmationEmail(slot, "CANCEL");
-		verify(interviewProcessRepository).save(process);
+		InOrder order = inOrder(interviewProcessRepository, mailingService);
+		order.verify(interviewProcessRepository).save(process);
+		order.verify(mailingService).sendInterviewSlotConfirmationEmail(slot, interviewee, "CANCEL");
 	}
 
 	@Test
@@ -853,6 +1007,9 @@ class InterviewProcessServiceTest {
 		InterviewSlot slot = createSlot(process,
 				Instant.now().plusSeconds(3600),
 				Instant.now().plusSeconds(7200));
+		slot.setInterviewee(createInterviewee(UUID.randomUUID(), UUID.randomUUID()));
+		slot.setStreamLink("https://meet.example.com/secret");
+		process.setId(UUID.randomUUID());
 
 		when(interviewProcessRepository.findAllMyInterviewSlots(userId))
 				.thenReturn(List.of(slot));
@@ -872,5 +1029,10 @@ class InterviewProcessServiceTest {
 				"Interview subscription feed must not leak role emails as required attendees");
 		assertTrue(event.optionalAttendees().isEmpty(),
 				"Interview subscription feed must not include optional attendees");
+		assertEquals("Online", event.location());
+		assertTrue(event.description().contains("Booked"));
+		assertTrue(event.description().contains("https://thesis.example.com/interviews/" + process.getId()));
+		assertFalse(event.description().contains("Candidate"), "Anybody can open the feed, so it must not name the interviewee");
+		assertFalse(event.description().contains("meet.example.com"), "Anybody can open the feed, so it must not contain the meeting link");
 	}
 }

@@ -25,6 +25,7 @@ import java.util.UUID;
  * @param proposalCount the number of proposals of the thesis
  * @param presentationCount the number of presentations of the thesis
  * @param draftedPresentationCount the number of presentations of the thesis that are still drafts
+ * @param writingGuideLink the scientific writing guide of the research group, may be {@code null}
  */
 public record ThesisTaskRow(
 		UUID thesisId,
@@ -39,7 +40,8 @@ public record ThesisTaskRow(
 		Integer infoLength,
 		Long proposalCount,
 		Long presentationCount,
-		Long draftedPresentationCount
+		Long draftedPresentationCount,
+		String writingGuideLink
 ) {
 	/** The number of characters of a text that are read; longer texts are only read in full when this is not enough. */
 	public static final int PREFIX_LENGTH = 64;

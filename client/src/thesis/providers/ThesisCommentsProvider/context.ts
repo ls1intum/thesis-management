@@ -6,6 +6,9 @@ import type { PaginationResponse } from '@/core/requests/responses/pagination'
 export interface IThesisCommentsContext {
   thesis: IThesis
   comments: PaginationResponse<IThesisComment> | undefined
+  /** The comments could not be loaded. Nobody knows whether there are any. */
+  hasFailed: boolean
+  onRetry: () => void
   limit: number
   page: number
   setPage: Dispatch<SetStateAction<number>>
