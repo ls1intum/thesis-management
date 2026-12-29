@@ -12,6 +12,16 @@
     background: var(--tumaet-ui-content-background);
   }
 
+  /* The same width for the button and the link that takes its place */
+  .interviews,
+  .interviewsLink {
+    min-width: 9.5rem;
+  }
+
+  .interviewsLink {
+    display: grid;
+  }
+
   .review {
     flex: 0 1 17rem;
     margin-inline-start: auto;
@@ -31,7 +41,7 @@
   }
 
   .note {
-    flex-basis: 100%;
+    flex: 1 1 12rem;
     margin: 0;
     font-size: var(--tumaet-ui-font-size-sm);
     color: var(--tumaet-ui-muted-color);
@@ -40,6 +50,11 @@
   @media (max-width: 62em) {
     .bar {
       padding-block: 0.625rem;
+    }
+
+    .interviews,
+    .interviewsLink {
+      min-width: 9rem;
     }
 
     .review {

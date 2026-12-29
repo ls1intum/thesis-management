@@ -29,7 +29,7 @@ test.describe('Settings - Student', () => {
       timeout: 15_000,
     })
 
-    // Should show notification preference options (toggles, auto-saved)
+    // Should show notification preference options (toggles)
     await expect(page.getByRole('switch', { name: 'Presentation invitations' })).toBeVisible()
 
     // Student should also see Thesis comments toggle

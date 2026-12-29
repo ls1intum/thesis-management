@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import EnvironmentBanner from '@/core/components/EnvironmentBanner/EnvironmentBanner'
 import Footer from '@/core/components/Footer/Footer'
 import MaintenanceBanner from '@/core/components/MaintenanceBanner/MaintenanceBanner'
+import SaveBar from '@/core/components/SaveBar/SaveBar'
 import ScrollToTop from '@/app/layout/ScrollToTop/ScrollToTop'
 import { getHeaderHeight, HEADER_BAR_HEIGHT } from '@/app/layout/header-height'
 import classes from './PageLayout.module.css'
@@ -35,7 +36,10 @@ const PageLayout = (props: IPageLayoutProps) => {
       <div className={classes.body}>
         {navigation}
         <div className={classes.page}>
-          <main className={`${classes.main} ${classes.width}`}>{children}</main>
+          <main className={`${classes.main} ${classes.width}`}>
+            {children}
+            <SaveBar />
+          </main>
           <footer className={`tumaet-ui-root ${classes.footer}`}>
             <div className={classes.width}>
               <Footer />

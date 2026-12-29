@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo } from '../helpers'
+import { authStatePath, navigateTo, saveChanges } from '../helpers'
 
 // 1x1 transparent PNG
 const PNG_BASE64 =
@@ -30,7 +30,7 @@ test.describe('Profile picture in the settings', () => {
     if (!(await privacyCheckbox.isChecked())) {
       await privacyCheckbox.check()
     }
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await saveChanges(page)
     await expect(page.getByText('Profile saved')).toBeVisible({
       timeout: 15_000,
     })
@@ -45,18 +45,18 @@ test.describe('Profile picture in the settings', () => {
       .toBeGreaterThan(0)
 
     // saving the profile again without choosing a picture must not remove it
+    const semester = page.getByLabel('Semester in this program')
+    await semester.fill((await semester.inputValue()) === '5' ? '6' : '5')
     const consent = page.getByRole('checkbox', { name: /privacy/i })
     if (!(await consent.isChecked())) {
       await consent.check()
     }
-    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await saveChanges(page)
     await expect(page.getByText('Profile saved')).toBeVisible({
       timeout: 15_000,
     })
     await page.reload()
-    await expect(
-      page.locator('section:has(input[accept^="image/"]) img').first(),
-    ).toBeVisible({
+    await expect(page.locator('section:has(input[accept^="image/"]) img').first()).toBeVisible({
       timeout: 30_000,
     })
   })

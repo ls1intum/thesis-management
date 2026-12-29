@@ -40,7 +40,7 @@ import classes from './ResearchGroupSettingPage.module.css'
 const TABS = [
   { value: 'general', label: 'General' },
   { value: 'members', label: 'Members' },
-  { value: 'email-templates', label: 'Email settings' },
+  { value: 'email-templates', label: 'Email' },
 ]
 
 /** What was loaded, `undefined` while it is loading and `null` when that failed. */

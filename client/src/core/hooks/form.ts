@@ -39,6 +39,17 @@ const isSame = (a: unknown, b: unknown) =>
   // Two files are never the same, and JSON could not tell them apart
   (!(a instanceof File) && !(b instanceof File) && JSON.stringify(a) === JSON.stringify(b))
 
+/** Values that are not the same as before. */
+export const changesSince = <Values extends object>(before: Values, now: Values) => {
+  const changes: Partial<Values> = {}
+  for (const key of Object.keys(now) as Array<keyof Values>) {
+    if (!isSame(now[key], before[key])) {
+      changes[key] = now[key]
+    }
+  }
+  return changes
+}
+
 /**
  * Calls `takeOver` when the values that are stored on the server have changed. An effect that depends on
  * them is not enough: it also runs when a hidden part of the page is shown again, and after every answer
@@ -85,6 +96,17 @@ export const useForm = <Values extends object>(options: IFormOptions<Values>) =>
   const setValue = useCallback(
     <Key extends keyof Values>(key: Key, value: Values[Key]) =>
       setState((prev) => ({ ...prev, values: { ...prev.values, [key]: value } })),
+    [],
+  )
+
+  /** For a value that was still loading when the form started. It is not a change of the user. */
+  const setLoadedValue = useCallback(
+    <Key extends keyof Values>(key: Key, value: Values[Key]) =>
+      setState((prev) => ({
+        ...prev,
+        initial: { ...prev.initial, [key]: value },
+        values: { ...prev.values, [key]: value },
+      })),
     [],
   )
 
@@ -140,6 +162,7 @@ export const useForm = <Values extends object>(options: IFormOptions<Values>) =>
     field,
     setValue,
     setValues,
+    setLoadedValue,
     reset,
     onSubmit,
   }

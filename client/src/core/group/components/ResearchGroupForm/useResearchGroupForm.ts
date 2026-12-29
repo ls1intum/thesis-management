@@ -19,7 +19,7 @@ export interface IResearchGroupPayload {
   departmentId: string | null
 }
 
-const valuesOf = (group: Partial<IResearchGroup> = {}) => ({
+export const valuesOf = (group: Partial<IResearchGroup> = {}) => ({
   name: group.name ?? '',
   abbreviation: group.abbreviation ?? '',
   campus: group.campus ?? null,

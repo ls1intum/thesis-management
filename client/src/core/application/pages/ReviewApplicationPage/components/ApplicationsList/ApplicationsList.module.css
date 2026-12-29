@@ -54,6 +54,7 @@
   }
 
   .age {
+    justify-self: end;
     font-size: var(--tumaet-ui-font-size-sm);
     color: var(--tumaet-ui-muted-color);
     white-space: nowrap;
@@ -63,6 +64,11 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .state {
+    display: flex;
+    justify-self: end;
   }
 
   .topic:last-child {

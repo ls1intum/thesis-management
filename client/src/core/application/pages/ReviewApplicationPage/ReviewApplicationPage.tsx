@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeftIcon } from '@phosphor-icons/react'
-import { Button } from '@tumaet/ui-react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import ApplicationsFilters from '@/core/application/components/ApplicationsFilters/ApplicationsFilters'
 import ApplicationReview from '@/core/application/pages/ReviewApplicationPage/components/ApplicationReview/ApplicationReview'
@@ -13,6 +11,7 @@ import { useIsSmallerBreakpoint, usePageTitle } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import { Loading } from '@/core/ui/Loading'
+import { BackLink } from '@/core/ui/BackLink'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { Section } from '@/core/ui/Section'
 import { Stack } from '@/core/ui/Stack'
@@ -67,6 +66,7 @@ const ReviewApplications = () => {
   const [missingId, setMissingId] = useState<string>()
   const lastOpenedId = useRef<string>(undefined)
   const columns = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     if (!applicationId) {
@@ -129,7 +129,7 @@ const ReviewApplications = () => {
   const update = (next: IApplication) =>
     setApplication((current) => (current?.applicationId === next.applicationId ? next : current))
 
-  const navigation = useApplicationNavigation(application, open)
+  const navigation = useApplicationNavigation(application, open, list)
 
   const isLoading = !application && applicationId !== undefined && applicationId !== missingId
   const isOpen = Boolean(application) || isLoading
@@ -137,34 +137,23 @@ const ReviewApplications = () => {
   const total = applications?.totalElements
 
   return (
-    <Stack className='tumaet-ui-root'>
-      <PageHeader
-        title='Review applications'
-        meta={
-          listVisible &&
-          // The empty line keeps the page from moving while another page of the list is loading
-          (total === undefined ? '\u00a0' : `${total} ${pluralize('application', total)}`)
-        }
-      />
-      {listVisible ? (
-        <ApplicationsFilters />
-      ) : (
-        <div>
-          <Button
-            size='small'
-            variant='outlined'
-            severity='secondary'
-            icon={<ArrowLeftIcon />}
-            onClick={showList}
-          >
-            All applications
-          </Button>
-        </div>
-      )}
-      <Section flush>
+    <Stack className={`tumaet-ui-root ${classes.page}`}>
+      <Stack gap='sm'>
+        {!listVisible && <BackLink onClick={showList}>All applications</BackLink>}
+        <PageHeader
+          title='Review applications'
+          meta={
+            listVisible &&
+            // The empty line keeps the page from moving while another page of the list is loading
+            (total === undefined ? '\u00a0' : `${total} ${pluralize('application', total)}`)
+          }
+        />
+      </Stack>
+      {listVisible && <ApplicationsFilters />}
+      <Section flush fill>
         <div ref={columns} tabIndex={-1} className={classes.columns}>
           {listVisible && (
-            <div className={classes.list}>
+            <div ref={list} className={classes.list}>
               <div className={classes.listContent}>
                 <ApplicationsList
                   selected={application}

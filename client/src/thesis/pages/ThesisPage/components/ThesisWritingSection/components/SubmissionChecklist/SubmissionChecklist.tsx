@@ -17,7 +17,6 @@ interface ISubmissionChecklistProps {
   /** Not given if the user must not submit the thesis. */
   onSubmit?: () => unknown
   submitting: boolean
-  submitVariant?: 'outlined'
   /** Shown again before the submission. */
   reminder: ReactNode
   /** Shown below the files, such as their history. */
@@ -26,7 +25,7 @@ interface ISubmissionChecklistProps {
 
 /** Files of the thesis: which ones are there, which are missing, and the final submission. */
 const SubmissionChecklist = (props: ISubmissionChecklistProps) => {
-  const { thesis, files, onUpload, onSubmit, submitting, submitVariant, reminder } = props
+  const { thesis, files, onUpload, onSubmit, submitting, reminder } = props
 
   const noteId = useId()
 
@@ -59,7 +58,6 @@ const SubmissionChecklist = (props: ISubmissionChecklistProps) => {
               'All required files are uploaded. After the submission, only supervisors can change them.'}
           </p>
           <ConfirmationButton
-            variant={submitVariant}
             confirmationTitle='Mark the submission as final?'
             confirmationText='After the submission, only supervisors can change the files.'
             confirmationAdditionalInformation={reminder}

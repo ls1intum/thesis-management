@@ -1,8 +1,10 @@
 import { useRef, useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeAll, describe, expect, it, vi } from 'vitest'
 import { render, screen, userEvent, waitFor } from '@/../test/render'
+import { useForm } from '@/core/hooks/form'
 import { Modal, ModalBody } from './Modal'
 import { RichTextField } from './rich-text/RichTextField'
+import { TextField } from './TextField'
 
 const onSubmit = vi.fn()
 
@@ -104,5 +106,73 @@ describe('Modal', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     await openDialog()
     expect(screen.getByLabelText('Reason')).toHaveValue('')
+  })
+})
+
+describe('A dialog with a form', () => {
+  let finish: () => void
+
+  const Form = ({ onSaved }: { onSaved: () => void }) => {
+    const form = useForm({ initialValues: { name: 'Chair' } })
+    return (
+      <ModalBody
+        unsaved={form.isDirty}
+        submitting={form.submitting}
+        onSubmit={form.onSubmit(async () => {
+          await new Promise<void>((resolve) => (finish = resolve))
+          onSaved()
+        })}
+        actions={<button type='submit'>Save</button>}
+      >
+        <TextField label='Name' {...form.field('name')} />
+      </ModalBody>
+    )
+  }
+
+  const FormPage = () => {
+    const [opened, setOpened] = useState(true)
+    return (
+      <Modal title='Edit group' opened={opened} onClose={() => setOpened(false)}>
+        <Form onSaved={() => setOpened(false)} />
+      </Modal>
+    )
+  }
+
+  const press = (name: string) => userEvent.click(screen.getByRole('button', { name }))
+  const expectClosed = () =>
+    waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+  beforeAll(() => {
+    // jsdom cannot animate
+    vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  })
+
+  it('is closed at once as long as nothing has changed', async () => {
+    render(<FormPage />)
+    await press('Cancel')
+    await expectClosed()
+  })
+
+  it('stays open until the changes are saved or discarded', async () => {
+    render(<FormPage />)
+    await userEvent.type(screen.getByLabelText('Name'), ' A')
+    expect(screen.getByRole('status')).toHaveTextContent('You have unsaved changes.')
+
+    for (const close of [() => userEvent.keyboard('{Escape}'), () => press('Close')]) {
+      await close()
+      expect(screen.getByRole('status')).toHaveTextContent('Save or discard your changes first.')
+      expect(screen.getByLabelText('Name')).toHaveValue('Chair A')
+    }
+
+    await press('Discard')
+    await expectClosed()
+  })
+
+  it('closes on its own after saving', async () => {
+    render(<FormPage />)
+    await userEvent.type(screen.getByLabelText('Name'), ' A')
+    await press('Save')
+    finish()
+    await expectClosed()
   })
 })

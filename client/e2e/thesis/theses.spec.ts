@@ -102,9 +102,11 @@ test.describe('Theses - Detail page (Supervisor)', () => {
     await expect(phases(page).getByText('After submission')).toBeVisible()
     await expect(phases(page).getByRole('link', { name: 'Assessment' })).toHaveCount(0)
 
+    // Below the phase
+    await expect(page.getByRole('region', { name: 'Internal comments' })).toBeVisible()
+
     // The side column
     await expect(page.getByRole('region', { name: 'Submission deadline' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Internal comments' })).toBeVisible()
     const details = page.getByRole('region', { name: 'Details' })
     await expect(details.getByRole('group', { name: 'German title' })).toBeVisible()
     await expect(details.getByRole('group', { name: 'Abstract' })).toBeVisible()
@@ -113,10 +115,9 @@ test.describe('Theses - Detail page (Supervisor)', () => {
     const people = page.getByRole('region', { name: 'People' })
     await people.getByRole('button', { name: /Student$/ }).click()
     await expect(people.getByRole('group', { name: 'University ID' })).toBeVisible()
-    await expect(people.getByLabel('Credits for the thesis')).toBeVisible()
 
+    await expect(page.getByRole('link', { name: 'Configuration' })).toBeVisible()
     await openMenu(page)
-    await expect(page.getByRole('menuitem', { name: 'Configuration' })).toBeVisible()
     await expect(page.getByRole('menuitem', { name: 'Download all files' })).toBeVisible()
     await expect(page.getByRole('menuitem', { name: 'Close thesis' })).toBeVisible()
   })
@@ -143,8 +144,7 @@ test.describe('Theses - Detail page (Supervisor)', () => {
     await expect(
       phases(page).getByRole('link', { name: 'Current phase: Proposal' }),
     ).toHaveAttribute('aria-current', 'page')
-    await openMenu(page)
-    await expect(page.getByRole('menuitem', { name: 'Configuration' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Configuration' })).toBeVisible()
   })
 })
 
@@ -170,6 +170,7 @@ test.describe('Theses - Detail page (Student)', () => {
     await expect(phases(page).getByText('Assessment', { exact: true })).toHaveCount(0)
 
     // Only supervisors and examiners can configure or close a thesis
+    await expect(page.getByRole('link', { name: 'Configuration' })).toHaveCount(0)
     await openMenu(page)
     await expect(page.getByRole('menuitem', { name: 'Download all files' })).toBeVisible()
     await expect(page.getByRole('menuitem')).toHaveCount(1)
@@ -203,8 +204,7 @@ test.describe('Theses - Detail page (Examiner2)', () => {
 
     await expect(phases(page).getByRole('link', { name: 'Proposal' })).toBeVisible()
     await expect(phases(page).getByRole('link', { name: 'Done: Assessment' })).toBeVisible()
-    await openMenu(page)
-    await expect(page.getByRole('menuitem', { name: 'Configuration' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Configuration' })).toBeVisible()
   })
 })
 

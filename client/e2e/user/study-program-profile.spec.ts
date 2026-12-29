@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { authStatePath, navigateTo } from '../helpers'
+import { authStatePath, navigateTo, saveChanges } from '../helpers'
 
 // Seed: student4 studies "Other".
 test.describe('Study program in the profile', () => {
@@ -21,7 +21,7 @@ test.describe('Study program in the profile', () => {
       if (!(await privacyCheckbox.isChecked())) {
         await privacyCheckbox.check()
       }
-      await page.getByRole('button', { name: 'Save', exact: true }).click()
+      await saveChanges(page)
       await expect(page.getByText('Profile saved')).toBeVisible({
         timeout: 15_000,
       })
@@ -42,9 +42,11 @@ test.describe('Study program in the profile', () => {
         },
       )
     } finally {
-      await page.getByRole('combobox', { name: 'Study program', exact: true }).click()
-      await page.getByRole('option', { name: 'Other', exact: true }).click()
-      await save()
+      if ((await studyProgram.inputValue()) !== 'Other') {
+        await studyProgram.click()
+        await page.getByRole('option', { name: 'Other', exact: true }).click()
+        await save()
+      }
     }
   })
 })

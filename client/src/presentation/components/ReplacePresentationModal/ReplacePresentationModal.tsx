@@ -149,6 +149,8 @@ const PresentationForm = (props: IReplacePresentationModalProps) => {
 
   return (
     <ModalBody
+      unsaved={form.isDirty}
+      submitting={saving}
       onSubmit={form.onSubmit((values) => save(values))}
       actions={
         <Button type='submit' loading={saving}>

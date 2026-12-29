@@ -99,7 +99,7 @@ With the default strategy, one review of a proposal or thesis makes:
 So expect 10 to 20 calls per review, taking a few minutes in total. The
 smaller features make one call each:
 
-- **Save and process guidelines** in the research group settings,
+- Saving changed **guidelines** in the research group settings,
 - **Classify** for one entry (only the first 2,000 characters are sent),
 - **Import notes** (up to 20,000 characters, at most 100 entries back).
 
@@ -169,7 +169,7 @@ and then runs the review without the checklist.
 | No AI buttons anywhere | `AI_FEATURES_ENABLED` is not `true` on the client. |
 | AI buttons fail with `404` | `AI_FEATURES_ENABLED` is `true` on the client but not on the server. |
 | "AI review is not set up for your research group yet" | The group has no saved guidelines. A Group Admin must add them. |
-| "…guidelines could not be turned into review rules" | The last **Save and process guidelines** failed. The reason is shown in the research group settings under **AI review guidelines**. |
+| "…guidelines could not be turned into review rules" | The guidelines that were saved last could not be processed. The reason is shown in the research group settings under **AI review guidelines**. |
 | "…not assigned to a research group" | Assign the thesis to a research group. |
 | Review stops after about a minute | `OPENAI_TIMEOUT` is too low, or a proxy between server and LLM endpoint closes idle connections. |
 | A category with a red cross in the progress checklist | That category's call failed. The review finishes without it; check the server log for the endpoint's error. |

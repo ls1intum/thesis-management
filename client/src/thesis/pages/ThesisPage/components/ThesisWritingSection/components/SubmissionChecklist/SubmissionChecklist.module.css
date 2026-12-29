@@ -66,9 +66,11 @@
   }
 
   @media (max-width: 700px) {
-    /* In line with the text, below the icon */
+    /* In line with the text, below the icon. The buttons with a border stay below each other. */
     .actions {
+      flex-flow: row-reverse wrap;
       flex-basis: 100%;
+      justify-content: flex-end;
       padding-inline-start: 2.875rem;
     }
   }

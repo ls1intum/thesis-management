@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Button, Message, buttonAttributes } from '@tumaet/ui-react'
-import { Link, useParams } from 'react-router'
+import { Button, Message } from '@tumaet/ui-react'
+import { useParams } from 'react-router'
 import NotFound from '@/core/components/NotFound/NotFound'
 import PageLoader from '@/core/components/PageLoader/PageLoader'
 import { useStoredForm } from '@/core/group/hooks/useStoredForm'
+import { useSaveBar } from '@/core/hooks/save-bar'
 import type { IEmailTemplate } from '@/core/group/requests/responses/emailtemplate'
 import { usePageTitle } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
+import { BackLink } from '@/core/ui/BackLink'
 import { Loading } from '@/core/ui/Loading'
 import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { PageHeader } from '@/core/ui/PageHeader'
@@ -94,25 +96,6 @@ const EmailTemplateEditPage = () => {
   // Both versions have the same variables. The default one stays when the other one is created or deleted.
   const variables = useTemplateVariables((defaultTemplate ?? groupTemplate)?.id)
 
-  if (failed) {
-    return (
-      <div className={uiClasses.pageState}>
-        <LoadingFailed
-          title='The email template could not be loaded'
-          onRetry={() => setAttempts((count) => count + 1)}
-        />
-      </div>
-    )
-  }
-
-  if (!templates) {
-    return <PageLoader />
-  }
-
-  if (!source) {
-    return <NotFound />
-  }
-
   const showTemplate = (template: IEmailTemplate | undefined) => {
     setSource(template)
     reset(valuesOf(template))
@@ -136,11 +119,12 @@ const EmailTemplateEditPage = () => {
   }
 
   const save = async ({ subject, bodyHtml }: { subject: string; bodyHtml: string }) => {
+    if (!source) {
+      return
+    }
     if (showsDefault) {
       if (groupTemplate) {
         await deleteGroupTemplate(groupTemplate)
-      } else {
-        showSimpleSuccess('Your research group already uses the default template.')
       }
       return
     }
@@ -164,28 +148,51 @@ const EmailTemplateEditPage = () => {
     if (response.ok) {
       setTemplates({ defaultTemplate, groupTemplate: response.data })
       setSource(response.data)
-      form.showStored(valuesOf(response.data))
+      form.reset(valuesOf(response.data))
       showSimpleSuccess('Email template saved')
     } else {
       showSimpleError(getApiResponseErrorMessage(response))
     }
   }
 
+  // Going back to the default template is a change as well, although nobody typed anything
+  const formProps = useSaveBar(
+    {
+      ...form,
+      isDirty: Boolean(source) && !showsSaved,
+      reset: () => showTemplate(groupTemplate ?? defaultTemplate),
+    },
+    save,
+  )
+
+  if (failed) {
+    return (
+      <div className={uiClasses.pageState}>
+        <LoadingFailed
+          title='The email template could not be loaded'
+          onRetry={() => setAttempts((count) => count + 1)}
+        />
+      </div>
+    )
+  }
+
+  if (!templates) {
+    return <PageLoader />
+  }
+
+  if (!source) {
+    return <NotFound />
+  }
+
   return (
     <Stack className='tumaet-ui-root'>
-      <PageHeader
-        title='Edit email template'
-        meta={source.description}
-        actions={
-          <Link
-            to={`/research-groups/${researchGroupId}?setting=email-templates`}
-            {...buttonAttributes({ variant: 'outlined', severity: 'secondary' })}
-          >
-            Back to email templates
-          </Link>
-        }
-      />
-      <form onSubmit={(event) => void form.onSubmit(save)(event)} noValidate>
+      <Stack gap='sm'>
+        <BackLink to={`/research-groups/${researchGroupId}?setting=email-templates`}>
+          All email templates
+        </BackLink>
+        <PageHeader title='Edit email template' meta={source.description} />
+      </Stack>
+      <form noValidate {...formProps}>
         <Stack>
           {groupTemplate && showsDefault && (
             <Message severity='info'>
@@ -213,13 +220,17 @@ const EmailTemplateEditPage = () => {
                 <p className={classes.description}>
                   The preview uses example data. Real values are filled in when emails are sent.
                 </p>
+                <p className={classes.subject}>
+                  <span className={classes.subjectLabel}>Subject:</span>{' '}
+                  {form.values.subject.trim() || '–'}
+                </p>
                 {variables && (
                   <EmailPreview bodyHtml={form.values.bodyHtml} variables={variables} />
                 )}
               </Stack>
             </Section>
           </div>
-          <Row spread wrap>
+          <Row>
             <Button
               variant='outlined'
               severity='secondary'
@@ -228,19 +239,6 @@ const EmailTemplateEditPage = () => {
             >
               Reset to default
             </Button>
-            <Row wrap>
-              <Button
-                variant='outlined'
-                severity='secondary'
-                disabled={showsSaved}
-                onClick={() => showTemplate(groupTemplate ?? defaultTemplate)}
-              >
-                Discard changes
-              </Button>
-              <Button type='submit' loading={form.submitting}>
-                Save changes
-              </Button>
-            </Row>
           </Row>
         </Stack>
       </form>

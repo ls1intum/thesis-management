@@ -136,6 +136,12 @@ describe('CheckboxField', () => {
 })
 
 describe('TextField and TextareaField', () => {
+  it('starts with the height of its lines, although it fits its text', () => {
+    render(<TextareaField label='Description' rows={2} value='' onChange={vi.fn()} />)
+
+    expect(screen.getByLabelText('Description')).toHaveStyle({ '--rows': '2' })
+  })
+
   it.each([
     ['one line', TextField],
     ['several lines', TextareaField],

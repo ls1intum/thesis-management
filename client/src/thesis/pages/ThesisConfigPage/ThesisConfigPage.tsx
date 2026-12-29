@@ -3,10 +3,10 @@ import { Message } from '@tumaet/ui-react'
 import { useNavigate, useParams } from 'react-router'
 import { usePageTitle } from '@/core/hooks/theme'
 import { Loading } from '@/core/ui/Loading'
+import { BackLink } from '@/core/ui/BackLink'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { Stack } from '@/core/ui/Stack'
 import ThesisConfigSection from '@/thesis/pages/ThesisPage/components/ThesisConfigSection/ThesisConfigSection'
-import BackLink from '@/thesis/pages/ThesisPage/components/ThesisHeader/BackLink'
 import ThesisProvider from '@/thesis/providers/ThesisProvider/ThesisProvider'
 import { useLoadedThesisContext } from '@/thesis/providers/ThesisProvider/hooks'
 
@@ -30,7 +30,7 @@ const ThesisConfigPageContent = () => {
     <Stack className='tumaet-ui-root'>
       <Stack gap='sm'>
         <BackLink to={`/theses/${thesis.thesisId}`}>Back to the thesis</BackLink>
-        <PageHeader title='Configuration' meta={thesis.title} />
+        <PageHeader title='Configuration' />
       </Stack>
       {thesis.anonymizedAt && (
         <Message severity='warn'>

@@ -99,7 +99,8 @@ describe('Navigation', () => {
 
   test('shows an administrator the administration', () => {
     renderArea(<AuthenticatedArea>Page</AuthenticatedArea>, signedIn('admin'))
-    expect(entries().slice(-4)).toEqual([
+    expect(entries().slice(-5)).toEqual([
+      'Interviews',
       'Research groups',
       'Organization',
       'Administration',

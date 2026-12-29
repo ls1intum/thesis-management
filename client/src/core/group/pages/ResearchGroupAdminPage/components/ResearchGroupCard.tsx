@@ -12,15 +12,15 @@ const ResearchGroupCard = ({ group }: { group: IResearchGroup }) => {
   return (
     <ListCard
       title={<Link to={`/research-groups/${group.id}`}>{group.name}</Link>}
-      details={[
-        group.abbreviation,
-        group.campus,
-        `${memberCount} ${pluralize('member', memberCount)}`,
-      ]
-        .filter(Boolean)
-        .join(' · ')}
+      details={
+        <>
+          {[group.abbreviation, group.campus, `${memberCount} ${pluralize('member', memberCount)}`]
+            .filter(Boolean)
+            .join(' · ')}
+          {group.description && <p className={classes.description}>{group.description}</p>}
+        </>
+      }
     >
-      {group.description && <p className={classes.description}>{group.description}</p>}
       {group.head && (
         <div className={classes.head}>
           <span className={classes.label}>Head</span>

@@ -53,7 +53,7 @@ test.describe('Research Group Settings - Admin', () => {
       { timeout: 30_000 },
     )
 
-    await page.getByRole('tab', { name: 'Email settings' }).click()
+    await page.getByRole('tab', { name: 'Email' }).click()
     await expect(page).toHaveURL(/setting=email-templates/)
     await expect(page.getByRole('region', { name: 'Application email content' })).toBeVisible()
 

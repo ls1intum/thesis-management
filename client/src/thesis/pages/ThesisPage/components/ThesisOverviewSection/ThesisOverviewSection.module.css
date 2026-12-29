@@ -43,23 +43,6 @@
     color: var(--tumaet-ui-muted-color);
   }
 
-  .note {
-    margin: 0;
-    font-size: var(--tumaet-ui-font-size-sm);
-    color: var(--tumaet-ui-muted-color);
-  }
-
-  .credits {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 0.5rem;
-  }
-
-  .credits > :first-child {
-    flex: 1 1 8rem;
-  }
-
   .text {
     display: flex;
     flex-direction: column;

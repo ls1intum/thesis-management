@@ -7,6 +7,8 @@ import {
   hideDevServerOverlay,
   navigateTo,
   navigateToDetail,
+  saveBar,
+  saveChanges,
   toast,
 } from '../helpers'
 
@@ -67,7 +69,7 @@ test.describe('Grading Scheme Settings - Admin', () => {
     await expect(section.getByRole('checkbox', { checked: true })).toHaveCount(0)
 
     // There is nothing to save yet
-    await expect(section.getByRole('button', { name: 'Save grading scheme' })).toBeDisabled()
+    await expect(saveBar(page)).toBeHidden()
   })
 
   test('can add a new grading scheme to a group without one', async ({ page }) => {
@@ -91,7 +93,7 @@ test.describe('Grading Scheme Settings - Admin', () => {
     await section.getByRole('button', { name: 'Add component' }).click()
     await nameField(section, 1).fill(name)
     await weightField(section, name).fill('100')
-    await section.getByRole('button', { name: 'Save grading scheme' }).click()
+    await saveChanges(page)
     await expect(toast(page, 'Grading scheme saved.')).toBeVisible({ timeout: 10_000 })
 
     // The component is still there after a reload
@@ -110,7 +112,7 @@ test.describe('Grading Scheme Settings - Admin', () => {
     await weight.fill('10')
     const problem = section.getByText(/add up to 70%/)
     await expect(problem).toBeVisible()
-    await section.getByRole('button', { name: 'Save grading scheme' }).click()
+    await saveBar(page).getByRole('button', { name: 'Save changes' }).click()
     await expect(section.getByRole('alert')).toContainText('add up to 70%')
 
     await weight.fill('40')

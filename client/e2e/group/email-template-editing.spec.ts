@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { authStatePath, navigateTo, toast } from '../helpers'
+import { authStatePath, navigateTo, saveBar, saveChanges, toast } from '../helpers'
 
 test.describe('Email template editing', () => {
   test.use({ storageState: authStatePath('admin') })
@@ -13,7 +13,7 @@ test.describe('Email template editing', () => {
     await expect(page.getByRole('heading', { name: /research group settings/i })).toBeVisible({
       timeout: 15_000,
     })
-    await page.getByRole('tab', { name: 'Email Settings' }).click()
+    await page.getByRole('tab', { name: 'Email' }).click()
     await expect(page.getByRole('heading', { name: 'Email templates' })).toBeVisible()
   }
 
@@ -64,9 +64,8 @@ test.describe('Email template editing', () => {
     await expect(page.getByRole('option').first()).toBeVisible()
     await page.keyboard.press('Escape')
 
-    await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Reset to default' })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Discard changes' })).toBeVisible()
+    await expect(saveBar(page)).toBeHidden()
   })
 
   test('admin can edit a template and go back to the default', async ({ page }) => {
@@ -77,7 +76,6 @@ test.describe('Email template editing', () => {
 
     const subject = page.getByRole('textbox', { name: 'Subject' })
     const resetButton = page.getByRole('button', { name: 'Reset to default' })
-    const saveButton = page.getByRole('button', { name: 'Save changes' })
 
     // A previous run may have stopped before it cleaned up
     if (await resetButton.isEnabled()) {
@@ -86,7 +84,7 @@ test.describe('Email template editing', () => {
     const defaultSubject = await subject.inputValue()
 
     await subject.fill('E2E Test - Modified Subject')
-    await saveButton.click()
+    await saveChanges(page)
     await expect(toast(page, 'Email template saved')).toBeVisible({ timeout: 10_000 })
     await expect(subject).toHaveValue('E2E Test - Modified Subject')
 
@@ -94,7 +92,7 @@ test.describe('Email template editing', () => {
     await expect(resetButton).toBeEnabled({ timeout: 5_000 })
     await resetButton.click()
     await expect(subject).toHaveValue(defaultSubject)
-    await saveButton.click()
+    await saveChanges(page)
     await expect(toast(page, /Custom template deleted/)).toBeVisible({ timeout: 10_000 })
     await expect(resetButton).toBeDisabled()
   })

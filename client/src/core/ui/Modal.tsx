@@ -1,7 +1,8 @@
 import type { FormEvent, ReactNode, RefObject } from 'react'
-import { memo, useRef } from 'react'
+import { createContext, memo, use, useEffect, useMemo, useRef } from 'react'
 import type { DialogSize } from '@tumaet/ui-react'
 import {
+  Button,
   Dialog,
   DialogBackdrop,
   DialogClose,
@@ -9,6 +10,8 @@ import {
   DialogPortal,
   DialogTitle,
 } from '@tumaet/ui-react'
+import { reportAttemptToLeave, useLeaveWarning, useUnsavedDialog } from '@/core/hooks/save-bar'
+import { classNames } from './classNames'
 import classes from './ui.module.css'
 
 // The first field or button of the content. The close button comes earlier in the page, but whoever opens a dialog
@@ -23,6 +26,17 @@ const Content = memo(
   (_, next) => !next.opened,
 )
 Content.displayName = 'ModalContent'
+
+/** What the content of a dialog shares with the dialog around it. */
+interface IModalContext {
+  close: () => void
+  isUnsaved: RefObject<boolean>
+}
+
+const ModalContext = createContext<IModalContext>({
+  close: () => undefined,
+  isUnsaved: { current: false },
+})
 
 interface IModalProps {
   title: string
@@ -52,11 +66,26 @@ export const Modal = (props: IModalProps) => {
   const { busy = false, closeOnOutsideClick = true } = props
 
   const popup = useRef<HTMLDivElement>(null)
+  const isUnsaved = useRef(false)
+
+  const latestOnClose = useRef(onClose)
+  useEffect(() => {
+    latestOnClose.current = onClose
+  }, [onClose])
+  const context = useMemo(() => ({ close: () => latestOnClose.current(), isUnsaved }), [])
+
+  const tryToClose = () => {
+    if (isUnsaved.current) {
+      reportAttemptToLeave()
+    } else if (!busy) {
+      onClose()
+    }
+  }
 
   return (
     <Dialog
       open={opened}
-      onOpenChange={(open) => !open && !busy && onClose()}
+      onOpenChange={(open) => !open && tryToClose()}
       disablePointerDismissal={busy || !closeOnOutsideClick}
     >
       <DialogPortal>
@@ -79,7 +108,7 @@ export const Modal = (props: IModalProps) => {
               <DialogTitle>{title}</DialogTitle>
               {!busy && <DialogClose />}
             </div>
-            {children}
+            <ModalContext value={context}>{children}</ModalContext>
           </Content>
         </DialogPopup>
       </DialogPortal>
@@ -92,15 +121,30 @@ interface IModalBodyProps {
   onSubmit?: (event: FormEvent<HTMLFormElement>) => unknown
   /** Buttons below the content. They stay visible while the content scrolls. */
   actions?: ReactNode
+  /**
+   * For a form that takes some work to fill in, such as with `useForm().isDirty`. The dialog then has a button to
+   * cancel, and cannot be closed in another way until the changes are saved or discarded.
+   */
+  unsaved?: boolean
+  /** The changes are being saved. */
+  submitting?: boolean
   children: ReactNode
 }
 
 /** Content and actions of a `Modal`. */
-export const ModalBody = ({ onSubmit, actions, children }: IModalBodyProps) => {
+export const ModalBody = (props: IModalBodyProps) => {
+  const { onSubmit, actions, unsaved, submitting = false, children } = props
+
   const body = (
     <>
       <div className={`tumaet-ui-dialog-content ${classes.modalContent}`}>{children}</div>
-      {actions && <div className='tumaet-ui-dialog-footer'>{actions}</div>}
+      {unsaved === undefined ? (
+        actions && <div className='tumaet-ui-dialog-footer'>{actions}</div>
+      ) : (
+        <SaveFooter unsaved={unsaved} submitting={submitting}>
+          {actions}
+        </SaveFooter>
+      )}
     </>
   )
 
@@ -118,5 +162,43 @@ export const ModalBody = ({ onSubmit, actions, children }: IModalBodyProps) => {
     </form>
   ) : (
     body
+  )
+}
+
+interface ISaveFooterProps {
+  unsaved: boolean
+  submitting: boolean
+  children: ReactNode
+}
+
+/** The `SaveBar` of a dialog. It is always there, so that nothing moves with the first change. */
+const SaveFooter = ({ unsaved, submitting, children }: ISaveFooterProps) => {
+  const { close, isUnsaved } = use(ModalContext)
+
+  // What is being saved does not keep anybody: a dialog closes on its own when that is done
+  const isKept = unsaved && !submitting
+  useUnsavedDialog(isKept)
+  const { element, isWarning, text } = useLeaveWarning<HTMLDivElement>(isKept)
+
+  useEffect(() => {
+    isUnsaved.current = isKept
+    return () => {
+      isUnsaved.current = false
+    }
+  }, [isKept, isUnsaved])
+
+  return (
+    <div
+      ref={element}
+      data-unsaved={unsaved || undefined}
+      data-warning={isWarning || undefined}
+      className={classNames('tumaet-ui-dialog-footer', classes.saveFooter)}
+    >
+      <p role='status'>{unsaved && text}</p>
+      <Button severity='secondary' variant='outlined' disabled={submitting} onClick={close}>
+        {unsaved ? 'Discard' : 'Cancel'}
+      </Button>
+      {children}
+    </div>
   )
 }

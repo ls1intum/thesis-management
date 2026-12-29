@@ -1,0 +1,24 @@
+@layer app {
+  .back {
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    gap: 0.25rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+    padding: 0;
+    border: 0;
+    background: none;
+    text-decoration: none;
+    color: var(--tumaet-ui-accent-color);
+    cursor: pointer;
+  }
+
+  .back:hover {
+    text-decoration: underline;
+  }
+
+  .back:focus-visible {
+    outline: 2px solid var(--tumaet-ui-primary-color);
+    outline-offset: 2px;
+  }
+}

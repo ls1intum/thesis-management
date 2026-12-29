@@ -1,8 +1,9 @@
 import type { Dispatch, SetStateAction } from 'react'
-import { useState } from 'react'
-import { doRequest } from '@/core/requests/request'
-import { showSimpleError } from '@/core/utils/notification'
+import { useForm } from '@/core/hooks/form'
+import { useSaveBar } from '@/core/hooks/save-bar'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
+import { doRequest } from '@/core/requests/request'
+import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 
 export interface INotificationSetting {
   name: string
@@ -10,39 +11,55 @@ export interface INotificationSetting {
   email: string
 }
 
-/** The stored settings of the user, and what replaces them after a change. */
-export interface INotificationSettings {
-  settings: INotificationSetting[]
-  setSettings: Dispatch<SetStateAction<INotificationSetting[] | undefined>>
+export interface INotificationForm {
+  /** What is chosen for a setting, also if that is not saved yet. */
+  getEmail: (name: string, defaultValue?: string) => string
+  setEmail: (name: string, email: string, defaultValue?: string) => void
 }
 
-export const useNotificationSetting = (
-  name: string,
-  { settings, setSettings }: INotificationSettings,
-  defaultValue?: string,
+/** The notification settings of the user, which are saved together. */
+export const useNotificationForm = (
+  settings: INotificationSetting[],
+  setSettings: Dispatch<SetStateAction<INotificationSetting[] | undefined>>,
 ) => {
-  const [loading, setLoading] = useState(false)
+  // Only what differs from the stored settings, so that nothing is left to save after switching back
+  const form = useForm<{ changes: Record<string, string> }>({ initialValues: { changes: {} } })
+  const { changes } = form.values
 
-  const currentSetting = settings.find((setting) => setting.name === name)
-  const currentEmail = currentSetting?.email ?? defaultValue ?? 'all'
+  const getStored = (name: string, defaultValue = 'all') =>
+    settings.find((setting) => setting.name === name)?.email ?? defaultValue
 
-  const updateSetting = async (newEmail: string) => {
-    setLoading(true)
-    try {
+  const save = async () => {
+    for (const [name, email] of Object.entries(changes)) {
       const response = await doRequest<INotificationSetting[]>('/v2/user-info/notifications', {
         method: 'PUT',
         requiresAuth: true,
-        data: { name, email: newEmail },
+        data: { name, email },
       })
-      if (response.ok) {
-        setSettings(response.data)
-      } else {
+
+      if (!response.ok) {
         showSimpleError(getApiResponseErrorMessage(response))
+        return
       }
-    } finally {
-      setLoading(false)
+      setSettings(response.data)
     }
+
+    form.reset()
+    showSimpleSuccess('Notification settings saved.')
   }
 
-  return { loading, currentEmail, updateSetting }
+  const formProps = useSaveBar(form, save)
+
+  const notifications: INotificationForm = {
+    getEmail: (name, defaultValue) => changes[name] ?? getStored(name, defaultValue),
+    setEmail: (name, email, defaultValue) => {
+      const { [name]: _, ...others } = changes
+      form.setValue(
+        'changes',
+        email === getStored(name, defaultValue) ? others : { ...others, [name]: email },
+      )
+    },
+  }
+
+  return { formProps, notifications }
 }

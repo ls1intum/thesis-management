@@ -55,12 +55,11 @@ const StudyProgramForm = (props: IStudyProgramFormProps) => {
 
   return (
     <ModalBody
+      unsaved={form.isDirty}
+      submitting={form.submitting}
       onSubmit={onSubmit}
       actions={
         <>
-          <Button variant='outlined' severity='secondary' onClick={onClose}>
-            Cancel
-          </Button>
           <Button type='submit' loading={form.submitting}>
             {studyProgram ? 'Save' : 'Create'}
           </Button>

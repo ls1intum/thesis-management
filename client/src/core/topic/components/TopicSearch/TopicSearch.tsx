@@ -32,6 +32,7 @@ export const TopicSearch = (props: ITopicSearchProps) => {
           ? [
               {
                 label: 'Research group',
+                searchable: true,
                 options: researchGroups
                   ?.map(({ id, name }) => ({ value: id, label: name }))
                   .sort((a, b) => a.label.localeCompare(b.label)),

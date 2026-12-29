@@ -66,12 +66,11 @@ const SchoolForm = ({ school, onClose, onSaved }: ISchoolFormProps) => {
 
   return (
     <ModalBody
+      unsaved={form.isDirty}
+      submitting={form.submitting}
       onSubmit={onSubmit}
       actions={
         <>
-          <Button variant='outlined' severity='secondary' onClick={onClose}>
-            Cancel
-          </Button>
           <Button type='submit' loading={form.submitting}>
             {school ? 'Save' : 'Create'}
           </Button>

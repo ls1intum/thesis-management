@@ -8,50 +8,22 @@
 
   .bar {
     display: flex;
+    flex-wrap: wrap;
     gap: 0.625rem;
     width: 100%;
   }
 
+  /* Takes the space that is left. Only when it gets too narrow, the filters move below it. */
   .field {
-    flex: 1;
+    flex: 999 1 15rem;
     min-width: 0;
   }
 
-  .active {
+  .filters {
     display: flex;
+    flex: 1 1 var(--filters-width);
     flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .filter {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    width: 20rem;
-    max-height: min(32rem, var(--available-height));
-    padding: 1rem;
-  }
-
-  .options {
-    display: flex;
-    flex-direction: column;
     gap: 0.625rem;
     min-width: 0;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    font-size: var(--tumaet-ui-font-size-sm);
-  }
-
-  .options legend {
-    margin-bottom: 0.625rem;
-    padding: 0;
-    font-weight: 650;
-    color: var(--tumaet-ui-text-color);
-  }
-
-  .nothing {
-    margin: 0;
-    color: var(--tumaet-ui-muted-color);
   }
 }

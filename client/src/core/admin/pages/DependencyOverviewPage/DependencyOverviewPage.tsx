@@ -181,14 +181,6 @@ const DependencyOverviewPage = () => {
             <>
               <Button
                 size='small'
-                icon={<ArrowClockwiseIcon />}
-                loading={refreshing}
-                onClick={() => void refresh()}
-              >
-                Refresh vulnerabilities
-              </Button>
-              <Button
-                size='small'
                 variant='outlined'
                 severity='secondary'
                 icon={<EnvelopeIcon />}
@@ -196,6 +188,14 @@ const DependencyOverviewPage = () => {
                 onClick={() => void sendEmail()}
               >
                 Send report by email
+              </Button>
+              <Button
+                size='small'
+                icon={<ArrowClockwiseIcon />}
+                loading={refreshing}
+                onClick={() => void refresh()}
+              >
+                Refresh vulnerabilities
               </Button>
               <ActionMenu
                 label='More actions for the dependencies'

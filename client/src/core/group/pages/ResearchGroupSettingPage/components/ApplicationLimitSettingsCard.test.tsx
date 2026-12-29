@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { render, screen, userEvent, waitFor } from '@/../test/render'
+import SaveBar from '@/core/components/SaveBar/SaveBar'
 import type { IResearchGroupSettings } from '@/core/group/requests/responses/researchGroupSettings'
 import { doRequest } from '@/core/requests/request'
 import ApplicationLimitSettingsCard from './ApplicationLimitSettingsCard'
@@ -19,10 +20,13 @@ const Card = ({ enabled }: { enabled: boolean }) => {
     }),
   )
   return (
-    <ApplicationLimitSettingsCard
-      settings={settings}
-      onSaved={(changes) => setSettings({ ...settings, ...changes })}
-    />
+    <>
+      <ApplicationLimitSettingsCard
+        settings={settings}
+        onSaved={(changes) => setSettings({ ...settings, ...changes })}
+      />
+      <SaveBar />
+    </>
   )
 }
 
@@ -40,6 +44,9 @@ const limitSwitch = () =>
 const maximum = () =>
   screen.findByRole('textbox', { name: 'Maximum open applications per student' })
 
+const saveButton = () => screen.getByRole('button', { name: 'Save changes' })
+const save = () => userEvent.click(saveButton())
+
 describe('ApplicationLimitSettingsCard', () => {
   beforeEach(() => {
     vi.mocked(doRequest).mockReset()
@@ -51,36 +58,43 @@ describe('ApplicationLimitSettingsCard', () => {
     render(<Card enabled={false} />)
 
     await user.click(limitSwitch())
-
     expect(await maximum()).toHaveValue('3')
+    expect(doRequest).not.toHaveBeenCalled()
+    await save()
+
+    await waitFor(() => expect(doRequest).toHaveBeenCalledTimes(1))
     expect(vi.mocked(doRequest).mock.calls[0][1]).toMatchObject({
       method: 'POST',
       data: { applicationLimitSettings: { applicationLimitEnabled: true, maxOpenApplications: 3 } },
     })
   })
 
-  test('goes back when the change could not be saved', async () => {
+  test('stays changed when the change could not be saved', async () => {
     const user = userEvent.setup()
     vi.mocked(doRequest).mockResolvedValue({ ok: false, status: 500 } as never)
     render(<Card enabled={false} />)
 
     await user.click(limitSwitch())
+    await save()
 
-    await waitFor(() => expect(limitSwitch()).not.toBeChecked())
+    await waitFor(() => expect(saveButton()).toBeEnabled())
+    expect(limitSwitch()).toBeChecked()
+    await user.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(limitSwitch()).not.toBeChecked()
   })
 
-  test('saves a new maximum with the button, but not an empty field', async () => {
+  test('saves a new maximum, but not an empty field', async () => {
     const user = userEvent.setup()
     storeSettings()
     render(<Card enabled />)
 
     await user.clear(await maximum())
-    await user.click(screen.getByRole('button', { name: 'Save maximum' }))
+    await save()
     expect(await screen.findByText(/whole number, at least 1/)).toBeInTheDocument()
 
     await user.type(await maximum(), '5')
     expect(doRequest).not.toHaveBeenCalled()
-    await user.click(screen.getByRole('button', { name: 'Save maximum' }))
+    await save()
 
     await waitFor(() => expect(doRequest).toHaveBeenCalledTimes(1))
     expect(vi.mocked(doRequest).mock.calls[0][1]).toMatchObject({

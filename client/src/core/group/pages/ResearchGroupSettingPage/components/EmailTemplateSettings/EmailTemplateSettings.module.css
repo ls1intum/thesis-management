@@ -73,6 +73,19 @@
     border-radius: var(--tumaet-ui-radius-md);
   }
 
+  .subject {
+    margin: 0;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--tumaet-ui-border-color);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .subjectLabel {
+    font-weight: 400;
+    color: var(--tumaet-ui-muted-color);
+  }
+
   .preview {
     overflow-x: auto;
   }
