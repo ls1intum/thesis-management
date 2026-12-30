@@ -18,18 +18,14 @@ RUN pnpm install --frozen-lockfile
 COPY client/ ./
 RUN pnpm build
 
-FROM nginx:1.31.11-alpine
-
-# Install runtime libraries required by the node binary (Node.js 26 also links against libatomic)
-RUN apk add --no-cache libstdc++ libgcc libatomic
-
-COPY --from=build /usr/local/bin/node /usr/local/bin/node
+FROM nginx:1.31.11-alpine-slim
 
 COPY --from=build /app/build /usr/share/nginx/html
 COPY client/nginx/nginx.conf /etc/nginx/conf.d/default.conf
+# The entrypoint of the nginx image runs the scripts in this folder before it starts nginx
+COPY --chmod=755 client/nginx/generate-runtime-env.sh /docker-entrypoint.d/50-generate-runtime-env.sh
 
+# The script writes runtime-env.js to this folder
 WORKDIR /usr/share/nginx/html
 
 EXPOSE 80
-
-CMD ["/bin/sh", "-c", "node generate-runtime-env.js && nginx -g \"daemon off;\""]

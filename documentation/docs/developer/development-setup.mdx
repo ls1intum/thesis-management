@@ -212,6 +212,8 @@ Two endpoints are exposed by `ReviewController`:
 - **Libraries**: `./gradlew verifyRuntimeLibraries` (part of `check`, and run in CI) fails if a library that was removed on purpose comes back through another one, or if two libraries contain the same class. The list and the reasons are in `server/gradle/dependency-hygiene.gradle`.
 - **HTTP calls**: use `RestClient` with `HttpRequestFactories.withReadTimeout(...)`, not `WebClient`, which needs WebFlux and Netty.
 - **Docker image**: `server.Dockerfile` unpacks the JAR and starts the application once without a database, to store its loaded classes in a cache (`/app/server.aot`) that every later start uses. Beans must therefore not connect to other services while they are created. If the cache cannot be used, the server logs a warning and starts without it.
+- **Java runtime**: the image contains a runtime that `jlink` builds from selected modules, on Alpine Linux. If a new library needs another module, add it in `server.Dockerfile`.
+- **Queries**: only the Docker image prepares the queries of a repository on first use (`SPRING_DATA_JPA_REPOSITORIES_BOOTSTRAP_MODE=lazy`), which makes the start about 30 % faster. With `bootRun` and in the tests, a query with an error still stops the start.
 - **Slow start on macOS**: if the server pauses for five seconds after `HikariPool-1 - Start completed`, macOS cannot resolve the name of your computer. Add it to `/etc/hosts`: `echo "127.0.0.1 $(hostname)" | sudo tee -a /etc/hosts`.
 
 ## Database Migrations (Liquibase)
@@ -664,9 +666,9 @@ An alternative approach is to run the server and client in Docker containers dur
 
 | Aspect | E2E (current) | Production |
 |--------|---------------|------------|
-| Server | `gradlew bootRun` (dev profile, full JDK) | Packaged JAR in `zulu-openjdk:25-jre` |
+| Server | `gradlew bootRun` (dev profile, full JDK) | Unpacked JAR on Alpine with a trimmed Zulu runtime |
 | Client | `pnpm build` output served by `pnpm dlx serve@14 -s` (static, minified, SPA-fallback) | Same static build served by nginx |
-| Runtime env injection | `node generate-runtime-env.js` runs against the build output before serving | Same script runs in the nginx image's entrypoint |
+| Runtime env injection | `client/nginx/generate-runtime-env.sh` runs against the build output before serving | Same script runs in the nginx image's entrypoint (`/docker-entrypoint.d`) |
 | Reverse proxy | None | Traefik (TLS, rate limiting, compression) |
 | Ports | 8180 / 3100 | 8080 / 80 behind Traefik on 443 |
 
@@ -683,7 +685,7 @@ An alternative approach is to run the server and client in Docker containers dur
 
 - **Speed (major advantage of native):** Docker image builds add significant time. The server Dockerfile runs a full Gradle build inside a multi-stage image (JDK build stage → JRE runtime stage), and the client Dockerfile runs `pnpm install` + `pnpm build` and copies the output into an nginx image. Without layer caching, this adds 5-10 minutes. Additionally, the Docker build workflow (`build_docker.yml`) currently runs in **parallel** with E2E tests. If E2E tests depended on those images, they would become **sequential** — E2E couldn't start until both images were built and loaded. With native processes, `gradlew bootRun` compiles and starts in one step, and the client uses the same `pnpm build` output that production ships — just served by `serve@14` instead of nginx, with no Docker image load step in between.
 
-- **Production fidelity (main advantage of Docker):** The native E2E flow already exercises the production-mode bundle (minified JS, no HMR) and runs `generate-runtime-env.js` against it, so it catches most bundling/runtime-env regressions. What it does **not** exercise is the nginx layer: `try_files` SPA fallback, gzip/cache headers, and any custom `nginx.conf` directives. `serve@14 -s` does its own SPA fallback for client-side routing, but the configurations are not identical. The server also differs: `bootRun` uses the full JDK with dev tooling, while production runs a packaged JAR on a minimal JRE.
+- **Production fidelity (main advantage of Docker):** The native E2E flow already exercises the production-mode bundle (minified JS, no HMR) and runs `generate-runtime-env.sh` against it, so it catches most bundling/runtime-env regressions. What it does **not** exercise is the nginx layer: `try_files` SPA fallback, gzip/cache headers, and any custom `nginx.conf` directives. `serve@14 -s` does its own SPA fallback for client-side routing, but the configurations are not identical. The server also differs: `bootRun` uses the full JDK with dev tooling, while production runs an unpacked JAR on a minimal Java runtime on Alpine Linux.
 
 - **Why the fidelity gap is acceptable here:** The nginx config is a simple SPA setup that rarely changes. Spring Boot JAR vs `bootRun` differences are negligible for functional testing. E2E tests exercise application logic (UI flows, API interactions, authentication), not infrastructure routing. Any Docker-specific issues (broken Dockerfile, bad nginx config) are still caught by the parallel `build_docker.yml` job — just not by the E2E tests themselves.
 

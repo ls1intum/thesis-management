@@ -200,7 +200,7 @@ log "Building client (production)..."
   exit 1
 }
 log "Generating runtime-env.js..."
-(cd "$CLIENT_DIR/build" && node ../public/generate-runtime-env.js)
+(cd "$CLIENT_DIR/build" && ../nginx/generate-runtime-env.sh)
 log "Starting static client server (serve)..."
 # Serve with serve.e2e.json (cleanUrls:false), matching the CI e2e job. Without
 # this config, serve's default cleanUrls strips the ".html" from requests and

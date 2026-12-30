@@ -102,7 +102,7 @@
   "overrides": [
     {
       // Build / tooling scripts that run under Node directly (no bundler).
-      "files": ["scripts/**", "public/generate-runtime-env.js", "test/**/*.mjs", "*.config.*"],
+      "files": ["scripts/**", "test/**/*.mjs", "*.config.*"],
       "env": {
         "browser": false,
         "node": true
