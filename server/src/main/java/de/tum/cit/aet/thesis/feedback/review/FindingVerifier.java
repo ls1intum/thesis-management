@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.feedback.review;
 
 import de.tum.cit.aet.thesis.feedback.config.LenientOutputConverter;
+import de.tum.cit.aet.thesis.feedback.config.ModelAnswer;
 import de.tum.cit.aet.thesis.feedback.model.Finding;
 import de.tum.cit.aet.thesis.feedback.model.Location;
 import de.tum.cit.aet.thesis.feedback.model.ReviewCategory;
@@ -209,7 +210,7 @@ public class FindingVerifier {
 				.map(page -> images.get(page - 1))
 				.toArray(Media[]::new);
 
-		ResponseEntity<ChatResponse, FindingVerdicts> response = chatClient.prompt()
+		ResponseEntity<ChatResponse, FindingVerdicts> response = ModelAnswer.repeatIfUnreadable(() -> chatClient.prompt()
 				.advisors(new MeteringAdvisor(meter))
 				.system(systemMessage -> systemMessage.text(systemPrompt))
 				.user(userMessage -> {
@@ -219,7 +220,7 @@ public class FindingVerifier {
 					}
 				})
 				.call()
-				.responseEntity(LenientOutputConverter.forType(FindingVerdicts.class));
+				.responseEntity(LenientOutputConverter.forType(FindingVerdicts.class)));
 		// Number -> reason of every dropped finding. The first verdict for a number wins, so a model
 		// that repeats one cannot drop a finding twice.
 		Map<Integer, String> dropped = new java.util.HashMap<>();

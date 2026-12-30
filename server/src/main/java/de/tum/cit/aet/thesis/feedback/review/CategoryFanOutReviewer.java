@@ -2,6 +2,7 @@ package de.tum.cit.aet.thesis.feedback.review;
 
 import de.tum.cit.aet.thesis.feedback.config.AIFeaturesEnabled;
 import de.tum.cit.aet.thesis.feedback.config.LenientOutputConverter;
+import de.tum.cit.aet.thesis.feedback.config.ModelAnswer;
 import de.tum.cit.aet.thesis.feedback.model.EarlierFeedback;
 import de.tum.cit.aet.thesis.feedback.model.ReviewCategory;
 import de.tum.cit.aet.thesis.feedback.model.ReviewResult;
@@ -314,12 +315,12 @@ public class CategoryFanOutReviewer implements ThesisReviewer {
 			String mergerSystemPrompt = alreadyRaised.isEmpty()
 					? Prompts.MERGER.getPrompt(reviewType)
 					: Prompts.MERGER.getPrompt(reviewType) + "\n" + EarlierFeedbackPrompt.mergeAddendum();
-			ResponseEntity<ChatResponse, ReviewVerdict> response = chatClient.prompt()
+			ResponseEntity<ChatResponse, ReviewVerdict> response = ModelAnswer.repeatIfUnreadable(() -> chatClient.prompt()
 					.advisors(new MeteringAdvisor(meter))
 					.system(systemMessage -> systemMessage.text(mergerSystemPrompt))
 					.user(userMessage -> userMessage.text(buildMergePrompt(perCategory, alreadyRaised, persistRefs)))
 					.call()
-					.responseEntity(LenientOutputConverter.forType(ReviewVerdict.class));
+					.responseEntity(LenientOutputConverter.forType(ReviewVerdict.class)));
 			ReviewVerdict verdict = response.getEntity();
 			if (verdict == null) {
 				// A JSON null parses cleanly; passed on as an empty review it would read as a clean bill

@@ -12,7 +12,9 @@ import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
+import tools.jackson.core.JacksonException;
 
+import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -21,12 +23,13 @@ import java.util.List;
  */
 class MeteringAdvisorTest {
 
-	/** Answers with the given text and reports 120 prompt and 30 completion tokens. */
-	private static ChatModel answering(String text) {
+	/** Gives the texts as answers, one per call, and reports 120 prompt and 30 completion tokens for each. */
+	private static ChatModel answering(String... texts) {
+		Iterator<String> answers = List.of(texts).iterator();
 		return new ChatModel() {
 			@Override
 			public ChatResponse call(Prompt prompt) {
-				return new ChatResponse(List.of(new Generation(new AssistantMessage(text))),
+				return new ChatResponse(List.of(new Generation(new AssistantMessage(answers.next()))),
 						ChatResponseMetadata.builder().usage(new DefaultUsage(120, 30)).build());
 			}
 		};
@@ -37,17 +40,33 @@ class MeteringAdvisorTest {
 	}
 
 	@Test
-	void aCallWhoseAnswerCannotBeParsedIsStillCounted() {
-		// Truncated JSON: the provider billed the call, and conversion then fails.
+	void callsWhoseAnswersCannotBeParsedAreStillCounted() {
+		// Truncated JSON: the provider billed the call and its repetition, and conversion then fails.
 		ReviewMeter meter = new ReviewMeter();
 
-		assertThatThrownBy(() -> reviewer(answering("{\"findings\":["), meter).review(List.of("Page."), List.of()))
-				.isInstanceOf(RuntimeException.class);
+		assertThatThrownBy(() -> reviewer(answering("{\"findings\":[", "{\"findings\":["), meter)
+				.review(List.of("Page."), List.of()))
+				.isInstanceOf(JacksonException.class);
 
 		ReviewRunMetrics metrics = meter.snapshot("test", 1, 1);
-		assertThat(metrics.llmCalls()).isEqualTo(1);
-		assertThat(metrics.promptTokens()).isEqualTo(120);
-		assertThat(metrics.completionTokens()).isEqualTo(30);
+		assertThat(metrics.llmCalls()).isEqualTo(2);
+		assertThat(metrics.promptTokens()).isEqualTo(240);
+		assertThat(metrics.completionTokens()).isEqualTo(60);
+	}
+
+	@Test
+	void anUnreadableAnswerIsAskedForOnceMore() {
+		// Unescaped quotes inside a string, the mistake that local models made in practice.
+		ReviewMeter meter = new ReviewMeter();
+
+		CategoryFindings findings = reviewer(answering(
+				"{\"findings\": [{\"title\": \"The term \"agile\" is not defined\"}]}",
+				"{\"findings\": [{\"title\": \"The term is not defined\"}]}"), meter)
+				.review(List.of("Page."), List.of());
+
+		assertThat(findings.findings()).singleElement()
+				.satisfies(finding -> assertThat(finding.title()).isEqualTo("The term is not defined"));
+		assertThat(meter.llmCalls()).isEqualTo(2);
 	}
 
 	@Test
