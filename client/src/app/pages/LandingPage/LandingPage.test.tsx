@@ -223,7 +223,7 @@ describe('Published theses', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Anomaly Detection' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Anomaly Detection' })
-    expect(dialog).toHaveTextContent('What the thesis is about.')
+    expect(await within(dialog).findByText('What the thesis is about.')).toBeVisible()
     expect(within(dialog).getByTestId('preview')).toHaveTextContent(
       '/v2/published-theses/th1/thesis',
     )
