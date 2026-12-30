@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.feedback.review;
 
 import de.tum.cit.aet.thesis.feedback.config.LenientOutputConverter;
+import de.tum.cit.aet.thesis.feedback.config.ModelAnswer;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.ResponseEntity;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -58,14 +59,14 @@ public class CategoryReviewer {
 	public CategoryFindings review(List<String> pages, List<Media> images) {
 		// The metering advisor records the call before the findings are parsed, so a response that
 		// fails conversion is still counted.
-		ResponseEntity<ChatResponse, CategoryFindings> response = chatClient.prompt()
+		ResponseEntity<ChatResponse, CategoryFindings> response = ModelAnswer.repeatIfUnreadable(() -> chatClient.prompt()
 				.advisors(new MeteringAdvisor(meter))
 				.system(systemMessage -> systemMessage.text(systemPrompt))
 				.user(userMessage -> userMessage
 						.text(fencedPages(pages))
 						.media(images.toArray(new Media[0])))
 				.call()
-				.responseEntity(LenientOutputConverter.forType(CategoryFindings.class));
+				.responseEntity(LenientOutputConverter.forType(CategoryFindings.class)));
 
 		return response.getEntity();
 	}

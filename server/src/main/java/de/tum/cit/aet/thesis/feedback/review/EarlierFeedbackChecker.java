@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.feedback.review;
 
 import de.tum.cit.aet.thesis.feedback.config.LenientOutputConverter;
+import de.tum.cit.aet.thesis.feedback.config.ModelAnswer;
 import de.tum.cit.aet.thesis.feedback.model.EarlierFeedback;
 import de.tum.cit.aet.thesis.feedback.model.Finding;
 import de.tum.cit.aet.thesis.feedback.model.FollowUp;
@@ -85,7 +86,7 @@ public class EarlierFeedbackChecker {
 		if (entries.isEmpty()) {
 			return Outcome.EMPTY;
 		}
-		ResponseEntity<ChatResponse, EarlierFeedbackVerdicts> response = chatClient.prompt()
+		ResponseEntity<ChatResponse, EarlierFeedbackVerdicts> response = ModelAnswer.repeatIfUnreadable(() -> chatClient.prompt()
 				.advisors(new MeteringAdvisor(meter))
 				.system(systemMessage -> systemMessage.text(EarlierFeedbackPrompt.checkSystemPrompt(type)))
 				.user(userMessage -> userMessage
@@ -93,7 +94,7 @@ public class EarlierFeedbackChecker {
 								+ CategoryReviewer.fencedPages(pages))
 						.media(images.toArray(new Media[0])))
 				.call()
-				.responseEntity(LenientOutputConverter.forType(EarlierFeedbackVerdicts.class));
+				.responseEntity(LenientOutputConverter.forType(EarlierFeedbackVerdicts.class)));
 		EarlierFeedbackVerdicts verdicts = response.getEntity();
 		if (verdicts == null) {
 			// A JSON null parses cleanly but answers nothing; reading it as "no verdicts" would pass a

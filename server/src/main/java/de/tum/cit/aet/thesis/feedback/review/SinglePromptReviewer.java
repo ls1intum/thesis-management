@@ -2,6 +2,7 @@ package de.tum.cit.aet.thesis.feedback.review;
 
 import de.tum.cit.aet.thesis.feedback.config.AIFeaturesEnabled;
 import de.tum.cit.aet.thesis.feedback.config.LenientOutputConverter;
+import de.tum.cit.aet.thesis.feedback.config.ModelAnswer;
 import de.tum.cit.aet.thesis.feedback.model.ReviewCategory;
 import de.tum.cit.aet.thesis.feedback.model.ReviewResult;
 import de.tum.cit.aet.thesis.feedback.model.ReviewType;
@@ -90,14 +91,14 @@ public class SinglePromptReviewer implements ThesisReviewer {
 		progress.stepStarted(STEP_ID, "Reviewing the document", 1, 1);
 		ReviewResult result;
 		try {
-			ResponseEntity<ChatResponse, ReviewVerdict> response = chatClient.prompt()
+			ResponseEntity<ChatResponse, ReviewVerdict> response = ModelAnswer.repeatIfUnreadable(() -> chatClient.prompt()
 					.advisors(new MeteringAdvisor(meter))
 					.system(systemMessage -> systemMessage.text(systemPrompt(request)))
 					.user(userMessage -> userMessage
 							.text(CategoryReviewer.fencedPages(pages))
 							.media(images.toArray(new Media[0])))
 					.call()
-					.responseEntity(LenientOutputConverter.forType(ReviewVerdict.class));
+					.responseEntity(LenientOutputConverter.forType(ReviewVerdict.class)));
 			ReviewVerdict verdict = response.getEntity();
 			if (verdict == null) {
 				// A model can answer with the JSON literal null, which parses cleanly. Treat it as the
