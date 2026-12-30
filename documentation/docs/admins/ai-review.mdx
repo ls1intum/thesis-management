@@ -46,7 +46,9 @@ What the model needs:
   thesis can run to 120 pages.
 - **Reliable JSON output.** Every call asks for a structured answer. If an
   answer is not readable JSON, the server asks once more. If the second answer
-  is not readable either, that check is left out of the review.
+  is not readable either, the call counts as failed: a review goes on without
+  that category, but it stops if the final summary fails. See
+  [Troubleshooting](#troubleshooting).
 - **Optional image input.** If the model accepts images, each page is also
   sent as a 300 DPI image so the reviewer can judge figures and layout. The
   server detects well-known vision models by name (GPT-4o, Claude, Gemini,
