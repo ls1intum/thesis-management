@@ -81,6 +81,12 @@ public class MailVariablesBuilder {
 				mailVariables.addAll(MailThesis.templateVariables());
 				mailVariables.addAll(userTemplateVariables(templateCase));
 			}
+			case "THESIS_PRESENTATION_DRAFT_REMINDER" -> {
+				mailVariables.addAll(MailThesisPresentation.templateVariables());
+				mailVariables.add(new MailVariableDto("Schedule Presentation URL", "[[${schedulePresentationUrl}]]",
+						"https://thesis-management.com/theses/123?phase=presentation", "Presentation"));
+				mailVariables.addAll(MailThesis.templateVariables());
+			}
 			case "THESIS_FINAL_SUBMISSION" -> mailVariables.addAll(MailThesis.templateVariables());
 			case "THESIS_FINAL_GRADE" -> {
 				mailVariables.addAll(MailThesis.templateVariables());

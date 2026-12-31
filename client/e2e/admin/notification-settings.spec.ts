@@ -22,6 +22,7 @@ test.describe('Notification settings - Examiner toggle preferences', () => {
     await expect(page.getByRole('combobox', { name: 'New applications' })).toBeVisible()
     await expect(notificationSwitch(page, 'Application review reminder')).toBeVisible()
     await expect(notificationSwitch(page, 'Automatic rejection reminder')).toBeVisible()
+    await expect(notificationSwitch(page, 'Presentation draft reminder')).toBeVisible()
     await expect(notificationSwitch(page, 'Presentation invitations')).toBeVisible()
     await expect(notificationSwitch(page, 'Thesis comments')).toBeVisible()
 
@@ -87,6 +88,7 @@ test.describe('Notification settings - Student preferences', () => {
     await expect(page.getByRole('combobox', { name: 'New applications' })).toBeHidden()
     await expect(notificationSwitch(page, 'Application review reminder')).toBeHidden()
     await expect(notificationSwitch(page, 'Automatic rejection reminder')).toBeHidden()
+    await expect(notificationSwitch(page, 'Presentation draft reminder')).toBeHidden()
 
     // The student has theses, each of them has a switch
     await expect(

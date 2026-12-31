@@ -55,6 +55,7 @@ public class MailingService {
 	public static final String NOTIFICATION_APPLICATION_REVIEW_REMINDER = "application-review-reminder";
 	public static final String NOTIFICATION_AUTOMATIC_REJECT_REMINDER = "automatic-reject-reminder";
 	public static final String NOTIFICATION_NEW_APPLICATIONS = "new-applications";
+	public static final String NOTIFICATION_PRESENTATION_DRAFT_REMINDER = "presentation-draft-reminder";
 	private static final Logger log = LoggerFactory.getLogger(MailingService.class);
 
 	private final MailDeliveryService mailDelivery;
@@ -642,6 +643,46 @@ public class MailingService {
 			}
 
 			publicMailBuilder.send(mailDelivery, uploadService);
+		}
+	}
+
+	/**
+	 * Reminds the supervisors of a thesis that a presentation is still a draft. Supervisors who turned off the
+	 * reminder or the emails about this thesis are left out.
+	 *
+	 * <p>Each email is tried once, without the background retry, because the caller keeps the record of what is sent.
+	 * If only some supervisors' emails fail, the failures are logged and the others are not reminded twice.</p>
+	 *
+	 * @param presentation the drafted presentation
+	 * @throws MailSendException if there were emails to send and none of them was delivered
+	 */
+	public void sendPresentationDraftReminderEmail(ThesisPresentation presentation) {
+		Thesis thesis = presentation.getThesis();
+		List<User> recipients = thesis.getSupervisors().stream()
+				.filter(user -> user.isNotificationEnabled(NOTIFICATION_PRESENTATION_DRAFT_REMINDER)
+						&& user.isNotificationEnabled(NOTIFICATION_NAME_START + thesis.getId()))
+				.toList();
+		if (recipients.isEmpty()) {
+			return;
+		}
+
+		EmailTemplate emailTemplate = loadTemplate(
+				presentation.getResearchGroup().getId(),
+				"THESIS_PRESENTATION_DRAFT_REMINDER",
+				"en");
+		MailBuilder mailBuilder = new MailBuilder(config, emailTemplate.getSubject(), emailTemplate.getBodyHtml());
+		applyGroupSignature(mailBuilder, presentation.getResearchGroup());
+		recipients.forEach(mailBuilder::addPrimaryRecipient);
+		int failed = mailBuilder
+				.fillThesisPresentationPlaceholders(presentation)
+				// The page of the presentation itself has no button to schedule it and does not show private ones.
+				.fillPlaceholder("schedulePresentationUrl",
+						config.getClientHost() + "/theses/" + thesis.getId() + "?phase=presentation")
+				.sendWithoutRetry(mailDelivery, uploadService);
+
+		if (failed == recipients.size()) {
+			throw new MailSendException(String.format("None of the %d draft reminders of presentation %s could be delivered",
+					failed, presentation.getId()));
 		}
 	}
 
