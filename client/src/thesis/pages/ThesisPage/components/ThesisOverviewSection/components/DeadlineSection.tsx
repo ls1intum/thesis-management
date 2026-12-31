@@ -25,7 +25,7 @@ const DeadlineSection = () => {
   ].filter(([, date]) => date)
 
   const canSetDates =
-    access.supervisor && !isThesisClosed(thesis) && (!thesis.startDate || !thesis.endDate)
+    access.configuration && !isThesisClosed(thesis) && (!thesis.startDate || !thesis.endDate)
 
   return (
     <Section title='Submission deadline'>

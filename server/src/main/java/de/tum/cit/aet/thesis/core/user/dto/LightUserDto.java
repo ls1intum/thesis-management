@@ -24,6 +24,12 @@ public record LightUserDto(
 	Instant joinedAt,
 	List<String> groups
 ) {
+	/** Only name and picture, for people who have no reason to see the contact and study data of the user. */
+	public static LightUserDto withoutPersonalData(User user) {
+		return user == null ? null : new LightUserDto(user.getId(), user.getAdjustedAvatar(), null, null,
+				user.getFirstName(), user.getLastName(), null, null, null, null, null, null, null);
+	}
+
 	public static LightUserDto fromUserEntity(User user) {
 		if (user == null) {
 			return null;

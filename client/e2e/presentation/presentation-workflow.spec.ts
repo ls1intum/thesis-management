@@ -65,6 +65,24 @@ test.describe.serial('Presentation Workflow', () => {
     await context.close()
   })
 
+  test('student can start a draft from the list of all presentations', async ({ browser }) => {
+    const context = await browser.newContext({ storageState: authStatePath('student5') })
+    const page = await context.newPage()
+
+    await navigateTo(page, '/presentations')
+    await page.getByRole('button', { name: 'Create presentation draft' }).click({ timeout: 30_000 })
+
+    const dialog = page.getByRole('dialog', { name: 'Create presentation draft' })
+    await selectOption(page, 'Thesis', new RegExp(THESIS_TITLE))
+    await expect(dialog.getByLabel('Location')).toBeVisible({ timeout: 15_000 })
+
+    // Another draft would get in the way of the next test
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden()
+
+    await context.close()
+  })
+
   test('examiner can schedule a presentation draft and email is sent', async ({ browser }) => {
     const context = await browser.newContext({ storageState: authStatePath('examiner') })
     const page = await context.newPage()

@@ -166,6 +166,12 @@ The bar at the bottom of an application stays visible while you read:
   moment"; "General requirements not met") and lets you **notify the student**
   (default on). "General requirements not met" also rejects all other
   applications of the student that are not assessed yet.
+
+  If you notify the student, **Add a personal message** lets you write a few
+  words of your own (up to 2000 characters, plain text). They appear with your
+  name below the standard text of the email. The head of your research group
+  gets a copy of this email. The message is not stored with the application, so
+  you cannot look it up here later.
 - **Your review** tells your colleagues whether you are interested. An
   application you are not interested in no longer appears in your list of
   applications that are not assessed.
@@ -356,7 +362,10 @@ Under **Other actions**, you can press **Revert to previous state**, for example
 after a mistake, or **close the thesis** if it will not be completed. Closing sets the
 state to _Dropped out_ and informs the students by email.
 
-Editing is limited to Supervisors, Examiners, and admins.
+Editing is limited to the Supervisors and Examiners of the thesis, admins, and the
+group admins of the research group. Group admins who are not assigned to the thesis
+cannot revert its state or close it, and only admins can move a thesis to another
+research group. See [What Group Admins Can Do](./permissions#what-group-admins-can-do).
 
 ![Configuration of a thesis: details, people, state history and other actions](/img/screenshots/staff-08-thesis-config.png)
 
@@ -412,8 +421,9 @@ Supervisors / Examiners.
 
 ### 5.5 Presentations
 
-The student proposes a presentation date as a **draft**. In the presentation
-section you can:
+The student proposes a presentation date as a **draft**. You can create one as
+well, here or in the [presentation overview](#7-presentation-overview). In the
+presentation section you can:
 
 - **Schedule presentation** — the presentation moves from `Draft` to
   `Scheduled`. You choose whether the members of the research group and the
@@ -528,6 +538,11 @@ drafts. You can:
 - Filter by research group (helpful if you're a member of several).
 - Copy the **calendar address** to subscribe to the presentations of a research
   group from Outlook, Google Calendar, or Apple Calendar.
+- Press **Create presentation draft** to plan a presentation for one of your
+  theses without opening it first. You choose the thesis in the dialog. The
+  button is only there if one of your theses is past the proposal and not
+  closed yet. A draft that is not listed here, such as a private one, opens on
+  the page of its thesis.
 - Schedule, edit or delete the presentations of the theses you supervise, and
   open the public page of every presentation.
 
@@ -670,6 +685,12 @@ If you are the **head of a research group** or have been given the
   the group, so the same question about their open topics and theses comes
   before the change. The new head can take them over, too. A member of the
   group or somebody without a research group can become the head.
+- Open **every thesis** of the group under **Browse theses**, also private ones,
+  and change its [configuration](#51-thesis-configuration) at any time, for
+  example to assign another supervisor. You do not have to be assigned to the
+  thesis. Comments, assessments, grades and closing stay with the assigned
+  people: [What Group Admins Can Do](./permissions#what-group-admins-can-do)
+  lists the details.
 - Configure per-group **settings**, and save them with the bar at the bottom:
   - **Automatic rejection**: the number of weeks (minimum 2) after which
     applications that nobody has decided on are rejected. The period starts

@@ -5,9 +5,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import de.tum.cit.aet.thesis.core.admin.entity.DataExport;
 import de.tum.cit.aet.thesis.core.application.constants.ApplicationRejectReason;
+import de.tum.cit.aet.thesis.core.application.constants.ApplicationState;
 import de.tum.cit.aet.thesis.core.application.controller.payload.AcceptApplicationPayload;
 import de.tum.cit.aet.thesis.core.application.controller.payload.CreateApplicationPayload;
 import de.tum.cit.aet.thesis.core.application.controller.payload.RejectApplicationPayload;
+import de.tum.cit.aet.thesis.core.application.repository.ApplicationRepository;
 import de.tum.cit.aet.thesis.core.group.entity.EmailTemplate;
 import de.tum.cit.aet.thesis.core.group.repository.EmailTemplateRepository;
 import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
@@ -15,6 +17,7 @@ import de.tum.cit.aet.thesis.mock.BaseIntegrationTest;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -26,10 +29,12 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import jakarta.mail.Address;
 import jakarta.mail.BodyPart;
+import jakarta.mail.MessagingException;
 import jakarta.mail.Multipart;
 import jakarta.mail.internet.MimeMessage;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
@@ -107,6 +112,9 @@ class MailingServiceIntegrationTest extends BaseIntegrationTest {
 
 	@Autowired
 	private EmailTemplateRepository emailTemplateRepository;
+
+	@Autowired
+	private ApplicationRepository applicationRepository;
 
 	@Autowired
 	private UserRepository userRepository;
@@ -629,6 +637,107 @@ class MailingServiceIntegrationTest extends BaseIntegrationTest {
 			List<String> recipients = getAllRecipientAddresses(emails);
 			assertThat(recipients).as("Student should receive a rejection email")
 					.anyMatch(addr -> addr.contains(student.universityId()));
+		}
+	}
+
+	@Nested
+	class PersonalMessageOfRejections {
+		private static final String LABEL = "Personal message from ";
+		private static final String REST_OF_EMAIL = "<hr/><div";
+
+		private UUID apply(TestUser student, UUID topicId, UUID researchGroupId) throws Exception {
+			CreateApplicationPayload payload = new CreateApplicationPayload(
+					topicId, topicId == null ? "Suggested thesis" : null, "MASTER", Instant.now(), "Motivation", researchGroupId, true);
+			String response = mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
+							.header("Authorization", generateTestAuthenticationHeader(student.universityId(), List.of("student")))
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			return UUID.fromString(objectMapper.readTree(response).get("applicationId").asString());
+		}
+
+		private MimeMessage[] reject(String reviewerAuth, UUID applicationId, RejectApplicationPayload payload) throws Exception {
+			clearEmails();
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/applications/{id}/reject", applicationId)
+							.header("Authorization", reviewerAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isOk());
+			return getReceivedEmails();
+		}
+
+		private String rejectAndGetEmailBody(ApplicationRejectReason reason, String message) throws Exception {
+			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
+			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");
+			createTestEmailTemplate(reason.getTemplateCase());
+			TestUser student = createRandomTestUser(List.of("student"));
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID researchGroupId = createTestResearchGroup("Personal Message Group", head.universityId());
+			UUID applicationId = apply(student, null, researchGroupId);
+
+			String headAuth = generateTestAuthenticationHeader(head.universityId(), List.of("supervisor"));
+			MimeMessage[] emails = reject(headAuth, applicationId, new RejectApplicationPayload(reason, true, message));
+			return getEmailBodyText(findEmailByRecipient(emails, student.universityId()));
+		}
+
+		@Test
+		void isAddedBelowTheTemplateAsEscapedTextWithItsLineBreaks() throws Exception {
+			String body = rejectAndGetEmailBody(ApplicationRejectReason.NO_CAPACITY,
+					"  Try again <b>next</b> term & good luck!\nBest\r\nJane\n");
+
+			assertThat(body).startsWith("<p>Test Body</p><p><strong>" + LABEL);
+			assertThat(body).contains(":</strong><br/>Try again &lt;b&gt;next&lt;/b&gt; term &amp; good luck!"
+					+ "<br/>Best<br/>Jane</p>" + REST_OF_EMAIL);
+		}
+
+		@Test
+		void isNeverEvaluatedAsATemplate() throws Exception {
+			String body = rejectAndGetEmailBody(ApplicationRejectReason.NO_CAPACITY,
+					"[[${recipient.firstName}]] [(${7 * 7})] ${config}");
+
+			assertThat(body).contains("<br/>[[${recipient.firstName}]] [(${7 * 7})] ${config}</p>");
+		}
+
+		@ParameterizedTest
+		@NullAndEmptySource
+		@ValueSource(strings = " \n ")
+		void withoutAMessageTheEmailIsUnchanged(String message) throws Exception {
+			assertThat(rejectAndGetEmailBody(ApplicationRejectReason.NO_CAPACITY, message))
+					.startsWith("<p>Test Body</p>" + REST_OF_EMAIL)
+					.doesNotContain("Personal message");
+		}
+
+		@Test
+		void isInTheOnlyEmailWhenOtherApplicationsAreRejectedToo() throws Exception {
+			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
+			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");
+			createTestEmailTemplate("APPLICATION_REJECTED_STUDENT_REQUIREMENTS");
+			TestUser student = createRandomTestUser(List.of("student"));
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID researchGroupId = createTestResearchGroup("Requirements Group", head.universityId());
+			UUID first = apply(student, null, researchGroupId);
+			UUID second = apply(student, createTestTopic("Another topic"), null);
+
+			MimeMessage[] emails = reject(createRandomAdminAuthentication(), first, new RejectApplicationPayload(
+					ApplicationRejectReason.FAILED_STUDENT_REQUIREMENTS, true, "Finish the basics first."));
+
+			assertThat(applicationRepository.findById(second).orElseThrow().getState()).isEqualTo(ApplicationState.REJECTED);
+			// The student and the head in BCC get the same email; there is no second one about the other application
+			List<String> bodies = new ArrayList<>();
+			for (MimeMessage email : emails) {
+				bodies.add(getEmailBodyText(email));
+			}
+			assertThat(bodies).isNotEmpty().allMatch(body -> body.contains("Finish the basics first."));
+			assertThat(Stream.of(emails).map(this::messageId).distinct()).hasSize(1);
+		}
+
+		private String messageId(MimeMessage email) {
+			try {
+				return email.getMessageID();
+			} catch (MessagingException exception) {
+				throw new IllegalStateException(exception);
+			}
 		}
 	}
 

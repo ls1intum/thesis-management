@@ -396,7 +396,7 @@ public class ApplicationController {
 	 * Rejects an application with a given reason and optionally notifies the applicant.
 	 *
 	 * @param applicationId the unique identifier of the application to reject
-	 * @param payload the payload containing the rejection reason and notification preference
+	 * @param payload the payload containing the rejection reason, notification preference and optional personal message
 	 * @return the list of affected applications
 	 */
 	@PutMapping("/{applicationId}/reject")
@@ -411,12 +411,19 @@ public class ApplicationController {
 			throw new AccessDeniedException("You do not have access to reject this application");
 		}
 
+		boolean notifyUser = RequestValidator.validateNotNull(payload.notifyUser());
+		// Without an email there is nothing the message could be added to
+		String message = notifyUser
+				? RequestValidator.validateStringMaxLengthAllowNull(payload.message(), StringLimits.LONGTEXT.getLimit())
+				: null;
+
 		List<Application> applications = applicationService.reject(
 				authenticatedUser,
 				application,
 				RequestValidator.validateNotNull(payload.reason()),
-				RequestValidator.validateNotNull(payload.notifyUser()),
-				true
+				notifyUser,
+				true,
+				message
 		);
 
 		return ResponseEntity.ok(toDtosWithDetail(applications, applicationId, authenticatedUser));

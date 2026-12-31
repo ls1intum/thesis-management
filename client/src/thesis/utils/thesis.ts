@@ -1,9 +1,10 @@
-import type { IPublishedThesis, IThesis } from '@/thesis/requests/responses/thesis'
+import type { IPublishedThesis, IThesis, IThesisOverview } from '@/thesis/requests/responses/thesis'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
 import type { ILightUser, IUser } from '@/core/user/requests/responses/user'
 import { GLOBAL_CONFIG } from '@/core/config/global'
+import { hasPresentations } from '@/core/hooks/group-features'
 
-export function isThesisClosed(thesis: IThesis | IPublishedThesis) {
+export function isThesisClosed(thesis: Pick<IThesis, 'state'>) {
   return thesis.state === ThesisState.FINISHED || thesis.state === ThesisState.DROPPED_OUT
 }
 
@@ -15,12 +16,27 @@ export function getThesisSubmissionPortalUrl(thesis: Pick<IThesis, 'submissionPo
   return thesis.submissionPortalUrl ?? GLOBAL_CONFIG.thesis_portal_url
 }
 
-export function checkMinimumThesisState(thesis: IThesis, state: ThesisState) {
+export function checkMinimumThesisState(thesis: Pick<IThesis, 'states'>, state: ThesisState) {
   return (thesis.states ?? []).some((s) => s.state === state)
 }
 
+/** Whether somebody with this access may create the draft of a presentation for the thesis. */
+export function canCreatePresentation(
+  thesis: Pick<IThesis, 'state' | 'states'> & {
+    researchGroup?: Parameters<typeof hasPresentations>[0]
+  },
+  access: { student: boolean },
+) {
+  return (
+    access.student &&
+    hasPresentations(thesis.researchGroup) &&
+    checkMinimumThesisState(thesis, ThesisState.WRITING) &&
+    !isThesisClosed(thesis)
+  )
+}
+
 export function hasStudentAccess(
-  thesis: IPublishedThesis | undefined,
+  thesis: Pick<IThesisOverview, 'students' | 'supervisors' | 'examiners'> | undefined,
   user: ILightUser | undefined,
 ) {
   if (!thesis) {
@@ -66,13 +82,16 @@ export function hasExaminerAccess(
 }
 
 /**
- * Whether the server gives the comments on the thesis document to somebody who can open the thesis:
- * it keeps them from staff of other research groups.
+ * Whether the server gives the comments on the thesis document to somebody who can open the thesis: only to the
+ * people of the thesis and to administrators, but not to staff who are in another research group now.
  */
 export function canReadThesisComments(thesis: IThesis, user: IUser | undefined) {
   const isStaffOnly =
     !user?.groups?.some((name) => name === 'admin' || name === 'student') &&
     user?.groups?.some((name) => name === 'advisor' || name === 'supervisor')
 
-  return !isStaffOnly || user?.researchGroupId === thesis.researchGroup?.id
+  return (
+    hasStudentAccess(thesis, user) &&
+    (!isStaffOnly || user?.researchGroupId === thesis.researchGroup?.id)
+  )
 }

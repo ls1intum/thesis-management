@@ -8,6 +8,8 @@ export interface IThesisContext {
     student: boolean
     supervisor: boolean
     examiner: boolean
+    /** Can change the people, dates and settings, also as admin of the research group. */
+    configuration: boolean
   }
 }
 
