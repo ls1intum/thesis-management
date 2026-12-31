@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import jakarta.persistence.CascadeType;
@@ -29,6 +30,8 @@ import java.util.UUID;
 
 @Getter
 @Setter
+// Only writes what changed: somebody can save the group while somebody else changes its logo
+@DynamicUpdate
 @Entity
 @Table(name = "research_groups")
 @BatchSize(size = 50)
