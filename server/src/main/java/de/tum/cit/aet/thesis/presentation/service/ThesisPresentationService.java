@@ -142,7 +142,8 @@ public class ThesisPresentationService {
 				includeDrafts ? Set.of(ThesisPresentationState.DRAFTED, ThesisPresentationState.SCHEDULED) : Set.of(ThesisPresentationState.SCHEDULED),
 				Set.of(ThesisPresentationVisibility.PUBLIC),
 				researchGroupId,
-				PageRequest.of(page, limit, Sort.by(order))
+				// The ID keeps the pages stable if several presentations take place at the same time
+				PageRequest.of(page, limit, Sort.by(order, Sort.Order.asc("id")))
 		);
 	}
 

@@ -146,6 +146,9 @@ const PresentationOverviewPage = () => {
         }}
         onSelect={(date) => showDay(formatDate(date))}
       />
+      {(current?.total ?? 0) > PAGE_SIZE && (
+        <p className={classes.hint}>Only shows the presentations on this page of the list.</p>
+      )}
       {calendarUrl && (
         <div>
           <LabeledItem label='Calendar address' value={calendarUrl} copyText={calendarUrl} />

@@ -112,6 +112,7 @@ describe('PresentationOverviewPage', () => {
     test('starts the calendar with the month of the newest one', () => {
       renderPage('/presentations?period=past')
       expect(screen.getByText('March 2025')).toBeVisible()
+      expect(screen.getByText(/Only shows the presentations on this page/)).toBeVisible()
     })
 
     test('goes to the last page if the shown one is gone', async () => {
