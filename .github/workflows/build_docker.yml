@@ -120,7 +120,8 @@ jobs:
         with:
           context: ./
           file: ./server.Dockerfile
-          push: true
+          # zstd makes the image much smaller than the default gzip and is faster to unpack; needs Docker 23 or later
+          outputs: type=image,push=true,compression=zstd,compression-level=19,force-compression=true,oci-mediatypes=true
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha,scope=server-image
           cache-to: type=gha,scope=server-image,mode=max

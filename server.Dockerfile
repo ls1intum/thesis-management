@@ -26,11 +26,22 @@ RUN mkdir /extracted \
   && cd /extracted \
   && java -Djarmode=tools -jar server.jar extract --destination app
 
+# Store the files in the libraries without compression. The layers of the image are compressed as a whole, which works
+# much better this way: a third less to download, for more space on the disk. Order and dates of the files are fixed,
+# so that the layer stays the same as long as the libraries do.
+RUN apk add --no-cache zip && cd /extracted/app/lib && for jar in *.jar; do \
+    mkdir /unpacked && unzip -qo "$jar" -d /unpacked \
+    && (cd /unpacked && { echo META-INF/MANIFEST.MF; find . -type f ! -path ./META-INF/MANIFEST.MF | sed 's|^\./||' | LC_ALL=C sort; } \
+      | zip -q -0 -X /unpacked.jar -@) \
+    && touch -r "$jar" /unpacked.jar && mv /unpacked.jar "$jar" && rm -r /unpacked || exit 1; \
+  done && touch -d @0 .
+
 # A Java runtime with only the modules that the server needs. The one of the vendor also contains a compiler, a debugger
 # and other tools. java.se has everything of the Java standard; the others are for more character sets and languages,
 # diagnosis in production (jcmd, Flight Recorder), and libraries that use internal functions of the JDK. If a library
-# needs another module, it fails with "module not found" or NoClassDefFoundError: add the module here.
-RUN jlink --no-header-files --no-man-pages --output /jre --add-modules java.se,\
+# needs another module, it fails with "module not found" or NoClassDefFoundError: add the module here. Names of months,
+# countries and so on are only included in English and German.
+RUN jlink --no-header-files --no-man-pages --include-locales=en,de --output /jre --add-modules java.se,\
 jdk.charsets,jdk.crypto.ec,jdk.localedata,jdk.naming.dns,jdk.net,jdk.nio.mapmode,jdk.unsupported,jdk.zipfs,\
 jdk.jcmd,jdk.jfr,jdk.management,jdk.management.agent,jdk.management.jfr
 
