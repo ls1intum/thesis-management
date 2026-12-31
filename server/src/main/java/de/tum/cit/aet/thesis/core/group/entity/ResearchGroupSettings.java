@@ -31,6 +31,14 @@ public class ResearchGroupSettings {
 	@Column(name = "presentation_slot_duration")
 	private Integer presentationSlotDuration;
 
+	/** Whether presentations are shown for the theses and the people of the group. */
+	@Column(name = "presentations_enabled", nullable = false)
+	private boolean presentationsEnabled = true;
+
+	/** Whether interviews are shown to the people of the group. */
+	@Column(name = "interviews_enabled", nullable = false)
+	private boolean interviewsEnabled = true;
+
 	@Column(name = "proposal_phase_active", nullable = false)
 	private boolean proposalPhaseActive = true;
 

@@ -171,6 +171,11 @@ public class InterviewProcessService {
 
 		boolean processExists = interviewProcessRepository.existsByTopicId(topicId);
 
+		// Interviews that are already running can be completed, which includes further interviewees
+		if (!processExists && !topic.getResearchGroup().hasInterviews()) {
+			throw new ResourceInvalidParametersException("This research group does not use interviews.");
+		}
+
 		InterviewProcess interviewProcess = findByTopicId(topicId);
 		if (!processExists) {
 			interviewProcess.setTopic(topic);

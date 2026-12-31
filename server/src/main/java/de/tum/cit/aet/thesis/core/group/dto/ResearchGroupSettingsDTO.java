@@ -11,7 +11,8 @@ public record ResearchGroupSettingsDTO(
 		ResearchGroupSettingsApplicationEmailDTO applicationEmailSettings,
 		ResearchGroupSettingsGradingSchemeDTO gradingSchemeSettings,
 		ResearchGroupSettingsApplicationLimitDTO applicationLimitSettings,
-		ResearchGroupSettingsApplicationDigestDTO applicationDigestSettings
+		ResearchGroupSettingsApplicationDigestDTO applicationDigestSettings,
+		ResearchGroupSettingsFeaturesDTO featureSettings
 ) {
 	public static ResearchGroupSettingsDTO fromEntity(ResearchGroupSettings settings) {
 		return fromEntity(settings, null);
@@ -27,7 +28,8 @@ public record ResearchGroupSettingsDTO(
 				ResearchGroupSettingsApplicationEmailDTO.fromEntity(settings),
 				gradingScheme,
 				ResearchGroupSettingsApplicationLimitDTO.fromEntity(settings),
-				ResearchGroupSettingsApplicationDigestDTO.fromEntity(settings)
+				ResearchGroupSettingsApplicationDigestDTO.fromEntity(settings),
+				ResearchGroupSettingsFeaturesDTO.fromEntity(settings)
 		);
 	}
 }

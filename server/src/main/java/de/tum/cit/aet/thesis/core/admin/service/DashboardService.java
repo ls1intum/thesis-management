@@ -108,7 +108,7 @@ public class DashboardService {
 				));
 			}
 
-			for (long draft = 0; draft < thesis.draftedPresentationCount(); draft++) {
+			for (long draft = 0; thesis.hasPresentations() && draft < thesis.draftedPresentationCount(); draft++) {
 				tasks.add(new TaskDto(
 						"Confirm the presentation of " + students(thesis, studentNames),
 						thesis.title(),
@@ -151,7 +151,7 @@ public class DashboardService {
 		// thesis submission task
 		for (ThesisTaskRow thesis : theses(theses, Set.of(ThesisRoleName.STUDENT), Set.of(ThesisState.WRITING))) {
 			tasks.add(new TaskDto(
-					"Submit your thesis and presentation",
+					thesis.hasPresentations() ? "Submit your thesis and presentation" : "Submit your thesis",
 					thesis.endDate() == null ? thesis.title() : thesis.title() + ", due " + DataFormatter.formatDate(thesis.endDate()),
 					"Open thesis",
 					getThesisLink(thesis),
@@ -162,7 +162,7 @@ public class DashboardService {
 		// presentation tasks
 		for (ThesisTaskRow thesis : theses(theses, Set.of(ThesisRoleName.STUDENT, ThesisRoleName.SUPERVISOR),
 				Set.of(ThesisState.WRITING, ThesisState.SUBMITTED))) {
-			if (thesis.presentationCount() > 0 || thesis.endDate() == null) {
+			if (!thesis.hasPresentations() || thesis.presentationCount() > 0 || thesis.endDate() == null) {
 				continue;
 			}
 

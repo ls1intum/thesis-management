@@ -25,6 +25,10 @@ public interface ThesisPresentationRepository extends JpaRepository<ThesisPresen
 			(:states IS NULL OR p.state IN :states) AND
 			(:visibilities IS NULL OR p.visibility IN :visibilities)
 			AND (:researchGroupId IS NULL OR p.thesis.researchGroup.id = :researchGroupId)
+			AND NOT EXISTS (
+				SELECT 1 FROM ResearchGroupSettings s
+				WHERE s.researchGroupId = p.thesis.researchGroup.id AND s.presentationsEnabled = FALSE
+			)
 			""")
 	Page<ThesisPresentation> findPresentationsBetween(
 			@Param("from") Instant from,
@@ -39,6 +43,10 @@ public interface ThesisPresentationRepository extends JpaRepository<ThesisPresen
 	SELECT p FROM ThesisPresentation p
 	WHERE (:visibilities IS NULL OR p.visibility IN :visibilities)
 	AND (:researchGroupId IS NULL OR p.thesis.researchGroup.id = :researchGroupId)
+	AND NOT EXISTS (
+		SELECT 1 FROM ResearchGroupSettings s
+		WHERE s.researchGroupId = p.thesis.researchGroup.id AND s.presentationsEnabled = FALSE
+	)
 """)
 	List<ThesisPresentation> findAllPresentations(
 			@Param("researchGroupId") UUID researchGroupId,

@@ -12,7 +12,9 @@ public record LightResearchGroupDto(
 	MinimalUserDto head,
 	String name,
 	String abbreviation,
-	String websiteUrl
+	String websiteUrl,
+	boolean presentationsEnabled,
+	boolean interviewsEnabled
 ) {
 
 public static LightResearchGroupDto fromResearchGroupEntity(ResearchGroup group) {
@@ -25,7 +27,9 @@ public static LightResearchGroupDto fromResearchGroupEntity(ResearchGroup group)
 		MinimalUserDto.fromUserEntity(group.getHead()),
 		group.getName(),
 		group.getAbbreviation(),
-		group.getWebsiteUrl()
+		group.getWebsiteUrl(),
+		group.hasPresentations(),
+		group.hasInterviews()
 	);
 }
 }

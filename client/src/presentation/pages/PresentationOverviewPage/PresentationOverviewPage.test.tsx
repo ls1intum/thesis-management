@@ -12,7 +12,12 @@ vi.mock('@/core/hooks/authentication', () => ({
   useAuthenticationContext: () => ({ researchGroups }),
 }))
 
-const GROUPS = [
+const GROUPS: {
+  id: string
+  name: string
+  abbreviation: string
+  presentationsEnabled?: boolean
+}[] = [
   { id: 'group-1', name: 'Software', abbreviation: 'SE' },
   { id: 'group-2', name: 'Hardware', abbreviation: 'HW' },
 ]
@@ -58,6 +63,14 @@ describe('PresentationOverviewPage', () => {
     isServerDown = false
     await userEvent.click(screen.getByRole('tab', { name: 'Hardware' }))
     expect(screen.getByText('No presentations planned')).toBeVisible()
+  })
+
+  test('leaves out groups that have no presentations', () => {
+    isServerDown = false
+    researchGroups = [{ ...GROUPS[0], presentationsEnabled: false }, GROUPS[1]]
+    renderPage()
+    expect(screen.queryByRole('tab')).not.toBeInTheDocument()
+    expect(doRequest.mock.lastCall?.[1].params).toMatchObject({ researchGroupId: 'group-2' })
   })
 
   describe('for the past', () => {
