@@ -8,8 +8,6 @@ import type { IMemberOpenWork, IOpenWorkItem } from '@/core/group/requests/respo
 import { doRequest } from '@/core/requests/request'
 import classes from './MemberOpenWork.module.css'
 
-const MAX_SHOWN = 5
-
 interface IMemberOpenWorkProps {
   name: string
   /** Address the open work is loaded from. */
@@ -47,7 +45,7 @@ export const MemberOpenWork = ({ name, path }: IMemberOpenWorkProps) => {
   const { topics = [], theses = [], hiddenTheses = 0 } = work
 
   if (topics.length + theses.length + hiddenTheses === 0) {
-    return <p>They have no open topics or theses in this group.</p>
+    return <p role='status'>They have no open topics or theses in this group.</p>
   }
 
   return (
@@ -89,7 +87,7 @@ const OpenWorkList = ({ label, items, linkTo, children }: IOpenWorkListProps) =>
         {label}
       </p>
       <ul aria-labelledby={labelId} className={classes.list}>
-        {items.slice(0, MAX_SHOWN).map(({ id, title }) => (
+        {items.map(({ id, title }) => (
           <li key={id}>
             {/* A new tab keeps the question open */}
             <Link to={`${linkTo}/${id}`} target='_blank'>
@@ -97,7 +95,6 @@ const OpenWorkList = ({ label, items, linkTo, children }: IOpenWorkListProps) =>
             </Link>
           </li>
         ))}
-        {items.length > MAX_SHOWN && <li>and {items.length - MAX_SHOWN} more</li>}
         {children}
       </ul>
     </div>

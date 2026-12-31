@@ -68,12 +68,11 @@ describe('DeleteMemberModal', () => {
     expect(screen.queryByText(GENERIC_WARNING)).not.toBeInTheDocument()
   })
 
-  test('shortens long lists and leaves out empty ones', () => {
+  test('shows long lists completely and leaves out empty ones', () => {
     answerWith({ ok: true, data: { theses: works('thesis', 8) } })
     renderModal()
 
-    expect(screen.getAllByRole('link')).toHaveLength(5)
-    expect(screen.getByText('and 3 more')).toBeVisible()
+    expect(screen.getAllByRole('link')).toHaveLength(8)
     expect(screen.queryByRole('list', { name: 'Open topics' })).not.toBeInTheDocument()
   })
 
