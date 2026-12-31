@@ -98,6 +98,8 @@ public class MailVariablesBuilder {
 			case "APPLICATION_AUTOMATIC_REJECT_REMINDER" -> mailVariables.addAll(automaticRejectReminderTemplateVariables());
 			case "APPLICATION_DIGEST" -> mailVariables.addAll(MailApplicationDigestEntry.templateVariables());
 			case "THESIS_ANONYMIZATION_REMINDER" -> mailVariables.addAll(anonymizationReminderTemplateVariables());
+			case "DATA_EXPORT_READY" -> mailVariables.add(new MailVariableDto(
+					"Download Link", "[[${downloadUrl}]]", "https://thesis-management.com/data-export", "Data Export"));
 			case "INTERVIEW_INVITATION", "INTERVIEW_INVITATION_REMINDER" -> {
 				mailVariables.addAll(MailApplication.templateVariables());
 				mailVariables.addAll(MailInterview.templateVariables());

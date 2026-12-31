@@ -202,6 +202,17 @@ class EmailTemplateServiceTest {
 	}
 
 	@Test
+	void updateEmailTemplate_AsAdmin_AcceptsTheDataExportTemplate() {
+		when(currentUserProvider.isAdmin()).thenReturn(true);
+		when(emailTemplateRepository.save(any(EmailTemplate.class))).thenAnswer(inv -> inv.getArgument(0));
+
+		EmailTemplate result = emailTemplateService.updateEmailTemplate(
+				new EmailTemplate(), "DATA_EXPORT_READY", "description", "subject", "body", "en");
+
+		assertEquals("DATA_EXPORT_READY", result.getTemplateCase());
+	}
+
+	@Test
 	void updateEmailTemplate_WhenDefaultTemplateAndNonAdmin_ThrowsAccessDenied() {
 		EmailTemplate emailTemplate = new EmailTemplate();
 		emailTemplate.setResearchGroup(null);

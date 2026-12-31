@@ -93,7 +93,8 @@ public class EmailTemplateService {
 			"INTERVIEW_INVITATION_REMINDER",
 			"INTERVIEW_SLOT_BOOKED_CONFORMATION",
 			"INTERVIEW_SLOT_BOOKED_CANCELLATION",
-			"THESIS_ANONYMIZATION_REMINDER"
+			"THESIS_ANONYMIZATION_REMINDER",
+			"DATA_EXPORT_READY"
 	);
 	/**
 	 * Returns a paginated and filtered list of email templates for the current user's research group.
