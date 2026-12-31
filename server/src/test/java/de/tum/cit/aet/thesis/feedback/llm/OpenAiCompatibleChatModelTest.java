@@ -6,7 +6,6 @@ import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
-import static com.github.tomakehurst.wiremock.client.WireMock.notMatching;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
@@ -72,7 +71,7 @@ class OpenAiCompatibleChatModelTest {
 
 	private ChatClient client(String basePath, Duration timeout) {
 		OpenAiProperties properties = new OpenAiProperties(server.baseUrl() + basePath, "secret", timeout,
-				new OpenAiProperties.Chat("google/gemma", 1.0, null, null, null, null, null, true));
+				new OpenAiProperties.Chat("google/gemma", 1.0, null, null, null, null, null));
 		return ChatClient.create(new OpenAiCompatibleChatModel(properties, Duration.ofMillis(4)));
 	}
 
@@ -280,18 +279,6 @@ class OpenAiCompatibleChatModelTest {
 						"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object",
 						"properties": {"text": {"type": "string"}}, "required": ["text"], "additionalProperties": false}}}""")))
 				.withRequestBody(matchingJsonPath("$.messages[0].content", containing("Greet")))
-				.withRequestBody(matchingJsonPath("$.messages[0].content", containing("JSON Schema"))));
-	}
-
-	@Test
-	void sendsNoSchemaIfItIsTurnedOff() {
-		server.stubFor(post(PATH).willReturn(okJson(GREETING)));
-
-		application(true).withPropertyValues("spring.ai.openai.chat.enforce-answer-format=false").run(context ->
-				assertThat(greeting(context.getBean(ChatClient.Builder.class).build())).isEqualTo("Hello"));
-
-		server.verify(1, postRequestedFor(urlEqualTo(PATH)));
-		server.verify(1, postRequestedFor(urlEqualTo(PATH)).withRequestBody(notMatching("(?s).*response_format.*"))
 				.withRequestBody(matchingJsonPath("$.messages[0].content", containing("JSON Schema"))));
 	}
 

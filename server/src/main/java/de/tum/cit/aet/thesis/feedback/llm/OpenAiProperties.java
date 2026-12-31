@@ -29,11 +29,9 @@ public record OpenAiProperties(String baseUrl, String apiKey, @DefaultValue("10m
 	 * @param seed        the sampling seed
 	 * @param timeout     how long one request may take; takes precedence over the general timeout
 	 * @param extraBody   additional fields of the request body, sent as they are, for example for options not listed here
-	 * @param enforceAnswerFormat whether to send the JSON schema of the expected answer, so that the endpoint only
-	 *                    lets the model write answers that match it
 	 */
 	public record Chat(String model, Double temperature, Double topP, Integer maxTokens, Integer seed, Duration timeout,
-			Map<String, Object> extraBody, @DefaultValue("true") boolean enforceAnswerFormat) {
+			Map<String, Object> extraBody) {
 		/** Replaces missing additional fields with none. */
 		public Chat {
 			extraBody = extraBody == null ? Map.of() : Map.copyOf(extraBody);

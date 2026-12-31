@@ -64,8 +64,6 @@ spring:
       chat:
         model: ${OPENAI_CHAT_MODEL:google/gemma-4-26B-A4B-it}
         temperature: ${OPENAI_CHAT_TEMPERATURE:1.0}
-        # Sends the JSON schema of the expected answer, so that the endpoint enforces it
-        enforce-answer-format: ${OPENAI_ENFORCE_ANSWER_FORMAT:true}
 
 management:
   endpoints:

@@ -20,11 +20,7 @@ public class OpenAiChatModelConfig {
 	}
 
 	@Bean
-	ChatClientBuilderCustomizer answerSchemaCustomizer(OpenAiProperties properties) {
-		return builder -> {
-			if (properties.chat().enforceAnswerFormat()) {
-				AnswerSchemaAdvisor.addTo(builder);
-			}
-		};
+	ChatClientBuilderCustomizer answerSchemaCustomizer() {
+		return AnswerSchemaAdvisor::addTo;
 	}
 }
