@@ -2,7 +2,11 @@ import { hasPresentations } from '@/core/hooks/group-features'
 import { formatDate, formatPresentationType } from '@/core/utils/format'
 import type { IThesis } from '@/thesis/requests/responses/thesis'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
-import { checkMinimumThesisState, isThesisClosed } from '@/thesis/utils/thesis'
+import {
+  canCreatePresentation,
+  checkMinimumThesisState,
+  isThesisClosed,
+} from '@/thesis/utils/thesis'
 
 const LABELS = {
   proposal: 'Proposal',
@@ -133,7 +137,7 @@ export const phasesOf = (thesis: IThesis, access: IAccess, now = new Date()): IP
   const hasPresentation =
     hasPresentations(thesis.researchGroup) &&
     reached(ThesisState.WRITING) &&
-    ((thesis.presentations ?? []).length > 0 || (access.student && !isThesisClosed(thesis)))
+    ((thesis.presentations ?? []).length > 0 || canCreatePresentation(thesis, access))
 
   return [
     ...(hasProposal ? [proposalPhase(thesis)] : []),
