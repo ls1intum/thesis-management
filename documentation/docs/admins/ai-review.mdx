@@ -44,7 +44,10 @@ What the model needs:
   task rules and the group's rules for that category. A category the group
   wrote no rules for is reviewed against the built-in task rules alone. A
   thesis can run to 120 pages.
-- **Reliable JSON output.** Every call asks for a structured answer. If an
+- **Reliable JSON output.** Every call asks for a structured answer. The server
+  sends its JSON schema as `response_format`, so an endpoint that supports this
+  only lets the model write answers in the right format. If the endpoint
+  rejects the schema (HTTP 400 or 422), the server continues without it. If an
   answer is not readable JSON, the server asks once more. If the second answer
   is not readable either, the call counts as failed. A review goes on without
   a category that failed, and keeps findings whose verification failed. It
@@ -77,12 +80,13 @@ container, and `AI_FEATURES_ENABLED` to the client container.
 
 ### Advanced settings
 
-These exist for evaluating review strategies and are not passed by the
-example compose file. Add them to the server's `environment:` list to use
-them.
+These exist for evaluating review strategies and for unusual endpoints, and
+are not passed by the example compose file. Add them to the server's
+`environment:` list to use them.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
+| `OPENAI_ENFORCE_ANSWER_FORMAT` | `true` | Sends the JSON schema of the expected answer with every call that needs a structured answer. Set it to `false` if the endpoint has problems with schemas but does not reject them. |
 | `AI_REVIEWER` | `category-fan-out` | `category-fan-out` runs one call per category concurrently, then merges. `agentic` lets one agent decide which tools to call and how deep to go. `single-prompt` checks everything in one call. |
 | `AI_AGENT_MAX_TURNS` | `40` | Upper limit on model turns for `agentic`. |
 | `AI_VERIFY_FINDINGS` | `true` | Re-checks each category's findings before merging. Drops findings that quote text not in the document, or that enforce a rule found in neither the category's built-in task rules nor the group's guidelines. One extra call per category with findings. |

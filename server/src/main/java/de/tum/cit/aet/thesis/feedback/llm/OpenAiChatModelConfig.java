@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.feedback.llm;
 
 import de.tum.cit.aet.thesis.feedback.config.AIFeaturesEnabled;
+import org.springframework.ai.chat.client.ChatClientBuilderCustomizer;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
@@ -16,5 +17,14 @@ public class OpenAiChatModelConfig {
 	@Bean
 	ChatModel openAiChatModel(OpenAiProperties properties) {
 		return new OpenAiCompatibleChatModel(properties);
+	}
+
+	@Bean
+	ChatClientBuilderCustomizer answerSchemaCustomizer(OpenAiProperties properties) {
+		return builder -> {
+			if (properties.chat().enforceAnswerFormat()) {
+				AnswerSchemaAdvisor.addTo(builder);
+			}
+		};
 	}
 }

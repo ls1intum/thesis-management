@@ -2,8 +2,11 @@ package de.tum.cit.aet.thesis.feedback.llm;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.absent;
+import static com.github.tomakehurst.wiremock.client.WireMock.containing;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalToJson;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
+import static com.github.tomakehurst.wiremock.client.WireMock.notMatching;
 import static com.github.tomakehurst.wiremock.client.WireMock.okJson;
 import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
@@ -14,6 +17,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import com.github.tomakehurst.wiremock.WireMockServer;
 import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
 import com.github.tomakehurst.wiremock.http.Fault;
+import de.tum.cit.aet.thesis.feedback.config.LenientOutputConverter;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -53,6 +57,8 @@ class OpenAiCompatibleChatModelTest {
 
 	private record PageRequest(Integer number) { }
 
+	private record Greeting(String text) { }
+
 	@BeforeEach
 	void startServer() {
 		server = new WireMockServer(WireMockConfiguration.options().dynamicPort());
@@ -66,7 +72,7 @@ class OpenAiCompatibleChatModelTest {
 
 	private ChatClient client(String basePath, Duration timeout) {
 		OpenAiProperties properties = new OpenAiProperties(server.baseUrl() + basePath, "secret", timeout,
-				new OpenAiProperties.Chat("google/gemma", 1.0, null, null, null, null, null));
+				new OpenAiProperties.Chat("google/gemma", 1.0, null, null, null, null, null, true));
 		return ChatClient.create(new OpenAiCompatibleChatModel(properties, Duration.ofMillis(4)));
 	}
 
@@ -252,6 +258,73 @@ class OpenAiCompatibleChatModelTest {
 				{"max_tokens": 500, "top_p": 0.5, "messages": [{"role": "user", "content": "configured"}]}""", true, true)));
 		server.verify(1, postRequestedFor(urlEqualTo(PATH)).withRequestBody(equalToJson("""
 				{"max_tokens": 20, "top_p": 0.9, "messages": [{"role": "user", "content": "own"}]}""", true, true)));
+	}
+
+	private static final String GREETING = """
+			{"choices": [{"finish_reason": "stop", "message": {"content": "{\\"text\\": \\"Hello\\"}"}}]}""";
+
+	private static String greeting(ChatClient client) {
+		return client.prompt().user("Greet").call().entity(LenientOutputConverter.forType(Greeting.class)).text();
+	}
+
+	@Test
+	void sendsTheAnswerFormatAsSchemaAndInThePrompt() {
+		server.stubFor(post(PATH).willReturn(okJson(GREETING)));
+
+		application(true).run(context ->
+				assertThat(greeting(context.getBean(ChatClient.Builder.class).build())).isEqualTo("Hello"));
+
+		server.verify(1, postRequestedFor(urlEqualTo(PATH))
+				.withRequestBody(matchingJsonPath("$.response_format", equalToJson("""
+						{"type": "json_schema", "json_schema": {"name": "answer", "strict": true, "schema": {
+						"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object",
+						"properties": {"text": {"type": "string"}}, "required": ["text"], "additionalProperties": false}}}""")))
+				.withRequestBody(matchingJsonPath("$.messages[0].content", containing("Greet")))
+				.withRequestBody(matchingJsonPath("$.messages[0].content", containing("JSON Schema"))));
+	}
+
+	@Test
+	void sendsNoSchemaIfItIsTurnedOff() {
+		server.stubFor(post(PATH).willReturn(okJson(GREETING)));
+
+		application(true).withPropertyValues("spring.ai.openai.chat.enforce-answer-format=false").run(context ->
+				assertThat(greeting(context.getBean(ChatClient.Builder.class).build())).isEqualTo("Hello"));
+
+		server.verify(1, postRequestedFor(urlEqualTo(PATH)));
+		server.verify(1, postRequestedFor(urlEqualTo(PATH)).withRequestBody(notMatching("(?s).*response_format.*"))
+				.withRequestBody(matchingJsonPath("$.messages[0].content", containing("JSON Schema"))));
+	}
+
+	@ParameterizedTest
+	@ValueSource(ints = {400, 422})
+	void goesOnWithoutTheSchemaIfTheEndpointRejectsIt(int status) {
+		server.stubFor(post(PATH).willReturn(okJson(GREETING)));
+		server.stubFor(post(PATH).withRequestBody(matchingJsonPath("$.response_format"))
+				.willReturn(aResponse().withStatus(status)));
+
+		application(true).run(context -> {
+			ChatClient client = context.getBean(ChatClient.Builder.class).build();
+			assertThat(greeting(client)).isEqualTo("Hello");
+			assertThat(greeting(client)).isEqualTo("Hello");
+		});
+
+		// The schema is only tried once
+		server.verify(1, postRequestedFor(urlEqualTo(PATH)).withRequestBody(matchingJsonPath("$.response_format")));
+		server.verify(3, postRequestedFor(urlEqualTo(PATH)));
+	}
+
+	@Test
+	void keepsTheSchemaIfTheRequestIsRejectedForAnotherReason() {
+		answerWith(400);
+
+		application(true).run(context -> {
+			ChatClient client = context.getBean(ChatClient.Builder.class).build();
+			assertThatThrownBy(() -> greeting(client)).isInstanceOf(RestClientResponseException.class);
+			server.stubFor(post(PATH).willReturn(okJson(GREETING)));
+			assertThat(greeting(client)).isEqualTo("Hello");
+		});
+
+		server.verify(2, postRequestedFor(urlEqualTo(PATH)).withRequestBody(matchingJsonPath("$.response_format")));
 	}
 
 	@Test
