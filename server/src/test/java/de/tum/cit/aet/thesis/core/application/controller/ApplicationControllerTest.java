@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -43,6 +44,9 @@ class ApplicationControllerTest extends BaseIntegrationTest {
 	static void configureDynamicProperties(DynamicPropertyRegistry registry) {
 		configureProperties(registry);
 	}
+
+	@Autowired
+	private JdbcTemplate testJdbcTemplate;
 
 	@Autowired
 	private ApplicationRepository applicationRepository;
@@ -980,55 +984,51 @@ class ApplicationControllerTest extends BaseIntegrationTest {
 		}
 
 		@Test
-		void rejectApplication_FailedStudentRequirements_RejectsAllPending() throws Exception {
+		void rejectApplication_FailedStudentRequirements_OnlyRejectsApplicationsToTheSameGroup() throws Exception {
 			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
 			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");
-
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Deciding Group", head.universityId());
+			UUID otherGroupId = createTestResearchGroup("Other Group", createRandomTestUser(List.of("supervisor")).universityId());
 			String studentAuth = createRandomAuthentication("student");
-			// Use different topics so the same student can create multiple applications
-			UUID topicId1 = createTestTopic("Topic for App 1");
-			UUID topicId2 = createTestTopic("Topic for App 2");
+			UUID rejected = apply(studentAuth, "First topic", groupId);
+			UUID sameGroup = apply(studentAuth, "Second topic", groupId);
+			UUID otherGroup = apply(studentAuth, "Third topic", otherGroupId);
+			UUID otherStudent = apply(createRandomAuthentication("student"), "Fourth topic", groupId);
 
-			CreateApplicationPayload payload1 = new CreateApplicationPayload(
-					topicId1, null, "MASTER", Instant.now(), "Motivation 1", null,
-			true);
-			String response1 = mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
-							.header("Authorization", studentAuth)
+			String response = mockMvc.perform(MockMvcRequestBuilders.put("/v2/applications/{applicationId}/reject", rejected)
+							.header("Authorization", generateTestAuthenticationHeader(head.universityId(), List.of("supervisor")))
 							.contentType(MediaType.APPLICATION_JSON)
-							.content(objectMapper.writeValueAsString(payload1)))
+							.content(objectMapper.writeValueAsString(new RejectApplicationPayload(
+									ApplicationRejectReason.FAILED_STUDENT_REQUIREMENTS, false))))
 					.andExpect(status().isOk())
 					.andReturn().getResponse().getContentAsString();
-			UUID appId1 = UUID.fromString(objectMapper.readTree(response1).get("applicationId").asString());
 
-			CreateApplicationPayload payload2 = new CreateApplicationPayload(
-					topicId2, null, "MASTER", Instant.now(), "Motivation 2", null,
-			true);
-			String response2 = mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
+			assertThat(objectMapper.readTree(response).findValuesAsString("applicationId"))
+					.containsExactlyInAnyOrder(rejected.toString(), sameGroup.toString());
+			for (UUID id : List.of(rejected, sameGroup)) {
+				var application = applicationRepository.findById(id).orElseThrow();
+				assertThat(application.getState()).isEqualTo(ApplicationState.REJECTED);
+				assertThat(application.getRejectReason()).isEqualTo(ApplicationRejectReason.FAILED_STUDENT_REQUIREMENTS);
+			}
+			for (UUID id : List.of(otherGroup, otherStudent)) {
+				var application = applicationRepository.findById(id).orElseThrow();
+				assertThat(application.getState()).isEqualTo(ApplicationState.NOT_ASSESSED);
+				assertThat(application.getRejectReason()).isNull();
+			}
+		}
+
+		private UUID apply(String studentAuth, String title, UUID researchGroupId) throws Exception {
+			UUID topicId = createTestTopic(title);
+			testJdbcTemplate.update("UPDATE topics SET research_group_id = ? WHERE topic_id = ?", researchGroupId, topicId);
+			String response = mockMvc.perform(MockMvcRequestBuilders.post("/v2/applications")
 							.header("Authorization", studentAuth)
 							.contentType(MediaType.APPLICATION_JSON)
-							.content(objectMapper.writeValueAsString(payload2)))
+							.content(objectMapper.writeValueAsString(new CreateApplicationPayload(
+									topicId, null, "MASTER", Instant.now(), "Motivation", null, true))))
 					.andExpect(status().isOk())
 					.andReturn().getResponse().getContentAsString();
-			UUID appId2 = UUID.fromString(objectMapper.readTree(response2).get("applicationId").asString());
-
-			createTestEmailTemplate("APPLICATION_REJECTED_STUDENT_REQUIREMENTS");
-
-			RejectApplicationPayload payload = new RejectApplicationPayload(
-					ApplicationRejectReason.FAILED_STUDENT_REQUIREMENTS, false
-			);
-
-			mockMvc.perform(MockMvcRequestBuilders.put("/v2/applications/{applicationId}/reject", appId1)
-							.header("Authorization", createRandomAdminAuthentication())
-							.contentType(MediaType.APPLICATION_JSON)
-							.content(objectMapper.writeValueAsString(payload)))
-					.andExpect(status().isOk());
-
-			var app1 = applicationRepository.findById(appId1).orElseThrow();
-			var app2 = applicationRepository.findById(appId2).orElseThrow();
-			assertThat(app1.getState()).isEqualTo(ApplicationState.REJECTED);
-			assertThat(app1.getRejectReason()).isEqualTo(ApplicationRejectReason.FAILED_STUDENT_REQUIREMENTS);
-			assertThat(app2.getState()).isEqualTo(ApplicationState.REJECTED);
-			assertThat(app2.getRejectReason()).isEqualTo(ApplicationRejectReason.FAILED_STUDENT_REQUIREMENTS);
+			return UUID.fromString(objectMapper.readTree(response).get("applicationId").asString());
 		}
 
 		@Test
