@@ -1,4 +1,6 @@
 import type { RefObject } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { PlusIcon } from '@phosphor-icons/react'
 import { Button } from '@tumaet/ui-react'
 import { useApplicationsContextUpdater } from '@/core/application/providers/ApplicationsProvider/hooks'
 import type { IApplication } from '@/core/application/requests/responses/application'
@@ -8,8 +10,13 @@ import { doRequest } from '@/core/requests/request'
 import { CheckboxField } from '@/core/ui/CheckboxField'
 import { Modal, ModalBody } from '@/core/ui/Modal'
 import { RadioField } from '@/core/ui/RadioField'
+import { Stack } from '@/core/ui/Stack'
+import { TextareaField } from '@/core/ui/TextareaField'
 import { formatUser } from '@/core/utils/format'
 import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
+
+// The server accepts up to this many characters (ApplicationController).
+const MAX_MESSAGE_LENGTH = 2000
 
 interface IRejectApplicationDialogProps {
   application: IApplication
@@ -31,6 +38,22 @@ export const RejectApplicationDialog = (props: IRejectApplicationDialogProps) =>
   )
 }
 
+interface IRejectValues {
+  reason: string
+  notifyUser: boolean
+  message: string
+}
+
+/** The message is a part of the email: without an email there is none. */
+const messageOf = ({ notifyUser, message }: IRejectValues) => (notifyUser ? message.trim() : '')
+
+const validate = (values: IRejectValues) => ({
+  message:
+    messageOf(values).length > MAX_MESSAGE_LENGTH
+      ? `Use at most ${MAX_MESSAGE_LENGTH} characters.`
+      : undefined,
+})
+
 type RejectFormProps = Pick<IRejectApplicationDialogProps, 'application' | 'onClose' | 'onRejected'>
 
 const RejectForm = ({ application, onClose, onRejected }: RejectFormProps) => {
@@ -48,14 +71,32 @@ const RejectForm = ({ application, onClose, onRejected }: RejectFormProps) => {
     },
   ]
 
-  const { field, values, setValue, submitting, onSubmit } = useForm({
-    initialValues: { reason: reasons[0].value, notifyUser: true },
+  const { field, values, setValue, submitting, onSubmit } = useForm<IRejectValues>({
+    initialValues: { reason: reasons[0].value, notifyUser: true, message: '' },
+    validate,
   })
 
-  const reject = async ({ reason, notifyUser }: { reason: string; notifyUser: boolean }) => {
+  const [writesMessage, setWritesMessage] = useState(false)
+  const messageArea = useRef<HTMLDivElement>(null)
+
+  // The button that had the focus is gone
+  useEffect(() => {
+    if (writesMessage) {
+      messageArea.current?.querySelector('textarea')?.focus()
+    }
+  }, [writesMessage])
+
+  const reject = async (submitted: IRejectValues) => {
+    const { reason, notifyUser } = submitted
+    const message = messageOf(submitted)
+
     const response = await doRequest<IApplication[]>(
       `/v2/applications/${application.applicationId}/reject`,
-      { method: 'PUT', requiresAuth: true, data: { reason, notifyUser } },
+      {
+        method: 'PUT',
+        requiresAuth: true,
+        data: { reason, notifyUser, ...(message && { message }) },
+      },
     )
 
     if (!response.ok) {
@@ -76,6 +117,9 @@ const RejectForm = ({ application, onClose, onRejected }: RejectFormProps) => {
 
   return (
     <ModalBody
+      // Only a message is work that could get lost
+      unsaved={writesMessage ? messageOf(values) !== '' : undefined}
+      submitting={submitting}
       onSubmit={onSubmit(reject)}
       actions={
         <Button type='submit' severity='danger' loading={submitting}>
@@ -87,12 +131,35 @@ const RejectForm = ({ application, onClose, onRejected }: RejectFormProps) => {
         Why do you reject the application of {formatUser(application.user) || 'Unknown person'}?
       </p>
       <RadioField label='Reason' required options={reasons} {...field('reason')} />
-      <CheckboxField
-        label='Notify student'
-        hint='The student gets an email that depends on the reason.'
-        checked={values.notifyUser}
-        onChange={(notifyUser) => setValue('notifyUser', notifyUser)}
-      />
+      <Stack gap='sm'>
+        <CheckboxField
+          label='Notify student'
+          hint='The student gets an email that depends on the reason.'
+          checked={values.notifyUser}
+          onChange={(notifyUser) => setValue('notifyUser', notifyUser)}
+        />
+        {values.notifyUser && (
+          <div ref={messageArea}>
+            {writesMessage ? (
+              <TextareaField
+                label='Personal message'
+                hint='Added to the email to the student.'
+                {...field('message')}
+              />
+            ) : (
+              <Button
+                variant='text'
+                severity='secondary'
+                size='small'
+                icon={<PlusIcon />}
+                onClick={() => setWritesMessage(true)}
+              >
+                Add a personal message
+              </Button>
+            )}
+          </div>
+        )}
+      </Stack>
     </ModalBody>
   )
 }

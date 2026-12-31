@@ -45,6 +45,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Builds and sends template-based emails with recipients, placeholders, and attachments.
@@ -60,6 +62,9 @@ public class MailBuilder {
 	private final List<User> primaryRecipients;
 	private final List<User> secondaryRecipients;
 	private final List<InternetAddress> bccRecipients;
+
+	/** Block below the rendered template, already HTML; empty without a personal message. */
+	private String personalMessageHtml = "";
 
 	@Getter
 	private final String subject;
@@ -395,8 +400,33 @@ public class MailBuilder {
 		return signature == null || signature.isBlank() ? DEFAULT_SIGNATURE_HTML : signatureToHtml(signature);
 	}
 
+	/**
+	 * Adds a personal message below the content of the template, so it appears with every template. It is plain text:
+	 * it is HTML-escaped and keeps its line breaks. It is added after the template is rendered, so template
+	 * expressions in it are never evaluated.
+	 *
+	 * @param author the user who wrote the message
+	 * @param message the plain-text message; nothing is added if it is null or blank
+	 * @return this builder
+	 */
+	public MailBuilder withPersonalMessage(User author, String message) {
+		if (message != null && !message.isBlank()) {
+			String name = Stream.of(author.getFirstName(), author.getLastName())
+					.filter(part -> part != null && !part.isBlank())
+					.collect(Collectors.joining(" "));
+			String label = name.isEmpty() ? "Personal message:" : "Personal message from " + name + ":";
+			this.personalMessageHtml = "<p><strong>" + plainTextToHtml(label) + "</strong><br/>"
+					+ plainTextToHtml(message) + "</p>";
+		}
+		return this;
+	}
+
 	static String signatureToHtml(String signature) {
-		return HtmlUtils.htmlEscape(signature.strip()).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br/>");
+		return plainTextToHtml(signature);
+	}
+
+	private static String plainTextToHtml(String text) {
+		return HtmlUtils.htmlEscape(text.strip()).replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br/>");
 	}
 
 	/**
@@ -637,6 +667,7 @@ public class MailBuilder {
 
 				BodyPart messageBody = new MimeBodyPart();
 				String renderedHtml = config.getTemplateEngine().process(templateHtml, templateContext);
+				renderedHtml += personalMessageHtml;
 				// HTML-escape the client host before interpolating it into an
 				// href so a misconfigured CHAIR_URL can't break the attribute
 				// or open an HTML-injection vector in outgoing mail.

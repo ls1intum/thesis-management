@@ -269,8 +269,10 @@ public class MailingService {
 	 *
 	 * @param application the rejected application
 	 * @param reason the reason for rejection
+	 * @param reviewer the user who rejected the application
+	 * @param message personal message of the reviewer in plain text, or null
 	 */
-	public void sendApplicationRejectionEmail(Application application, ApplicationRejectReason reason) {
+	public void sendApplicationRejectionEmail(Application application, ApplicationRejectReason reason, User reviewer, String message) {
 		EmailTemplate emailTemplate = loadTemplate(
 				application.getResearchGroup().getId(),
 				reason.getTemplateCase(),
@@ -281,6 +283,7 @@ public class MailingService {
 				.addPrimaryRecipient(application.getUser())
 				.addDefaultBccRecipients(application.getResearchGroup().getHead().getEmail())
 				.fillApplicationPlaceholders(application)
+				.withPersonalMessage(reviewer, message)
 				.send(mailDelivery, uploadService);
 	}
 

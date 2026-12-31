@@ -397,9 +397,8 @@ public class ApplicationService {
 	}
 
 	/**
-	 * Rejects an application, and for {@code FAILED_STUDENT_REQUIREMENTS} all other unassessed applications of the
-	 * applicant. Every application is saved on its own and only unassessed ones are touched, so repeating a rejection
-	 * after a failure completes it.
+	 * Rejects an application without a personal message, see
+	 * {@link #reject(User, Application, ApplicationRejectReason, boolean, boolean, String)}.
 	 *
 	 * @param reviewingUser the user rejecting the application
 	 * @param application the application to reject
@@ -410,6 +409,24 @@ public class ApplicationService {
 	 */
 	public List<Application> reject(User reviewingUser, Application application,
 			ApplicationRejectReason reason, boolean notifyUser, boolean authenticated) {
+		return reject(reviewingUser, application, reason, notifyUser, authenticated, null);
+	}
+
+	/**
+	 * Rejects an application, and for {@code FAILED_STUDENT_REQUIREMENTS} all other unassessed applications of the
+	 * applicant. Every application is saved on its own and only unassessed ones are touched, so repeating a rejection
+	 * after a failure completes it.
+	 *
+	 * @param reviewingUser the user rejecting the application
+	 * @param application the application to reject
+	 * @param reason the reason for the rejection
+	 * @param notifyUser whether the applicant is notified
+	 * @param authenticated whether the caller's access to the research group is checked; {@code false} for automatic rejections
+	 * @param message personal message of the reviewing user, or null; it is only added to the email and never stored
+	 * @return the rejected applications
+	 */
+	public List<Application> reject(User reviewingUser, Application application,
+			ApplicationRejectReason reason, boolean notifyUser, boolean authenticated, String message) {
 		// if auto is provided and true, skip access check (used for automatic rejects)
 		if (authenticated) {
 			currentUserProvider().assertCanAccessResearchGroup(application.getResearchGroup());
@@ -443,7 +460,7 @@ public class ApplicationService {
 		}
 
 		if (notifyUser) {
-			mailingService.sendApplicationRejectionEmail(application, reason);
+			mailingService.sendApplicationRejectionEmail(application, reason, reviewingUser, message);
 		}
 
 		result.add(applicationRepository.save(application));

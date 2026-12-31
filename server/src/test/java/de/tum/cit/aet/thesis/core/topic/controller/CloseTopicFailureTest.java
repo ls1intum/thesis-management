@@ -89,7 +89,7 @@ class CloseTopicFailureTest extends BaseIntegrationTest {
 				throw new DataIntegrityViolationException("simulated failure");
 			}
 			return invocation.callRealMethod();
-		}).when(mailingService).sendApplicationRejectionEmail(any(), any());
+		}).when(mailingService).sendApplicationRejectionEmail(any(), any(), any(), any());
 
 		assertThat(closeTopic(topicId)).isNotEqualTo(200);
 
