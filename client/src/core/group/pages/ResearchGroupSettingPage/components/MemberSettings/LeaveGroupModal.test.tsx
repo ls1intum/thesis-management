@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import { render, screen, userEvent, within } from '@/../test/render'
 import type { ApiResponse } from '@/core/requests/request'
-import DeleteMemberModal from './DeleteMemberModal'
+import { LeaveGroupModal } from './LeaveGroupModal'
 
 const doRequest = vi.hoisted(() => vi.fn())
 
@@ -22,16 +22,25 @@ const works = (kind: string, count: number) =>
     title: `Title of ${kind} ${index + 1}`,
   }))
 
-const onConfirm = vi.fn(() => Promise.resolve())
+const SUCCESSORS = [
+  { username: 'hopper', name: 'Grace Hopper', isExaminer: true },
+  { username: 'turing', name: 'Alan Turing', isExaminer: false },
+]
+
+const onConfirm = vi.fn(() => Promise.resolve(true))
+const onClose = vi.fn()
 
 const renderModal = (opened = true) =>
   render(
     <MemoryRouter>
-      <DeleteMemberModal
+      <LeaveGroupModal
+        title='Remove member'
+        question='Ada Lovelace leaves the research group.'
+        successors={SUCCESSORS}
         name='Ada Lovelace'
         openWorkPath='/v2/research-groups/group-1/members/user-1/open-work'
         opened={opened}
-        onClose={vi.fn()}
+        onClose={onClose}
         onConfirm={onConfirm}
       />
     </MemoryRouter>,
@@ -39,13 +48,21 @@ const renderModal = (opened = true) =>
 
 const expectRemovable = async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Remove member' }))
-  expect(onConfirm).toHaveBeenCalledOnce()
+  expect(onConfirm).toHaveBeenCalledExactlyOnceWith({ examiner: null, supervisor: null })
+  expect(onClose).toHaveBeenCalledOnce()
 }
 
-describe('DeleteMemberModal', () => {
+/** The names that a field offers. */
+const choicesOf = async (label: string) => {
+  await userEvent.click(screen.getByRole('combobox', { name: label }))
+  return (await screen.findAllByRole('option')).map((option) => option.textContent)
+}
+
+describe('LeaveGroupModal', () => {
   beforeEach(() => {
     doRequest.mockReset()
     onConfirm.mockClear()
+    onClose.mockClear()
   })
 
   test('links the open topics and theses of the member', () => {
@@ -77,12 +94,51 @@ describe('DeleteMemberModal', () => {
     expect(screen.queryByRole('list', { name: 'Open topics' })).not.toBeInTheDocument()
   })
 
-  test('counts private theses that cannot be opened', () => {
+  test('counts theses that cannot be opened', () => {
     answerWith({ ok: true, data: { hiddenTheses: 1 } })
     renderModal()
 
     expect(screen.getByText(/stay assigned to Ada Lovelace/)).toBeVisible()
-    expect(screen.getByText('1 private thesis that you cannot open')).toBeVisible()
+    expect(screen.getByText('1 thesis that you cannot open or hand over')).toBeVisible()
+    expect(screen.queryByText(/unless you choose/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+  })
+
+  test('hands over to the people who were chosen', async () => {
+    answerWith({
+      ok: true,
+      data: { theses: works('thesis', 1), roles: ['EXAMINER', 'SUPERVISOR'] },
+    })
+    renderModal()
+
+    expect(screen.getByText(/unless you choose who takes them over/)).toBeVisible()
+    // Only examiners can examine
+    expect(await choicesOf('New examiner')).toEqual([expect.stringContaining('Grace Hopper')])
+    await userEvent.click(screen.getByRole('option', { name: /Grace Hopper/ }))
+    expect(await choicesOf('New supervisor')).toHaveLength(2)
+    await userEvent.click(screen.getByRole('option', { name: /Alan Turing/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Remove member' }))
+
+    expect(onConfirm).toHaveBeenCalledExactlyOnceWith({ examiner: 'hopper', supervisor: 'turing' })
+  })
+
+  test('asks only for the roles that the member has', () => {
+    answerWith({ ok: true, data: { topics: works('topic', 1), roles: ['SUPERVISOR'] } })
+    renderModal()
+
+    expect(screen.getByRole('combobox', { name: 'New supervisor' })).toBeVisible()
+    expect(screen.queryByRole('combobox', { name: 'New examiner' })).not.toBeInTheDocument()
+  })
+
+  test('stays open when it failed', async () => {
+    answerWith({ ok: true, data: {} })
+    onConfirm.mockResolvedValueOnce(false)
+    renderModal()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Remove member' }))
+
+    expect(onConfirm).toHaveBeenCalledOnce()
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   test('says so when there is no open work', () => {

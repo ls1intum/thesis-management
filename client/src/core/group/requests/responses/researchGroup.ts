@@ -35,6 +35,8 @@ export interface IOpenWorkItem {
 export interface IMemberOpenWork {
   topics?: IOpenWorkItem[]
   theses?: IOpenWorkItem[]
-  /** Number of further theses that are private, so that the person who asks cannot open them. */
+  /** Number of further theses that the person who asks cannot open. */
   hiddenTheses?: number
+  /** What the member does in the listed topics and theses. */
+  roles?: ('EXAMINER' | 'SUPERVISOR')[]
 }

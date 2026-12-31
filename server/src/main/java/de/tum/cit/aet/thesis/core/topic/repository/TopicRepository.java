@@ -1,6 +1,5 @@
 package de.tum.cit.aet.thesis.core.topic.repository;
 
-import de.tum.cit.aet.thesis.core.group.dto.OpenWorkItemDto;
 import de.tum.cit.aet.thesis.core.topic.entity.Topic;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -102,27 +101,6 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
 	List<Topic> findPublishedTopics(
 			@Param("researchGroupId") UUID researchGroupId
 	);
-
-	/**
-	 * Reads the topics of a research group that a user examines or supervises and that are not closed. Drafts, paused
-	 * and expired topics are included, because somebody still has to take care of them.
-	 *
-	 * @param userId the ID of the examiner or supervisor
-	 * @param researchGroupId the ID of the research group
-	 * @return the topics, ordered by their creation
-	 */
-	@Query("""
-			SELECT new de.tum.cit.aet.thesis.core.group.dto.OpenWorkItemDto(t.id, t.title)
-			FROM Topic t
-			WHERE t.researchGroup.id = :researchGroupId
-			AND t.closedAt IS NULL
-			AND EXISTS (
-				SELECT 1 FROM TopicRole r
-				WHERE r.topic = t AND r.id.userId = :userId AND r.id.role IN ('EXAMINER', 'SUPERVISOR')
-			)
-			ORDER BY t.createdAt, t.id
-			""")
-	List<OpenWorkItemDto> findOpenWork(@Param("userId") UUID userId, @Param("researchGroupId") UUID researchGroupId);
 
 	/**
 	 * Sets when applications for an open topic were paused and when they resume. Only these columns are written,

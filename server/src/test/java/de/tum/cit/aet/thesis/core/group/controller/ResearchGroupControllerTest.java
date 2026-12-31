@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import de.tum.cit.aet.thesis.core.application.controller.payload.CreateApplicationPayload;
 import de.tum.cit.aet.thesis.core.group.controller.payload.CreateResearchGroupPayload;
+import de.tum.cit.aet.thesis.core.group.controller.payload.WorkSuccessorsPayload;
 import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
 import de.tum.cit.aet.thesis.core.topic.controller.payload.ReplaceTopicPayload;
 import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
@@ -837,6 +838,171 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.theses").doesNotExist())
 					.andExpect(jsonPath("$.hiddenTheses").value(1));
+		}
+
+		private ResultActions removeMember(String authorization, String examiner, String supervisor) throws Exception {
+			return mockMvc.perform(MockMvcRequestBuilders.put("/v2/research-groups/{id}/remove/{userId}", groupId, member.userId())
+					.header("Authorization", authorization)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content(objectMapper.writeValueAsString(new WorkSuccessorsPayload(examiner, supervisor))));
+		}
+
+		private ResultActions changeHead(String authorization, TestUser newHead, WorkSuccessorsPayload successors) throws Exception {
+			return mockMvc.perform(MockMvcRequestBuilders.put("/v2/research-groups/{id}", groupId)
+					.header("Authorization", authorization)
+					.contentType(MediaType.APPLICATION_JSON)
+					.content(objectMapper.writeValueAsString(new CreateResearchGroupPayload(newHead.universityId(),
+							"New head " + UUID.randomUUID(), UUID.randomUUID().toString(), null, null, null, null, null, successors))));
+		}
+
+		private TestUser addSupervisor() throws Exception {
+			TestUser user = createRandomTestUser(List.of("student"));
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/research-groups/{id}/assign/{username}", groupId, user.universityId())
+							.header("Authorization", createRandomAdminAuthentication()))
+					.andExpect(status().isOk());
+			return user;
+		}
+
+		/** The holders of the staff roles in their order, such as "EXAMINER:id". */
+		private List<String> staffOf(String table, String idColumn, UUID id) {
+			return testJdbcTemplate.queryForList("SELECT role || ':' || user_id FROM " + table + " WHERE " + idColumn
+					+ " = ? AND role <> 'STUDENT' ORDER BY role, position", String.class, id);
+		}
+
+		private List<String> staffOfTopic(UUID topicId) {
+			return staffOf("topic_roles", "topic_id", topicId);
+		}
+
+		private List<String> staffOfThesis(UUID thesisId) {
+			return staffOf("thesis_roles", "thesis_id", thesisId);
+		}
+
+		private boolean isMember(TestUser user) {
+			return Boolean.TRUE.equals(testJdbcTemplate.queryForObject(
+					"SELECT research_group_id IS NOT NULL FROM users WHERE user_id = ?", Boolean.class, user.userId()));
+		}
+
+		@Test
+		void getOpenWork_NamesTheRolesOfTheListedWork() throws Exception {
+			createTopic("Supervised topic", head, member, false);
+			getOpenWork(authenticationOfHead()).andExpect(jsonPath("$.roles", contains("SUPERVISOR")));
+
+			createThesis("Examined thesis", createRandomTestUser(List.of("student")), member, head);
+			getOpenWork(authenticationOfHead()).andExpect(jsonPath("$.roles", containsInAnyOrder("SUPERVISOR", "EXAMINER")));
+		}
+
+		@Test
+		void removeMember_HandsOverOpenWorkToTheSuccessors() throws Exception {
+			TestUser colleague = addSupervisor();
+			TestUser student = createRandomTestUser(List.of("student"));
+			UUID topic = createTopic("Topic with both roles", member, member, false);
+			UUID thesis = createThesis("Thesis with both roles", student, member, member);
+			UUID alreadyExaminedByHead = createThesis("Thesis of the head", student, head, member);
+			UUID finished = createThesis("Finished thesis", student, member, member);
+			testJdbcTemplate.update("UPDATE theses SET state = 'FINISHED' WHERE thesis_id = ?", finished);
+			UUID closed = createTopic("Closed topic", member, member, false);
+			testJdbcTemplate.update("UPDATE topics SET closed_at = now() WHERE topic_id = ?", closed);
+
+			removeMember(authenticationOfHead(), head.universityId(), colleague.universityId()).andExpect(status().isOk());
+
+			List<String> successors = List.of("EXAMINER:" + head.userId(), "SUPERVISOR:" + colleague.userId());
+			List<String> unchanged = List.of("EXAMINER:" + member.userId(), "SUPERVISOR:" + member.userId());
+			assertThat(staffOfTopic(topic)).isEqualTo(successors);
+			assertThat(staffOfThesis(thesis)).isEqualTo(successors);
+			assertThat(staffOfThesis(alreadyExaminedByHead)).isEqualTo(successors);
+			assertThat(staffOfThesis(finished)).isEqualTo(unchanged);
+			assertThat(staffOfTopic(closed)).isEqualTo(unchanged);
+			assertThat(testJdbcTemplate.queryForObject("SELECT count(*) FROM thesis_roles WHERE thesis_id = ? AND role = 'STUDENT'",
+					Integer.class, thesis)).isEqualTo(1);
+			assertThat(isMember(member)).isFalse();
+		}
+
+		@Test
+		void removeMember_KeepsTheRoleWithoutSuccessor() throws Exception {
+			UUID topic = createTopic("Topic with both roles", member, member, false);
+			UUID thesis = createThesis("Thesis with both roles", createRandomTestUser(List.of("student")), member, member);
+
+			removeMember(authenticationOfHead(), null, head.universityId()).andExpect(status().isOk());
+
+			List<String> expected = List.of("EXAMINER:" + member.userId(), "SUPERVISOR:" + head.userId());
+			assertThat(staffOfTopic(topic)).isEqualTo(expected);
+			assertThat(staffOfThesis(thesis)).isEqualTo(expected);
+		}
+
+		@Test
+		void removeMember_SuccessorWhoAlreadyHasTheRole_HoldsItOnce() throws Exception {
+			UUID topic = createTopic("Topic", head, member, false);
+			testJdbcTemplate.update("INSERT INTO topic_roles (topic_id, user_id, role, position, assigned_at, assigned_by) "
+					+ "VALUES (?, ?, 'SUPERVISOR', 1, now(), ?)", topic, head.userId(), head.userId());
+			UUID thesis = createThesis("Thesis", createRandomTestUser(List.of("student")), head, member);
+			testJdbcTemplate.update("INSERT INTO thesis_roles (thesis_id, user_id, role, position, assigned_at, assigned_by) "
+					+ "VALUES (?, ?, 'SUPERVISOR', 1, now(), ?)", thesis, head.userId(), head.userId());
+
+			removeMember(authenticationOfHead(), null, head.universityId()).andExpect(status().isOk());
+
+			List<String> expected = List.of("EXAMINER:" + head.userId(), "SUPERVISOR:" + head.userId());
+			assertThat(staffOfTopic(topic)).isEqualTo(expected);
+			assertThat(staffOfThesis(thesis)).isEqualTo(expected);
+		}
+
+		@Test
+		void removeMember_UnsuitableSuccessor_ChangesNothing() throws Exception {
+			TestUser colleague = addSupervisor();
+			TestUser outsider = createRandomTestUser(List.of("supervisor", "advisor"));
+			UUID thesis = createThesis("Thesis", createRandomTestUser(List.of("student")), member, member);
+			UUID thesisOfColleague = createThesis("Thesis of the colleague", colleague, member, member);
+
+			// Not an examiner, not in the group, the member themselves, and the student of a thesis
+			removeMember(authenticationOfHead(), colleague.universityId(), null).andExpect(status().isBadRequest());
+			removeMember(authenticationOfHead(), null, outsider.universityId()).andExpect(status().isBadRequest());
+			removeMember(authenticationOfHead(), null, member.universityId()).andExpect(status().isBadRequest());
+			removeMember(authenticationOfHead(), null, colleague.universityId()).andExpect(status().isBadRequest());
+
+			List<String> unchanged = List.of("EXAMINER:" + member.userId(), "SUPERVISOR:" + member.userId());
+			assertThat(staffOfThesis(thesis)).isEqualTo(unchanged);
+			assertThat(staffOfThesis(thesisOfColleague)).isEqualTo(unchanged);
+			assertThat(isMember(member)).isTrue();
+		}
+
+		@Test
+		void removeMember_PrivateThesisThatCannotBeOpened_StaysAssigned() throws Exception {
+			UUID thesis = createThesis("Private thesis", createRandomTestUser(List.of("student")), member, member);
+			testJdbcTemplate.update("UPDATE theses SET visibility = 'PRIVATE' WHERE thesis_id = ?", thesis);
+
+			removeMember(authenticationOfHead(), head.universityId(), head.universityId()).andExpect(status().isOk());
+
+			assertThat(staffOfThesis(thesis)).containsExactly("EXAMINER:" + member.userId(), "SUPERVISOR:" + member.userId());
+		}
+
+		@Test
+		void changeHead_ByTheHead_HandsOverToTheNewHeadAndToMembers() throws Exception {
+			TestUser newHead = createRandomTestUser(List.of("student"));
+			UUID topic = createTopic("Topic of the head", head, head, false);
+			UUID thesis = createThesis("Thesis of the head", createRandomTestUser(List.of("student")), head, head);
+
+			changeHead(authenticationOfHead(), newHead, new WorkSuccessorsPayload(newHead.universityId(), member.universityId()))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.head.userId").value(newHead.userId().toString()));
+
+			List<String> expected = List.of("EXAMINER:" + newHead.userId(), "SUPERVISOR:" + member.userId());
+			assertThat(staffOfTopic(topic)).isEqualTo(expected);
+			assertThat(staffOfThesis(thesis)).isEqualTo(expected);
+			assertThat(isMember(head)).isFalse();
+			assertThat(isMember(newHead)).isTrue();
+		}
+
+		@Test
+		void changeHead_UnsuitableSuccessor_KeepsTheHead() throws Exception {
+			TestUser newHead = createRandomTestUser(List.of("student"));
+			TestUser outsider = createRandomTestUser(List.of("supervisor", "advisor"));
+
+			changeHead(authenticationOfHead(), newHead, new WorkSuccessorsPayload(outsider.universityId(), null))
+					.andExpect(status().isBadRequest());
+
+			assertThat(isMember(head)).isTrue();
+			assertThat(isMember(newHead)).isFalse();
+			assertThat(testJdbcTemplate.queryForList("SELECT \"group\" FROM user_groups WHERE user_id = ?", String.class,
+					newHead.userId())).containsExactly("student");
 		}
 
 		@Test

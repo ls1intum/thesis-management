@@ -1,18 +1,23 @@
 import { useRef, useState } from 'react'
 import { TrashIcon, UserMinusIcon, UserPlusIcon } from '@phosphor-icons/react'
 import { ActionMenu } from '@/core/ui/ActionMenu'
-import DeleteMemberModal from './DeleteMemberModal'
+import type { IWorkSuccessors } from './LeaveGroupModal'
+import { LeaveGroupModal } from './LeaveGroupModal'
+import type { ISuccessor } from './members'
 
 interface IMemberActionsProps {
   name: string
   openWorkPath: string
+  /** Who can take over the open work of the member. */
+  successors: ISuccessor[]
   isGroupAdmin: boolean
   onToggleGroupAdmin: () => void
-  onRemove: () => Promise<unknown>
+  /** Resolves with whether it worked. */
+  onRemove: (successors: IWorkSuccessors) => Promise<boolean>
 }
 
 export const MemberActions = (props: IMemberActionsProps) => {
-  const { name, openWorkPath, isGroupAdmin, onToggleGroupAdmin, onRemove } = props
+  const { name, openWorkPath, successors, isGroupAdmin, onToggleGroupAdmin, onRemove } = props
 
   const [isRemoving, setIsRemoving] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -36,9 +41,12 @@ export const MemberActions = (props: IMemberActionsProps) => {
           },
         ]}
       />
-      <DeleteMemberModal
+      <LeaveGroupModal
+        title='Remove member'
+        question={`${name} leaves the research group and loses all roles in it. You can add them again later.`}
         name={name}
         openWorkPath={openWorkPath}
+        successors={successors}
         opened={isRemoving}
         onClose={() => setIsRemoving(false)}
         onConfirm={onRemove}

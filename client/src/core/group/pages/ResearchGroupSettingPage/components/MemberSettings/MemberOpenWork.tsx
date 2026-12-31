@@ -6,16 +6,24 @@ import { Link } from 'react-router'
 import groupClasses from '@/core/group/group.module.css'
 import type { IMemberOpenWork, IOpenWorkItem } from '@/core/group/requests/responses/researchGroup'
 import { doRequest } from '@/core/requests/request'
+import { SearchSelectField } from '@/core/ui/SearchSelectField'
+import type { IWorkSuccessors } from './LeaveGroupModal'
+import type { ISuccessor } from './members'
 import classes from './MemberOpenWork.module.css'
 
 interface IMemberOpenWorkProps {
   name: string
   /** Address the open work is loaded from. */
   path: string
+  /** Who can take over. */
+  successors: ISuccessor[]
+  chosen: IWorkSuccessors
+  onChoose: (chosen: IWorkSuccessors) => void
 }
 
-/** The open topics and theses that a member is responsible for, before they leave the group. */
-export const MemberOpenWork = ({ name, path }: IMemberOpenWorkProps) => {
+/** The open topics and theses of a person who leaves the group, and the choice of who takes them over. */
+export const MemberOpenWork = (props: IMemberOpenWorkProps) => {
+  const { name, path, successors, chosen, onChoose } = props
   const [work, setWork] = useState<IMemberOpenWork | 'failed'>()
 
   useEffect(
@@ -42,7 +50,7 @@ export const MemberOpenWork = ({ name, path }: IMemberOpenWorkProps) => {
     )
   }
 
-  const { topics = [], theses = [], hiddenTheses = 0 } = work
+  const { topics = [], theses = [], hiddenTheses = 0, roles = [] } = work
 
   if (topics.length + theses.length + hiddenTheses === 0) {
     return <p role='status'>They have no open topics or theses in this group.</p>
@@ -51,10 +59,27 @@ export const MemberOpenWork = ({ name, path }: IMemberOpenWorkProps) => {
   return (
     <>
       <Message severity='warn' icon={<WarningCircleIcon />}>
-        The open topics and theses below stay assigned to {name}. If somebody else should take over,
-        change that before the removal: topics under “Manage topics”, theses through one of their
-        examiners or supervisors.
+        The open topics and theses below stay assigned to {name}
+        {roles.length > 0 && ', unless you choose who takes them over'}.
       </Message>
+      {roles.includes('EXAMINER') && (
+        <SuccessorField
+          label='New examiner'
+          hint={`Otherwise, ${name} stays the examiner.`}
+          successors={successors.filter(({ isExaminer }) => isExaminer)}
+          value={chosen.examiner}
+          onChange={(examiner) => onChoose({ ...chosen, examiner })}
+        />
+      )}
+      {roles.includes('SUPERVISOR') && (
+        <SuccessorField
+          label='New supervisor'
+          hint={`Otherwise, ${name} stays the supervisor.`}
+          successors={successors}
+          value={chosen.supervisor}
+          onChange={(supervisor) => onChoose({ ...chosen, supervisor })}
+        />
+      )}
       <OpenWorkList label='Open topics' count={topics.length} items={topics} linkTo='/topics' />
       <OpenWorkList
         label='Open theses'
@@ -64,13 +89,34 @@ export const MemberOpenWork = ({ name, path }: IMemberOpenWorkProps) => {
       >
         {hiddenTheses > 0 && (
           <li>
-            {hiddenTheses} private {hiddenTheses === 1 ? 'thesis' : 'theses'} that you cannot open
+            {hiddenTheses} {hiddenTheses === 1 ? 'thesis' : 'theses'} that you cannot open or hand
+            over
           </li>
         )}
       </OpenWorkList>
     </>
   )
 }
+
+interface ISuccessorFieldProps {
+  label: string
+  hint: string
+  successors: ISuccessor[]
+  value: string | null
+  onChange: (username: string | null) => void
+}
+
+const SuccessorField = ({ successors, ...field }: ISuccessorFieldProps) => (
+  <SearchSelectField
+    {...field}
+    placeholder='Choose a member of the group'
+    options={successors.map(({ username, name }) => ({
+      value: username,
+      label: name,
+      description: username,
+    }))}
+  />
+)
 
 interface IOpenWorkListProps {
   label: string

@@ -4,6 +4,7 @@ import de.tum.cit.aet.thesis.core.application.dto.ApplicationLimitDto;
 import de.tum.cit.aet.thesis.core.application.service.ApplicationLimitService;
 import de.tum.cit.aet.thesis.core.dto.PaginationDto;
 import de.tum.cit.aet.thesis.core.group.controller.payload.CreateResearchGroupPayload;
+import de.tum.cit.aet.thesis.core.group.controller.payload.WorkSuccessorsPayload;
 import de.tum.cit.aet.thesis.core.group.dto.LightResearchGroupDto;
 import de.tum.cit.aet.thesis.core.group.dto.MemberOpenWorkDto;
 import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupDto;
@@ -291,7 +292,8 @@ public ResponseEntity<ResearchGroupDto> updateResearchGroup(
 		payload.websiteUrl(),
 		payload.campus(),
 		organization.school(),
-		organization.department()
+		organization.department(),
+		payload.successors()
 	);
 
 	return ResponseEntity.ok(ResearchGroupDto.fromResearchGroupEntity(researchGroup));
@@ -354,15 +356,17 @@ public ResponseEntity<LightUserDto> assignUserToResearchGroup(
 	 *
 	 * @param researchGroupId the unique identifier of the research group
 	 * @param userId the unique identifier of the user to remove
+	 * @param successors who takes over the open topics and theses; without them, they stay assigned to the user
 	 * @return the removed user details
 	 */
 	@PutMapping("/{researchGroupId}/remove/{userId}")
 	@PreAuthorize("hasAnyRole('admin', 'group-admin')")
 	public ResponseEntity<LightUserDto> removeUserFromResearchGroup(
 		@PathVariable("researchGroupId") UUID researchGroupId,
-		@PathVariable("userId") UUID userId
+		@PathVariable("userId") UUID userId,
+		@RequestBody(required = false) WorkSuccessorsPayload successors
 	) {
-		User user = researchGroupService.removeUserFromResearchGroup(userId, researchGroupId);
+		User user = researchGroupService.removeUserFromResearchGroup(userId, researchGroupId, successors);
 
 		//User can be removed no matter if they have open topic/thesis or not
 		return ResponseEntity.ok(LightUserDto.fromUserEntity(user));

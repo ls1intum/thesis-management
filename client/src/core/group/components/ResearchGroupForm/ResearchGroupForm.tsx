@@ -8,14 +8,17 @@ import { toPayload, useResearchGroupForm, valuesOf } from './useResearchGroupFor
 interface IResearchGroupFormProps {
   group: Partial<IResearchGroup>
   /** Resolves with the group that the server stored, or without one if that failed. */
-  onSubmit: (payload: IResearchGroupPayload) => Promise<IResearchGroup | undefined>
+  onSubmit: (
+    payload: IResearchGroupPayload,
+    headName: string,
+  ) => Promise<IResearchGroup | undefined>
 }
 
 /** Changes the data of a research group. */
 const ResearchGroupForm = ({ group, onSubmit }: IResearchGroupFormProps) => {
   const form = useResearchGroupForm(group)
   const formProps = useSaveBar(form, async (values) => {
-    const saved = await onSubmit(toPayload(values))
+    const saved = await onSubmit(toPayload(values), values.head?.name ?? '')
     if (saved) {
       // The stored group stays the same when somebody chose its current head again
       form.reset(valuesOf(saved))
