@@ -5,13 +5,14 @@ import DeleteMemberModal from './DeleteMemberModal'
 
 interface IMemberActionsProps {
   name: string
+  openWorkPath: string
   isGroupAdmin: boolean
   onToggleGroupAdmin: () => void
   onRemove: () => Promise<unknown>
 }
 
 export const MemberActions = (props: IMemberActionsProps) => {
-  const { name, isGroupAdmin, onToggleGroupAdmin, onRemove } = props
+  const { name, openWorkPath, isGroupAdmin, onToggleGroupAdmin, onRemove } = props
 
   const [isRemoving, setIsRemoving] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
@@ -37,6 +38,7 @@ export const MemberActions = (props: IMemberActionsProps) => {
       />
       <DeleteMemberModal
         name={name}
+        openWorkPath={openWorkPath}
         opened={isRemoving}
         onClose={() => setIsRemoving(false)}
         onConfirm={onRemove}

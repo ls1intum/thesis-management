@@ -1,11 +1,13 @@
 import type { RefObject } from 'react'
 import { useId, useState } from 'react'
-import { WarningCircleIcon } from '@phosphor-icons/react'
-import { Button, Message } from '@tumaet/ui-react'
+import { Button } from '@tumaet/ui-react'
 import { Modal, ModalBody } from '@/core/ui/Modal'
+import { MemberOpenWork } from './MemberOpenWork'
 
 interface IDeleteMemberModalProps {
   name: string
+  /** Address that the open topics and theses of the member are loaded from. */
+  openWorkPath: string
   opened: boolean
   onClose: () => void
   onConfirm: () => Promise<unknown>
@@ -13,7 +15,7 @@ interface IDeleteMemberModalProps {
 }
 
 const DeleteMemberModal = (props: IDeleteMemberModalProps) => {
-  const { name, opened, onClose, onConfirm, finalFocus } = props
+  const { name, openWorkPath, opened, onClose, onConfirm, finalFocus } = props
 
   const questionId = useId()
   const [removing, setRemoving] = useState(false)
@@ -48,9 +50,7 @@ const DeleteMemberModal = (props: IDeleteMemberModalProps) => {
         <p id={questionId}>
           {name} leaves the research group and loses all roles in it. You can add them again later.
         </p>
-        <Message severity='warn' icon={<WarningCircleIcon />}>
-          They might still have open theses and topics. Make sure that somebody takes care of them.
-        </Message>
+        <MemberOpenWork name={name} path={openWorkPath} />
       </ModalBody>
     </Modal>
   )

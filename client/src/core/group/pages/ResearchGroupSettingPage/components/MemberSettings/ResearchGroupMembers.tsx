@@ -190,6 +190,7 @@ const ResearchGroupMembers = ({ group }: { group: IResearchGroup }) => {
               member.userId !== headId && (
                 <MemberActions
                   name={nameOf(member)}
+                  openWorkPath={`${path}/members/${member.userId}/open-work`}
                   isGroupAdmin={isGroupAdmin(member)}
                   onToggleGroupAdmin={() => void toggleGroupAdmin(member)}
                   onRemove={() => remove(member)}

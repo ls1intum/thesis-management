@@ -1,5 +1,6 @@
 package de.tum.cit.aet.thesis.thesis.repository;
 
+import de.tum.cit.aet.thesis.core.group.dto.OpenWorkItemDto;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisState;
 import de.tum.cit.aet.thesis.thesis.constants.ThesisVisibility;
@@ -111,6 +112,56 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 			@Param("userId") UUID userId,
 			@Param("researchGroupId") UUID researchGroupId
 	);
+
+	/**
+	 * Reads the unfinished theses of a research group that a user examines or supervises, without the private ones that
+	 * the reader has no role in.
+	 *
+	 * @param userId the ID of the examiner or supervisor
+	 * @param researchGroupId the ID of the research group
+	 * @param readerId the ID of the user who reads the list, or {@code null} for one who may see private theses
+	 * @return the theses, ordered by their creation
+	 */
+	@Query("""
+			SELECT new de.tum.cit.aet.thesis.core.group.dto.OpenWorkItemDto(t.id, t.title)
+			FROM Thesis t
+			WHERE t.researchGroup.id = :researchGroupId
+			AND t.state NOT IN ('FINISHED', 'DROPPED_OUT')
+			AND EXISTS (
+				SELECT 1 FROM ThesisRole r
+				WHERE r.thesis = t AND r.id.userId = :userId AND r.id.role IN ('EXAMINER', 'SUPERVISOR')
+			)
+			AND (
+				:readerId IS NULL
+				OR t.visibility != 'PRIVATE'
+				OR EXISTS (SELECT 1 FROM ThesisRole own WHERE own.thesis = t AND own.id.userId = :readerId)
+			)
+			ORDER BY t.createdAt, t.id
+			""")
+	List<OpenWorkItemDto> findOpenWork(
+			@Param("userId") UUID userId,
+			@Param("researchGroupId") UUID researchGroupId,
+			@Param("readerId") UUID readerId
+	);
+
+	/**
+	 * Counts the unfinished theses of a research group that a user examines or supervises, including private ones.
+	 *
+	 * @param userId the ID of the examiner or supervisor
+	 * @param researchGroupId the ID of the research group
+	 * @return the number of theses
+	 */
+	@Query("""
+			SELECT COUNT(t)
+			FROM Thesis t
+			WHERE t.researchGroup.id = :researchGroupId
+			AND t.state NOT IN ('FINISHED', 'DROPPED_OUT')
+			AND EXISTS (
+				SELECT 1 FROM ThesisRole r
+				WHERE r.thesis = t AND r.id.userId = :userId AND r.id.role IN ('EXAMINER', 'SUPERVISOR')
+			)
+			""")
+	long countOpenWork(@Param("userId") UUID userId, @Param("researchGroupId") UUID researchGroupId);
 
 	/**
 	 * Reads the names of the students of several theses in one statement, without loading users or theses as entities.

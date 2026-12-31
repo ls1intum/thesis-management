@@ -111,7 +111,8 @@ test.describe('Research Group Management - Members', () => {
     await page.getByRole('menuitem', { name: 'Remove from group' }).click()
 
     const question = page.getByRole('alertdialog', { name: 'Remove member' })
-    await expect(question.getByText(/open theses and topics/)).toBeVisible()
+    await expect(question.getByText(/stay assigned to Supervisor User/)).toBeVisible()
+    await expect(question.getByRole('list', { name: 'Open theses' })).toBeVisible()
     await question.getByRole('button', { name: 'Close' }).click()
     await expect(question).toBeHidden()
     await expect(supervisor).toBeVisible()

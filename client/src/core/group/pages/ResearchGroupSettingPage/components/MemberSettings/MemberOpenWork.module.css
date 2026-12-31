@@ -1,0 +1,13 @@
+@layer app {
+  .label {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .list {
+    margin: 0.25rem 0 0;
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+    overflow-wrap: anywhere;
+  }
+}

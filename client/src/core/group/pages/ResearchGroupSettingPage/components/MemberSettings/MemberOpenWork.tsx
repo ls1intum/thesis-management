@@ -1,0 +1,105 @@
+import type { ReactNode } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { WarningCircleIcon } from '@phosphor-icons/react'
+import { Message } from '@tumaet/ui-react'
+import { Link } from 'react-router'
+import groupClasses from '@/core/group/group.module.css'
+import type { IMemberOpenWork, IOpenWorkItem } from '@/core/group/requests/responses/researchGroup'
+import { doRequest } from '@/core/requests/request'
+import classes from './MemberOpenWork.module.css'
+
+const MAX_SHOWN = 5
+
+interface IMemberOpenWorkProps {
+  name: string
+  /** Address the open work is loaded from. */
+  path: string
+}
+
+/** The open topics and theses that a member is responsible for, before they leave the group. */
+export const MemberOpenWork = ({ name, path }: IMemberOpenWorkProps) => {
+  const [work, setWork] = useState<IMemberOpenWork | 'failed'>()
+
+  useEffect(
+    () =>
+      doRequest<IMemberOpenWork>(path, { method: 'GET', requiresAuth: true }, (response) =>
+        setWork(response.ok ? response.data : 'failed'),
+      ),
+    [path],
+  )
+
+  if (!work) {
+    return (
+      <p role='status' className={groupClasses.hint}>
+        Looking for open topics and theses…
+      </p>
+    )
+  }
+
+  if (work === 'failed') {
+    return (
+      <Message severity='warn' icon={<WarningCircleIcon />}>
+        They might still have open theses and topics. Make sure that somebody takes care of them.
+      </Message>
+    )
+  }
+
+  const { topics = [], theses = [], hiddenTheses = 0 } = work
+
+  if (topics.length + theses.length + hiddenTheses === 0) {
+    return <p>They have no open topics or theses in this group.</p>
+  }
+
+  return (
+    <>
+      <Message severity='warn' icon={<WarningCircleIcon />}>
+        The open topics and theses below stay assigned to {name}, unless somebody changes that
+        there.
+      </Message>
+      <OpenWorkList label='Open topics' items={topics} linkTo='/topics' />
+      <OpenWorkList label='Open theses' items={theses} linkTo='/theses'>
+        {hiddenTheses > 0 && (
+          <li>
+            {hiddenTheses} private {hiddenTheses === 1 ? 'thesis' : 'theses'} that you cannot open
+          </li>
+        )}
+      </OpenWorkList>
+    </>
+  )
+}
+
+interface IOpenWorkListProps {
+  label: string
+  items: IOpenWorkItem[]
+  linkTo: string
+  /** More entries below the items. */
+  children?: ReactNode
+}
+
+const OpenWorkList = ({ label, items, linkTo, children }: IOpenWorkListProps) => {
+  const labelId = useId()
+
+  if (items.length === 0 && !children) {
+    return null
+  }
+
+  return (
+    <div>
+      <p id={labelId} className={classes.label}>
+        {label}
+      </p>
+      <ul aria-labelledby={labelId} className={classes.list}>
+        {items.slice(0, MAX_SHOWN).map(({ id, title }) => (
+          <li key={id}>
+            {/* A new tab keeps the question open */}
+            <Link to={`${linkTo}/${id}`} target='_blank'>
+              {title}
+            </Link>
+          </li>
+        ))}
+        {items.length > MAX_SHOWN && <li>and {items.length - MAX_SHOWN} more</li>}
+        {children}
+      </ul>
+    </div>
+  )
+}

@@ -9,8 +9,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import de.tum.cit.aet.thesis.core.application.controller.payload.CreateApplicationPayload;
 import de.tum.cit.aet.thesis.core.group.controller.payload.CreateResearchGroupPayload;
 import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
+import de.tum.cit.aet.thesis.core.topic.controller.payload.ReplaceTopicPayload;
 import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.mock.BaseIntegrationTest;
+import de.tum.cit.aet.thesis.thesis.controller.payload.CreateThesisPayload;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import tools.jackson.databind.JsonNode;
@@ -25,6 +29,7 @@ import tools.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 @Testcontainers
@@ -699,6 +704,159 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 
 			mockMvc.perform(MockMvcRequestBuilders.put("/v2/research-groups/{id}/assign/{username}", groupId, newUser.universityId())
 							.header("Authorization", createRandomAdminAuthentication()))
+					.andExpect(status().isForbidden());
+		}
+	}
+
+	@Nested
+	class GetOpenWorkOfMember {
+		private TestUser head;
+		private TestUser member;
+		private UUID groupId;
+
+		@BeforeEach
+		void createGroupWithMember() throws Exception {
+			createTestEmailTemplate("THESIS_CREATED");
+			head = createRandomTestUser(List.of("supervisor", "advisor"));
+			groupId = createTestResearchGroup("Open Work Group", head.universityId());
+			member = createRandomTestUser(List.of("student"));
+
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/research-groups/{id}/assign/{username}", groupId, member.universityId())
+							.header("Authorization", createRandomAdminAuthentication()))
+					.andExpect(status().isOk());
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/research-groups/{id}/member/{userId}/role", groupId, member.userId())
+							.param("role", "supervisor")
+							.header("Authorization", createRandomAdminAuthentication()))
+					.andExpect(status().isOk());
+		}
+
+		private UUID createTopic(String title, TestUser examiner, TestUser supervisor, boolean isDraft) throws Exception {
+			ReplaceTopicPayload payload = new ReplaceTopicPayload(title, Set.of("MASTER"), "Problem Statement",
+					"Requirements", "Goals", "References", List.of(examiner.userId()), List.of(supervisor.userId()),
+					groupId, null, null, isDraft);
+
+			return create("/v2/topics", payload, "topicId");
+		}
+
+		private UUID createThesis(String title, TestUser student, TestUser examiner, TestUser supervisor) throws Exception {
+			CreateThesisPayload payload = new CreateThesisPayload(title, "MASTER", "ENGLISH",
+					List.of(student.userId()), List.of(supervisor.userId()), List.of(examiner.userId()), groupId);
+
+			return create("/v2/theses", payload, "thesisId");
+		}
+
+		private UUID create(String url, Object payload, String idField) throws Exception {
+			String response = mockMvc.perform(MockMvcRequestBuilders.post(url)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+
+			return UUID.fromString(objectMapper.readTree(response).get(idField).asString());
+		}
+
+		private ResultActions getOpenWork(String authorization) throws Exception {
+			return mockMvc.perform(MockMvcRequestBuilders
+					.get("/v2/research-groups/{id}/members/{userId}/open-work", groupId, member.userId())
+					.header("Authorization", authorization));
+		}
+
+		private String authenticationOfHead() {
+			return generateTestAuthenticationHeader(head.universityId(), List.of("supervisor", "advisor", "group-admin"));
+		}
+
+		@Test
+		void getOpenWork_ListsOpenTopicsAndThesesOfMember() throws Exception {
+			UUID supervised = createTopic("Supervised topic", head, member, false);
+			UUID draftWithBothRoles = createTopic("Draft topic", member, member, true);
+			createTopic("Topic of the head", head, head, false);
+			UUID closed = createTopic("Closed topic", member, member, false);
+			testJdbcTemplate.update("UPDATE topics SET closed_at = now() WHERE topic_id = ?", closed);
+
+			TestUser student = createRandomTestUser(List.of("student"));
+			UUID examined = createThesis("Examined thesis", student, member, head);
+			UUID supervisedThesis = createThesis("Supervised thesis", student, head, member);
+			createThesis("Thesis of the head", student, head, head);
+			createThesis("Own thesis", member, head, head);
+			UUID finished = createThesis("Finished thesis", student, member, member);
+			testJdbcTemplate.update("UPDATE theses SET state = 'FINISHED' WHERE thesis_id = ?", finished);
+			UUID droppedOut = createThesis("Dropped out thesis", student, member, member);
+			testJdbcTemplate.update("UPDATE theses SET state = 'DROPPED_OUT' WHERE thesis_id = ?", droppedOut);
+
+			getOpenWork(authenticationOfHead())
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.topics[*].id", contains(supervised.toString(), draftWithBothRoles.toString())))
+					.andExpect(jsonPath("$.topics[*].title", contains("Supervised topic", "Draft topic")))
+					.andExpect(jsonPath("$.theses[*].id", contains(examined.toString(), supervisedThesis.toString())))
+					.andExpect(jsonPath("$.theses[*].title", contains("Examined thesis", "Supervised thesis")))
+					.andExpect(jsonPath("$.hiddenTheses").value(0));
+		}
+
+		@Test
+		void getOpenWork_OfAnotherGroup_IsNotListed() throws Exception {
+			UUID topicId = createTopic("Moved topic", member, member, false);
+			UUID thesisId = createThesis("Moved thesis", createRandomTestUser(List.of("student")), member, member);
+			UUID otherGroupId = createDefaultResearchGroup();
+			testJdbcTemplate.update("UPDATE topics SET research_group_id = ? WHERE topic_id = ?", otherGroupId, topicId);
+			testJdbcTemplate.update("UPDATE theses SET research_group_id = ? WHERE thesis_id = ?", otherGroupId, thesisId);
+
+			getOpenWork(createRandomAdminAuthentication())
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.topics").doesNotExist())
+					.andExpect(jsonPath("$.theses").doesNotExist())
+					.andExpect(jsonPath("$.hiddenTheses").value(0));
+		}
+
+		@Test
+		void getOpenWork_PrivateThesis_IsOnlyCountedForPeopleWhoCannotOpenIt() throws Exception {
+			TestUser student = createRandomTestUser(List.of("student"));
+			UUID foreign = createThesis("Private thesis", student, member, member);
+			UUID shared = createThesis("Private thesis with the head", student, head, member);
+			testJdbcTemplate.update("UPDATE theses SET visibility = 'PRIVATE' WHERE thesis_id IN (?, ?)", foreign, shared);
+
+			getOpenWork(authenticationOfHead())
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.theses[*].id", contains(shared.toString())))
+					.andExpect(jsonPath("$.hiddenTheses").value(1));
+
+			getOpenWork(createRandomAdminAuthentication())
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.theses[*].id", contains(foreign.toString(), shared.toString())))
+					.andExpect(jsonPath("$.hiddenTheses").value(0));
+		}
+
+		@Test
+		void getOpenWork_WithoutOpenWork_ReturnsNothing() throws Exception {
+			getOpenWork(authenticationOfHead())
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.topics").doesNotExist())
+					.andExpect(jsonPath("$.theses").doesNotExist())
+					.andExpect(jsonPath("$.hiddenTheses").value(0));
+		}
+
+		@Test
+		void getOpenWork_AsAdminOfAnotherGroup_Forbidden() throws Exception {
+			TestUser otherHead = createRandomTestUser(List.of("supervisor"));
+			createTestResearchGroup("Other Group", otherHead.universityId());
+
+			getOpenWork(generateTestAuthenticationHeader(otherHead.universityId(), List.of("supervisor", "group-admin")))
+					.andExpect(status().isForbidden());
+		}
+
+		@Test
+		void getOpenWork_AsMemberWithoutAdminRole_Forbidden() throws Exception {
+			getOpenWork(generateTestAuthenticationHeader(member.universityId(), List.of("supervisor", "advisor")))
+					.andExpect(status().isForbidden());
+		}
+
+		@Test
+		void getOpenWork_OfPersonOutsideTheGroup_Forbidden() throws Exception {
+			TestUser outsider = createRandomTestUser(List.of("student"));
+
+			mockMvc.perform(MockMvcRequestBuilders
+							.get("/v2/research-groups/{id}/members/{userId}/open-work", groupId, outsider.userId())
+							.header("Authorization", authenticationOfHead()))
 					.andExpect(status().isForbidden());
 		}
 	}

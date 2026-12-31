@@ -22,3 +22,16 @@ export interface IResearchGroup extends ILightResearchGroup {
   department?: IDepartment
   memberCount?: number
 }
+
+export interface IOpenWorkItem {
+  id: string
+  title: string
+}
+
+/** The open topics and theses of a group that one of its members is responsible for. */
+export interface IMemberOpenWork {
+  topics?: IOpenWorkItem[]
+  theses?: IOpenWorkItem[]
+  /** Number of further theses that are private, so that the person who asks cannot open them. */
+  hiddenTheses?: number
+}
