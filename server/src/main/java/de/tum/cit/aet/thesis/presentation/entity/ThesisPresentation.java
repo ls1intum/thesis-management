@@ -77,8 +77,11 @@ public class ThesisPresentation {
 	@Column(name = "scheduled_at", nullable = false)
 	private Instant scheduledAt;
 
-	/** The date the supervisors were last reminded for that this presentation is still a draft. */
-	@Column(name = "draft_reminder_sent_for")
+	/**
+	 * The date the supervisors were last reminded for that this presentation is still a draft. Only the queries of the
+	 * repository write it, so saving an entity that was loaded before the reminder was sent cannot undo it.
+	 */
+	@Column(name = "draft_reminder_sent_for", insertable = false, updatable = false)
 	private Instant draftReminderSentFor;
 
 	@CreationTimestamp

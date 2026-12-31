@@ -61,7 +61,7 @@ public class PresentationDraftReminder {
 
 		for (UUID presentationId : presentationRepository.findIdsForDraftReminder(now, endOfLastDay, now.minus(MINIMUM_AGE))) {
 			try {
-				sessionRunner.run(() -> sendReminder(presentationId));
+				sessionRunner.run(() -> sendReminder(presentationId, now, endOfLastDay));
 			} catch (RuntimeException exception) {
 				log.error("Failed to send the draft reminder of presentation {}", presentationId, exception);
 			}
@@ -70,17 +70,21 @@ public class PresentationDraftReminder {
 		log.info("Presentation draft reminder task executed at {}", now);
 	}
 
-	private void sendReminder(UUID presentationId) {
+	private void sendReminder(UUID presentationId, Instant after, Instant before) {
 		ThesisPresentation presentation = presentationRepository.findById(presentationId).orElse(null);
 		// Claimed before sending, so neither a second server instance nor a failed update can repeat the email.
-		if (presentation == null || presentationRepository.claimDraftReminder(presentationId, presentation.getScheduledAt()) == 0) {
+		if (presentation == null) {
+			return;
+		}
+		Instant scheduledAt = presentation.getScheduledAt();
+		if (presentationRepository.claimDraftReminder(presentationId, scheduledAt, after, before) == 0) {
 			return;
 		}
 
 		try {
 			mailingService.sendPresentationDraftReminderEmail(presentation);
 		} catch (RuntimeException exception) {
-			presentationRepository.releaseDraftReminder(presentationId);
+			presentationRepository.releaseDraftReminder(presentationId, scheduledAt);
 			throw exception;
 		}
 	}

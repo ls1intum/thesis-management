@@ -71,10 +71,13 @@ public interface ThesisPresentationRepository extends JpaRepository<ThesisPresen
 
 	/**
 	 * Records that the reminder is sent for the given date, unless it already was or the presentation has been
-	 * scheduled or moved in the meantime. Only the caller that gets 1 back may send it.
+	 * scheduled or moved in the meantime. Only the caller that gets 1 back may send it. The date has to be in the same
+	 * period as in {@link #findIdsForDraftReminder}, because the draft may have been moved after it was selected.
 	 *
 	 * @param presentationId the ID of the presentation
 	 * @param scheduledAt the date the reminder is about
+	 * @param after only if the presentation is after this time
+	 * @param before only if the presentation is before this time
 	 * @return 1 if the reminder is to be sent, otherwise 0
 	 */
 	@Modifying
@@ -82,20 +85,31 @@ public interface ThesisPresentationRepository extends JpaRepository<ThesisPresen
 	@Query("""
 			UPDATE ThesisPresentation p SET p.draftReminderSentFor = p.scheduledAt
 			WHERE p.id = :presentationId AND p.scheduledAt = :scheduledAt
+			AND p.scheduledAt > :after AND p.scheduledAt < :before
 			AND p.state = ThesisPresentationState.DRAFTED
 			AND (p.draftReminderSentFor IS NULL OR p.draftReminderSentFor <> p.scheduledAt)
 			""")
-	int claimDraftReminder(@Param("presentationId") UUID presentationId, @Param("scheduledAt") Instant scheduledAt);
+	int claimDraftReminder(
+			@Param("presentationId") UUID presentationId,
+			@Param("scheduledAt") Instant scheduledAt,
+			@Param("after") Instant after,
+			@Param("before") Instant before
+	);
 
 	/**
 	 * Takes back {@link #claimDraftReminder} after the reminder could not be sent, so the next run tries again.
+	 * A reminder for another date, which the draft was moved to in the meantime, is kept.
 	 *
 	 * @param presentationId the ID of the presentation
+	 * @param scheduledAt the date the reminder was about
 	 */
 	@Modifying
 	@Transactional
-	@Query("UPDATE ThesisPresentation p SET p.draftReminderSentFor = NULL WHERE p.id = :presentationId")
-	void releaseDraftReminder(@Param("presentationId") UUID presentationId);
+	@Query("""
+			UPDATE ThesisPresentation p SET p.draftReminderSentFor = NULL
+			WHERE p.id = :presentationId AND p.draftReminderSentFor = :scheduledAt
+			""")
+	void releaseDraftReminder(@Param("presentationId") UUID presentationId, @Param("scheduledAt") Instant scheduledAt);
 
 	@Modifying
 	@Transactional

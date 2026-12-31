@@ -3,8 +3,9 @@
 -- Supervisors are reminded once of a presentation that is still a draft a week before its date.
 -- draft_reminder_sent_for is the date the reminder was sent for, not the time it was sent: a presentation
 -- that is moved to another date no longer matches it and is reminded of again.
+-- It has the same type as scheduled_at, so that comparing them never depends on the time zone of the session.
 
-ALTER TABLE thesis_presentations ADD COLUMN draft_reminder_sent_for TIMESTAMP WITH TIME ZONE;
+ALTER TABLE thesis_presentations ADD COLUMN draft_reminder_sent_for TIMESTAMP;
 
 INSERT INTO email_templates (email_template_id, research_group_id, template_case, description, subject, body_html, language, created_at, updated_at, updated_by)
 VALUES (

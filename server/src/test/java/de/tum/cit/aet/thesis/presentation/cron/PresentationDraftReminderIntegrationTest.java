@@ -12,6 +12,8 @@ import de.tum.cit.aet.thesis.mock.MutableClock;
 import de.tum.cit.aet.thesis.presentation.constants.ThesisPresentationType;
 import de.tum.cit.aet.thesis.presentation.constants.ThesisPresentationVisibility;
 import de.tum.cit.aet.thesis.presentation.controller.payload.ReplacePresentationPayload;
+import de.tum.cit.aet.thesis.presentation.entity.ThesisPresentation;
+import de.tum.cit.aet.thesis.presentation.repository.ThesisPresentationRepository;
 import de.tum.cit.aet.thesis.thesis.controller.payload.CreateThesisPayload;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +36,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import jakarta.mail.Multipart;
 import jakarta.mail.internet.MimeMessage;
 
+import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -72,6 +75,9 @@ class PresentationDraftReminderIntegrationTest extends BaseIntegrationTest {
 
 	@Autowired
 	private PresentationDraftReminder reminder;
+
+	@Autowired
+	private ThesisPresentationRepository presentationRepository;
 
 	@MockitoSpyBean
 	private MailDeliveryService mailDeliveryService;
@@ -286,6 +292,54 @@ class PresentationDraftReminderIntegrationTest extends BaseIntegrationTest {
 		runAt(at(13, "08:00"));
 		runAt(at(14, "08:00"));
 		assertThat(getReceivedEmails()).hasSize(2);
+	}
+
+	@Test
+	void draftMovedDuringTheRun_IsRemindedOfInTheWeekOfItsNewDate() throws Exception {
+		TestUser otherSupervisor = createRandomTestUser(List.of("advisor"));
+		UUID otherThesisId = createThesis("Other Thesis", List.of(otherSupervisor.userId()));
+		clearEmails();
+		createDraft(thesisId, at(3, "10:00"));
+		UUID moved = createDraft(otherThesisId, at(4, "10:00"));
+		// Both are selected; the second one is moved while the email about the first one is sent
+		doAnswer(invocation -> {
+			if (isSentTo(invocation.getArgument(0), supervisor)) {
+				jdbcTemplateUpdate("UPDATE thesis_presentations SET scheduled_at = ? WHERE presentation_id = ?",
+						Timestamp.from(at(20, "10:00")), moved);
+			}
+			return invocation.callRealMethod();
+		}).when(mailDeliveryService).sendWithoutRetry(any(), any());
+
+		runAt(at(0, "08:00"));
+		assertThat(getReceivedEmails()).singleElement().matches(email -> isSentTo(email, supervisor));
+
+		runAt(at(13, "08:00"));
+		assertThat(getReceivedEmails()).hasSize(2).filteredOn(email -> isSentTo(email, otherSupervisor)).hasSize(1);
+	}
+
+	@Test
+	void savingAnOlderStateOfTheDraft_DoesNotUndoTheReminder() throws Exception {
+		UUID presentationId = createDraft(thesisId, at(3, "10:00"));
+		ThesisPresentation loadedBefore = presentationRepository.findById(presentationId).orElseThrow();
+		runAt(at(0, "08:00"));
+
+		loadedBefore.setLocation("Room 202");
+		presentationRepository.save(loadedBefore);
+		runAt(at(1, "08:00"));
+
+		assertThat(presentationRepository.findById(presentationId).orElseThrow().getLocation()).isEqualTo("Room 202");
+		assertThat(getReceivedEmails()).hasSize(1);
+	}
+
+	@Test
+	void takingBackAFailedReminder_KeepsTheOneForANewerDate() throws Exception {
+		UUID presentationId = createDraft(thesisId, at(3, "10:00"));
+		runAt(at(0, "08:00"));
+
+		presentationRepository.releaseDraftReminder(presentationId, at(2, "10:00"));
+		runAt(at(1, "08:00"));
+
+		assertThat(getReceivedEmails()).hasSize(1);
 	}
 
 	@Test
