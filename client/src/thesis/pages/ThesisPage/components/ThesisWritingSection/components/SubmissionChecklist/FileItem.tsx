@@ -40,7 +40,6 @@ const FileItem = ({ thesis, file, onUpload }: IFileItemProps) => {
       <div className={classes.actions}>
         {onUpload && (
           <UploadFileButton
-            size='small'
             variant={current ? 'text' : 'outlined'}
             severity={current || !required ? 'secondary' : undefined}
             icon={<UploadSimple />}
@@ -79,7 +78,6 @@ const FileButton = ({ url, filename, type, label }: IFileButtonProps) =>
     <AuthenticatedFileDownloadButton
       url={url}
       filename={filename}
-      size='small'
       variant='outlined'
       severity='secondary'
       icon={<DownloadSimple />}
@@ -92,7 +90,6 @@ const FileButton = ({ url, filename, type, label }: IFileButtonProps) =>
       url={url}
       filename={filename}
       type={type}
-      size='small'
       variant='outlined'
       severity='secondary'
       icon={<Eye />}

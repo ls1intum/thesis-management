@@ -15,7 +15,6 @@ const TopicsFilters = () => {
     <SelectButton
       aria-label='Topic state'
       className={classes.states}
-      size='small'
       items={Object.values(TopicState).map((state) => ({
         value: state,
         label: formatTopicState(state),

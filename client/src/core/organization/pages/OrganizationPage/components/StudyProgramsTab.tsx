@@ -103,7 +103,6 @@ const StudyProgramsTab = ({ studyPrograms, schools, onChanged }: IStudyProgramsT
                   <ConfirmationButton
                     variant='text'
                     severity='danger'
-                    size='small'
                     aria-label={`Delete study program ${program.name}`}
                     confirmationTitle='Delete study program?'
                     confirmationText={`Delete ${program.name}? This only works if no student or thesis uses it. Deactivate it instead to keep the history.`}

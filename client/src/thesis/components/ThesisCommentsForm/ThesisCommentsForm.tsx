@@ -58,7 +58,6 @@ const ThesisCommentsForm = () => {
           confirmLabel='Attach'
           severity='secondary'
           variant='text'
-          size='small'
           icon={<PaperclipIcon />}
           disabled={Boolean(file)}
           title={file && 'Only one file per comment'}

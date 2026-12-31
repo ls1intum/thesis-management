@@ -61,13 +61,18 @@
 
   .tumaet-ui-select-button-option {
     padding-block: 0.375rem;
+    font-size: var(--tumaet-ui-font-size-sm);
+    line-height: var(--tumaet-ui-line-height-sm);
   }
 
-  /* 2.75rem high for a finger, but not to look at. Not wider, which could cover the next button. */
+  /*
+   * Easier to hit with a finger, but not larger to look at: 0.25rem more above and below. The gap between
+   * buttons is 0.5rem, so that two areas never overlap. Not wider, because icons can be side by side.
+   */
   @media (pointer: coarse) {
     .tumaet-ui-btn::before {
       position: absolute;
-      inset: -0.375rem 0;
+      inset: calc(-0.25rem - 1px) 0;
       content: '';
     }
   }

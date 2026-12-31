@@ -18,7 +18,6 @@ export const Segments = <Value extends string>(props: ISegmentsProps<Value>) => 
   return (
     <SelectButton<Value>
       aria-label={label}
-      size='small'
       disabled={disabled}
       className={className}
       items={options.map((option) => ({ value: option.value, label: option.label }))}

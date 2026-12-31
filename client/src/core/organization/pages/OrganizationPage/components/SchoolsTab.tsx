@@ -132,7 +132,6 @@ const SchoolDetails = ({ school, onChanged, onEdit, onEditDepartment }: ISchoolD
         <ConfirmationButton
           variant='outlined'
           severity='danger'
-          size='small'
           confirmationTitle='Delete school?'
           confirmationText={
             `Delete ${school.name}? This only works if it has no departments, study programs or ` +
@@ -175,7 +174,6 @@ const SchoolDetails = ({ school, onChanged, onEdit, onEditDepartment }: ISchoolD
                   <ConfirmationButton
                     variant='text'
                     severity='danger'
-                    size='small'
                     aria-label={`Delete department ${department.name}`}
                     confirmationTitle='Delete department?'
                     confirmationText={`Delete ${department.name}? This only works if no research group belongs to it.`}
