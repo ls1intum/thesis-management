@@ -336,7 +336,7 @@ public class ResearchGroupService {
 			throw new AccessDeniedException("Cannot update an archived research group.");
 		}
 		//If user has group-admin rights he still needs to be part of the specific research group
-		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
+		currentUserProvider().assertIsAdminOfResearchGroup(researchGroup);
 
 		User oldHead = researchGroup.getHead();
 		//When headUsername is not provided, keep the existing head unchanged. Admin
@@ -348,8 +348,8 @@ public class ResearchGroupService {
 
 		//Update head only on change
 		if (!oldHead.getId().equals(head.getId())) {
-			if (head.getResearchGroup() != null) {
-				throw new AccessDeniedException("User is already assigned to a research group.");
+			if (head.getResearchGroup() != null && !head.getResearchGroup().getId().equals(researchGroup.getId())) {
+				throw new AccessDeniedException("User is already assigned to another research group.");
 			}
 
 			OpenWorkService.Handover handover = openWorkService.prepare(oldHead, researchGroup, successors, head);
@@ -470,7 +470,7 @@ public class ResearchGroupService {
 		User user = userService.findById(userId);
 
 		ResearchGroup researchGroup = findById(researchGroupId);
-		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
+		currentUserProvider().assertIsAdminOfResearchGroup(researchGroup);
 
 		if (user.getResearchGroup() == null || !user.getResearchGroup().getId().equals(researchGroupId)) {
 			throw new AccessDeniedException("User is not assigned to this research group.");

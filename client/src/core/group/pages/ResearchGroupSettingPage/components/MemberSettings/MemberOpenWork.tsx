@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import { useEffect, useId, useState } from 'react'
 import { WarningCircleIcon } from '@phosphor-icons/react'
 import { Message } from '@tumaet/ui-react'
@@ -50,17 +49,17 @@ export const MemberOpenWork = (props: IMemberOpenWorkProps) => {
     )
   }
 
-  const { topics = [], theses = [], hiddenTheses = 0, roles = [] } = work
+  const { topics = [], theses = [], roles = [] } = work
 
-  if (topics.length + theses.length + hiddenTheses === 0) {
+  if (topics.length + theses.length === 0) {
     return <p role='status'>They have no open topics or theses in this group.</p>
   }
 
   return (
     <>
       <Message severity='warn' icon={<WarningCircleIcon />}>
-        The open topics and theses below stay assigned to {name}
-        {roles.length > 0 && ', unless you choose who takes them over'}.
+        The open topics and theses below stay assigned to {name}, unless you choose who takes them
+        over.
       </Message>
       {roles.includes('EXAMINER') && (
         <SuccessorField
@@ -80,20 +79,8 @@ export const MemberOpenWork = (props: IMemberOpenWorkProps) => {
           onChange={(supervisor) => onChoose({ ...chosen, supervisor })}
         />
       )}
-      <OpenWorkList label='Open topics' count={topics.length} items={topics} linkTo='/topics' />
-      <OpenWorkList
-        label='Open theses'
-        count={theses.length + hiddenTheses}
-        items={theses}
-        linkTo='/theses'
-      >
-        {hiddenTheses > 0 && (
-          <li>
-            {hiddenTheses} {hiddenTheses === 1 ? 'thesis' : 'theses'} that you cannot open or hand
-            over
-          </li>
-        )}
-      </OpenWorkList>
+      <OpenWorkList label='Open topics' items={topics} linkTo='/topics' />
+      <OpenWorkList label='Open theses' items={theses} linkTo='/theses' />
     </>
   )
 }
@@ -120,24 +107,21 @@ const SuccessorField = ({ successors, ...field }: ISuccessorFieldProps) => (
 
 interface IOpenWorkListProps {
   label: string
-  count: number
   items: IOpenWorkItem[]
   linkTo: string
-  /** More entries below the items. */
-  children?: ReactNode
 }
 
-const OpenWorkList = ({ label, count, items, linkTo, children }: IOpenWorkListProps) => {
+const OpenWorkList = ({ label, items, linkTo }: IOpenWorkListProps) => {
   const labelId = useId()
 
-  if (items.length === 0 && !children) {
+  if (items.length === 0) {
     return null
   }
 
   return (
     <div>
       <p className={classes.label}>
-        <span id={labelId}>{label}</span> ({count})
+        <span id={labelId}>{label}</span> ({items.length})
       </p>
       <ul aria-labelledby={labelId} className={classes.list}>
         {items.map(({ id, title }) => (
@@ -148,7 +132,6 @@ const OpenWorkList = ({ label, count, items, linkTo, children }: IOpenWorkListPr
             </Link>
           </li>
         ))}
-        {children}
       </ul>
     </div>
   )

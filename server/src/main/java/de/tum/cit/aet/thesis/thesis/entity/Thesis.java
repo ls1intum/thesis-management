@@ -280,7 +280,7 @@ public class Thesis {
 			return false;
 		}
 
-		if (hasStudentAccess(user)) {
+		if (hasStudentAccess(user) || user.isAdminOf(researchGroup)) {
 			return true;
 		}
 

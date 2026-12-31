@@ -87,7 +87,10 @@ const GeneralResearchGroupSettings = ({ group, onSaved }: IGeneralResearchGroupS
       oldHeadName: formatUser(group.head) || 'The previous head',
       successors: [
         { username: payload.headUsername, name: headName, isExaminer: true },
-        ...successorsOf(members, headId),
+        // The new head may already be a member
+        ...successorsOf(members, headId).filter(
+          ({ username }) => username !== payload.headUsername,
+        ),
       ],
     })
     return new Promise<IResearchGroup | undefined>((resolve) => {

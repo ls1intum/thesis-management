@@ -64,14 +64,13 @@ public class OpenWorkService {
 
 	/**
 	 * Lists the topics that are not closed and the unfinished theses of a research group that a person examines or
-	 * supervises. Theses that the current user cannot open are only counted. The caller checks the access to the group.
+	 * supervises. The caller checks that the current user is an admin of the group.
 	 *
 	 * @param userId the ID of the person
 	 * @param researchGroupId the ID of the research group
 	 * @return the open topics and theses, and the roles of the person on them
 	 */
 	public MemberOpenWorkDto findOpenWork(UUID userId, UUID researchGroupId) {
-		User reader = currentUserProviderProvider.getObject().getUser();
 		Set<ThesisRoleName> roles = EnumSet.noneOf(ThesisRoleName.class);
 
 		Map<UUID, OpenWorkItemDto> topics = new LinkedHashMap<>();
@@ -82,25 +81,23 @@ public class OpenWorkService {
 		}
 
 		List<Thesis> theses = thesisRepository.findOpenWork(userId, researchGroupId);
-		List<Thesis> readableTheses = theses.stream().filter(thesis -> thesis.hasReadAccess(reader)).toList();
-		readableTheses.forEach(thesis -> roles.addAll(staffRolesOf(userId, thesis)));
+		theses.forEach(thesis -> roles.addAll(staffRolesOf(userId, thesis)));
 
 		return new MemberOpenWorkDto(
 				List.copyOf(topics.values()),
-				readableTheses.stream().map(thesis -> new OpenWorkItemDto(thesis.getId(), thesis.getTitle())).toList(),
-				theses.size() - readableTheses.size(),
+				theses.stream().map(thesis -> new OpenWorkItemDto(thesis.getId(), thesis.getTitle())).toList(),
 				List.copyOf(roles)
 		);
 	}
 
 	/**
 	 * Prepares handing over the open work of a person. Everything is validated and nothing is written, so an invalid
-	 * request changes nothing.
+	 * request changes nothing. The caller checks that the current user is an admin of the group.
 	 *
 	 * @param leaving the person who leaves the group
 	 * @param researchGroup the research group
 	 * @param payload the chosen successors, may be {@code null}
-	 * @param newHead the person who becomes head of the group and is not a member yet, or {@code null}
+	 * @param newHead the person who becomes head of the group, whether already a member or not, or {@code null}
 	 * @return the prepared handover
 	 * @throws ResourceInvalidParametersException if a successor cannot take over the role
 	 */
@@ -114,15 +111,11 @@ public class OpenWorkService {
 			return new Handover(leaving, successors, List.of(), List.of());
 		}
 
-		User reader = currentUserProviderProvider.getObject().getUser();
 		List<TopicRole> topicRoles = topicRoleRepository
 				.findOpenByUserAndResearchGroup(leaving.getId(), researchGroup.getId()).stream()
 				.filter(role -> successors.containsKey(role.getId().getRole()))
 				.toList();
-		// Other theses stay as they are: people must not give themselves access to a thesis that they cannot open
-		List<Thesis> theses = thesisRepository.findOpenWork(leaving.getId(), researchGroup.getId()).stream()
-				.filter(thesis -> thesis.hasReadAccess(reader))
-				.toList();
+		List<Thesis> theses = thesisRepository.findOpenWork(leaving.getId(), researchGroup.getId());
 
 		for (Thesis thesis : theses) {
 			for (ThesisRoleName role : staffRolesOf(leaving.getId(), thesis)) {
@@ -166,7 +159,7 @@ public class OpenWorkService {
 			return;
 		}
 		if (newHead != null && universityId.equals(newHead.getUniversityId())) {
-			// Becomes a member with both roles together with this change
+			// Gets both roles together with this change
 			successors.put(role, newHead);
 			return;
 		}

@@ -790,8 +790,7 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 					.andExpect(jsonPath("$.topics[*].id", contains(supervised.toString(), draftWithBothRoles.toString())))
 					.andExpect(jsonPath("$.topics[*].title", contains("Supervised topic", "Draft topic")))
 					.andExpect(jsonPath("$.theses[*].id", contains(examined.toString(), supervisedThesis.toString())))
-					.andExpect(jsonPath("$.theses[*].title", contains("Examined thesis", "Supervised thesis")))
-					.andExpect(jsonPath("$.hiddenTheses").value(0));
+					.andExpect(jsonPath("$.theses[*].title", contains("Examined thesis", "Supervised thesis")));
 		}
 
 		@Test
@@ -805,39 +804,19 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 			getOpenWork(createRandomAdminAuthentication())
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.topics").doesNotExist())
-					.andExpect(jsonPath("$.theses").doesNotExist())
-					.andExpect(jsonPath("$.hiddenTheses").value(0));
+					.andExpect(jsonPath("$.theses").doesNotExist());
 		}
 
 		@Test
-		void getOpenWork_PrivateThesis_IsOnlyCountedForPeopleWhoCannotOpenIt() throws Exception {
-			TestUser student = createRandomTestUser(List.of("student"));
-			UUID foreign = createThesis("Private thesis", student, member, member);
-			UUID shared = createThesis("Private thesis with the head", student, head, member);
-			testJdbcTemplate.update("UPDATE theses SET visibility = 'PRIVATE' WHERE thesis_id IN (?, ?)", foreign, shared);
+		void getOpenWork_ListsPrivateThesesThatTheGroupAdminCanOpen() throws Exception {
+			UUID thesis = createThesis("Private thesis", createRandomTestUser(List.of("student")), member, member);
+			testJdbcTemplate.update("UPDATE theses SET visibility = 'PRIVATE' WHERE thesis_id = ?", thesis);
 
 			getOpenWork(authenticationOfHead())
 					.andExpect(status().isOk())
-					.andExpect(jsonPath("$.theses[*].id", contains(shared.toString())))
-					.andExpect(jsonPath("$.hiddenTheses").value(1));
-
-			getOpenWork(createRandomAdminAuthentication())
-					.andExpect(status().isOk())
-					.andExpect(jsonPath("$.theses[*].id", contains(foreign.toString(), shared.toString())))
-					.andExpect(jsonPath("$.hiddenTheses").value(0));
-		}
-
-		@Test
-		void getOpenWork_PrivateThesis_IsNotLinkedForFormerExaminer() throws Exception {
-			UUID shared = createThesis("Private thesis with the head", createRandomTestUser(List.of("student")), head, member);
-			testJdbcTemplate.update("UPDATE theses SET visibility = 'PRIVATE' WHERE thesis_id = ?", shared);
-
-			// Still named as examiner of the thesis, but without that role in the group the thesis cannot be opened
-			testJdbcTemplate.update("DELETE FROM user_groups WHERE user_id = ? AND \"group\" = 'supervisor'", head.userId());
-			getOpenWork(generateTestAuthenticationHeader(head.universityId(), List.of("advisor", "group-admin")))
-					.andExpect(status().isOk())
-					.andExpect(jsonPath("$.theses").doesNotExist())
-					.andExpect(jsonPath("$.hiddenTheses").value(1));
+					.andExpect(jsonPath("$.theses[*].id", contains(thesis.toString())));
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/theses/{id}", thesis).header("Authorization", authenticationOfHead()))
+					.andExpect(status().isOk());
 		}
 
 		private ResultActions removeMember(String authorization, String examiner, String supervisor) throws Exception {
@@ -965,13 +944,81 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 		}
 
 		@Test
-		void removeMember_PrivateThesisThatCannotBeOpened_StaysAssigned() throws Exception {
+		void removeMember_HandsOverPrivateTheses() throws Exception {
 			UUID thesis = createThesis("Private thesis", createRandomTestUser(List.of("student")), member, member);
 			testJdbcTemplate.update("UPDATE theses SET visibility = 'PRIVATE' WHERE thesis_id = ?", thesis);
 
 			removeMember(authenticationOfHead(), head.universityId(), head.universityId()).andExpect(status().isOk());
 
-			assertThat(staffOfThesis(thesis)).containsExactly("EXAMINER:" + member.userId(), "SUPERVISOR:" + member.userId());
+			assertThat(staffOfThesis(thesis)).containsExactly("EXAMINER:" + head.userId(), "SUPERVISOR:" + head.userId());
+		}
+
+		@Test
+		void groupAdminWhoIsAlsoStudent_CannotManageAnotherGroup() throws Exception {
+			TestUser otherHead = createRandomTestUser(List.of("supervisor"));
+			createTestResearchGroup("Other Group", otherHead.universityId());
+			String authorization = generateTestAuthenticationHeader(otherHead.universityId(), List.of("student", "group-admin"));
+
+			getOpenWork(authorization).andExpect(status().isForbidden());
+			removeMember(authorization, null, null).andExpect(status().isForbidden());
+			changeHead(authorization, otherHead, null).andExpect(status().isForbidden());
+			assertThat(isMember(member)).isTrue();
+		}
+
+		@Test
+		void changeHead_ToAMember_PromotesTheMember() throws Exception {
+			TestUser colleague = addSupervisor();
+			UUID thesis = createThesis("Thesis of the head", createRandomTestUser(List.of("student")), head, head);
+
+			changeHead(authenticationOfHead(), colleague, new WorkSuccessorsPayload(colleague.universityId(), null))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.head.userId").value(colleague.userId().toString()));
+
+			assertThat(staffOfThesis(thesis)).containsExactly("EXAMINER:" + colleague.userId(), "SUPERVISOR:" + head.userId());
+			assertThat(isMember(colleague)).isTrue();
+			assertThat(isMember(head)).isFalse();
+			assertThat(testJdbcTemplate.queryForList("SELECT \"group\" FROM user_groups WHERE user_id = ?", String.class,
+					colleague.userId())).containsExactlyInAnyOrder("supervisor", "advisor", "group-admin");
+		}
+
+		@Test
+		void changeHead_ToAMemberOfAnotherGroup_Forbidden() throws Exception {
+			TestUser otherHead = createRandomTestUser(List.of("supervisor"));
+			createTestResearchGroup("Other Group", otherHead.universityId());
+
+			changeHead(authenticationOfHead(), otherHead, null).andExpect(status().isForbidden());
+
+			assertThat(isMember(head)).isTrue();
+		}
+
+		private ResultActions listTheses(String authorization) throws Exception {
+			return mockMvc.perform(MockMvcRequestBuilders.get("/v2/theses").param("fetchAll", "true")
+					.header("Authorization", authorization)).andExpect(status().isOk());
+		}
+
+		@Test
+		void listOfTheses_ContainsPrivateThesesOnlyForAdminsOfTheGroup() throws Exception {
+			UUID thesis = createThesis("Private thesis", createRandomTestUser(List.of("student")), member, member);
+			testJdbcTemplate.update("UPDATE theses SET visibility = 'PRIVATE' WHERE thesis_id = ?", thesis);
+			TestUser otherHead = createRandomTestUser(List.of("supervisor", "advisor"));
+			UUID otherGroup = createTestResearchGroup("Other Group", otherHead.universityId());
+
+			listTheses(authenticationOfHead()).andExpect(jsonPath("$.content[*].thesisId", contains(thesis.toString())));
+			// The list of examiners and supervisors is always limited to their group, that of other group admins is not
+			testJdbcTemplate.update("DELETE FROM user_groups WHERE user_id = ? AND \"group\" IN ('supervisor', 'advisor')", head.userId());
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/theses").param("fetchAll", "true")
+							.param("researchGroupIds", otherGroup.toString())
+							.header("Authorization", generateTestAuthenticationHeader(head.universityId(), List.of("student", "group-admin"))))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.content").doesNotExist());
+
+			for (String authorization : List.of(
+					generateTestAuthenticationHeader(otherHead.universityId(), List.of("supervisor", "advisor", "group-admin")),
+					generateTestAuthenticationHeader(addSupervisor().universityId(), List.of("advisor")))) {
+				listTheses(authorization).andExpect(jsonPath("$.content").doesNotExist());
+				mockMvc.perform(MockMvcRequestBuilders.get("/v2/theses/{id}", thesis).header("Authorization", authorization))
+						.andExpect(status().isForbidden());
+			}
 		}
 
 		@Test
@@ -1010,8 +1057,7 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 			getOpenWork(authenticationOfHead())
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.topics").doesNotExist())
-					.andExpect(jsonPath("$.theses").doesNotExist())
-					.andExpect(jsonPath("$.hiddenTheses").value(0));
+					.andExpect(jsonPath("$.theses").doesNotExist());
 		}
 
 		@Test

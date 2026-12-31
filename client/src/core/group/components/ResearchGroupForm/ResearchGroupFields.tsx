@@ -65,9 +65,10 @@ export const ResearchGroupFields = ({ form, group }: IResearchGroupFieldsProps) 
       <KeycloakUserAutocomplete
         label='Group head'
         required
+        researchGroupId={group?.id}
         hint={
           group
-            ? 'Somebody else as head becomes an examiner and group admin. The previous head leaves the group and loses all roles in it.'
+            ? 'A member of the group or somebody without a group. Somebody else as head becomes an examiner and group admin. The previous head leaves the group and loses all roles in it.'
             : 'Becomes an examiner and group admin of the new group.'
         }
         {...form.field('head')}

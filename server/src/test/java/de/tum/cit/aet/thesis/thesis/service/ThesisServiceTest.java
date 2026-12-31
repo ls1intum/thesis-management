@@ -470,7 +470,7 @@ class ThesisServiceTest {
 
 		when(thesisRepository.save(any(Thesis.class))).thenAnswer(invocation -> invocation.getArgument(0));
 		when(thesisRepository.searchTheses(
-				any(), any(), any(), any(), any(), any(), any(), any()
+				any(), any(), any(), any(), any(), any(), any(), any(), any()
 		)).thenReturn(new PageImpl<>(Collections.emptyList()));
 
 		Thesis result = thesisService.completeThesis(testThesis);
@@ -755,7 +755,7 @@ class ThesisServiceTest {
 		testThesis.setState(ThesisState.WRITING);
 		when(currentUserProvider.getUser()).thenReturn(testUser);
 		when(thesisRepository.save(any(Thesis.class))).thenAnswer(invocation -> invocation.getArgument(0));
-		when(thesisRepository.searchTheses(any(), any(), any(), any(), any(), any(), any(), any()))
+		when(thesisRepository.searchTheses(any(), any(), any(), any(), any(), any(), any(), any(), any()))
 				.thenReturn(new PageImpl<>(List.of()));
 
 		Thesis result = thesisService.closeThesis(testThesis);
@@ -774,7 +774,7 @@ class ThesisServiceTest {
 		testThesis.setState(ThesisState.WRITING);
 		when(currentUserProvider.getUser()).thenReturn(testUser);
 		when(thesisRepository.save(any(Thesis.class))).thenAnswer(invocation -> invocation.getArgument(0));
-		when(thesisRepository.searchTheses(any(), any(), any(), any(), any(), any(), any(), any()))
+		when(thesisRepository.searchTheses(any(), any(), any(), any(), any(), any(), any(), any(), any()))
 				.thenReturn(new PageImpl<>(List.of(EntityMockFactory.createThesis("Other", testResearchGroup))));
 
 		thesisService.closeThesis(testThesis);

@@ -210,6 +210,16 @@ public class User {
 		return id.equals(user.getId());
 	}
 
+	/** Whether the user manages the given research group: as admin of the application, or as admin of this very group. */
+	public boolean isAdminOf(ResearchGroup target) {
+		if (hasAnyGroup("admin")) {
+			return true;
+		}
+
+		return hasAnyGroup("group-admin") && target != null && researchGroup != null
+				&& researchGroup.getId().equals(target.getId());
+	}
+
 	public boolean isNotificationEnabled(String name) {
 		for (NotificationSetting setting : getNotificationSettings()) {
 			if (setting.getId().getName().equals(name) && setting.getEmail().equals("none")) {

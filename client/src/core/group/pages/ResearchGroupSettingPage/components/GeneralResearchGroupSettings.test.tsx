@@ -38,6 +38,12 @@ vi.mock('@/core/group/components/ResearchGroupForm/ResearchGroupFields', () => (
       >
         Choose Ada
       </button>
+      <button
+        type='button'
+        onClick={() => form.field('head').onChange({ username: 'turing', name: 'Alan Turing' })}
+      >
+        Choose Alan
+      </button>
       <button type='button' onClick={() => form.field('name').onChange('Other name')}>
         Rename
       </button>
@@ -90,7 +96,7 @@ describe('GeneralResearchGroupSettings', () => {
         if (done) {
           done({
             ok: true,
-            data: { theses: [{ id: 't1', title: 'A thesis' }], roles: ['SUPERVISOR'] },
+            data: { theses: [{ id: 't1', title: 'A thesis' }], roles: ['EXAMINER', 'SUPERVISOR'] },
           })
           return () => undefined
         }
@@ -142,6 +148,16 @@ describe('GeneralResearchGroupSettings', () => {
     await waitFor(() => expect(question()).not.toBeInTheDocument())
     // The previous head was the user, who has fewer rights now
     expect(updateUser).toHaveBeenCalledOnce()
+  })
+
+  test('offers a member who becomes head once, also as examiner', async () => {
+    await click('Choose Alan')
+    await click('Save changes')
+    await waitFor(() => expect(question()).toBeVisible())
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'New examiner' }))
+    expect(await screen.findAllByRole('option')).toHaveLength(1)
+    expect(screen.getByRole('option', { name: /Alan Turing/ })).toBeVisible()
   })
 
   test('keeps the changes when the question is closed', async () => {

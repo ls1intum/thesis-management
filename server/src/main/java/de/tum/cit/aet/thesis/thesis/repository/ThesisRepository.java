@@ -51,6 +51,10 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 						)
 				)
 				OR (:userId IS NOT NULL AND r.user.id = :userId )
+				OR (
+					t.researchGroup.id = :administeredGroupId
+					AND (:researchGroupIds IS NULL OR t.researchGroup.id IN :researchGroupIds)
+				)
 			)
 			AND (:states IS NULL OR t.state IN :states)
 			AND (:types IS NULL OR t.type IN :types)
@@ -73,6 +77,7 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 	Page<Thesis> searchTheses(
 			@Param("researchGroupIds") Set<UUID> researchGroupIds,
 			@Param("userId") UUID userId,
+			@Param("administeredGroupId") UUID administeredGroupId,
 			@Param("visibilities") Set<ThesisVisibility> visibilities,
 			@Param("searchQuery") String searchQuery,
 			@Param("states") Set<ThesisState> states,

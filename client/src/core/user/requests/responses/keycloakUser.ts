@@ -4,5 +4,6 @@ export interface IKeycloakUserElement {
   firstName: string
   lastName: string
   email: string
-  hasResearchGroup: boolean
+  /** The research group that the person is a member of. */
+  researchGroupId?: string | null
 }

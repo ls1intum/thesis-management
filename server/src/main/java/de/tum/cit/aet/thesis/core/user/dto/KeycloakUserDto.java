@@ -11,10 +11,10 @@ public record KeycloakUserDto(
 		String firstName,
 		String lastName,
 		String email,
-		boolean hasResearchGroup
+		UUID researchGroupId
 ) {
 	public static KeycloakUserDto from(KeycloakUserInformation keycloakUser, User systemUser) {
-		boolean hasResearchGroup = systemUser != null && systemUser.getResearchGroup() != null;
+		boolean isMember = systemUser != null && systemUser.getResearchGroup() != null;
 
 		return new KeycloakUserDto(
 				keycloakUser.id(),
@@ -22,7 +22,7 @@ public record KeycloakUserDto(
 				keycloakUser.firstName(),
 				keycloakUser.lastName(),
 				keycloakUser.email(),
-				hasResearchGroup
+				isMember ? systemUser.getResearchGroup().getId() : null
 		);
 	}
 }

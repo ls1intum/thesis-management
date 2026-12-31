@@ -10,10 +10,9 @@ import java.util.List;
  *
  * @param topics the topics that are not closed
  * @param theses the theses that are neither finished nor dropped out
- * @param hiddenTheses the number of further such theses that the current user cannot open
  * @param roles the roles that the member has on the listed topics and theses
  */
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public record MemberOpenWorkDto(List<OpenWorkItemDto> topics, List<OpenWorkItemDto> theses, long hiddenTheses,
+public record MemberOpenWorkDto(List<OpenWorkItemDto> topics, List<OpenWorkItemDto> theses,
 		List<ThesisRoleName> roles) {
 }

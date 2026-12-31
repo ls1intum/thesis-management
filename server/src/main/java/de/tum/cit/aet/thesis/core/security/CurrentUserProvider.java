@@ -14,6 +14,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.WebApplicationContext;
 
+import java.util.UUID;
+
 @Component
 @Scope(value = WebApplicationContext.SCOPE_REQUEST, proxyMode = ScopedProxyMode.TARGET_CLASS)
 @RequiredArgsConstructor
@@ -75,6 +77,20 @@ public boolean isExaminer() {
 
 public boolean isAdmin() {
 	return getUser().hasAnyGroup("admin");
+}
+
+/** The research group that the user is a group admin of, or null. */
+public UUID getAdministeredResearchGroupId() {
+	ResearchGroup researchGroup = getUser().getResearchGroup();
+	return researchGroup != null && getUser().hasAnyGroup("group-admin") ? researchGroup.getId() : null;
+}
+
+/** Stricter than {@link #assertCanAccessResearchGroup}, which lets everybody pass who also is a student. */
+public void assertIsAdminOfResearchGroup(ResearchGroup target) {
+	assertCanAccessResearchGroup(target);
+	if (!getUser().isAdminOf(target)) {
+		throw new AccessDeniedException("You are not an admin of this research group.");
+	}
 }
 
 public boolean canSeeAllResearchGroups() {

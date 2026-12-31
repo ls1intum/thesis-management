@@ -94,16 +94,6 @@ describe('LeaveGroupModal', () => {
     expect(screen.queryByRole('list', { name: 'Open topics' })).not.toBeInTheDocument()
   })
 
-  test('counts theses that cannot be opened', () => {
-    answerWith({ ok: true, data: { hiddenTheses: 1 } })
-    renderModal()
-
-    expect(screen.getByText(/stay assigned to Ada Lovelace/)).toBeVisible()
-    expect(screen.getByText('1 thesis that you cannot open or hand over')).toBeVisible()
-    expect(screen.queryByText(/unless you choose/)).not.toBeInTheDocument()
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
-  })
-
   test('hands over to the people who were chosen', async () => {
     answerWith({
       ok: true,
@@ -142,7 +132,7 @@ describe('LeaveGroupModal', () => {
   })
 
   test('says so when there is no open work', () => {
-    answerWith({ ok: true, data: { hiddenTheses: 0 } })
+    answerWith({ ok: true, data: {} })
     renderModal()
 
     expect(screen.getByText('They have no open topics or theses in this group.')).toBeVisible()
