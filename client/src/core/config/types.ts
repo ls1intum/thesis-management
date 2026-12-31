@@ -69,4 +69,5 @@ export interface IGlobalConfig {
   }
 }
 
-export type UploadFileType = 'pdf' | 'image' | 'any'
+/** A `webImage` is shown as it is. An `image` can also have a format that has to be converted first. */
+export type UploadFileType = 'pdf' | 'image' | 'webImage' | 'any'

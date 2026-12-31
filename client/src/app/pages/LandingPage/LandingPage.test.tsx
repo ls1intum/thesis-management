@@ -13,7 +13,7 @@ vi.mock('@/thesis/components/ThesisData/ThesisData', () => ({
   default: ({ thesis }: { thesis: { abstractText?: string } }) => <p>{thesis.abstractText}</p>,
 }))
 
-import { render, screen, userEvent, waitFor, within } from '@/../test/render'
+import { fireEvent, render, screen, userEvent, waitFor, within } from '@/../test/render'
 import LandingPage from './LandingPage'
 
 const person = (userId: string, firstName: string, lastName: string) => ({
@@ -52,6 +52,7 @@ const thesis = {
 type Params = Record<string, string | number>
 type Respond = (response: { ok: boolean; status: number; data: unknown }) => void
 
+let logoVersion: string | undefined
 let topics: { content?: unknown[]; totalElements: number; totalPages: number }
 let theses: { content?: unknown[]; totalElements: number; totalPages: number }
 
@@ -63,12 +64,13 @@ const requests = (url: string) =>
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
+  logoVersion = undefined
   topics = { content: [topic], totalElements: 1, totalPages: 1 }
   theses = { content: [thesis], totalElements: 1, totalPages: 1 }
   requestMock.doRequest.mockImplementation((url: string, _: unknown, respond: Respond) => {
     const data = {
       '/v2/research-groups/light': [group],
-      '/v2/research-groups/g1': group,
+      '/v2/research-groups/g1': { ...group, logoVersion },
       '/v2/topics': topics,
       '/v2/published-theses': theses,
     }[url]
@@ -174,6 +176,26 @@ describe('Open topics', () => {
     ).toBeVisible()
     expect(screen.getByText(/We make software better\./)).toBeVisible()
     expect(requests('/v2/topics')).toEqual([expect.objectContaining({ researchGroupIds: 'g1' })])
+  })
+
+  test('of a research group show its logo, which has no text of its own', () => {
+    logoVersion = 'v1'
+    const { container } = open('/ase')
+    const logo = container.querySelector('img')!
+    expect(logo).toHaveAttribute(
+      'src',
+      expect.stringContaining('/api/v2/research-groups/g1/logo?version=v1'),
+    )
+    expect(logo).toHaveAttribute('alt', '')
+
+    // Such as after the files were lost
+    fireEvent.error(logo)
+    expect(container.querySelector('img')).not.toBeInTheDocument()
+  })
+
+  test('of a research group without a logo have no picture', () => {
+    const { container } = open('/ase')
+    expect(container.querySelector('img')).not.toBeInTheDocument()
   })
 
   test('of all groups are shown if the address names an unknown group', () => {

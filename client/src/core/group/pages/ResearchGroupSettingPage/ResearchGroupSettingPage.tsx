@@ -21,6 +21,7 @@ import GeneralResearchGroupSettings from '@/core/group/pages/ResearchGroupSettin
 import GradingSchemeSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/GradingSchemeSettingsCard'
 import ResearchGroupMembers from '@/core/group/pages/ResearchGroupSettingPage/components/MemberSettings/ResearchGroupMembers'
 import InterviewSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/InterviewSettingsCard'
+import LogoSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/LogoSettingsCard'
 import PresentationSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/PresentationSettingsCard'
 import ProposalSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/ProposalSettingsCard'
 import ScientificWritingGuideSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/ScientificWritingGuideSettingsCard'
@@ -125,6 +126,12 @@ const Settings = ({ researchGroupId }: { researchGroupId: string }) => {
     [setSettings, updateResearchGroup, researchGroupId],
   )
 
+  const onLogoSaved = useCallback(
+    (logoVersion: string | undefined) =>
+      setGroup((current) => current && { ...current, logoVersion }),
+    [setGroup],
+  )
+
   if (group === undefined || settings === undefined) {
     return <Loading>Loading research group settings</Loading>
   }
@@ -167,6 +174,7 @@ const Settings = ({ researchGroupId }: { researchGroupId: string }) => {
           <TabPanel value='general' keepMounted>
             <Stack>
               <GeneralResearchGroupSettings group={group} onSaved={setGroup} />
+              <LogoSettingsCard group={group} onSaved={onLogoSaved} />
               {settings ? (
                 <>
                   <ScientificWritingGuideSettingsCard settings={settings} onSaved={onSaved} />

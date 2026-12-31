@@ -8,6 +8,7 @@ export function getAdjustedFileType(filename: string, type: UploadFileType) {
   }
 
   if (
+    type === 'webImage' ||
     filename.endsWith('.png') ||
     filename.endsWith('.jpg') ||
     filename.endsWith('.jpeg') ||
@@ -35,6 +36,11 @@ const ACCEPTED_FILES = {
     ],
     extensions: ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.avif', '.heic', '.heif'],
   },
+  webImage: {
+    name: 'PNG, JPG, GIF or WebP image',
+    mimeTypes: ['image/png', 'image/jpeg', 'image/gif', 'image/webp'],
+    extensions: ['.png', '.jpg', '.jpeg', '.gif', '.webp'],
+  },
 }
 
 /** Value for the `accept` attribute of a file input. */
@@ -47,7 +53,12 @@ const formatMaxSize = (maxSize: number) => `${Math.floor(maxSize / 1024 / 1024)}
 
 /** What people can choose, such as "PDF, up to 25 MB". */
 export function describeAcceptedFiles(type: UploadFileType, maxSize: number) {
-  const kind = { pdf: 'PDF, up to', image: 'Image, up to', any: 'Up to' }[type]
+  const kind = {
+    pdf: 'PDF, up to',
+    image: 'Image, up to',
+    webImage: 'PNG, JPG, GIF or WebP, up to',
+    any: 'Up to',
+  }[type]
   return `${kind} ${formatMaxSize(maxSize)}`
 }
 

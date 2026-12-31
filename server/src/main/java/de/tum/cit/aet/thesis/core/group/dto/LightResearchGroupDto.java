@@ -14,7 +14,8 @@ public record LightResearchGroupDto(
 	String abbreviation,
 	String websiteUrl,
 	boolean presentationsEnabled,
-	boolean interviewsEnabled
+	boolean interviewsEnabled,
+	String logoVersion
 ) {
 
 public static LightResearchGroupDto fromResearchGroupEntity(ResearchGroup group) {
@@ -29,7 +30,8 @@ public static LightResearchGroupDto fromResearchGroupEntity(ResearchGroup group)
 		group.getAbbreviation(),
 		group.getWebsiteUrl(),
 		group.hasPresentations(),
-		group.hasInterviews()
+		group.hasInterviews(),
+		group.getLogoVersion()
 	);
 }
 }

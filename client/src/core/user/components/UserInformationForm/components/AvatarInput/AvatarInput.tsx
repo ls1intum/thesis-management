@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Avatar } from '@tumaet/ui-react'
 import { CustomAvatar } from '@/core/components/CustomAvatar/CustomAvatar'
 import UploadArea from '@/core/components/UploadArea/UploadArea'
 import { useLoggedInUser } from '@/core/hooks/authentication'
+import { useObjectUrl } from '@/core/hooks/object-url'
 import AvatarCropModal, {
   MAX_PICTURE_SIZE,
 } from '@/core/user/components/AvatarCropModal/AvatarCropModal'
@@ -20,24 +21,7 @@ interface IAvatarInputProps {
 const AvatarInput = ({ value, onChange }: IAvatarInputProps) => {
   const user = useLoggedInUser()
 
-  // The object URL is created and revoked in the same effect, so a render that is thrown away (or a
-  // Strict Mode remount) can neither leak nor break it.
-  const [previewUrl, setPreviewUrl] = useState<string>()
-
-  useEffect(() => {
-    if (!value) {
-      setPreviewUrl(undefined)
-      return
-    }
-
-    const url = URL.createObjectURL(value)
-    setPreviewUrl(url)
-
-    return () => {
-      URL.revokeObjectURL(url)
-    }
-  }, [value])
-
+  const previewUrl = useObjectUrl(value)
   const [file, setFile] = useState<File>()
 
   return (
