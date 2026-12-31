@@ -110,7 +110,8 @@ class ThesisPresentationServiceTest {
 	@Test
 	void getPublicPresentations_ReturnsPageOfPresentations() {
 		Page<ThesisPresentation> expectedPage = new PageImpl<>(List.of(testPresentation));
-		when(thesisPresentationRepository.findFuturePresentations(
+		when(thesisPresentationRepository.findPresentationsBetween(
+				any(Instant.class),
 				any(Instant.class),
 				anySet(),
 				anySet(),
@@ -119,6 +120,7 @@ class ThesisPresentationServiceTest {
 		)).thenReturn(expectedPage);
 
 		Page<ThesisPresentation> result = presentationService.getPublicPresentations(
+				false,
 				true,
 				0,
 				10,
@@ -130,7 +132,8 @@ class ThesisPresentationServiceTest {
 		assertNotNull(result);
 		assertEquals(1, result.getContent().size());
 		assertEquals(testPresentation, result.getContent().getFirst());
-		verify(thesisPresentationRepository).findFuturePresentations(
+		verify(thesisPresentationRepository).findPresentationsBetween(
+				any(Instant.class),
 				any(Instant.class),
 				eq(Set.of(ThesisPresentationState.SCHEDULED, ThesisPresentationState.DRAFTED)),
 				eq(Set.of(ThesisPresentationVisibility.PUBLIC)),
