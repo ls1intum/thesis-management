@@ -63,11 +63,11 @@
     padding-block: 0.375rem;
   }
 
-  /* 2.75rem to hit with a finger, but not larger to look at */
+  /* 2.75rem high for a finger, but not to look at. Not wider, which could cover the next button. */
   @media (pointer: coarse) {
     .tumaet-ui-btn::before {
       position: absolute;
-      inset: -0.375rem;
+      inset: -0.375rem 0;
       content: '';
     }
   }

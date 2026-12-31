@@ -42,6 +42,11 @@
     padding: 0.375rem;
   }
 
+  /* The rows are close together: a larger area for the finger would cover the next one */
+  .toolbar button::before {
+    content: none;
+  }
+
   .toolbar button[aria-pressed='true'] {
     color: var(--tumaet-ui-accent-color);
     background: var(--tumaet-ui-highlight-background);
