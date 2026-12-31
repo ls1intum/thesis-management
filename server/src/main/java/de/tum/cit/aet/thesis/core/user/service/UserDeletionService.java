@@ -12,6 +12,7 @@ import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
 import de.tum.cit.aet.thesis.core.notification.repository.NotificationSettingRepository;
 import de.tum.cit.aet.thesis.core.session.service.UserSessionService;
 import de.tum.cit.aet.thesis.core.topic.repository.TopicRoleRepository;
+import de.tum.cit.aet.thesis.core.topic.repository.TopicSubscriptionRepository;
 import de.tum.cit.aet.thesis.core.upload.service.UploadService;
 import de.tum.cit.aet.thesis.core.user.dto.UserDeletionPreviewDto;
 import de.tum.cit.aet.thesis.core.user.dto.UserDeletionResultDto;
@@ -53,6 +54,7 @@ public class UserDeletionService {
 	private final UploadService uploadService;
 	private final UserSessionService userSessionService;
 	private final InterviewCalendarRepository interviewCalendarRepository;
+	private final TopicSubscriptionRepository topicSubscriptionRepository;
 	private final Path dataExportPath;
 
 	/**
@@ -70,6 +72,7 @@ public class UserDeletionService {
 	 * @param uploadService the upload service
 	 * @param userSessionService the session service, used to end the user's sessions
 	 * @param interviewCalendarRepository the repository of the secret calendar addresses
+	 * @param topicSubscriptionRepository the repository of the subscriptions to new topics
 	 * @param dataExportPath the data export directory path
 	 */
 	public UserDeletionService(
@@ -85,6 +88,7 @@ public class UserDeletionService {
 			UploadService uploadService,
 			UserSessionService userSessionService,
 			InterviewCalendarRepository interviewCalendarRepository,
+			TopicSubscriptionRepository topicSubscriptionRepository,
 			@Value("${thesis-management.data-export.path}") String dataExportPath) {
 		this.userRepository = userRepository;
 		this.thesisRoleRepository = thesisRoleRepository;
@@ -98,6 +102,7 @@ public class UserDeletionService {
 		this.uploadService = uploadService;
 		this.userSessionService = userSessionService;
 		this.interviewCalendarRepository = interviewCalendarRepository;
+		this.topicSubscriptionRepository = topicSubscriptionRepository;
 		this.dataExportPath = Path.of(dataExportPath);
 	}
 
@@ -257,6 +262,7 @@ public class UserDeletionService {
 		notificationSettingRepository.deleteByUserId(userId);
 		userGroupRepository.deleteByUserId(userId);
 		interviewCalendarRepository.deleteByUserId(userId);
+		topicSubscriptionRepository.deleteByUserId(userId);
 
 		// Delete files after DB operations succeeded (using pre-collected paths)
 		deleteFilePaths(userFilePaths);
@@ -301,6 +307,7 @@ public class UserDeletionService {
 		notificationSettingRepository.deleteByUserId(user.getId());
 		userGroupRepository.deleteByUserId(user.getId());
 		interviewCalendarRepository.deleteByUserId(user.getId());
+		topicSubscriptionRepository.deleteByUserId(user.getId());
 
 		log.info("Soft-deleted user account {}, full deletion scheduled for {}", user.getId(), earliestDeletion);
 		return new UserDeletionResultDto("DEACTIVATED",

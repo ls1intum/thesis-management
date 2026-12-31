@@ -9,6 +9,8 @@ import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.EmailTemplate;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.group.repository.EmailTemplateRepository;
+import de.tum.cit.aet.thesis.core.topic.entity.Topic;
+import de.tum.cit.aet.thesis.core.topic.mailvariables.MailTopicDigestGroup;
 import de.tum.cit.aet.thesis.core.upload.service.UploadService;
 import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.core.utility.DataFormatter;
@@ -395,6 +397,29 @@ public class MailingService {
 		}
 
 		return delivered;
+	}
+
+	/**
+	 * Sends a user the new topics of the research groups they chose. The email is tried once, without the background
+	 * retry, because the caller keeps the record of what is sent.
+	 *
+	 * @param user the user
+	 * @param topicsByGroup the new topics per name of a research group, in the order to list them
+	 * @throws MailSendException if the email was not delivered
+	 */
+	public void sendTopicDigestEmail(User user, Map<String, List<Topic>> topicsByGroup) {
+		EmailTemplate emailTemplate = loadTemplate(null, "TOPIC_DIGEST", "en");
+		List<MailTopicDigestGroup> researchGroups = topicsByGroup.entrySet().stream()
+				.map(entry -> MailTopicDigestGroup.fromTopics(entry.getKey(), entry.getValue(), config.getClientHost()))
+				.toList();
+
+		int failed = new MailBuilder(config, emailTemplate.getSubject(), emailTemplate.getBodyHtml())
+				.addPrimaryRecipient(user)
+				.fillPlaceholder("researchGroups", researchGroups)
+				.sendWithoutRetry(mailDelivery, uploadService);
+		if (failed > 0) {
+			throw new MailSendException("The email about new topics could not be delivered");
+		}
 	}
 
 	/**

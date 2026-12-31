@@ -2,10 +2,12 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 const requestMock = vi.hoisted(() => ({ doRequest: vi.fn() }))
-const notifyMock = vi.hoisted(() => ({ showSimpleError: vi.fn() }))
+const notifyMock = vi.hoisted(() => ({ showSimpleError: vi.fn(), showSimpleSuccess: vi.fn() }))
+const authMock = vi.hoisted(() => ({ useUser: vi.fn(), useManagementAccess: vi.fn() }))
 
 vi.mock('@/core/requests/request', () => requestMock)
 vi.mock('@/core/utils/notification', () => notifyMock)
+vi.mock('@/core/hooks/authentication', () => authMock)
 vi.mock('@/core/components/AuthenticatedFilePreview/AuthenticatedFilePreview', () => ({
   AuthenticatedFilePreview: ({ url }: { url: string }) => <div data-testid='preview'>{url}</div>,
 }))
@@ -64,6 +66,8 @@ const requests = (url: string) =>
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
+  authMock.useUser.mockReturnValue(undefined)
+  authMock.useManagementAccess.mockReturnValue(false)
   logoVersion = undefined
   topics = { content: [topic], totalElements: 1, totalPages: 1 }
   theses = { content: [thesis], totalElements: 1, totalPages: 1 }
@@ -322,9 +326,81 @@ describe('Grid and list', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Grid' })).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Published theses' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Published' }))
     expect(screen.getByRole('list', { name: 'Published theses' })).toBeVisible()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
     vi.restoreAllMocks()
+  })
+})
+
+describe('Emails about new topics', () => {
+  let chosen: string[]
+  const changes: string[] = []
+
+  beforeEach(() => {
+    chosen = []
+    changes.length = 0
+    authMock.useUser.mockReturnValue({ userId: 'u1' })
+    const others = requestMock.doRequest.getMockImplementation()
+    requestMock.doRequest.mockImplementation(
+      (url: string, options: { method: string }, respond?: Respond) => {
+        if (!url.startsWith('/v2/topic-subscriptions')) {
+          return others?.(url, options, respond)
+        }
+        if (respond) {
+          respond({ ok: true, status: 200, data: { researchGroupIds: chosen } })
+          return () => undefined
+        }
+        changes.push(`${options.method} ${url}`)
+        return Promise.resolve({ ok: true, status: 200, data: {} })
+      },
+    )
+  })
+
+  const button = (name: string) => screen.queryByRole('button', { name })
+
+  test('are one click away on the page of a research group', async () => {
+    open('/ase')
+    await userEvent.click(screen.getByRole('button', { name: 'Get new topics by email' }))
+    expect(await screen.findByText(/You get new topics by email/)).toBeVisible()
+    expect(changes).toEqual(['PUT /v2/topic-subscriptions/g1'])
+    expect(screen.getByRole('link', { name: 'Change' })).toHaveAttribute(
+      'href',
+      '/settings/notifications',
+    )
+  })
+
+  test('are turned on and off with a bell on phones', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      (query) =>
+        ({
+          matches: query.includes('max-width: 48em'),
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+        }) as unknown as MediaQueryList,
+    )
+    chosen = ['g1']
+    open('/ase')
+    await userEvent.click(screen.getByRole('button', { name: 'Stop emails about new topics' }))
+    expect(await screen.findByRole('button', { name: 'Get new topics by email' })).toBeVisible()
+    expect(changes).toEqual(['DELETE /v2/topic-subscriptions/g1'])
+    expect(screen.getByText('Check if your study program allows the group.')).toBeVisible()
+    vi.restoreAllMocks()
+  })
+
+  test('are not offered to visitors, to staff and without a research group', () => {
+    const { unmount } = open('/')
+    expect(button('Get new topics by email')).toBeNull()
+    unmount()
+
+    authMock.useManagementAccess.mockReturnValue(true)
+    const staff = open('/ase')
+    expect(button('Get new topics by email')).toBeNull()
+    staff.unmount()
+
+    authMock.useManagementAccess.mockReturnValue(false)
+    authMock.useUser.mockReturnValue(undefined)
+    open('/ase')
+    expect(button('Get new topics by email')).toBeNull()
   })
 })

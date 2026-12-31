@@ -46,6 +46,17 @@ For local development, all emails are captured by [Mailpit](https://github.com/a
 | THESIS_PROPOSAL_ACCEPTED                                     | Students                       | Examiners, Supervisors|                       | Proposal was accepted                                                          |
 | THESIS_PROPOSAL_REJECTED                                     | Students                       | Student               |                       | Changes were requested for proposal                                            |
 | THESIS_PROPOSAL_UPLOADED                                     | Supervisors                    | Examiners, Supervisors|                       | Student uploaded new proposal                                                  |
+| TOPIC_DIGEST                                                     | Subscribed users               |                       |                       | Daily summary of new topics. See [New Topics](#new-topics) |
+
+## New Topics
+
+The `TopicDigest` job runs every day at 8:00 Europe/Berlin and sends every user one email with the new topics of the research groups they chose in the notification settings or on the page of a research group.
+
+- `topic_subscriptions` has one row per user and research group. `thesis_type` limits the topics to one type and is the same in all rows of a user.
+- `notified_until` is the time up to which a user knows the topics of the group. It starts with the subscription, so older topics are not sent, and moves on when the email was delivered. If the delivery fails, the next run tries again. Changing the settings keeps it for the research groups that stay.
+- The email lists topics that are open when the job runs. A topic that is closed, paused or past its deadline at that time is not sent later. Without such topics there is no email.
+- Archived research groups and disabled accounts are left out. Deleting an account deletes its subscriptions.
+- The template covers several research groups, so they cannot replace it with their own. Its variable `${researchGroups}` is a list whose entries have `name` and `topics`; each topic has `title`, `thesisTypes` and `url`.
 
 ## Rejections because of General Requirements
 

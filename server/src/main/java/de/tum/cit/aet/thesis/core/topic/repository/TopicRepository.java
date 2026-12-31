@@ -102,6 +102,18 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
 			@Param("researchGroupId") UUID researchGroupId
 	);
 
+	@Query("""
+			SELECT t FROM Topic t
+			WHERE t.researchGroup.id = :researchGroupId AND t.closedAt IS NULL
+			AND t.publishedAt > :after AND t.publishedAt <= :until
+			ORDER BY t.publishedAt
+			""")
+	List<Topic> findPublishedBetween(
+			@Param("researchGroupId") UUID researchGroupId,
+			@Param("after") Instant after,
+			@Param("until") Instant until
+	);
+
 	/**
 	 * Sets when applications for an open topic were paused and when they resume. Only these columns are written,
 	 * so a close that happened after the topic was loaded is kept, and a closed topic is left unchanged.

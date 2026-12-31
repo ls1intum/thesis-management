@@ -26,4 +26,25 @@
     gap: 0.625rem;
     min-width: 0;
   }
+
+  /* Search field, filters and what is below them become parts of the same lines */
+  @media (max-width: 48em) {
+    .search[data-compact] {
+      flex-flow: row wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .search[data-compact] :is(.bar, .filters) {
+      display: contents;
+    }
+
+    .search[data-compact] .field {
+      flex: 1 1 9rem;
+    }
+
+    .search[data-compact] .filters > * {
+      flex: 1 1 8.5rem;
+    }
+  }
 }
