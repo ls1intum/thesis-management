@@ -54,8 +54,13 @@ export const MemberOpenWork = ({ name, path }: IMemberOpenWorkProps) => {
         The open topics and theses below stay assigned to {name}, unless somebody changes that
         there.
       </Message>
-      <OpenWorkList label='Open topics' items={topics} linkTo='/topics' />
-      <OpenWorkList label='Open theses' items={theses} linkTo='/theses'>
+      <OpenWorkList label='Open topics' count={topics.length} items={topics} linkTo='/topics' />
+      <OpenWorkList
+        label='Open theses'
+        count={theses.length + hiddenTheses}
+        items={theses}
+        linkTo='/theses'
+      >
         {hiddenTheses > 0 && (
           <li>
             {hiddenTheses} private {hiddenTheses === 1 ? 'thesis' : 'theses'} that you cannot open
@@ -68,13 +73,14 @@ export const MemberOpenWork = ({ name, path }: IMemberOpenWorkProps) => {
 
 interface IOpenWorkListProps {
   label: string
+  count: number
   items: IOpenWorkItem[]
   linkTo: string
   /** More entries below the items. */
   children?: ReactNode
 }
 
-const OpenWorkList = ({ label, items, linkTo, children }: IOpenWorkListProps) => {
+const OpenWorkList = ({ label, count, items, linkTo, children }: IOpenWorkListProps) => {
   const labelId = useId()
 
   if (items.length === 0 && !children) {
@@ -83,8 +89,8 @@ const OpenWorkList = ({ label, items, linkTo, children }: IOpenWorkListProps) =>
 
   return (
     <div>
-      <p id={labelId} className={classes.label}>
-        {label}
+      <p className={classes.label}>
+        <span id={labelId}>{label}</span> ({count})
       </p>
       <ul aria-labelledby={labelId} className={classes.list}>
         {items.map(({ id, title }) => (

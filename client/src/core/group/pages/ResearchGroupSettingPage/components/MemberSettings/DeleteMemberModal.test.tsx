@@ -73,6 +73,7 @@ describe('DeleteMemberModal', () => {
     renderModal()
 
     expect(screen.getAllByRole('link')).toHaveLength(8)
+    expect(screen.getByText('Open theses').parentElement).toHaveTextContent('Open theses (8)')
     expect(screen.queryByRole('list', { name: 'Open topics' })).not.toBeInTheDocument()
   })
 
