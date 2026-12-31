@@ -25,6 +25,8 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
@@ -46,6 +48,10 @@ class PublishedPresentationControllerTest extends BaseIntegrationTest {
 	private UserRepository userRepository;
 
 	private UUID createPublicScheduledPresentation() throws Exception {
+		return createPublicScheduledPresentation(Instant.now().plus(7, ChronoUnit.DAYS));
+	}
+
+	private UUID createPublicScheduledPresentation(Instant scheduledAt) throws Exception {
 		UUID thesisId = createTestThesis("Presentation Thesis");
 		Thesis thesis = thesisRepository.findById(thesisId).orElseThrow();
 		User creator = userRepository.findAll().getFirst();
@@ -57,7 +63,7 @@ class PublishedPresentationControllerTest extends BaseIntegrationTest {
 		presentation.setVisibility(ThesisPresentationVisibility.PUBLIC);
 		presentation.setLocation("Room 101");
 		presentation.setLanguage("ENGLISH");
-		presentation.setScheduledAt(Instant.now().plus(7, ChronoUnit.DAYS));
+		presentation.setScheduledAt(scheduledAt);
 		presentation.setCreatedAt(Instant.now());
 		presentation.setCreatedBy(creator);
 
@@ -86,6 +92,27 @@ class PublishedPresentationControllerTest extends BaseIntegrationTest {
 							.header("Authorization", createRandomAdminAuthentication()))
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.content", hasSize(1)));
+		}
+
+		@Test
+		void getPresentations_FromTodayOnAndBeforeToday() throws Exception {
+			Instant startOfToday = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant();
+			String older = createPublicScheduledPresentation(startOfToday.minus(400, ChronoUnit.DAYS)).toString();
+			String yesterday = createPublicScheduledPresentation(startOfToday.minusSeconds(1)).toString();
+			String today = createPublicScheduledPresentation(startOfToday).toString();
+			String next = createPublicScheduledPresentation(startOfToday.plus(400, ChronoUnit.DAYS)).toString();
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/published-presentations")
+							.header("Authorization", createRandomAdminAuthentication()))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.content[*].presentationId", contains(today, next)));
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/published-presentations")
+							.header("Authorization", createRandomAdminAuthentication())
+							.param("past", "true")
+							.param("sortOrder", "desc"))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.content[*].presentationId", contains(yesterday, older)));
 		}
 
 		@Test
