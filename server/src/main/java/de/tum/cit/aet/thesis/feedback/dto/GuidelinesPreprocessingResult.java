@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.feedback.dto;
 
 import de.tum.cit.aet.thesis.feedback.entity.jsonb.CategoryGuidelines;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 
@@ -19,8 +20,8 @@ import java.util.List;
  */
 public record GuidelinesPreprocessingResult(
 		boolean specific,
-		String reason,
-		String overview,
+		@Nullable String reason,
+		@Nullable String overview,
 		List<CategoryGuidelines> categories
 ) {
 }

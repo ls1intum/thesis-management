@@ -4,10 +4,15 @@ import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.ai.util.JacksonUtils;
 import tools.jackson.core.json.JsonReadFeature;
 import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 /**
  * Structured-output converters that parse what an LLM actually emits rather than what RFC 8259
@@ -64,7 +69,44 @@ public final class LenientOutputConverter {
 	 */
 	@SuppressWarnings("unchecked")
 	public static <T> BeanOutputConverter<T> forType(Class<T> type) {
-		return (BeanOutputConverter<T>) CONVERTERS.computeIfAbsent(type,
-				key -> new BeanOutputConverter<>(key, LENIENT_MAPPER));
+		return (BeanOutputConverter<T>) CONVERTERS.computeIfAbsent(type, LenientOutputConverter::create);
+	}
+
+	private static <T> BeanOutputConverter<T> create(Class<T> type) {
+		return new BeanOutputConverter<>(type, LENIENT_MAPPER) {
+			@Override
+			protected String generateSchema() {
+				return allowNullInOptionalFields(super.generateSchema());
+			}
+		};
+	}
+
+	/**
+	 * Lets the model answer {@code null} in fields marked as {@code @Nullable}.
+	 *
+	 * <p>Spring AI only leaves such a field out of the required ones. An endpoint that enforces the
+	 * schema would still reject {@code null}, which the prompts ask for, and some endpoints only
+	 * accept schemas in which every field is required.
+	 */
+	private static String allowNullInOptionalFields(String schema) {
+		JsonNode root = LENIENT_MAPPER.readTree(schema);
+		allowNullInOptionalFields(root);
+		return root.toPrettyString();
+	}
+
+	private static void allowNullInOptionalFields(JsonNode schema) {
+		if (schema instanceof ObjectNode object && object.path("properties") instanceof ObjectNode properties) {
+			// Missing if every field is optional
+			ArrayNode required = object.withArrayProperty("required");
+			Set<String> requiredNames = required.valueStream().map(JsonNode::asString).collect(Collectors.toSet());
+			properties.forEachEntry((name, field) -> {
+				if (!requiredNames.contains(name) && field.path("type").isString()) {
+					String type = field.path("type").asString();
+					((ObjectNode) field).putArray("type").add(type).add("null");
+					required.add(name);
+				}
+			});
+		}
+		schema.forEach(LenientOutputConverter::allowNullInOptionalFields);
 	}
 }

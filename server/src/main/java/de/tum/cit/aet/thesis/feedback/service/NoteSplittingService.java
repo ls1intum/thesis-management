@@ -78,7 +78,7 @@ public class NoteSplittingService {
 			Rules for the labels:
 			- Pick the single best-fitting category. Prefer the most specific one: a missing citation is CITATION rather than COMPLETENESS, an unreadable diagram is FIGURES rather than FORMATTING. Use OTHER only when nothing else fits.
 			- Derive the severity from the impact the note describes, not from its tone: a missing mandatory section, an unsupported central claim, or plagiarism-adjacent citation problems are CRITICAL; a present but inadequate element is MAJOR; a local slip that does not affect the document's acceptability is MINOR; a phrasing preference or an explicitly optional idea ("consider ...", "would be nice ...") is SUGGESTION.
-			- Leave "category" or "severity" out entirely when a terse note does not say enough to judge it. An omitted label is expected and useful — the supervisor fills it in themselves. A guess is worse than nothing.
+			- Set "category" or "severity" to null when a terse note does not say enough to judge it. A missing label is expected and useful — the supervisor fills it in themselves. A guess is worse than nothing.
 			- Do not invent new values, do not return more than one value per field, and do not add fields.
 
 			Return the entries in the order the notes raise them. If the notes contain no feedback at all, return an empty list.

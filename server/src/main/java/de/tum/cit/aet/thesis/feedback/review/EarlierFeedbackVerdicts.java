@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.feedback.review;
 
 import com.fasterxml.jackson.annotation.JsonCreator;
+import org.jspecify.annotations.Nullable;
 
 import java.util.List;
 import java.util.Locale;
@@ -31,8 +32,8 @@ public record EarlierFeedbackVerdicts(List<Verdict> verdicts) {
 	 * @param explanation for PERSISTS: a more explicit explanation, with an example of a
 	 *                    conforming passage
 	 */
-	public record Verdict(String ref, Status status, Integer page, String section, String quote, String title,
-			String explanation) {
+	public record Verdict(String ref, Status status, @Nullable Integer page, @Nullable String section,
+			@Nullable String quote, @Nullable String title, @Nullable String explanation) {
 		/** Canonicalizes {@code status}: a verdict without one makes no claim either way. */
 		public Verdict {
 			status = Objects.requireNonNullElse(status, Status.UNCLEAR);

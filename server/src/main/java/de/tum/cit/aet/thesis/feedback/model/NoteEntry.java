@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.feedback.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.jspecify.annotations.Nullable;
 
 /**
  * One feedback entry the splitter carved out of a supervisor's raw notes.
@@ -20,6 +21,6 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record NoteEntry(
 		String feedback,
-		String category,
-		String severity
+		@Nullable String category,
+		@Nullable String severity
 ) {}

@@ -1,6 +1,7 @@
 package de.tum.cit.aet.thesis.feedback.model;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Where in the reviewed document a finding applies.
@@ -10,7 +11,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
  * @param quote   verbatim text from the document that evidences the finding
  */
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
-public record Location(Integer page, String section, String quote) {
+public record Location(@Nullable Integer page, @Nullable String section, @Nullable String quote) {
 
 	/**
 	 * Renders this location as a short human-readable hint such as {@code "Page 3, Introduction"}.

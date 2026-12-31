@@ -37,7 +37,7 @@ public final class EarlierFeedbackPrompt {
 			You compare a new version of a student %s against feedback entries raised on earlier versions. The student marked every entry listed in <earlier-feedback> as resolved. For EACH entry, decide whether the defect it describes still occurs in the new version:
 
 			- "RESOLVED": the new version no longer shows the defect. Only answer RESOLVED when you checked the place the entry refers to (or the whole document, for a defect not tied to one place) and the defect is gone.
-			- "PERSISTS": the defect still occurs, or occurs again elsewhere. You MUST quote verbatim the passage of the NEW version that shows it, and give its page from the === PAGE N === markers and its section. Leave the quote out only when the defect is something missing (e.g. a section that still does not exist).
+			- "PERSISTS": the defect still occurs, or occurs again elsewhere. You MUST quote verbatim the passage of the NEW version that shows it, and give its page from the === PAGE N === markers and its section. Set the quote to null only when the defect is something missing (e.g. a section that still does not exist).
 			- "UNCLEAR": you cannot tell from the document (e.g. the entry concerns content you cannot judge, or a figure you cannot see). When in doubt between RESOLVED and UNCLEAR, choose UNCLEAR — telling a student a defect is fixed when it is not is worse than saying nothing.
 
 			For every PERSISTS entry, write a follow-up the student can act on. The student already received the original entry and believed they fixed it, so the original explanation did not work:
