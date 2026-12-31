@@ -49,11 +49,14 @@ describe('getThesisSubmissionPortalUrl', () => {
 })
 
 describe('canReadThesisComments', () => {
-  const thesis = { researchGroup: { id: 'group-1' } } as IThesis
+  const thesis = {
+    researchGroup: { id: 'group-1' },
+    students: [{ userId: 'reader' }],
+  } as IThesis
   const reader = (groups: string[], researchGroupId: string | null) =>
     ({ userId: 'reader', groups, researchGroupId }) as IUser
 
-  test('staff of the research group of the thesis can', () => {
+  test('staff of the research group who take part in the thesis can', () => {
     expect(canReadThesisComments(thesis, reader(['advisor'], 'group-1'))).toBe(true)
     expect(canReadThesisComments(thesis, reader(['supervisor'], 'group-1'))).toBe(true)
   })
@@ -61,6 +64,16 @@ describe('canReadThesisComments', () => {
   test('staff of another research group or without one cannot', () => {
     expect(canReadThesisComments(thesis, reader(['supervisor'], 'group-2'))).toBe(false)
     expect(canReadThesisComments(thesis, reader(['advisor'], null))).toBe(false)
+  })
+
+  test('others who can open the thesis cannot', () => {
+    const foreign = { ...thesis, students: [] }
+
+    expect(canReadThesisComments(foreign, reader(['student'], null))).toBe(false)
+    expect(canReadThesisComments(foreign, reader(['advisor', 'group-admin'], 'group-1'))).toBe(
+      false,
+    )
+    expect(canReadThesisComments(foreign, reader(['admin'], null))).toBe(true)
   })
 
   test('students and administrators can', () => {

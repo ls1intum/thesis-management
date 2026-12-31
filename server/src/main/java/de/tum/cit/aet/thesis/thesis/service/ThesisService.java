@@ -198,11 +198,8 @@ public class ThesisService {
 		String supervisorNameFilter = (supervisorName == null || supervisorName.isBlank())
 				? null : supervisorName.trim().toLowerCase();
 
-		Set<UUID> researchGroupIdsFilter = null;
-
-		if (researchGroupIds != null && researchGroupIds.length > 0) {
-			researchGroupIdsFilter = new HashSet<>(Arrays.asList(researchGroupIds));
-		}
+		Set<UUID> researchGroupIdsFilter = researchGroupIds == null || researchGroupIds.length == 0
+				? null : new HashSet<>(Arrays.asList(researchGroupIds));
 		Set<ThesisVisibility> visibilitySet = Set.of();
 
 		if (userId == null) {
@@ -222,6 +219,7 @@ public class ThesisService {
 		return thesisRepository.searchTheses(
 				researchGroupIdsFilter,
 				userId,
+				userId != null && fetchAll ? currentUserProvider().getAdministeredResearchGroupId() : null,
 				visibilitySet,
 				searchQueryFilter,
 				statesFilter,
@@ -1442,6 +1440,7 @@ public class ThesisService {
 		Page<Thesis> theses = thesisRepository.searchTheses(
 			null,
 				user.getId(),
+				null,
 				null,
 				null,
 				Set.of(

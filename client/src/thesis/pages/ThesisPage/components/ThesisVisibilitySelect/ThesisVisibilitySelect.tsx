@@ -22,7 +22,8 @@ const OPTIONS = [
   {
     value: 'PRIVATE',
     label: 'Private',
-    description: 'Only the people who take part in the thesis can see it.',
+    description:
+      'Only the people who take part in the thesis and the admins of the research group can see it.',
   },
 ]
 

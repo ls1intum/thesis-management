@@ -48,12 +48,20 @@ const initialThesis = {
   examiners: [person('Barbara')],
 } as unknown as IThesis
 
-const access = { student: true, supervisor: true, examiner: true }
+const access = { student: true, supervisor: true, examiner: true, configuration: true }
 
-const Page = ({ thesis: loaded = initialThesis }: { thesis?: IThesis }) => {
+const Page = ({
+  thesis: loaded = initialThesis,
+  isGroupAdmin = false,
+}: {
+  thesis?: IThesis
+  isGroupAdmin?: boolean
+}) => {
   const [thesis, updateThesis] = useState(loaded)
   return (
-    <ThesisContext value={{ thesis, access, updateThesis }}>
+    <ThesisContext
+      value={{ thesis, updateThesis, access: { ...access, supervisor: !isGroupAdmin } }}
+    >
       <ThesisConfigSection />
       <SaveBar />
     </ThesisContext>
@@ -171,4 +179,13 @@ test('Nothing is saved while a date cannot be read', async () => {
   await userEvent.clear(screen.getByLabelText('End date'))
   await save()
   await waitFor(() => expect(requests()).toEqual([THESIS]))
+})
+
+test('group admins without a role on the thesis can configure it, but not close it', () => {
+  const { rerender } = render(<Page isGroupAdmin />)
+  expect(field('Title')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Close thesis' })).not.toBeInTheDocument()
+
+  rerender(<Page />)
+  expect(screen.getByRole('button', { name: 'Close thesis' })).toBeVisible()
 })

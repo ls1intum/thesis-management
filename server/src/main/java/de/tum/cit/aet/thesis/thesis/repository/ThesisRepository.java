@@ -51,6 +51,10 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 						)
 				)
 				OR (:userId IS NOT NULL AND r.user.id = :userId )
+				OR (
+					t.researchGroup.id = :administeredGroupId
+					AND (:researchGroupIds IS NULL OR t.researchGroup.id IN :researchGroupIds)
+				)
 			)
 			AND (:states IS NULL OR t.state IN :states)
 			AND (:types IS NULL OR t.type IN :types)
@@ -73,6 +77,7 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 	Page<Thesis> searchTheses(
 			@Param("researchGroupIds") Set<UUID> researchGroupIds,
 			@Param("userId") UUID userId,
+			@Param("administeredGroupId") UUID administeredGroupId,
 			@Param("visibilities") Set<ThesisVisibility> visibilities,
 			@Param("searchQuery") String searchQuery,
 			@Param("states") Set<ThesisState> states,
@@ -112,6 +117,26 @@ public interface ThesisRepository extends JpaRepository<Thesis, UUID> {
 			@Param("userId") UUID userId,
 			@Param("researchGroupId") UUID researchGroupId
 	);
+
+	/**
+	 * Reads the unfinished theses of a research group that a user examines or supervises, including private ones.
+	 *
+	 * @param userId the ID of the examiner or supervisor
+	 * @param researchGroupId the ID of the research group
+	 * @return the theses, ordered by their creation
+	 */
+	@Query("""
+			SELECT t
+			FROM Thesis t
+			WHERE t.researchGroup.id = :researchGroupId
+			AND t.state NOT IN ('FINISHED', 'DROPPED_OUT')
+			AND EXISTS (
+				SELECT 1 FROM ThesisRole r
+				WHERE r.thesis = t AND r.id.userId = :userId AND r.id.role IN ('EXAMINER', 'SUPERVISOR')
+			)
+			ORDER BY t.createdAt, t.id
+			""")
+	List<Thesis> findOpenWork(@Param("userId") UUID userId, @Param("researchGroupId") UUID researchGroupId);
 
 	/**
 	 * Reads the names of the students of several theses in one statement, without loading users or theses as entities.

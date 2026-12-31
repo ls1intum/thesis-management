@@ -40,7 +40,7 @@ const ThesisHeader = () => {
         }
         actions={
           <>
-            {access.supervisor && (
+            {access.configuration && (
               <Link
                 to={`/theses/${thesis.thesisId}/configuration`}
                 {...buttonAttributes({ size: 'small', variant: 'outlined', severity: 'secondary' })}

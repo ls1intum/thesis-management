@@ -15,7 +15,7 @@ const open = (thesis: Partial<IThesis>, supervisor = false) => {
       <ThesisContext
         value={{
           thesis: { thesisId: 't1', ...thesis } as IThesis,
-          access: { student: true, supervisor, examiner: false },
+          access: { student: true, supervisor, examiner: false, configuration: supervisor },
           updateThesis: () => undefined,
         }}
       >

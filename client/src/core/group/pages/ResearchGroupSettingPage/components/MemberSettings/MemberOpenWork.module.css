@@ -1,0 +1,16 @@
+@layer app {
+  .label {
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .list {
+    margin: 0.25rem 0 0;
+    padding-inline-start: 1.25rem;
+    list-style: disc;
+    /* Long lists scroll on their own, so that the question and the button stay in view */
+    max-height: 12rem;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+}

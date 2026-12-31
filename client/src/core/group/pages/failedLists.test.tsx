@@ -10,6 +10,10 @@ import ResearchGroupMembers from './ResearchGroupSettingPage/components/MemberSe
 
 const doRequest = vi.hoisted(() => vi.fn())
 
+vi.mock('@/core/hooks/authentication', () => ({
+  useAuthenticationContext: () => ({ user: undefined, updateUser: vi.fn() }),
+}))
+
 vi.mock('@/core/requests/request', () => ({ doRequest }))
 vi.mock('@/core/utils/notification', () => ({
   showSimpleError: vi.fn(),

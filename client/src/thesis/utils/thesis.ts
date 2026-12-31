@@ -82,13 +82,16 @@ export function hasExaminerAccess(
 }
 
 /**
- * Whether the server gives the comments on the thesis document to somebody who can open the thesis:
- * it keeps them from staff of other research groups.
+ * Whether the server gives the comments on the thesis document to somebody who can open the thesis: only to the
+ * people of the thesis and to administrators, but not to staff who are in another research group now.
  */
 export function canReadThesisComments(thesis: IThesis, user: IUser | undefined) {
   const isStaffOnly =
     !user?.groups?.some((name) => name === 'admin' || name === 'student') &&
     user?.groups?.some((name) => name === 'advisor' || name === 'supervisor')
 
-  return !isStaffOnly || user?.researchGroupId === thesis.researchGroup?.id
+  return (
+    hasStudentAccess(thesis, user) &&
+    (!isStaffOnly || user?.researchGroupId === thesis.researchGroup?.id)
+  )
 }

@@ -17,12 +17,12 @@ const ThesisConfigPageContent = () => {
   usePageTitle(`Configuration – ${thesis.title}`)
 
   useEffect(() => {
-    if (!access.supervisor) {
+    if (!access.configuration) {
       void navigate(`/theses/${thesis.thesisId}`, { replace: true })
     }
-  }, [access.supervisor, navigate, thesis.thesisId])
+  }, [access.configuration, navigate, thesis.thesisId])
 
-  if (!access.supervisor) {
+  if (!access.configuration) {
     return <Loading>Opening the thesis</Loading>
   }
 

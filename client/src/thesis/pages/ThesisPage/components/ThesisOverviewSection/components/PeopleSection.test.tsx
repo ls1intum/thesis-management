@@ -19,7 +19,7 @@ const thesis = {
 } as unknown as IThesis
 
 test('Supervisors see the credits of the students who have some', async () => {
-  const access = { student: true, supervisor: true, examiner: false }
+  const access = { student: true, supervisor: true, examiner: false, configuration: true }
   render(
     <ThesisContext value={{ thesis, access, updateThesis: () => undefined }}>
       <PeopleSection />

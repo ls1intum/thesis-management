@@ -3,6 +3,8 @@ package de.tum.cit.aet.thesis.core.group.service;
 import de.tum.cit.aet.thesis.core.exception.request.AccessDeniedException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceAlreadyExistsException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
+import de.tum.cit.aet.thesis.core.group.controller.payload.WorkSuccessorsPayload;
+import de.tum.cit.aet.thesis.core.group.dto.MemberOpenWorkDto;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
 import de.tum.cit.aet.thesis.core.organization.entity.Department;
@@ -43,6 +45,7 @@ public class ResearchGroupService {
 	private final AccessManagementService accessManagementService;
 
 	private final ThesisRepository thesisRepository;
+	private final OpenWorkService openWorkService;
 
 	/**
 	 * Injects the research group repository, user service, access management, and current user provider.
@@ -53,17 +56,20 @@ public class ResearchGroupService {
 	 * @param userRepository              the user repository
 	 * @param accessManagementService     the access management service
 	 * @param thesisRepository            the thesis repository
+	 * @param openWorkService             the service that lists and hands over open topics and theses
 	 */
 	@Autowired
 	public ResearchGroupService(ResearchGroupRepository researchGroupRepository,
 								UserService userService, ObjectProvider<CurrentUserProvider> currentUserProviderProvider,
-								UserRepository userRepository, AccessManagementService accessManagementService, ThesisRepository thesisRepository) {
+								UserRepository userRepository, AccessManagementService accessManagementService, ThesisRepository thesisRepository,
+								OpenWorkService openWorkService) {
 		this.researchGroupRepository = researchGroupRepository;
 		this.userService = userService;
 		this.currentUserProviderProvider = currentUserProviderProvider;
 		this.userRepository = userRepository;
 		this.accessManagementService = accessManagementService;
 		this.thesisRepository = thesisRepository;
+		this.openWorkService = openWorkService;
 	}
 
 	private CurrentUserProvider currentUserProvider() {
@@ -311,6 +317,7 @@ public class ResearchGroupService {
 	 * @param campus the new campus
 	 * @param school the school the group belongs to, may be {@code null}
 	 * @param department the department of that school, may be {@code null}
+	 * @param successors who takes over the open work of the previous head if the head changes, may be {@code null}
 	 * @return the updated research group
 	 */
 	public ResearchGroup updateResearchGroup(
@@ -322,13 +329,22 @@ public class ResearchGroupService {
 			String websiteUrl,
 			String campus,
 			School school,
-			Department department
+			Department department,
+			WorkSuccessorsPayload successors
 	) {
 		if (researchGroup.isArchived()) {
 			throw new AccessDeniedException("Cannot update an archived research group.");
 		}
 		//If user has group-admin rights he still needs to be part of the specific research group
-		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
+		currentUserProvider().assertIsAdminOfResearchGroup(researchGroup);
+
+		// Checked before anything is written: a refused change must not hand over work or change roles
+		if (researchGroupRepository.existsByNameAndIdNot(name, researchGroup.getId())) {
+			throw new ResourceAlreadyExistsException("A research group with this name already exists.");
+		}
+		if (researchGroupRepository.existsByAbbreviationAndIdNot(abbreviation, researchGroup.getId())) {
+			throw new ResourceAlreadyExistsException("A research group with this abbreviation already exists.");
+		}
 
 		User oldHead = researchGroup.getHead();
 		//When headUsername is not provided, keep the existing head unchanged. Admin
@@ -340,17 +356,22 @@ public class ResearchGroupService {
 
 		//Update head only on change
 		if (!oldHead.getId().equals(head.getId())) {
-			if (head.getResearchGroup() != null) {
-				throw new AccessDeniedException("User is already assigned to a research group.");
+			if (head.getResearchGroup() != null && !head.getResearchGroup().getId().equals(researchGroup.getId())) {
+				throw new AccessDeniedException("User is already assigned to another research group.");
 			}
 
-			//Remove ResearchGroup from old head and set it to the new head
-			oldHead.setResearchGroup(null);
-			researchGroup.setHead(head);
+			OpenWorkService.Handover handover = openWorkService.prepare(oldHead, researchGroup, successors, head);
 
 			//Give new head supervisor as role and remove the role from the old head
 			accessManagementService.assignSupervisorRole(head);
 			accessManagementService.assignGroupAdminRole(head);
+
+			//While the old head still has access, because it may be the old head who does this
+			openWorkService.handOver(handover);
+
+			//Remove ResearchGroup from old head and set it to the new head
+			oldHead.setResearchGroup(null);
+			researchGroup.setHead(head);
 			accessManagementService.removeResearchGroupRoles(oldHead);
 		}
 
@@ -440,27 +461,52 @@ public class ResearchGroupService {
 	}
 
 	/**
-	 * Removes a user from a research group and revokes their research group roles.
+	 * Lists the open topics and theses of the research group that a member examines or supervises. They stay assigned
+	 * to the member after the removal from the group, unless somebody takes them over. Refused in the same cases as the removal itself, except for the head.
 	 *
-	 * @param userId          the unique identifier of the user to remove
+	 * @param userId          the unique identifier of the member
 	 * @param researchGroupId the unique identifier of the research group
-	 * @return the removed user
+	 * @return the open topics and theses
 	 */
-	public User removeUserFromResearchGroup(UUID userId, UUID researchGroupId) {
+	public MemberOpenWorkDto getOpenWorkOfMember(UUID userId, UUID researchGroupId) {
+		findMember(userId, researchGroupId);
+
+		return openWorkService.findOpenWork(userId, researchGroupId);
+	}
+
+	private User findMember(UUID userId, UUID researchGroupId) {
 		User user = userService.findById(userId);
 
 		ResearchGroup researchGroup = findById(researchGroupId);
-		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
+		currentUserProvider().assertIsAdminOfResearchGroup(researchGroup);
 
 		if (user.getResearchGroup() == null || !user.getResearchGroup().getId().equals(researchGroupId)) {
 			throw new AccessDeniedException("User is not assigned to this research group.");
 		}
+
+		return user;
+	}
+
+	/**
+	 * Removes a user from a research group and revokes their research group roles. Their open topics and theses are handed
+	 * over first, so that a failed removal can simply be repeated.
+	 *
+	 * @param userId          the unique identifier of the user to remove
+	 * @param researchGroupId the unique identifier of the research group
+	 * @param successors      who takes over the open topics and theses, may be {@code null}
+	 * @return the removed user
+	 */
+	public User removeUserFromResearchGroup(UUID userId, UUID researchGroupId, WorkSuccessorsPayload successors) {
+		User user = findMember(userId, researchGroupId);
+
 		if (user.getResearchGroup().isArchived()) {
 			throw new AccessDeniedException("Cannot remove user from an archived research group.");
 		}
 		if (user.getResearchGroup().getHead() == user) {
 			throw new AccessDeniedException("Cannot remove the head of the research group.");
 		}
+
+		openWorkService.handOver(openWorkService.prepare(user, user.getResearchGroup(), successors, null));
 
 		accessManagementService.removeResearchGroupRoles(user);
 		user.setResearchGroup(null);

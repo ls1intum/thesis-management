@@ -74,6 +74,7 @@ export function useThesisAccess(thesis: IThesis | IPublishedThesis | undefined |
       examiner: false,
       supervisor: false,
       student: false,
+      configuration: false,
     }
 
     if (user && thesis) {
@@ -97,6 +98,14 @@ export function useThesisAccess(thesis: IThesis | IPublishedThesis | undefined |
       ) {
         access.student = true
       }
+
+      access.configuration =
+        access.supervisor ||
+        Boolean(
+          user.groups?.includes('group-admin') &&
+          user.researchGroupId &&
+          user.researchGroupId === thesis.researchGroup?.id,
+        )
     }
 
     return access

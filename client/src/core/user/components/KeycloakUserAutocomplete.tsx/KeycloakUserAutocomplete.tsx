@@ -28,14 +28,16 @@ const isSamePerson = (a: IDirectoryPerson, b: IDirectoryPerson) => a.username ==
 interface IKeycloakUserAutocompleteProps extends IFieldProps {
   value: IDirectoryPerson | null
   onChange: (value: IDirectoryPerson | null) => void
+  /** Members of this research group can be chosen, too. */
+  researchGroupId?: string
 }
 
 /**
  * Choice of one person from the directory of the university, also of those who have never logged in.
- * People who belong to a research group are shown, but cannot be chosen: nobody can be in two groups.
+ * People who belong to another research group are shown, but cannot be chosen: nobody can be in two groups.
  */
 const KeycloakUserAutocomplete = (props: IKeycloakUserAutocompleteProps) => {
-  const { value, onChange, disabled, ...frame } = props
+  const { value, onChange, researchGroupId, disabled, ...frame } = props
 
   // Only what was typed. The name of the chosen person in the field is nothing to search for.
   const [text, setText] = useState('')
@@ -68,6 +70,9 @@ const KeycloakUserAutocomplete = (props: IKeycloakUserAutocompleteProps) => {
   const people = [...users.values()].map(toPerson)
   const known = value && !users.has(value.username) ? [...people, value] : people
 
+  const isInOtherGroup = (user: IKeycloakUserElement | undefined) =>
+    Boolean(user?.researchGroupId) && user?.researchGroupId !== researchGroupId
+
   let emptyMessage = 'Enter a name, username or email address'
   if (text.trim()) {
     emptyMessage = found ? 'Nobody found' : 'Searching…'
@@ -79,7 +84,7 @@ const KeycloakUserAutocomplete = (props: IKeycloakUserAutocompleteProps) => {
         key: person.username,
         value: person,
         label: person.name,
-        disabled: users.get(person.username)?.hasResearchGroup,
+        disabled: isInOtherGroup(users.get(person.username)),
       }))}
       filteredItems={people}
       filter={null}
@@ -94,8 +99,12 @@ const KeycloakUserAutocomplete = (props: IKeycloakUserAutocompleteProps) => {
                 {[user.username, user.email].filter(Boolean).join(' · ')}
               </span>
             )}
-            {user?.hasResearchGroup && (
-              <span className={uiClasses.optionDescription}>Already in a research group</span>
+            {isInOtherGroup(user) && (
+              <span className={uiClasses.optionDescription}>
+                {researchGroupId
+                  ? 'Already in another research group'
+                  : 'Already in a research group'}
+              </span>
             )}
           </>
         )

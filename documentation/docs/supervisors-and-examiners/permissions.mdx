@@ -14,7 +14,7 @@ role, the tables below apply.
 
 ## Thesis Page Permissions
 
-The columns represent the four ways a user can reach a thesis page:
+The columns represent the ways a user can reach a thesis page:
 
 - **Examiner / Supervisor / Student** — the user is directly assigned to
   the thesis with that thesis role (see the `thesis_roles` table). These
@@ -29,53 +29,103 @@ The columns represent the four ways a user can reach a thesis page:
   | `PUBLIC`, unfinished  | All students, and Supervisors and Examiners of the research group         |
   | `INTERNAL`            | Supervisors and Examiners of the thesis's research group                  |
   | `STUDENT`             | All students, and Supervisors and Examiners of the research group         |
-  | `PRIVATE`             | Nobody — only directly assigned Examiner / Supervisor / Student           |
+  | `PRIVATE`             | Nobody. Only the assigned people and group admins can open it             |
 
   An authenticated user who does not match any of the rows above for a
   given thesis has **no permissions on it at all** (not even the Viewer
   column) — every action and read in the table below is denied.
+- **Group Admin** — a group admin of the thesis's research group who is **not**
+  assigned to the thesis. They can open every thesis of their group, also
+  private ones. See [What Group Admins Can Do](#what-group-admins-can-do).
 
-| Permission                     | Examiner | Supervisor | Student | Viewer |
-| ------------------------------ | -------- | ---------- | ------- | ------ |
-| Configure Thesis               | ✅       | ✅         | ❌      | ❌     |
-| View Student Information       | ✅       | ✅         | ❌      | ❌     |
-| Update Thesis Credits          | ✅       | ✅         | ❌      | ❌     |
-| View Thesis Info               | ✅       | ✅         | ✅      | ✅     |
-| Add Abstract / Links           | ✅       | ✅         | ✅      | ❌     |
-| Edit Thesis Titles             | ✅       | ✅         | ✅      | ❌     |
-| Upload proposal                | ✅       | ✅         | ✅      | ❌     |
-| View Proposal                  | ✅       | ✅         | ✅      | ✅     |
-| View Proposal History          | ✅       | ✅         | ✅      | ❌     |
-| Delete Proposal                | ✅       | ✅         | ❌      | ❌     |
-| Request Proposal Changes       | ✅       | ✅         | ❌      | ❌     |
-| Accept proposal                | ✅       | ✅         | ❌      | ❌     |
-| Upload Thesis Files            | ✅       | ✅         | ✅      | ❌     |
-| View Thesis Files              | ✅       | ✅         | ✅      | ✅     |
-| View Thesis File History       | ✅       | ✅         | ✅      | ❌     |
-| Delete Thesis File             | ✅       | ✅         | ❌      | ❌     |
-| Create Presentation Draft      | ✅       | ✅         | ✅      | ❌     |
-| Schedule Presentation          | ✅       | ✅         | ❌      | ❌     |
-| Post / View Student Comment    | ✅       | ✅         | ✅      | ❌     |
-| Post / View Supervisor Comment | ✅       | ✅         | ❌      | ❌     |
-| Submit Thesis                  | ✅       | ✅         | ✅      | ❌     |
-| Add Assessment                 | ✅       | ✅         | ❌      | ❌     |
-| View Assessment                | ✅       | ✅         | ❌      | ❌     |
-| Add Final Grade                | ✅       | ❌         | ❌      | ❌     |
-| View Final Grade               | ✅       | ✅         | ✅      | ❌     |
-| Complete Thesis                | ✅       | ❌         | ❌      | ❌     |
-| Create Interview Process       | ✅       | ✅         | ❌      | ❌     |
-| Add Interviewee                | ✅       | ✅         | ❌      | ❌     |
-| Create Interview Slots         | ✅       | ✅         | ❌      | ❌     |
-| Send Invitation                | ✅       | ✅         | ❌      | ❌     |
-| Schedule Interview             | ✅       | ✅         | ✅      | ❌     |
-| Cancel Interview               | ✅       | ✅         | ✅      | ❌     |
-| Assess Interviewee             | ✅       | ✅         | ❌      | ❌     |
+If several columns apply to you, you have the permissions of all of them. For
+example, a group admin who also supervises a thesis can do everything that a
+Supervisor can do on it.
+
+| Permission                     | Examiner | Supervisor | Student | Viewer | Group Admin |
+| ------------------------------ | -------- | ---------- | ------- | ------ | ----------- |
+| Configure Thesis               | ✅       | ✅         | ❌      | ❌     | ✅          |
+| Revert State / Close Thesis    | ✅       | ✅         | ❌      | ❌     | ❌          |
+| View Student Information       | ✅       | ✅         | ❌      | ❌     | ❌          |
+| Update Thesis Credits          | ✅       | ✅         | ❌      | ❌     | ✅          |
+| View Thesis Info               | ✅       | ✅         | ✅      | ✅     | ✅          |
+| Add Abstract / Links           | ✅       | ✅         | ✅      | ❌     | ❌          |
+| Edit Thesis Titles             | ✅       | ✅         | ✅      | ❌     | ❌          |
+| Upload proposal                | ✅       | ✅         | ✅      | ❌     | ❌          |
+| View Proposal                  | ✅       | ✅         | ✅      | ✅     | ✅          |
+| View Proposal History          | ✅       | ✅         | ✅      | ❌     | ❌          |
+| Delete Proposal                | ✅       | ✅         | ❌      | ❌     | ❌          |
+| Request Proposal Changes       | ✅       | ✅         | ❌      | ❌     | ❌          |
+| Accept proposal                | ✅       | ✅         | ❌      | ❌     | ❌          |
+| Upload Thesis Files            | ✅       | ✅         | ✅      | ❌     | ❌          |
+| View Thesis Files              | ✅       | ✅         | ✅      | ✅     | ✅          |
+| View Thesis File History       | ✅       | ✅         | ✅      | ❌     | ❌          |
+| Delete Thesis File             | ✅       | ✅         | ❌      | ❌     | ❌          |
+| Create Presentation Draft      | ✅       | ✅         | ✅      | ❌     | ❌          |
+| Schedule Presentation          | ✅       | ✅         | ❌      | ❌     | ❌          |
+| Post / View Student Comment    | ✅       | ✅         | ✅      | ❌     | ❌          |
+| Post / View Supervisor Comment | ✅       | ✅         | ❌      | ❌     | ❌          |
+| Submit Thesis                  | ✅       | ✅         | ✅      | ❌     | ❌          |
+| Add Assessment                 | ✅       | ✅         | ❌      | ❌     | ❌          |
+| View Assessment                | ✅       | ✅         | ❌      | ❌     | ❌          |
+| Add Final Grade                | ✅       | ❌         | ❌      | ❌     | ❌          |
+| View Final Grade               | ✅       | ✅         | ✅      | ❌     | ❌          |
+| Complete Thesis                | ✅       | ❌         | ❌      | ❌     | ❌          |
+| Create Interview Process       | ✅       | ✅         | ❌      | ❌     | ❌          |
+| Add Interviewee                | ✅       | ✅         | ❌      | ❌     | ❌          |
+| Create Interview Slots         | ✅       | ✅         | ❌      | ❌     | ❌          |
+| Send Invitation                | ✅       | ✅         | ❌      | ❌     | ❌          |
+| Schedule Interview             | ✅       | ✅         | ✅      | ❌     | ❌          |
+| Cancel Interview               | ✅       | ✅         | ✅      | ❌     | ❌          |
+| Assess Interviewee             | ✅       | ✅         | ❌      | ❌     | ❌          |
+
+**Configure Thesis** covers everything on the page **Configuration** except the
+buttons under **Other actions**: title, type, language, keywords, dates, study
+program, visibility, state history, and the assigned Students, Supervisors and
+Examiners. Only admins can move a thesis to another research group.
+
+The interview rows depend on the global Supervisor or Examiner role in the
+research group, not on a thesis. The Group Admin role alone does not include
+them.
+
+## What Group Admins Can Do
+
+A **group admin** manages **one** research group. The role is an addition: most
+group admins are also Supervisors or Examiners. The head of a research group
+always is a group admin. Group admins have no additional rights in other
+research groups.
+
+**On theses of their research group that they are not assigned to**, group
+admins can:
+
+- open every thesis, whatever its visibility, and find it under **Browse
+  theses**,
+- read what every Viewer sees: the thesis information, the proposal and the
+  thesis files,
+- change the **Configuration** at any time, for example to assign another
+  Supervisor or Examiner after somebody was given other tasks.
+
+They **cannot** do the following. This stays with the people assigned to the
+thesis and with admins:
+
+- read or write comments, neither those for students nor the internal ones,
+- see the contact and study data of the student,
+- see or write the assessment, and see or give the final grade,
+- accept a proposal, request changes, or upload and delete files,
+- schedule presentations,
+- submit, complete or close the thesis, or revert its state.
+
+If a group admin has to do one of these things, somebody has to assign them to
+the thesis as Supervisor or Examiner. They can do this themselves in the
+configuration, if they have that global role. Everybody who can open the thesis
+then sees them among its people.
 
 ## Research Group Permissions
 
 Supervisors and Examiners who are **not** Group Admins do not have any of
 the permissions below. Group heads have the Group Admin role for their
-group by default (this cannot be changed).
+group by default (this cannot be changed). Group Admins only have these
+permissions in their own research group.
 
 | Permission                        | Admins | Group Admins |
 | --------------------------------- | ------ | ------------ |
@@ -86,3 +136,10 @@ group by default (this cannot be changed).
 | Add Member to Research Group      | ✅     | ✅           |
 | Remove Member from Research Group | ✅     | ✅           |
 | Assign Group Admin role to Member | ✅     | ✅           |
+| Change Head of Research Group     | ✅     | ✅           |
+| Hand over Topics and Theses       | ✅     | ✅           |
+
+**Hand over Topics and Theses** is part of removing a member and of changing the
+head: the open topics and theses of the person who leaves can get a new Examiner
+and Supervisor in one step. See
+[Research Group Admin Actions](./supervisor-examiner-guide#10-research-group-admin-actions).

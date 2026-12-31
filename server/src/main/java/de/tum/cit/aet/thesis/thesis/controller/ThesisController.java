@@ -3,6 +3,7 @@ package de.tum.cit.aet.thesis.thesis.controller;
 import de.tum.cit.aet.thesis.core.application.controller.payload.UpdateNotePayload;
 import de.tum.cit.aet.thesis.core.constants.StringLimits;
 import de.tum.cit.aet.thesis.core.dto.PaginationDto;
+import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
 import de.tum.cit.aet.thesis.core.organization.service.OrganizationService;
 import de.tum.cit.aet.thesis.core.security.CurrentUserProvider;
 import de.tum.cit.aet.thesis.core.user.entity.User;
@@ -210,7 +211,7 @@ public class ThesisController {
 		User currentUser = currentUserProvider().getUser();
 		Thesis thesis = thesisService.findById(thesisId);
 
-		if (!thesis.hasSupervisorAccess(currentUser)) {
+		if (!thesis.hasConfigurationAccess(currentUser)) {
 			throw new AccessDeniedException("You need to be a supervisor of this thesis to change its study program");
 		}
 
@@ -237,8 +238,13 @@ public class ThesisController {
 		User currentUser = currentUserProvider().getUser();
 		Thesis thesis = thesisService.findById(thesisId);
 
-		if (!thesis.hasSupervisorAccess(currentUser)) {
-			throw new AccessDeniedException("You need to be a supervisor of this thesis to update the thesis");
+		if (!thesis.hasConfigurationAccess(currentUser)) {
+			throw new AccessDeniedException("You need to be a supervisor of this thesis or an admin of its research group to update the thesis");
+		}
+
+		ResearchGroup researchGroup = thesis.getResearchGroup();
+		if (researchGroup != null && !researchGroup.getId().equals(payload.researchGroupId()) && !currentUser.hasAnyGroup("admin")) {
+			throw new AccessDeniedException("Only administrators can change the research group of a thesis");
 		}
 
 		thesis = thesisService.updateThesis(
@@ -375,7 +381,7 @@ public class ThesisController {
 		User currentUser = currentUserProvider().getUser();
 		Thesis thesis = thesisService.findById(thesisId);
 
-		if (!thesis.hasSupervisorAccess(currentUser)) {
+		if (!thesis.hasConfigurationAccess(currentUser)) {
 			throw new AccessDeniedException("You need to be a supervisor of this thesis to update the student credits");
 		}
 
@@ -863,7 +869,7 @@ public class ThesisController {
 			throw new AccessDeniedException("You need to be a supervisor of this thesis to view supervisor comments");
 		}
 
-		if (!thesis.hasReadAccess(currentUser)) {
+		if (!thesis.hasStudentAccess(currentUser)) {
 			throw new AccessDeniedException("You do not have the required permissions to view comments on this thesis");
 		}
 
@@ -926,7 +932,7 @@ public class ThesisController {
 			throw new AccessDeniedException("You need to be a supervisor of this thesis to view a supervisor file");
 		}
 
-		if (!comment.getThesis().hasReadAccess(currentUser)) {
+		if (!comment.getThesis().hasStudentAccess(currentUser)) {
 			throw new AccessDeniedException("You do not have the required permissions to view this comment");
 		}
 

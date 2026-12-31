@@ -111,7 +111,12 @@ test.describe('Research Group Management - Members', () => {
     await page.getByRole('menuitem', { name: 'Remove from group' }).click()
 
     const question = page.getByRole('alertdialog', { name: 'Remove member' })
-    await expect(question.getByText(/open theses and topics/)).toBeVisible()
+    await expect(question.getByText(/stay assigned to Supervisor User/)).toBeVisible()
+    await expect(question.getByRole('list', { name: 'Open theses' })).toBeVisible()
+    // Supervisors can take over the supervision, but only examiners the examination
+    await question.getByRole('combobox', { name: 'New supervisor' }).click()
+    await expect(page.getByRole('option', { name: /Supervisor2 User/ })).toBeVisible()
+    await page.keyboard.press('Escape')
     await question.getByRole('button', { name: 'Close' }).click()
     await expect(question).toBeHidden()
     await expect(supervisor).toBeVisible()

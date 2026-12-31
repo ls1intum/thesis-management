@@ -60,6 +60,10 @@ Page<ResearchGroup> searchResearchGroup(
 
 	boolean existsByName(String name);
 
+	boolean existsByNameAndIdNot(String name, UUID id);
+
+	boolean existsByAbbreviationAndIdNot(String abbreviation, UUID id);
+
 	boolean existsByHeadId(UUID headId);
 
 	boolean existsBySchoolId(UUID schoolId);

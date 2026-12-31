@@ -14,25 +14,15 @@ import { Section } from '@/core/ui/Section'
 import { Stack } from '@/core/ui/Stack'
 import type { IDirectoryPerson } from '@/core/user/components/KeycloakUserAutocomplete.tsx/KeycloakUserAutocomplete'
 import type { ILightUser } from '@/core/user/requests/responses/user'
-import { formatUser } from '@/core/utils/format'
 import { showSimpleError, showSimpleSuccess } from '@/core/utils/notification'
 import AddResearchGroupMemberModal from './AddResearchGroupMemberModal'
+import type { IWorkSuccessors } from './LeaveGroupModal'
 import { MemberActions } from './MemberActions'
 import type { MemberRole } from './MemberRoleSelect'
 import { MemberRoleSelect } from './MemberRoleSelect'
+import { MAX_MEMBERS, nameOf, roleOf, successorsOf } from './members'
 import classes from './ResearchGroupMembers.module.css'
-
-/** The search only covers what is loaded, so all members are loaded at once. It is the most the server returns. */
-const MAX_MEMBERS = 500
-
-const nameOf = (member: ILightUser) => formatUser(member) || 'Unknown person'
-
-const roleOf = ({ groups = [] }: ILightUser): MemberRole | null => {
-  if (groups.includes('supervisor')) {
-    return 'supervisor'
-  }
-  return groups.includes('advisor') ? 'advisor' : null
-}
+import { useOwnDeparture } from './useOwnDeparture'
 
 const isGroupAdmin = ({ groups = [] }: ILightUser) => groups.includes('group-admin')
 
@@ -50,11 +40,12 @@ const ResearchGroupMembers = ({ group }: { group: IResearchGroup }) => {
   const [attempts, setAttempts] = useState(0)
   const [search, setSearch] = useState('')
   const [isAdding, setIsAdding] = useState(false)
+  const reportDeparture = useOwnDeparture()
 
   const path = `/v2/research-groups/${group.id}`
   const headId = group.head?.userId
 
-  // Another head also changes who is in the group
+  // The search only covers what is loaded, so all members are loaded at once. Another head also changes who is in the group
   useEffect(() => {
     setMembers(undefined)
     setFailed(false)
@@ -74,8 +65,15 @@ const ResearchGroupMembers = ({ group }: { group: IResearchGroup }) => {
   }, [group.id, headId, attempts])
 
   /** The person after the change, or `undefined` if it failed. */
-  const change = async (url: string, params?: Record<string, string>) => {
-    const response = await doRequest<ILightUser>(url, { method: 'PUT', requiresAuth: true, params })
+  const change = async (
+    url: string,
+    options?: { params?: Record<string, string>; data?: object },
+  ) => {
+    const response = await doRequest<ILightUser>(url, {
+      method: 'PUT',
+      requiresAuth: true,
+      ...options,
+    })
 
     if (response.ok) {
       return response.data
@@ -101,15 +99,19 @@ const ResearchGroupMembers = ({ group }: { group: IResearchGroup }) => {
     }
   }
 
-  const remove = async (member: ILightUser) => {
-    if (await change(`${path}/remove/${member.userId}`)) {
+  const remove = async (member: ILightUser, successors: IWorkSuccessors) => {
+    const removed = await change(`${path}/remove/${member.userId}`, { data: successors })
+
+    if (removed) {
       setMembers((current) => current?.filter(({ userId }) => userId !== member.userId))
       showSimpleSuccess(`${nameOf(member)} is no longer a member of the group.`)
+      await reportDeparture(member.userId)
     }
+    return Boolean(removed)
   }
 
   const changeRole = async (member: ILightUser, role: MemberRole) => {
-    const changed = await change(`${path}/member/${member.userId}/role`, { role })
+    const changed = await change(`${path}/member/${member.userId}/role`, { params: { role } })
 
     if (changed) {
       updateGroups(member.userId, changed.groups)
@@ -190,9 +192,11 @@ const ResearchGroupMembers = ({ group }: { group: IResearchGroup }) => {
               member.userId !== headId && (
                 <MemberActions
                   name={nameOf(member)}
+                  openWorkPath={`${path}/members/${member.userId}/open-work`}
+                  successors={successorsOf(members, member.userId)}
                   isGroupAdmin={isGroupAdmin(member)}
                   onToggleGroupAdmin={() => void toggleGroupAdmin(member)}
-                  onRemove={() => remove(member)}
+                  onRemove={(successors) => remove(member, successors)}
                 />
               ),
           },
