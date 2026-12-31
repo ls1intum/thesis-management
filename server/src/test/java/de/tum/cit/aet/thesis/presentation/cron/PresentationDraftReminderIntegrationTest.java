@@ -250,12 +250,39 @@ class PresentationDraftReminderIntegrationTest extends BaseIntegrationTest {
 
 	@Test
 	void newDraft_IsRemindedOfAtOnceIfItTakesPlaceBeforeTheNextRun() throws Exception {
-		Instant created = Instant.now();
-		createDraft(thesisId, created.plus(Duration.ofHours(20)));
+		createDraftAt(at(0, "07:30"), at(1, "07:59"));
 
-		runAt(created.plus(Duration.ofHours(1)));
+		runAt(at(0, "08:00"));
 
 		assertThat(getReceivedEmails()).hasSize(1);
+	}
+
+	@Test
+	void newDraft_WaitsIfTheNextRunIsBeforeThePresentation() throws Exception {
+		createDraftAt(at(0, "07:30"), at(1, "08:01"));
+
+		runAt(at(0, "08:00"));
+		assertThat(getReceivedEmails()).isEmpty();
+
+		runAt(at(1, "08:00"));
+		assertThat(getReceivedEmails()).hasSize(1);
+	}
+
+	@Test
+	void newDraft_IsNotMissedWhenTheClocksGoBack() throws Exception {
+		// The night to the last Sunday of October has 25 hours between two runs
+		runDay = LocalDate.of(2027, 10, 30);
+		createDraftAt(at(0, "07:30"), at(1, "07:30"));
+
+		runAt(at(0, "08:00"));
+
+		assertThat(getReceivedEmails()).hasSize(1);
+	}
+
+	private void createDraftAt(Instant created, Instant date) throws Exception {
+		UUID presentationId = createDraft(thesisId, date);
+		jdbcTemplateUpdate("UPDATE thesis_presentations SET created_at = ? WHERE presentation_id = ?",
+				Timestamp.from(created), presentationId);
 	}
 
 	@Test

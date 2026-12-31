@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.UUID;
 
@@ -31,7 +32,7 @@ public class PresentationDraftReminder {
 	private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
 	private static final int DAYS_AHEAD = 7;
 	private static final Duration MINIMUM_AGE = Duration.ofDays(1);
-	private static final Duration TIME_BETWEEN_RUNS = Duration.ofDays(1);
+	private static final LocalTime TIME_OF_RUN = LocalTime.of(8, 0);
 
 	private final ThesisPresentationRepository presentationRepository;
 	private final MailingService mailingService;
@@ -58,10 +59,13 @@ public class PresentationDraftReminder {
 	@Scheduled(cron = "0 0 8 * * *", zone = "Europe/Berlin")
 	public void sendReminders() {
 		Instant now = Instant.now(clock);
-		Instant endOfLastDay = LocalDate.ofInstant(now, ZONE).plusDays(DAYS_AHEAD + 1).atStartOfDay(ZONE).toInstant();
+		LocalDate today = LocalDate.ofInstant(now, ZONE);
+		Instant endOfLastDay = today.plusDays(DAYS_AHEAD + 1).atStartOfDay(ZONE).toInstant();
+		// Not simply 24 hours later, because of the clock changes
+		Instant nextRun = today.plusDays(1).atTime(TIME_OF_RUN).atZone(ZONE).toInstant();
 
 		for (UUID presentationId : presentationRepository.findIdsForDraftReminder(
-				now, endOfLastDay, now.minus(MINIMUM_AGE), now.plus(TIME_BETWEEN_RUNS))) {
+				now, endOfLastDay, now.minus(MINIMUM_AGE), nextRun)) {
 			try {
 				sessionRunner.run(() -> sendReminder(presentationId, now, endOfLastDay));
 			} catch (RuntimeException exception) {
