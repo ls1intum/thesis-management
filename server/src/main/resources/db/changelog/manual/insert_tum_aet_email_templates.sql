@@ -466,6 +466,38 @@ The next step is to write an assessment about the thesis.
 </p>
 
 <p>[(${emailSignature})]</p>', 'Scheduled presentation was deleted'),
+                                         ('THESIS_PRESENTATION_DRAFT_REMINDER', 'Presentation Not Scheduled Yet', '<p th:inline="text">Dear [[${recipient.firstName}]],</p>
+
+<p th:inline="text">
+The presentation of [[${thesis.students}]] for the thesis "[[${thesis.title}]]" takes place soon, but it is still a draft. Nobody has been notified about it yet: this happens when you schedule the presentation.
+</p>
+
+<p th:inline="text">
+<strong>Type</strong><br />
+[[${presentation.type}]]
+</p>
+
+<p th:inline="text">
+<strong>Date</strong><br />
+[[${presentation.scheduledAt}]]
+</p>
+
+<p th:inline="text">
+<strong>Location</strong><br />
+[[${presentation.location}]]
+</p>
+
+<p th:inline="text">
+<strong>Stream URL</strong><br />
+[[${presentation.streamUrl}]]
+</p>
+
+<p th:inline="text">
+Schedule Presentation: <a target="_blank" rel="noopener noreferrer nofollow" th:href="${schedulePresentationUrl}">[[${schedulePresentationUrl}]]</a>
+</p>
+
+<p>[(${emailSignature})]</p>',
+                                          'Reminder for supervisors about a presentation in the next seven days that is still a draft'),
                                          ('THESIS_PRESENTATION_SCHEDULED', 'New Presentation scheduled', '<p th:inline="text">Dear [[${recipient.firstName}]],</p>
 
 <p th:inline="text">

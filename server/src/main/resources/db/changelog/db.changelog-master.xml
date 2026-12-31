@@ -68,6 +68,7 @@
     <include file="changes/58_limit_open_applications.sql" relativeToChangelogFile="true" />
     <include file="changes/59_application_digest.sql" relativeToChangelogFile="true" />
     <include file="changes/60_interview_calendars.sql" relativeToChangelogFile="true" />
+    <include file="changes/61_presentation_draft_reminder.sql" relativeToChangelogFile="true" />
     <include file="changes/62_group_features.sql" relativeToChangelogFile="true" />
 
     <!-- Dev/test seed data — must be last so it can reference all columns from prior migrations -->

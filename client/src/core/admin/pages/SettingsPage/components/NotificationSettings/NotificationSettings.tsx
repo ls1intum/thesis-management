@@ -110,6 +110,14 @@ const NotificationForm = ({ settings, setSettings }: INotificationFormProps) => 
                 notifications={notifications}
               />
             )}
+            {managementAccess && hasPresentations && (
+              <NotificationSwitch
+                name='presentation-draft-reminder'
+                label='Presentation draft reminder'
+                hint='Receive one reminder email if a presentation of a thesis you supervise takes place within the next seven days and is still a draft.'
+                notifications={notifications}
+              />
+            )}
             <NotificationSwitch
               name='thesis-comments'
               label='Thesis comments'
