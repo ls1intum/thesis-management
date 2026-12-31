@@ -5,6 +5,10 @@ import { Message } from '@tumaet/ui-react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import PublishedTheses from '@/app/pages/LandingPage/components/PublishedTheses/PublishedTheses'
 import { GLOBAL_CONFIG } from '@/core/config/global'
+import {
+  getLogoUrl,
+  ResearchGroupLogo,
+} from '@/core/group/components/ResearchGroupLogo/ResearchGroupLogo'
 import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import { useResearchGroups } from '@/core/hooks/fetcher'
 import { useLocalStorage } from '@/core/hooks/local-storage'
@@ -142,7 +146,13 @@ const Introduction = ({ groupId, supervisor }: IIntroductionProps) => {
   }
 
   if (group) {
-    return <PageHeader title={group.name} meta={group.description} />
+    return (
+      <PageHeader
+        title={group.name}
+        image={<ResearchGroupLogo src={getLogoUrl(group)} />}
+        meta={group.description}
+      />
+    )
   }
 
   const choice: ReactNode = GLOBAL_CONFIG.allow_suggested_topics ? (

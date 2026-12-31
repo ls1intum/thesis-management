@@ -19,7 +19,8 @@ public record ResearchGroupDto(
 	String campus,
 	MinimalSchoolDto school,
 	DepartmentDto department,
-	Long memberCount
+	Long memberCount,
+	String logoVersion
 ) {
 
 public static ResearchGroupDto fromResearchGroupEntity(ResearchGroup group) {
@@ -41,7 +42,8 @@ public static ResearchGroupDto fromResearchGroupEntity(ResearchGroup group, Long
 		group.getCampus(),
 		MinimalSchoolDto.fromSchoolEntity(group.getSchool()),
 		DepartmentDto.fromDepartmentEntity(group.getDepartment()),
-		memberCount
+		memberCount,
+		group.getLogoVersion()
 	);
 }
 }

@@ -70,6 +70,7 @@
     <include file="changes/60_interview_calendars.sql" relativeToChangelogFile="true" />
     <include file="changes/61_presentation_draft_reminder.sql" relativeToChangelogFile="true" />
     <include file="changes/62_group_features.sql" relativeToChangelogFile="true" />
+    <include file="changes/63_research_group_logo.sql" relativeToChangelogFile="true" />
     <include file="changes/64_clearer_rejection_emails.sql" relativeToChangelogFile="true" />
 
     <!-- Dev/test seed data — must be last so it can reference all columns from prior migrations -->

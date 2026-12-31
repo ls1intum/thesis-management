@@ -16,6 +16,8 @@ export interface ILightResearchGroup extends IMinimalResearchGroup {
   /** Groups use presentations and interviews until they turn them off. */
   presentationsEnabled?: boolean
   interviewsEnabled?: boolean
+  /** Changes with the logo. Groups without a logo have none. */
+  logoVersion?: string
 }
 
 export interface IResearchGroup extends ILightResearchGroup {

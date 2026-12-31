@@ -64,6 +64,9 @@ Page<ResearchGroup> searchResearchGroup(
 
 	boolean existsByAbbreviationAndIdNot(String abbreviation, UUID id);
 
+	@Query("SELECT r.logoFilename FROM ResearchGroup r WHERE r.id = :researchGroupId")
+	Optional<String> findLogoFilenameById(@Param("researchGroupId") UUID researchGroupId);
+
 	boolean existsByHeadId(UUID headId);
 
 	boolean existsBySchoolId(UUID schoolId);

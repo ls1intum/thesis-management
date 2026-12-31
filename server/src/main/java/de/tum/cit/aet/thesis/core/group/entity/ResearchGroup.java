@@ -7,6 +7,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicUpdate;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import jakarta.persistence.CascadeType;
@@ -29,6 +30,8 @@ import java.util.UUID;
 
 @Getter
 @Setter
+// Only writes what changed: somebody can save the group while somebody else changes its logo
+@DynamicUpdate
 @Entity
 @Table(name = "research_groups")
 @BatchSize(size = 50)
@@ -56,6 +59,10 @@ public class ResearchGroup {
 
 	@Column(name = "website_url")
 	private String websiteUrl;
+
+	/** Name of the stored file. It starts with a hash of the content, see {@link #getLogoVersion()}. */
+	@Column(name = "logo_filename")
+	private String logoFilename;
 
 	@Column(name = "campus")
 	private String campus;
@@ -91,6 +98,11 @@ public class ResearchGroup {
 	@OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true, optional = true)
 	@PrimaryKeyJoinColumn
 	private ResearchGroupSettings researchGroupSettings;
+
+	/** Changes with the logo, so that browsers can keep each version. Is {@code null} without a logo. */
+	public String getLogoVersion() {
+		return logoFilename == null ? null : logoFilename.substring(0, Math.min(16, logoFilename.length()));
+	}
 
 	/** Whether the group uses presentations, which it does until it turns them off. */
 	public boolean hasPresentations() {
