@@ -6,6 +6,9 @@ import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doThrow;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import de.tum.cit.aet.thesis.core.group.controller.payload.CreateEmailTemplatePayload;
+import de.tum.cit.aet.thesis.core.group.entity.EmailTemplate;
+import de.tum.cit.aet.thesis.core.group.repository.EmailTemplateRepository;
 import de.tum.cit.aet.thesis.core.topic.controller.payload.UpdateTopicSubscriptionsPayload;
 import de.tum.cit.aet.thesis.core.topic.cron.TopicDigest;
 import de.tum.cit.aet.thesis.core.topic.repository.TopicSubscriptionRepository;
@@ -66,6 +69,9 @@ class TopicSubscriptionIntegrationTest extends BaseIntegrationTest {
 
 	@Autowired
 	private TopicDigest topicDigest;
+
+	@Autowired
+	private EmailTemplateRepository templateRepository;
 
 	@Autowired
 	private TopicSubscriptionRepository subscriptionRepository;
@@ -216,6 +222,26 @@ class TopicSubscriptionIntegrationTest extends BaseIntegrationTest {
 		jdbcTemplateUpdate("UPDATE users SET disabled = FALSE WHERE user_id = ?", student.userId());
 		read(choose(null));
 		assertThat(runAfter(Duration.ofDays(1))).isNull();
+	}
+
+	@Test
+	void template_CanBeChangedByAdminsButNotReplacedByAGroup() throws Exception {
+		EmailTemplate stored = templateRepository.findByResearchGroupAndTemplateCase(null, "TOPIC_DIGEST").orElseThrow();
+		String admin = createRandomAdminAuthentication();
+		String body = stored.getBodyHtml().replace("that you follow", "of your choice");
+
+		mockMvc.perform(MockMvcRequestBuilders.put("/v2/email-templates/{id}", stored.getId())
+				.header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(new CreateEmailTemplatePayload(
+						null, "TOPIC_DIGEST", "description", "New Thesis Topics", body, "en")))).andExpect(status().isOk());
+		mockMvc.perform(MockMvcRequestBuilders.post("/v2/email-templates")
+				.header("Authorization", admin).contentType(MediaType.APPLICATION_JSON)
+				.content(objectMapper.writeValueAsString(new CreateEmailTemplatePayload(
+						groupId, "TOPIC_DIGEST", "description", "Subject", body, "en")))).andExpect(status().isBadRequest());
+
+		read(choose(null, groupId));
+		publish("New topic", groupId);
+		assertThat(runAfter(Duration.ofDays(1))).contains("of your choice", "New topic");
 	}
 
 	@Test

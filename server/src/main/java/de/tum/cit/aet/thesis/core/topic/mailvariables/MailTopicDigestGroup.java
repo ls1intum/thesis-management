@@ -1,5 +1,6 @@
 package de.tum.cit.aet.thesis.core.topic.mailvariables;
 
+import de.tum.cit.aet.thesis.core.dto.MailVariableDto;
 import de.tum.cit.aet.thesis.core.topic.entity.Topic;
 import de.tum.cit.aet.thesis.core.utility.DataFormatter;
 
@@ -35,6 +36,20 @@ public record MailTopicDigestGroup(String name, List<Entry> topics) {
 		return new MailTopicDigestGroup(name, topics.stream()
 				.map(topic -> new Entry(topic.getTitle(), formatTypes(topic.getThesisTypes()), clientHost + "/topics/" + topic.getId()))
 				.toList());
+	}
+
+	/**
+	 * The variables of the template, with examples for the preview.
+	 *
+	 * @return the variables
+	 */
+	public static List<MailVariableDto> templateVariables() {
+		return List.of(
+				new MailVariableDto("Research Group", "[[${group.name}]]", "Applied Software Engineering", "New Topics"),
+				new MailVariableDto("Topic Title", "[[${topic.title}]]", "Automated Code Review", "New Topics"),
+				new MailVariableDto("Topic Thesis Types", "[[${topic.thesisTypes}]]", "Bachelor, Master", "New Topics"),
+				new MailVariableDto("Topic URL", "[[${topic.url}]]", "https://thesis-management.com/topics/123", "New Topics")
+		);
 	}
 
 	private static String formatTypes(Set<String> thesisTypes) {
