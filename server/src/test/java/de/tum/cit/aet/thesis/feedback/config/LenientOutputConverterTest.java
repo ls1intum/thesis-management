@@ -3,9 +3,19 @@ package de.tum.cit.aet.thesis.feedback.config;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import de.tum.cit.aet.thesis.feedback.dto.GuidelinesPreprocessingResult;
+import de.tum.cit.aet.thesis.feedback.model.FeedbackClassificationResult;
+import de.tum.cit.aet.thesis.feedback.model.NoteSplitResult;
+import de.tum.cit.aet.thesis.feedback.review.CategoryFindings;
+import de.tum.cit.aet.thesis.feedback.review.EarlierFeedbackVerdicts;
+import de.tum.cit.aet.thesis.feedback.review.FindingVerdicts;
+import de.tum.cit.aet.thesis.feedback.review.ReviewVerdict;
 import org.junit.jupiter.api.Test;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
+import java.util.ArrayList;
 import java.util.List;
 
 class LenientOutputConverterTest {
@@ -76,5 +86,34 @@ class LenientOutputConverterTest {
 	void reusesOneConverterPerTargetType() {
 		assertThat(LenientOutputConverter.forType(Answer.class))
 				.isSameAs(LenientOutputConverter.forType(Answer.class));
+	}
+
+	private static void assertOptional(Class<?> type, String fields, String... optional) {
+		JsonNode schema = JsonMapper.shared().readTree(LenientOutputConverter.forType(type).getJsonSchema()).at(fields);
+		List<String> names = new ArrayList<>();
+		schema.path("properties").forEachEntry((name, field) -> {
+			if (field.path("type").isArray()) {
+				assertThat(field.path("type").get(1).asString()).isEqualTo("null");
+				names.add(name);
+			}
+		});
+
+		assertThat(names).containsExactlyInAnyOrder(optional);
+		assertThat(schema.path("required").size()).isEqualTo(schema.path("properties").size());
+	}
+
+	@Test
+	void theSchemaAllowsNullExactlyWhereThePromptsDo() {
+		// An endpoint enforces the schema, so without null the model would have to invent a value
+		String location = "/properties/findings/items/properties/locations/items";
+		assertOptional(CategoryFindings.class, location, "page", "section", "quote");
+		assertOptional(ReviewVerdict.class, location, "page", "section", "quote");
+		assertOptional(CategoryFindings.class, "/properties/findings/items");
+		assertOptional(EarlierFeedbackVerdicts.class, "/properties/verdicts/items",
+				"page", "section", "quote", "title", "explanation");
+		assertOptional(NoteSplitResult.class, "/properties/entries/items", "category", "severity");
+		assertOptional(GuidelinesPreprocessingResult.class, "", "reason", "overview");
+		assertOptional(FeedbackClassificationResult.class, "");
+		assertOptional(FindingVerdicts.class, "/properties/verdicts/items");
 	}
 }

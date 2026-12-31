@@ -44,7 +44,10 @@ What the model needs:
   task rules and the group's rules for that category. A category the group
   wrote no rules for is reviewed against the built-in task rules alone. A
   thesis can run to 120 pages.
-- **Reliable JSON output.** Every call asks for a structured answer. If an
+- **Reliable JSON output.** Every call asks for a structured answer. The server
+  sends its JSON schema as `response_format`, so an endpoint that supports this
+  only lets the model write answers in the right format. If the endpoint
+  rejects the schema (HTTP 400 or 422), the server continues without it. If an
   answer is not readable JSON, the server asks once more. If the second answer
   is not readable either, the call counts as failed. A review goes on without
   a category that failed, and keeps findings whose verification failed. It

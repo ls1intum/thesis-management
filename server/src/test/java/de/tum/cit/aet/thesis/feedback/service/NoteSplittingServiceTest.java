@@ -84,7 +84,7 @@ class NoteSplittingServiceTest {
 		assertThat(prompt).contains("becomes several entries");
 		assertThat(prompt).contains("become one entry");
 		// An unlabelled entry is expected rather than a failure — the instructor fills it in.
-		assertThat(prompt).contains("Leave \"category\" or \"severity\" out entirely");
+		assertThat(prompt).contains("Set \"category\" or \"severity\" to null");
 	}
 
 	@Test

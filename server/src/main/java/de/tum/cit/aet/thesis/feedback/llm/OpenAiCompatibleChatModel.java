@@ -52,6 +52,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public class OpenAiCompatibleChatModel implements ChatModel {
 	private static final Logger log = LoggerFactory.getLogger(OpenAiCompatibleChatModel.class);
 
+	private static final String RESPONSE_FORMAT = "response_format";
 	private static final int MAX_RETRIES = 3;
 	private static final Duration FIRST_RETRY_DELAY = Duration.ofMillis(500);
 	private static final Duration MAX_REQUESTED_DELAY = Duration.ofMinutes(1);
@@ -65,6 +66,8 @@ public class OpenAiCompatibleChatModel implements ChatModel {
 	private final URI uri;
 	private final OpenAiProperties.Chat defaults;
 	private final Duration firstRetryDelay;
+	/** Set once the endpoint has answered a request without the schema that it had rejected with it. */
+	private volatile boolean schemaUnsupported;
 
 	/**
 	 * Creates the chat model.
@@ -100,8 +103,33 @@ public class OpenAiCompatibleChatModel implements ChatModel {
 
 	@Override
 	public ChatResponse call(Prompt prompt) {
-		byte[] body = MAPPER.writeValueAsBytes(requestBody(prompt));
-		return toChatResponse(send(body));
+		Map<String, Object> body = requestBody(prompt);
+		String schema = AnswerSchemaAdvisor.schemaOf(prompt.getOptions());
+		if (schema == null || schemaUnsupported || body.containsKey(RESPONSE_FORMAT)) {
+			return toChatResponse(send(body));
+		}
+		return toChatResponse(sendWithSchema(body, schema));
+	}
+
+	/** Lets the endpoint enforce the schema and goes on without it if the endpoint does not support that. */
+	private Completion sendWithSchema(Map<String, Object> body, String schema) {
+		Map<String, Object> bodyWithSchema = new LinkedHashMap<>(body);
+		bodyWithSchema.put(RESPONSE_FORMAT, Map.of("type", "json_schema", "json_schema",
+				Map.of("name", "answer", "strict", true, "schema", MAPPER.readTree(schema))));
+		try {
+			return send(bodyWithSchema);
+		} catch (RestClientResponseException e) {
+			int status = e.getStatusCode().value();
+			if (status != 400 && status != 422) {
+				throw e;
+			}
+			// Fails as well if the schema was not the reason, for example because the document is too long
+			Completion completion = send(body);
+			schemaUnsupported = true;
+			log.warn("The AI service does not accept a schema for the answer, so its format is only described in the "
+					+ "prompt until the next start. {}", e.getMessage());
+			return completion;
+		}
 	}
 
 	private Map<String, Object> requestBody(Prompt prompt) {
@@ -185,7 +213,8 @@ public class OpenAiCompatibleChatModel implements ChatModel {
 	}
 
 	/** Sends the request and repeats it after failures that are likely to be temporary. */
-	private Completion send(byte[] body) {
+	private Completion send(Map<String, Object> content) {
+		byte[] body = MAPPER.writeValueAsBytes(content);
 		for (int attempt = 0; ; attempt++) {
 			Duration delay;
 			try {
