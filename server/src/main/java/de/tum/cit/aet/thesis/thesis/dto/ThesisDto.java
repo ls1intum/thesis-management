@@ -5,6 +5,7 @@ import de.tum.cit.aet.thesis.core.group.dto.LightResearchGroupDto;
 import de.tum.cit.aet.thesis.core.organization.dto.StudyProgramDto;
 import de.tum.cit.aet.thesis.core.user.dto.LightUserDto;
 import de.tum.cit.aet.thesis.core.user.dto.MinimalUserDto;
+import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.feedback.entity.AIReviewSummary;
 import de.tum.cit.aet.thesis.feedback.model.AssessmentCategory;
 import de.tum.cit.aet.thesis.feedback.model.ReviewType;
@@ -33,6 +34,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 @JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record ThesisDto(
@@ -101,12 +103,10 @@ public static ThesisDto fromThesisEntity(Thesis thesis, boolean supervisorAccess
 	return null;
 	}
 
-	List<LightUserDto> students = thesis.getStudents().stream().map(LightUserDto::fromUserEntity)
-		.toList();
-	List<LightUserDto> supervisors = thesis.getSupervisors().stream().map(LightUserDto::fromUserEntity)
-		.toList();
-	List<LightUserDto> examiners = thesis.getExaminers().stream()
-		.map(LightUserDto::fromUserEntity).toList();
+	Function<User, LightUserDto> toUserDto = supervisorAccess ? LightUserDto::fromUserEntity : LightUserDto::withoutPersonalData;
+	List<LightUserDto> students = thesis.getStudents().stream().map(toUserDto).toList();
+	List<LightUserDto> supervisors = thesis.getSupervisors().stream().map(toUserDto).toList();
+	List<LightUserDto> examiners = thesis.getExaminers().stream().map(toUserDto).toList();
 
 	List<ThesisStateChangeDto> states = computeStateChanges(thesis);
 
