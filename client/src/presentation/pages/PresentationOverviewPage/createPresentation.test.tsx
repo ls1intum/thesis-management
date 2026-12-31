@@ -163,7 +163,36 @@ describe('Creating a presentation from the overview', () => {
     expect(await screen.findByRole('textbox', { name: 'Location' })).toBeVisible()
   })
 
+  /** The list of the group contains the new draft, unless it is on another page. */
+  const listDraft = (scheduledAt: string) => {
+    const { answer } = server
+    server.answer = (url, options) =>
+      url === '/v2/published-presentations' && options.params?.researchGroupId === 'group-1'
+        ? {
+            ok: true,
+            data: {
+              content: [
+                {
+                  presentationId: 'p1',
+                  thesisId: 'a',
+                  state: 'DRAFTED',
+                  type: 'INTERMEDIATE',
+                  visibility: 'PUBLIC',
+                  language: 'ENGLISH',
+                  location: 'Room 1',
+                  scheduledAt,
+                  thesis: thesis('a'),
+                },
+              ],
+              totalElements: 51,
+              totalPages: 2,
+            },
+          }
+        : answer(url, options)
+  }
+
   test('chooses the only thesis and shows the new draft in the list of its group', async () => {
+    listDraft(new Date(2090, 0, 7, 9).toISOString())
     renderPage('/presentations?period=past')
     expect(lists().at(-1)?.params).toMatchObject({ past: true, researchGroupId: 'group-2' })
     await openDialog()
@@ -182,6 +211,19 @@ describe('Creating a presentation from the overview', () => {
       url: '/v2/theses/a/presentations',
       data: { location: 'Room 1', visibility: 'PUBLIC' },
     })
+    await settle()
+    expect(screen.getByText('Room 1')).toBeVisible()
+    expect(screen.queryByText(/^At /)).not.toBeInTheDocument()
+  })
+
+  test('opens the thesis if the draft is on another page of the list', async () => {
+    // Another presentation of the same thesis is not the new draft
+    listDraft(new Date(2089, 0, 7, 9).toISOString())
+    renderPage()
+    await openDialog()
+    await fillIn('2090-01-07 09:00')
+    await userEvent.click(screen.getByRole('button', { name: 'Create draft' }))
+    expect(await screen.findByText('At /theses/a?phase=presentation')).toBeVisible()
   })
 
   test('opens the thesis if the draft is private and therefore not listed', async () => {

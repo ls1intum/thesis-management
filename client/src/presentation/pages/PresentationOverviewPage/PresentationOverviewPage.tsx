@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CalendarXIcon } from '@phosphor-icons/react'
 import { Button, EmptyState, Tab, TabIndicator, TabList, TabPanel, Tabs } from '@tumaet/ui-react'
 import { useNavigate, useSearchParams } from 'react-router'
@@ -78,6 +78,10 @@ const PresentationOverviewPage = () => {
   const page = chosenPage.list === list ? chosenPage.page : 0
   const request = `${list} ${page}`
 
+  const navigate = useNavigate()
+  // A new draft that the list of its group should contain after it is loaded again
+  const newDraft = useRef<{ thesisId: string; groupId: string; time: number }>(undefined)
+
   const [version, setVersion] = useState(0)
   const [result, setResult] = useState<{
     request: string
@@ -102,7 +106,24 @@ const PresentationOverviewPage = () => {
           },
         },
         (res) => {
+          const isListOfDraft = !isPast && (!groupId || groupId === newDraft.current?.groupId)
+          const draft = isListOfDraft ? newDraft.current : undefined
+          if (draft) {
+            newDraft.current = undefined
+          }
+
           if (res.ok) {
+            const isListed = (res.data.content ?? []).some(
+              ({ thesis, scheduledAt }) =>
+                thesis.thesisId === draft?.thesisId &&
+                new Date(scheduledAt).getTime() === draft.time,
+            )
+            if (draft && !isListed) {
+              // It is on another page of the list
+              void navigate(`/theses/${draft.thesisId}?phase=presentation`)
+              return
+            }
+
             const lastPage = Math.max(0, (res.data.totalPages ?? 0) - 1)
             if (page > lastPage) {
               // The last presentation of the last page was deleted
@@ -121,10 +142,9 @@ const PresentationOverviewPage = () => {
           }
         },
       ),
-    [groupId, isPast, list, page, request, version],
+    [groupId, isPast, list, navigate, page, request, version],
   )
 
-  const navigate = useNavigate()
   const theses = useThesesForPresentation()
   const [isCreating, setIsCreating] = useState(false)
 
@@ -134,9 +154,14 @@ const PresentationOverviewPage = () => {
     const hasList =
       researchGroups.length === 0 || researchGroups.some(({ id }) => id === thesis.researchGroup.id)
 
-    if (visibility !== 'PUBLIC' || !isUpcoming || !hasList) {
+    if (!date || visibility !== 'PUBLIC' || !isUpcoming || !hasList) {
       void navigate(`/theses/${thesis.thesisId}?phase=presentation`)
       return
+    }
+    newDraft.current = {
+      thesisId: thesis.thesisId,
+      groupId: thesis.researchGroup.id,
+      time: date.getTime(),
     }
     setChosenGroupId(thesis.researchGroup.id)
     if (isPast) {
