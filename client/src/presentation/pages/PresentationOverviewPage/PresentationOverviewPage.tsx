@@ -98,6 +98,12 @@ const PresentationOverviewPage = () => {
         },
         (res) => {
           if (res.ok) {
+            const lastPage = Math.max(0, (res.data.totalPages ?? 0) - 1)
+            if (page > lastPage) {
+              // The last presentation of the last page was deleted
+              setChosenPage({ list, page: lastPage })
+              return
+            }
             setResult({
               request,
               presentations: res.data.content ?? [],
@@ -110,16 +116,16 @@ const PresentationOverviewPage = () => {
           }
         },
       ),
-    [groupId, isPast, page, request, version],
+    [groupId, isPast, list, page, request, version],
   )
 
   // Until the answer is there, the result still belongs to the previous list
   const current = result?.request === request ? result : undefined
   const days = current?.presentations && groupByDay(current.presentations)
-  const shownDays = [...(days ?? [])]
-  if (isPast) {
-    shownDays.reverse()
-  }
+  const earliestFirst = [...(days ?? [])]
+  const shownDays = isPast
+    ? earliestFirst.reverse().map(([day, items]) => [day, items.toReversed()] as const)
+    : earliestFirst
   const newestPast = isPast && shownDays.at(0)?.[1].at(0)?.scheduledAt
 
   const calendarUrl =

@@ -69,16 +69,25 @@ describe('PresentationOverviewPage', () => {
       visibility: 'PUBLIC',
       thesis: { thesisId: `thesis-${id}`, title: `Thesis ${id}`, students: [], supervisors: [] },
     })
+    let totalPages: number
     const lastParams = () => doRequest.mock.lastCall?.[1].params
 
     beforeEach(() => {
       researchGroups = GROUPS
+      totalPages = 3
       doRequest.mockImplementation(
         (_url: string, options: { params: { past?: boolean } }, done: (r: object) => void) => {
           const content = options.params.past
-            ? [past('new', '2025-03-04T10:00:00Z'), past('old', '2025-02-03T10:00:00Z')]
+            ? [
+                past('new', '2025-03-04T10:00:00Z'),
+                past('early', '2025-03-04T08:00:00Z'),
+                past('old', '2025-02-03T10:00:00Z'),
+              ]
             : []
-          done({ ok: true, data: { content, totalElements: options.params.past ? 120 : 0 } })
+          done({
+            ok: true,
+            data: { content, totalElements: options.params.past ? 120 : 0, totalPages },
+          })
           return () => undefined
         },
       )
@@ -95,6 +104,7 @@ describe('PresentationOverviewPage', () => {
       expect(lastParams()).not.toHaveProperty('includeDrafts')
       expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
         'Thesis new',
+        'Thesis early',
         'Thesis old',
       ])
     })
@@ -102,6 +112,15 @@ describe('PresentationOverviewPage', () => {
     test('starts the calendar with the month of the newest one', () => {
       renderPage('/presentations?period=past')
       expect(screen.getByText('March 2025')).toBeVisible()
+    })
+
+    test('goes to the last page if the shown one is gone', async () => {
+      renderPage('/presentations?period=past')
+      const pages = screen.getByRole('navigation', { name: 'Pages of the presentations' })
+      totalPages = 1
+      await userEvent.click(within(pages).getByRole('button', { name: /2/ }))
+      await waitFor(() => expect(lastParams()).toMatchObject({ page: 0 }))
+      expect(screen.getByRole('link', { name: 'Thesis new' })).toBeVisible()
     })
 
     test('starts another group with its first page', async () => {
