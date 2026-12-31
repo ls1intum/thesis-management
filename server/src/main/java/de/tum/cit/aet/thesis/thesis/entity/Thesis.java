@@ -252,6 +252,11 @@ public class Thesis {
 		return false;
 	}
 
+	/** Whether the user can change the people, dates and settings of the thesis. Grading and closing it need more. */
+	public boolean hasConfigurationAccess(User user) {
+		return hasSupervisorAccess(user) || (user != null && user.isAdminOf(researchGroup));
+	}
+
 	public boolean hasStudentAccess(User user) {
 		if (user == null) {
 			return false;

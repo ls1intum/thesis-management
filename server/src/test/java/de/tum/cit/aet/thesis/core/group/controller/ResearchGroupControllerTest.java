@@ -13,7 +13,9 @@ import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
 import de.tum.cit.aet.thesis.core.topic.controller.payload.ReplaceTopicPayload;
 import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.mock.BaseIntegrationTest;
+import de.tum.cit.aet.thesis.thesis.constants.ThesisVisibility;
 import de.tum.cit.aet.thesis.thesis.controller.payload.CreateThesisPayload;
+import de.tum.cit.aet.thesis.thesis.controller.payload.UpdateThesisPayload;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -1016,6 +1018,32 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 			changeHead(authenticationOfHead(), otherHead, null).andExpect(status().isForbidden());
 
 			assertThat(isMember(head)).isTrue();
+		}
+
+		@Test
+		void configureThesis_AsGroupAdminWithoutRoleOnIt() throws Exception {
+			TestUser student = createRandomTestUser(List.of("student"));
+			UUID thesis = createThesis("Private thesis", student, member, member);
+			testJdbcTemplate.update("UPDATE theses SET visibility = 'PRIVATE' WHERE thesis_id = ?", thesis);
+			TestUser otherHead = createRandomTestUser(List.of("supervisor", "advisor"));
+			createTestResearchGroup("Other Group", otherHead.universityId());
+			String content = objectMapper.writeValueAsString(new UpdateThesisPayload("Private thesis", "MASTER", "ENGLISH",
+					ThesisVisibility.PRIVATE, Set.of(), null, null, List.of(student.userId()), List.of(head.userId()),
+					List.of(member.userId()), List.of(), groupId));
+
+			for (String authorization : List.of(
+					generateTestAuthenticationHeader(otherHead.universityId(), List.of("supervisor", "advisor", "group-admin")),
+					generateTestAuthenticationHeader(addSupervisor().universityId(), List.of("advisor")))) {
+				mockMvc.perform(MockMvcRequestBuilders.put("/v2/theses/{id}", thesis).header("Authorization", authorization)
+						.contentType(MediaType.APPLICATION_JSON).content(content)).andExpect(status().isForbidden());
+			}
+			mockMvc.perform(MockMvcRequestBuilders.delete("/v2/theses/{id}", thesis).header("Authorization", authenticationOfHead()))
+					.andExpect(status().isForbidden());
+			assertThat(staffOfThesis(thesis)).containsExactly("EXAMINER:" + member.userId(), "SUPERVISOR:" + member.userId());
+
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/theses/{id}", thesis).header("Authorization", authenticationOfHead())
+					.contentType(MediaType.APPLICATION_JSON).content(content)).andExpect(status().isOk());
+			assertThat(staffOfThesis(thesis)).containsExactly("EXAMINER:" + member.userId(), "SUPERVISOR:" + head.userId());
 		}
 
 		private ResultActions listTheses(String authorization) throws Exception {

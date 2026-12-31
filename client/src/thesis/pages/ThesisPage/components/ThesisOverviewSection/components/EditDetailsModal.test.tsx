@@ -25,7 +25,7 @@ const open = (abstractText: string) => {
           language: 'ENGLISH',
           abstractText,
         } as IThesis,
-        access: { student: true, supervisor: false, examiner: false },
+        access: { student: true, supervisor: false, examiner: false, configuration: false },
         updateThesis: () => undefined,
       }}
     >

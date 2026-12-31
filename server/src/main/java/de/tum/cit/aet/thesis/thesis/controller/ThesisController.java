@@ -210,7 +210,7 @@ public class ThesisController {
 		User currentUser = currentUserProvider().getUser();
 		Thesis thesis = thesisService.findById(thesisId);
 
-		if (!thesis.hasSupervisorAccess(currentUser)) {
+		if (!thesis.hasConfigurationAccess(currentUser)) {
 			throw new AccessDeniedException("You need to be a supervisor of this thesis to change its study program");
 		}
 
@@ -237,7 +237,7 @@ public class ThesisController {
 		User currentUser = currentUserProvider().getUser();
 		Thesis thesis = thesisService.findById(thesisId);
 
-		if (!thesis.hasSupervisorAccess(currentUser)) {
+		if (!thesis.hasConfigurationAccess(currentUser)) {
 			throw new AccessDeniedException("You need to be a supervisor of this thesis to update the thesis");
 		}
 
@@ -375,7 +375,7 @@ public class ThesisController {
 		User currentUser = currentUserProvider().getUser();
 		Thesis thesis = thesisService.findById(thesisId);
 
-		if (!thesis.hasSupervisorAccess(currentUser)) {
+		if (!thesis.hasConfigurationAccess(currentUser)) {
 			throw new AccessDeniedException("You need to be a supervisor of this thesis to update the student credits");
 		}
 

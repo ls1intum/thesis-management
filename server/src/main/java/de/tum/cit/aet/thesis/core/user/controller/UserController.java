@@ -75,7 +75,7 @@ public class UserController {
 	 * @return the paginated list of users
 	 */
 	@GetMapping
-	@PreAuthorize("hasAnyRole('admin', 'advisor', 'supervisor')")
+	@PreAuthorize("hasAnyRole('admin', 'group-admin', 'advisor', 'supervisor')")
 	public ResponseEntity<PaginationDto<LightUserDto>> getUsers(
 			@RequestParam(required = false) String searchQuery,
 			@RequestParam(required = false) String[] groups,

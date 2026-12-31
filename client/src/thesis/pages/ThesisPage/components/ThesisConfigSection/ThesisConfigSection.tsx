@@ -104,7 +104,7 @@ const needsOnlyOwnRequests = (thesis: IThesis, values: ConfigValues) =>
     (key) => key === 'studyProgramId' || key === 'credits',
   )
 
-/** Everything about a thesis that only supervisors and examiners change. */
+/** Everything about a thesis that only supervisors, examiners and the admins of the research group change. */
 const ThesisConfigSection = () => {
   const { thesis, updateThesis } = useLoadedThesisContext()
 
@@ -405,7 +405,7 @@ interface IOtherActionsProps {
 
 /** Actions that take effect without the form. */
 const OtherActions = ({ disabled }: IOtherActionsProps) => {
-  const { thesis } = useLoadedThesisContext()
+  const { thesis, access } = useLoadedThesisContext()
   const hasAdminAccess = useHasGroupAccess('admin')
 
   const [, previous] = [...(thesis.states ?? [])].sort(
@@ -424,8 +424,8 @@ const OtherActions = ({ disabled }: IOtherActionsProps) => {
     return response.data
   }, 'Thesis state reverted successfully')
 
-  const canRevert = Boolean(previous) && !thesis.anonymizedAt
-  const canClose = !isThesisClosed(thesis)
+  const canRevert = access.supervisor && Boolean(previous) && !thesis.anonymizedAt
+  const canClose = access.supervisor && !isThesisClosed(thesis)
   const canAnonymize = hasAdminAccess && !thesis.anonymizedAt
 
   if (!canRevert && !canClose && !canAnonymize) {
