@@ -16,17 +16,17 @@ interface IResearchGroupLogoProps {
 }
 
 /** The logo of a research group in a box that has the same size for every logo, also while it is loading. */
-export const ResearchGroupLogo = ({ src, alt = '' }: IResearchGroupLogoProps) => {
-  const [failedSrc, setFailedSrc] = useState<string>()
+export const ResearchGroupLogo = ({ src, alt = '' }: IResearchGroupLogoProps) =>
+  // With the key, a logo that could not be loaded is tried again after another one was shown
+  src ? <Logo key={src} src={src} alt={alt} /> : null
 
-  if (!src || src === failedSrc) {
-    return null
-  }
+const Logo = ({ src, alt }: { src: string; alt: string }) => {
+  const [isMissing, setMissing] = useState(false)
 
-  return (
+  return isMissing ? null : (
     // Many logos are dark on a transparent background, so the box is also light in dark mode
     <div className={classes.plate} data-theme='light'>
-      <img src={src} alt={alt} onError={() => setFailedSrc(src)} />
+      <img src={src} alt={alt} onError={() => setMissing(true)} />
     </div>
   )
 }
