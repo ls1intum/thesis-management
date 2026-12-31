@@ -21,6 +21,7 @@ import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -106,6 +107,9 @@ class MailingServiceIntegrationTest extends BaseIntegrationTest {
 		}
 		return null;
 	}
+
+	@Autowired
+	private JdbcTemplate testJdbcTemplate;
 
 	@Autowired
 	private MailingService mailingService;
@@ -717,9 +721,11 @@ class MailingServiceIntegrationTest extends BaseIntegrationTest {
 			TestUser head = createRandomTestUser(List.of("supervisor"));
 			UUID researchGroupId = createTestResearchGroup("Requirements Group", head.universityId());
 			UUID first = apply(student, null, researchGroupId);
-			UUID second = apply(student, createTestTopic("Another topic"), null);
+			UUID topicId = createTestTopic("Another topic");
+			testJdbcTemplate.update("UPDATE topics SET research_group_id = ? WHERE topic_id = ?", researchGroupId, topicId);
+			UUID second = apply(student, topicId, null);
 
-			MimeMessage[] emails = reject(createRandomAdminAuthentication(), first, new RejectApplicationPayload(
+			MimeMessage[] emails = reject(generateTestAuthenticationHeader(head.universityId(), List.of("supervisor")), first, new RejectApplicationPayload(
 					ApplicationRejectReason.FAILED_STUDENT_REQUIREMENTS, true, "Finish the basics first."));
 
 			assertThat(applicationRepository.findById(second).orElseThrow().getState()).isEqualTo(ApplicationState.REJECTED);

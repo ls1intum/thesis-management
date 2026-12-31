@@ -67,7 +67,7 @@ const RejectForm = ({ application, onClose, onRejected }: RejectFormProps) => {
     {
       value: 'FAILED_STUDENT_REQUIREMENTS',
       label: 'General requirements not met',
-      hint: 'This also rejects all other applications of this student that are not assessed yet.',
+      hint: 'This also rejects all other applications of this student to the same research group that are not assessed yet.',
     },
   ]
 

@@ -414,7 +414,7 @@ public class ApplicationService {
 
 	/**
 	 * Rejects an application, and for {@code FAILED_STUDENT_REQUIREMENTS} all other unassessed applications of the
-	 * applicant. Every application is saved on its own and only unassessed ones are touched, so repeating a rejection
+	 * applicant to the same research group. Other research groups decide for themselves. Every application is saved on its own and only unassessed ones are touched, so repeating a rejection
 	 * after a failure completes it.
 	 *
 	 * @param reviewingUser the user rejecting the application
@@ -445,7 +445,7 @@ public class ApplicationService {
 			List<Application> applications = applicationRepository.findAllByUser(application.getUser());
 
 			for (Application item : applications) {
-				if (item.getState() == ApplicationState.NOT_ASSESSED) {
+				if (item.getState() == ApplicationState.NOT_ASSESSED && belongToSameGroup(item, application)) {
 					item.setState(ApplicationState.REJECTED);
 					item.setRejectReason(reason);
 					item.setReviewedAt(Instant.now());
@@ -466,6 +466,11 @@ public class ApplicationService {
 		result.add(applicationRepository.save(application));
 
 		return result;
+	}
+
+	private static boolean belongToSameGroup(Application first, Application second) {
+		return first.getResearchGroup() != null && second.getResearchGroup() != null
+				&& first.getResearchGroup().getId().equals(second.getResearchGroup().getId());
 	}
 
 	/**

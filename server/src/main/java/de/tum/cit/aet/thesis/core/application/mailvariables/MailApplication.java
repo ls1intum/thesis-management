@@ -10,6 +10,7 @@ import java.util.List;
 /** Mail placeholder model for application-related variables. */
 public record MailApplication(
 		String thesisTitle,
+		String researchGroup,
 		String applicantFirstName,
 		String applicantLastName,
 		String applicantEmail,
@@ -32,13 +33,14 @@ public record MailApplication(
 	 */
 	public static MailApplication fromApplication(Application application) {
 		if (application == null) {
-			return new MailApplication("", "", "", "", "", "", "", "", "", "", "", "", "", "");
+			return new MailApplication("", "", "", "", "", "", "", "", "", "", "", "", "", "", "");
 		}
 
 		User applicant = application.getUser();
 
 		return new MailApplication(
 				valueOrEmpty(resolveThesisTitle(application)),
+				valueOrEmpty(application.getResearchGroup() != null ? application.getResearchGroup().getName() : null),
 				valueOrEmpty(applicant != null ? applicant.getFirstName() : null),
 				valueOrEmpty(applicant != null ? applicant.getLastName() : null),
 				valueOrEmpty(applicant != null && applicant.getEmail() != null ? applicant.getEmail().getAddress() : null),
@@ -63,6 +65,7 @@ public record MailApplication(
 	public static List<MailVariableDto> templateVariables() {
 		return List.of(
 				new MailVariableDto("Thesis Title", "[[${application.thesisTitle}]]", "Deep Learning for NLP", "Application"),
+				new MailVariableDto("Research Group", "[[${application.researchGroup}]]", "Applied Education Technologies", "Application"),
 				new MailVariableDto("Applicant First Name", "[[${application.applicantFirstName}]]", "Max", "Application"),
 				new MailVariableDto("Applicant Last Name", "[[${application.applicantLastName}]]", "Mustermann", "Application"),
 				new MailVariableDto("Applicant Email", "[[${application.applicantEmail}]]", "max.mustermann@test.de", "Application"),

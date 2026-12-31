@@ -107,7 +107,7 @@ class MailApplicationTest {
 	@Test
 	void templateVariables_returnsExpectedCount() {
 		List<MailVariableDto> vars = MailApplication.templateVariables();
-		assertEquals(15, vars.size());
+		assertEquals(16, vars.size());
 		assertNotNull(vars.get(0).label());
 		for (MailVariableDto v : vars) {
 			assertFalse(v.label().isBlank());
