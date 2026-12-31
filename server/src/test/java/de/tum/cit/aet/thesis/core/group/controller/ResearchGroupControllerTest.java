@@ -827,6 +827,19 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 		}
 
 		@Test
+		void getOpenWork_PrivateThesis_IsNotLinkedForFormerExaminer() throws Exception {
+			UUID shared = createThesis("Private thesis with the head", createRandomTestUser(List.of("student")), head, member);
+			testJdbcTemplate.update("UPDATE theses SET visibility = 'PRIVATE' WHERE thesis_id = ?", shared);
+
+			// Still named as examiner of the thesis, but without that role in the group the thesis cannot be opened
+			testJdbcTemplate.update("DELETE FROM user_groups WHERE user_id = ? AND \"group\" = 'supervisor'", head.userId());
+			getOpenWork(generateTestAuthenticationHeader(head.universityId(), List.of("advisor", "group-admin")))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.theses").doesNotExist())
+					.andExpect(jsonPath("$.hiddenTheses").value(1));
+		}
+
+		@Test
 		void getOpenWork_WithoutOpenWork_ReturnsNothing() throws Exception {
 			getOpenWork(authenticationOfHead())
 					.andExpect(status().isOk())

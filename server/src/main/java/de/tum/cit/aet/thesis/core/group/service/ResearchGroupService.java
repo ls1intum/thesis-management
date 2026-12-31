@@ -16,6 +16,7 @@ import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.core.user.service.AccessManagementService;
 import de.tum.cit.aet.thesis.core.user.service.UserService;
 import de.tum.cit.aet.thesis.core.utility.HibernateHelper;
+import de.tum.cit.aet.thesis.thesis.entity.Thesis;
 import de.tum.cit.aet.thesis.thesis.repository.ThesisRepository;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -457,13 +458,17 @@ public class ResearchGroupService {
 	public MemberOpenWorkDto getOpenWorkOfMember(UUID userId, UUID researchGroupId) {
 		findMember(userId, researchGroupId);
 
-		UUID readerId = currentUserProvider().isAdmin() ? null : currentUserProvider().getUser().getId();
-		List<OpenWorkItemDto> theses = thesisRepository.findOpenWork(userId, researchGroupId, readerId);
+		User reader = currentUserProvider().getUser();
+		List<Thesis> theses = thesisRepository.findOpenWork(userId, researchGroupId);
+		List<OpenWorkItemDto> readableTheses = theses.stream()
+				.filter(thesis -> thesis.hasReadAccess(reader))
+				.map(thesis -> new OpenWorkItemDto(thesis.getId(), thesis.getTitle()))
+				.toList();
 
 		return new MemberOpenWorkDto(
 				topicRepository.findOpenWork(userId, researchGroupId),
-				theses,
-				thesisRepository.countOpenWork(userId, researchGroupId) - theses.size()
+				readableTheses,
+				theses.size() - readableTheses.size()
 		);
 	}
 

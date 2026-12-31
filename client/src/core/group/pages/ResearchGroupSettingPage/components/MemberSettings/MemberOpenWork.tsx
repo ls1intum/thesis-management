@@ -51,8 +51,9 @@ export const MemberOpenWork = ({ name, path }: IMemberOpenWorkProps) => {
   return (
     <>
       <Message severity='warn' icon={<WarningCircleIcon />}>
-        The open topics and theses below stay assigned to {name}, unless somebody changes that
-        there.
+        The open topics and theses below stay assigned to {name}. If somebody else should take over,
+        change that before the removal: topics under “Manage topics”, theses through one of their
+        examiners or supervisors.
       </Message>
       <OpenWorkList label='Open topics' count={topics.length} items={topics} linkTo='/topics' />
       <OpenWorkList
