@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import de.tum.cit.aet.thesis.core.dto.MailVariableDto;
 import de.tum.cit.aet.thesis.core.exception.request.AccessDeniedException;
+import de.tum.cit.aet.thesis.core.exception.request.ResourceInvalidParametersException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.EmailTemplate;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
@@ -217,7 +218,7 @@ class EmailTemplateServiceTest {
 		EmailTemplate groupTemplate = new EmailTemplate();
 		groupTemplate.setResearchGroup(new ResearchGroup());
 
-		assertThrows(IllegalArgumentException.class, () -> emailTemplateService.updateEmailTemplate(
+		assertThrows(ResourceInvalidParametersException.class, () -> emailTemplateService.updateEmailTemplate(
 				groupTemplate, "DATA_EXPORT_READY", "description", "subject", "body", "en"));
 	}
 

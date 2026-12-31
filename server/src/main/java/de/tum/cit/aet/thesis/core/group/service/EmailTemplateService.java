@@ -2,6 +2,7 @@ package de.tum.cit.aet.thesis.core.group.service;
 
 import de.tum.cit.aet.thesis.core.dto.MailVariableDto;
 import de.tum.cit.aet.thesis.core.exception.request.AccessDeniedException;
+import de.tum.cit.aet.thesis.core.exception.request.ResourceInvalidParametersException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.EmailTemplate;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
@@ -281,7 +282,7 @@ public class EmailTemplateService {
 		}
 		// A data export does not belong to a research group, so a group's own template would never be used
 		if (researchGroup != null && "DATA_EXPORT_READY".equals(templateCase)) {
-			throw new IllegalArgumentException("Research groups cannot have their own template for data exports.");
+			throw new ResourceInvalidParametersException("Research groups cannot have their own template for data exports.");
 		}
 	}
 
