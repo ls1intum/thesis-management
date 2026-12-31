@@ -193,7 +193,7 @@ public class EmailTemplateService {
 		}
 
 		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
-		validateTemplateCase(templateCase);
+		validateTemplateCase(templateCase, researchGroup);
 		TemplateValidator.validateTemplateContent(subject);
 		TemplateValidator.validateTemplateContent(bodyHtml);
 
@@ -241,7 +241,7 @@ public class EmailTemplateService {
 		}
 
 		currentUserProvider().assertCanAccessResearchGroup(emailTemplate.getResearchGroup());
-		validateTemplateCase(templateCase);
+		validateTemplateCase(templateCase, emailTemplate.getResearchGroup());
 		TemplateValidator.validateTemplateContent(subject);
 		TemplateValidator.validateTemplateContent(bodyHtml);
 
@@ -275,9 +275,13 @@ public class EmailTemplateService {
 		emailTemplateRepository.deleteById(emailTemplateId);
 	}
 
-	private void validateTemplateCase(String templateCase) {
+	private void validateTemplateCase(String templateCase, ResearchGroup researchGroup) {
 		if (!VALID_TEMPLATE_CASES.contains(templateCase)) {
 			throw new IllegalArgumentException("Invalid template case: " + templateCase);
+		}
+		// A data export does not belong to a research group, so a group's own template would never be used
+		if (researchGroup != null && "DATA_EXPORT_READY".equals(templateCase)) {
+			throw new IllegalArgumentException("Research groups cannot have their own template for data exports.");
 		}
 	}
 

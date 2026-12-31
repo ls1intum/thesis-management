@@ -213,6 +213,15 @@ class EmailTemplateServiceTest {
 	}
 
 	@Test
+	void updateEmailTemplate_OfAResearchGroup_RefusesTheDataExportTemplate() {
+		EmailTemplate groupTemplate = new EmailTemplate();
+		groupTemplate.setResearchGroup(new ResearchGroup());
+
+		assertThrows(IllegalArgumentException.class, () -> emailTemplateService.updateEmailTemplate(
+				groupTemplate, "DATA_EXPORT_READY", "description", "subject", "body", "en"));
+	}
+
+	@Test
 	void updateEmailTemplate_WhenDefaultTemplateAndNonAdmin_ThrowsAccessDenied() {
 		EmailTemplate emailTemplate = new EmailTemplate();
 		emailTemplate.setResearchGroup(null);
