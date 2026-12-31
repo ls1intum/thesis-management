@@ -232,6 +232,17 @@ class MailVariablesBuilderTest {
 	}
 
 	@Nested
+	class DataExport {
+		@Test
+		void returnsTheDownloadLink() {
+			List<MailVariableDto> variables = builder.getMailVariables("DATA_EXPORT_READY");
+
+			assertThat(variables).extracting(MailVariableDto::templateVariable)
+					.contains("[[${downloadUrl}]]", "[[${recipient.firstName}]]");
+		}
+	}
+
+	@Nested
 	class InterviewCases {
 		@ParameterizedTest
 		@ValueSource(strings = {"INTERVIEW_INVITATION", "INTERVIEW_INVITATION_REMINDER"})

@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import de.tum.cit.aet.thesis.core.dto.MailVariableDto;
 import de.tum.cit.aet.thesis.core.exception.request.AccessDeniedException;
+import de.tum.cit.aet.thesis.core.exception.request.ResourceInvalidParametersException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.EmailTemplate;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
@@ -199,6 +200,26 @@ class EmailTemplateServiceTest {
 		assertEquals("body", result.getBodyHtml());
 		assertEquals("en", result.getLanguage());
 		assertEquals(updater, result.getUpdatedBy());
+	}
+
+	@Test
+	void updateEmailTemplate_AsAdmin_AcceptsTheDataExportTemplate() {
+		when(currentUserProvider.isAdmin()).thenReturn(true);
+		when(emailTemplateRepository.save(any(EmailTemplate.class))).thenAnswer(inv -> inv.getArgument(0));
+
+		EmailTemplate result = emailTemplateService.updateEmailTemplate(
+				new EmailTemplate(), "DATA_EXPORT_READY", "description", "subject", "body", "en");
+
+		assertEquals("DATA_EXPORT_READY", result.getTemplateCase());
+	}
+
+	@Test
+	void updateEmailTemplate_OfAResearchGroup_RefusesTheDataExportTemplate() {
+		EmailTemplate groupTemplate = new EmailTemplate();
+		groupTemplate.setResearchGroup(new ResearchGroup());
+
+		assertThrows(ResourceInvalidParametersException.class, () -> emailTemplateService.updateEmailTemplate(
+				groupTemplate, "DATA_EXPORT_READY", "description", "subject", "body", "en"));
 	}
 
 	@Test

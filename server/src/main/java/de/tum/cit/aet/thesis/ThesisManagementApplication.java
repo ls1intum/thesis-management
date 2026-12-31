@@ -74,7 +74,7 @@ public class ThesisManagementApplication {
 				\tFull startup: {}
 				----------------------------------------------------------
 
-				""", env.getProperty("spring.application.name"), protocol, serverPort, contextPath, protocol, hostAddress, serverPort, contextPath,
+				""", "Thesis Management", protocol, serverPort, contextPath, protocol, hostAddress, serverPort, contextPath,
 				env.getActiveProfiles().length == 0 ? env.getDefaultProfiles() : env.getActiveProfiles(), version, gitCommitId, gitBranch,
 				TimeLogUtil.formatDurationFrom(APP_START));
 	}
