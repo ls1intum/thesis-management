@@ -21,13 +21,14 @@ import java.util.UUID;
 public interface ThesisPresentationRepository extends JpaRepository<ThesisPresentation, UUID> {
 	@Query("""
 			SELECT p FROM ThesisPresentation p WHERE
-			p.scheduledAt >= :time AND
+			p.scheduledAt >= :from AND p.scheduledAt < :until AND
 			(:states IS NULL OR p.state IN :states) AND
 			(:visibilities IS NULL OR p.visibility IN :visibilities)
 			AND (:researchGroupId IS NULL OR p.thesis.researchGroup.id = :researchGroupId)
 			""")
-	Page<ThesisPresentation> findFuturePresentations(
-			@Param("time") Instant time,
+	Page<ThesisPresentation> findPresentationsBetween(
+			@Param("from") Instant from,
+			@Param("until") Instant until,
 			@Param("states") Set<ThesisPresentationState> states,
 			@Param("visibilities") Set<ThesisPresentationVisibility> visibilities,
 			@Param("researchGroupId") UUID researchGroupId,
