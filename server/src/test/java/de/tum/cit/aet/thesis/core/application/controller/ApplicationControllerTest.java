@@ -942,6 +942,44 @@ class ApplicationControllerTest extends BaseIntegrationTest {
 		}
 
 		@Test
+		void rejectApplication_MessageTooLong_RejectsNothing() throws Exception {
+			UUID applicationId = createTestApplication(createRandomAdminAuthentication(), "Reject With Long Message");
+			clearEmails();
+
+			RejectApplicationPayload payload = new RejectApplicationPayload(
+					ApplicationRejectReason.FAILED_STUDENT_REQUIREMENTS, true, "a".repeat(2001)
+			);
+
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/applications/{applicationId}/reject", applicationId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isBadRequest());
+
+			var application = applicationRepository.findById(applicationId).orElseThrow();
+			assertThat(application.getState()).isEqualTo(ApplicationState.NOT_ASSESSED);
+			assertThat(getReceivedEmails()).isEmpty();
+		}
+
+		@Test
+		void rejectApplication_WithoutNotification_IgnoresTheMessage() throws Exception {
+			UUID applicationId = createTestApplication(createRandomAdminAuthentication(), "Reject Without Email");
+			clearEmails();
+
+			RejectApplicationPayload payload = new RejectApplicationPayload(
+					ApplicationRejectReason.GENERAL, false, "a".repeat(2001)
+			);
+
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/applications/{applicationId}/reject", applicationId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(payload)))
+					.andExpect(status().isOk());
+
+			assertThat(getReceivedEmails()).isEmpty();
+		}
+
+		@Test
 		void rejectApplication_FailedStudentRequirements_RejectsAllPending() throws Exception {
 			createTestEmailTemplate("APPLICATION_CREATED_CHAIR");
 			createTestEmailTemplate("APPLICATION_CREATED_STUDENT");

@@ -358,7 +358,7 @@ class ApplicationServiceTest {
 
 		assertFalse(results.isEmpty());
 		assertEquals(ApplicationState.REJECTED, results.getFirst().getState());
-		verify(mailingService).sendApplicationRejectionEmail(any(), any());
+		verify(mailingService).sendApplicationRejectionEmail(any(), any(), any(), isNull());
 	}
 
 	@Test

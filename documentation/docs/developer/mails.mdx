@@ -47,6 +47,10 @@ For local development, all emails are captured by [Mailpit](https://github.com/a
 | THESIS_PROPOSAL_REJECTED                                     | Students                       | Student               |                       | Changes were requested for proposal                                            |
 | THESIS_PROPOSAL_UPLOADED                                     | Supervisors                    | Examiners, Supervisors|                       | Student uploaded new proposal                                                  |
 
+## Personal Message of a Rejection
+
+`PUT /v2/applications/{applicationId}/reject` accepts an optional `message` (plain text, up to 2000 characters). `MailBuilder.withPersonalMessage` adds it as its own block below the rendered template, so it appears with every template and the templates need no placeholder for it. It is HTML-escaped, keeps its line breaks and is never evaluated as a template. It is not stored in the database. Automatic rejections and rejections because a topic is closed have no message.
+
 ## Application Digest
 
 Research groups can turn on **Send application digest** in the section **Email settings** of the research group settings (`/research-groups/<id>?setting=email-templates`) and choose a daily or weekly interval. The settings are stored in `research_group_settings.application_digest_enabled` and `application_digest_interval` (`DAILY` or `WEEKLY`).
