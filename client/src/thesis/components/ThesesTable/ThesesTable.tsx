@@ -78,6 +78,7 @@ const COLUMNS: Record<ThesisColumn, IListColumn<IThesisOverview>> = {
     title: 'Start',
     sortable: true,
     nowrap: true,
+    optional: true,
     render: (thesis) => formatDate(thesis.startDate),
   },
   deadline: {
