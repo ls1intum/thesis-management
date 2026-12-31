@@ -130,10 +130,13 @@ class ResearchGroupLogoControllerTest extends BaseIntegrationTest {
 	}
 
 	@Test
-	void upload_SameImageAgain_KeepsTheFile() throws Exception {
+	void upload_SameImageAgain_KeepsTheImageAndItsVersion() throws Exception {
 		uploadAsHead(PNG);
+		String previous = storedFilename(groupId);
 		uploadAsHead(PNG);
 
+		assertIsDeleted(previous);
+		assertThat(storedFilename(groupId)).startsWith(previous.substring(0, 64));
 		mockMvc.perform(MockMvcRequestBuilders.get(PATH, groupId)).andExpect(content().bytes(PNG));
 	}
 
@@ -151,11 +154,13 @@ class ResearchGroupLogoControllerTest extends BaseIntegrationTest {
 	}
 
 	@Test
-	void remove_KeepsAFileThatAnotherGroupUses() throws Exception {
+	void remove_KeepsTheSameImageOfAnotherGroup() throws Exception {
 		UUID otherId = createTestResearchGroup("Other Group", createRandomTestUser(List.of("supervisor")).universityId());
 		uploadAsHead(PNG);
 		upload(otherId, "logo.png", PNG, createRandomAdminAuthentication()).andExpect(status().isOk());
-		assertThat(storedFilename(otherId)).isEqualTo(storedFilename(groupId));
+		// Not even for a moment: the other group may have stored its file, but not saved its name yet
+		assertThat(storedFilename(otherId)).isNotEqualTo(storedFilename(groupId))
+				.startsWith(storedFilename(groupId).substring(0, 64));
 
 		remove(groupId, groupAdmin(head)).andExpect(status().isNoContent());
 

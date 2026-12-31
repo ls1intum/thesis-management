@@ -44,9 +44,10 @@ public class ResearchGroupLogoService {
 		ImageType type = ImageType.detect(content).orElseThrow(() ->
 				new ResourceInvalidParametersException("The logo must be a PNG, JPG, GIF or WebP image."));
 
-		// Files are named after their content. With the additional extension, a logo never shares its file with the same
-		// picture elsewhere, such as an avatar, which is deleted together with the user.
-		return replaceLogo(researchGroup, uploadService.storeBytes(content, "logo." + type.getExtension(), MAX_LOGO_SIZE));
+		// Files are named after their content. With the additional ID, no upload shares its file with the same picture
+		// elsewhere, such as the logo of another group or an avatar, so deleting one never affects the others.
+		String extension = "logo-" + UUID.randomUUID() + "." + type.getExtension();
+		return replaceLogo(researchGroup, uploadService.storeBytes(content, extension, MAX_LOGO_SIZE));
 	}
 
 	/**
@@ -72,8 +73,7 @@ public class ResearchGroupLogoService {
 		researchGroup.setUpdatedBy(currentUserProviderProvider.getObject().getUser());
 		ResearchGroup saved = researchGroupRepository.save(researchGroup);
 
-		// Another group may use the same image, and the same image may have been uploaded again
-		if (previous != null && !researchGroupRepository.existsByLogoFilename(previous)) {
+		if (previous != null) {
 			uploadService.deleteFile(previous);
 		}
 
