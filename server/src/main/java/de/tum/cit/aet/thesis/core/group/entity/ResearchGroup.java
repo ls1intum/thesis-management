@@ -91,4 +91,14 @@ public class ResearchGroup {
 	@OneToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true, optional = true)
 	@PrimaryKeyJoinColumn
 	private ResearchGroupSettings researchGroupSettings;
+
+	/** Whether the group uses presentations, which it does until it turns them off. */
+	public boolean hasPresentations() {
+		return researchGroupSettings == null || researchGroupSettings.isPresentationsEnabled();
+	}
+
+	/** Whether the group uses interviews, which it does until it turns them off. */
+	public boolean hasInterviews() {
+		return researchGroupSettings == null || researchGroupSettings.isInterviewsEnabled();
+	}
 }

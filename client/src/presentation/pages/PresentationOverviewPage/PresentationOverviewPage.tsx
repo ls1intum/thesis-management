@@ -4,6 +4,7 @@ import { EmptyState, Tab, TabIndicator, TabList, TabPanel, Tabs } from '@tumaet/
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import { useAuthenticationContext } from '@/core/hooks/authentication'
+import { hasPresentations } from '@/core/hooks/group-features'
 import { useIsSmallerBreakpoint, usePageTitle } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
@@ -42,7 +43,8 @@ const showDay = (day: string) => {
 const PresentationOverviewPage = () => {
   usePageTitle('Presentations')
 
-  const { researchGroups } = useAuthenticationContext()
+  const { researchGroups: allGroups } = useAuthenticationContext()
+  const researchGroups = allGroups.filter(hasPresentations)
   const isSmaller = useIsSmallerBreakpoint('md')
 
   // The first group is shown until the user chooses another one, or `null` for all of them

@@ -4,7 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import de.tum.cit.aet.thesis.core.dto.TaskDto;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
+import de.tum.cit.aet.thesis.core.group.entity.ResearchGroupSettings;
 import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupRepository;
+import de.tum.cit.aet.thesis.core.group.repository.ResearchGroupSettingsRepository;
 import de.tum.cit.aet.thesis.core.user.entity.User;
 import de.tum.cit.aet.thesis.core.user.repository.UserRepository;
 import de.tum.cit.aet.thesis.core.utility.BackgroundSessionRunner;
@@ -54,6 +56,7 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 	@Autowired private ThesisPresentationRepository thesisPresentationRepository;
 	@Autowired private UserRepository userRepository;
 	@Autowired private ResearchGroupRepository researchGroupRepository;
+	@Autowired private ResearchGroupSettingsRepository researchGroupSettingsRepository;
 	@Autowired private BackgroundSessionRunner sessionRunner;
 
 	private ResearchGroup group;
@@ -236,6 +239,23 @@ class DashboardServiceIntegrationTest extends BaseIntegrationTest {
 		save(thesis, student, ThesisRoleName.STUDENT);
 
 		assertTask(withLabel(tasksOf(student), "Open thesis"), "Submit your thesis and presentation", "Open end");
+	}
+
+	@Test
+	void aGroupWithoutPresentationsHasNoTasksForThem() {
+		ResearchGroupSettings settings = new ResearchGroupSettings();
+		settings.setResearchGroupId(group.getId());
+		settings.setPresentationsEnabled(false);
+		researchGroupSettingsRepository.save(settings);
+		Thesis thesis = thesis("No talk", ThesisState.WRITING, group);
+		thesis.setEndDate(null);
+		save(thesis, student, ThesisRoleName.STUDENT);
+		addRole(thesis, supervisor, ThesisRoleName.SUPERVISOR, 1);
+		presentation(thesis, ThesisPresentationState.DRAFTED);
+
+		assertTask(withLabel(tasksOf(student), "Open thesis"), "Submit your thesis", "No talk");
+		assertThat(tasksOf(student)).noneMatch(task -> task.actionLabel().contains("presentation"));
+		assertThat(tasksOf(supervisor)).noneMatch(task -> task.actionLabel().contains("presentation"));
 	}
 
 	@Test

@@ -165,6 +165,10 @@ public class InterviewProcessService {
 
 		currentUserProvider().assertCanAccessResearchGroup(topic.getResearchGroup());
 
+		if (!topic.getResearchGroup().hasInterviews()) {
+			throw new ResourceInvalidParametersException("This research group does not use interviews.");
+		}
+
 		if (topic.getClosedAt() != null) {
 			throw new IllegalStateException("Cannot create interview process for a closed topic.");
 		}

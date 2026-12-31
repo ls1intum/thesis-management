@@ -74,6 +74,18 @@ describe('Navigation', () => {
     expect(entries()).toContain('Presentations')
   })
 
+  test.each([
+    ['presentations', { presentationsEnabled: false }, 'Presentations', 'Interviews'],
+    ['interviews', { interviewsEnabled: false }, 'Interviews', 'Presentations'],
+  ])('leaves out %s if the group turned them off', (_, features, hidden, shown) => {
+    renderArea(<AuthenticatedArea>Page</AuthenticatedArea>, {
+      ...signedIn('advisor'),
+      researchGroups: [{ id: 'group-1', ...features }],
+    } as unknown as IAuthenticationContext)
+    expect(entries()).not.toContain(hidden)
+    expect(entries()).toContain(shown)
+  })
+
   test('shows a supervisor who manages the group its settings', () => {
     renderArea(<AuthenticatedArea>Page</AuthenticatedArea>, {
       isAuthenticated: true,

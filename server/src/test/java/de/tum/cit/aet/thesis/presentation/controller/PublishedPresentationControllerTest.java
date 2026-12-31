@@ -2,6 +2,7 @@ package de.tum.cit.aet.thesis.presentation.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -18,6 +19,8 @@ import de.tum.cit.aet.thesis.thesis.repository.ThesisRepository;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
@@ -44,6 +47,9 @@ class PublishedPresentationControllerTest extends BaseIntegrationTest {
 
 	@Autowired
 	private UserRepository userRepository;
+
+	@Autowired
+	private JdbcTemplate testJdbcTemplate;
 
 	private UUID createPublicScheduledPresentation() throws Exception {
 		UUID thesisId = createTestThesis("Presentation Thesis");
@@ -86,6 +92,41 @@ class PublishedPresentationControllerTest extends BaseIntegrationTest {
 							.header("Authorization", createRandomAdminAuthentication()))
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.content", hasSize(1)));
+		}
+
+		@Test
+		void presentationsOfAGroupThatTurnedThemOff_AreHiddenAndCannotBeCreated() throws Exception {
+			UUID presentationId = createPublicScheduledPresentation();
+			UUID thesisId = testJdbcTemplate.queryForObject(
+					"SELECT thesis_id FROM thesis_presentations WHERE presentation_id = ?", UUID.class, presentationId);
+			UUID groupId = testJdbcTemplate.queryForObject(
+					"SELECT research_group_id FROM theses WHERE thesis_id = ?", UUID.class, thesisId);
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content("{\"featureSettings\": {\"presentationsEnabled\": false}}"))
+					.andExpect(status().isOk());
+
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/published-presentations")
+							.header("Authorization", createRandomAdminAuthentication()))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.totalElements").value(0));
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/theses/{id}", thesisId)
+							.header("Authorization", createRandomAdminAuthentication()))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.presentations").doesNotExist());
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/theses/{id}/presentations", thesisId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content("""
+									{"type": "FINAL", "visibility": "PUBLIC", "location": "Room 101",
+									"streamUrl": "", "language": "ENGLISH", "date": "%s"}
+									""".formatted(Instant.now().plus(7, ChronoUnit.DAYS))))
+					.andExpect(status().isBadRequest())
+					.andExpect(content().string(containsString("does not use presentations")));
+			// The link in the invitations that were already sent keeps working
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/published-presentations/{id}", presentationId))
+					.andExpect(status().isOk());
 		}
 
 		@Test

@@ -220,6 +220,9 @@ public class ThesisPresentationService {
 			Instant date
 	) {
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
+		if (!thesis.getResearchGroup().hasPresentations()) {
+			throw new ResourceInvalidParametersException("This research group does not use presentations.");
+		}
 		ThesisPresentation presentation = new ThesisPresentation();
 
 		presentation.setThesis(thesis);

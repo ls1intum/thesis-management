@@ -35,6 +35,8 @@ export interface IAuthenticationContext {
   deleteCredential: (credentialId: string) => Promise<void>
   logout: (redirectUrl: string) => unknown
   researchGroups: ILightResearchGroup[]
+  /** Applies saved settings of a group without loading all groups again. */
+  updateResearchGroup: (groupId: string, changes: Partial<ILightResearchGroup>) => void
   isPasskeySupported: boolean | undefined
 }
 

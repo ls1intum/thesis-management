@@ -2,6 +2,7 @@ package de.tum.cit.aet.thesis.interview.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.ResultActions;
@@ -43,6 +45,9 @@ class InterviewProcessIntegrationTest extends BaseIntegrationTest {
 
 	@Autowired
 	private IntervieweeRepository intervieweeRepository;
+
+	@Autowired
+	private JdbcTemplate testJdbcTemplate;
 
 
 	@DynamicPropertySource
@@ -131,6 +136,29 @@ class InterviewProcessIntegrationTest extends BaseIntegrationTest {
 			InterviewSetup setup = createInterviewProcess();
 			assertThat(setup.processId).isNotNull();
 			assertThat(setup.intervieweeId).isNotNull();
+		}
+
+		@Test
+		void aGroupThatTurnedInterviewsOff_KeepsRunningOnesButStartsNoNewOnes() throws Exception {
+			InterviewSetup setup = createInterviewProcess();
+			UUID groupId = testJdbcTemplate.queryForObject(
+					"SELECT research_group_id FROM topics WHERE topic_id = ?", UUID.class, setup.topicId);
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content("{\"featureSettings\": {\"interviewsEnabled\": false}}"))
+					.andExpect(status().isOk());
+
+			UUID otherTopicId = createTestTopicForGroup("Another topic", setup.advisor, groupId);
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/interview-process")
+							.header("Authorization", setup.advisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(new CreateInterviewProcessPayload(otherTopicId, List.of()))))
+					.andExpect(status().isBadRequest())
+					.andExpect(content().string(containsString("does not use interviews")));
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/interview-process/{id}", setup.processId)
+							.header("Authorization", setup.advisorAuth))
+					.andExpect(status().isOk());
 		}
 
 		@Test

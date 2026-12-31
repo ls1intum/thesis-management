@@ -15,5 +15,6 @@ export const testSettings = (
     applicationDigestEnabled: false,
     applicationDigestInterval: 'DAILY',
   },
+  featureSettings: { presentationsEnabled: true, interviewsEnabled: true },
   ...changes,
 })

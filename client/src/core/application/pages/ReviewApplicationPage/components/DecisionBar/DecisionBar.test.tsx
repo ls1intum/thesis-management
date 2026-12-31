@@ -55,6 +55,17 @@ describe('DecisionBar', () => {
     )
   })
 
+  it('only offers interviews that are already running if the group turned them off', () => {
+    doRequest.mockReturnValue(() => undefined)
+    const researchGroup = { interviewsEnabled: false } as IApplication['researchGroup']
+    const { rerender } = renderBar({ researchGroup, topic: null })
+    expect(buttons()).toEqual(['Accept…', 'Reject…'])
+    expect(screen.queryByText(/Interviews are not available/)).not.toBeInTheDocument()
+
+    rerender(bar({ researchGroup, state: ApplicationState.INTERVIEWING }))
+    expect(screen.getByRole('link', { name: /interviews/i })).toBeVisible()
+  })
+
   it('says why there are no interviews for a suggested topic', () => {
     renderBar({ topic: null })
     expect(screen.getByRole('button', { name: 'Add to interviews' })).toBeDisabled()
