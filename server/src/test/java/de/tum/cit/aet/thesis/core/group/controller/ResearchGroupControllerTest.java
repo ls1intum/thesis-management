@@ -1046,6 +1046,29 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 			assertThat(staffOfThesis(thesis)).containsExactly("EXAMINER:" + member.userId(), "SUPERVISOR:" + head.userId());
 		}
 
+		@Test
+		void configureThesis_OnlyAdminsChangeTheResearchGroup() throws Exception {
+			TestUser student = createRandomTestUser(List.of("student"));
+			UUID thesis = createThesis("Thesis", student, member, member);
+			UUID otherGroupId = createTestResearchGroup("Other Group", createRandomTestUser(List.of("supervisor")).universityId());
+			String content = objectMapper.writeValueAsString(new UpdateThesisPayload("Thesis", "MASTER", "ENGLISH",
+					ThesisVisibility.INTERNAL, Set.of(), null, null, List.of(student.userId()), List.of(member.userId()),
+					List.of(member.userId()), List.of(), otherGroupId));
+
+			// With the student role, they can access all research groups
+			for (String authorization : List.of(
+					generateTestAuthenticationHeader(head.universityId(), List.of("supervisor", "group-admin", "student")),
+					generateTestAuthenticationHeader(member.universityId(), List.of("supervisor", "advisor", "student")))) {
+				mockMvc.perform(MockMvcRequestBuilders.put("/v2/theses/{id}", thesis).header("Authorization", authorization)
+						.contentType(MediaType.APPLICATION_JSON).content(content)).andExpect(status().isForbidden());
+			}
+			assertThat(testJdbcTemplate.queryForObject("SELECT research_group_id FROM theses WHERE thesis_id = ?", UUID.class, thesis))
+					.isEqualTo(groupId);
+
+			mockMvc.perform(MockMvcRequestBuilders.put("/v2/theses/{id}", thesis).header("Authorization", createRandomAdminAuthentication())
+					.contentType(MediaType.APPLICATION_JSON).content(content)).andExpect(status().isOk());
+		}
+
 		private ResultActions listTheses(String authorization) throws Exception {
 			return mockMvc.perform(MockMvcRequestBuilders.get("/v2/theses").param("fetchAll", "true")
 					.header("Authorization", authorization)).andExpect(status().isOk());
