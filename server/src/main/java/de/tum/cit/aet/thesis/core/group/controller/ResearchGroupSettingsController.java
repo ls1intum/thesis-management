@@ -116,6 +116,14 @@ public class ResearchGroupSettingsController {
 				toSave.setApplicationDigestInterval(newSettings.applicationDigestSettings().applicationDigestInterval());
 			}
 		}
+		if (newSettings.featureSettings() != null) {
+			if (newSettings.featureSettings().presentationsEnabled() != null) {
+				toSave.setPresentationsEnabled(newSettings.featureSettings().presentationsEnabled());
+			}
+			if (newSettings.featureSettings().interviewsEnabled() != null) {
+				toSave.setInterviewsEnabled(newSettings.featureSettings().interviewsEnabled());
+			}
+		}
 
 		if (newSettings.gradingSchemeSettings() != null) {
 			service.validateGradingScheme(newSettings.gradingSchemeSettings());

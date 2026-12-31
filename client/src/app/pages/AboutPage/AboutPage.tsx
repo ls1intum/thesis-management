@@ -9,12 +9,12 @@ import classes from './AboutPage.module.css'
 
 const SUPPORT_ADDRESS = 'thesis-management-support.aet@xcit.tum.de'
 
+/** Builds outside of a git checkout have no git information. */
 interface IActuatorInfo {
-  git: {
-    branch: string
-    commit: {
-      id: string
-      time: string
+  git?: {
+    branch?: string
+    commit?: {
+      id?: string
     }
   }
 }
@@ -126,10 +126,10 @@ const AboutPage = () => {
         <h2>Git information</h2>
         <ul>
           <li>
-            Branch: <strong>{info?.git.branch ?? 'unknown'}</strong>
+            Branch: <strong>{info?.git?.branch ?? 'unknown'}</strong>
           </li>
           <li>
-            Commit: <strong>{info?.git.commit.id ?? 'unknown'}</strong>
+            Commit: <strong>{info?.git?.commit?.id ?? 'unknown'}</strong>
           </li>
         </ul>
       </Prose>

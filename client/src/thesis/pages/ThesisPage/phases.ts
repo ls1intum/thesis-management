@@ -1,3 +1,4 @@
+import { hasPresentations } from '@/core/hooks/group-features'
 import { formatDate, formatPresentationType } from '@/core/utils/format'
 import type { IThesis } from '@/thesis/requests/responses/thesis'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
@@ -130,6 +131,7 @@ export const phasesOf = (thesis: IThesis, access: IAccess, now = new Date()): IP
     reached(ThesisState.PROPOSAL) &&
     (thesis.state === ThesisState.PROPOSAL || (thesis.proposals ?? []).length > 0)
   const hasPresentation =
+    hasPresentations(thesis.researchGroup) &&
     reached(ThesisState.WRITING) &&
     ((thesis.presentations ?? []).length > 0 || (access.student && !isThesisClosed(thesis)))
 
@@ -152,7 +154,7 @@ export const upcomingPhasesOf = (thesis: IThesis, access: IAccess): IPhase[] => 
 
   return [
     ...(isAhead(ThesisState.WRITING) ? [phase('thesis', 'open', 'After the proposal')] : []),
-    ...(access.student && isAhead(ThesisState.WRITING)
+    ...(hasPresentations(thesis.researchGroup) && access.student && isAhead(ThesisState.WRITING)
       ? [phase('presentation', 'open', 'After the proposal')]
       : []),
     ...(access.supervisor && isAhead(ThesisState.SUBMITTED)

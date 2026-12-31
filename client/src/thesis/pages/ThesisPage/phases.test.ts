@@ -180,3 +180,16 @@ describe('Presentations', () => {
     expect(phaseWith(presentation('FINAL', day(12, 1)))).toBe('presentation done: Final 2026-12-01')
   })
 })
+
+describe('A group without presentations', () => {
+  const researchGroup = { presentationsEnabled: false } as IThesis['researchGroup']
+  const keys = (phases: { key: string }[]) => phases.map(({ key }) => key)
+
+  test('has no phase for them, neither now nor later', () => {
+    const writing = thesis([PROPOSAL, WRITING], { researchGroup })
+    expect(keys(phasesOf(writing, supervisor, now))).toEqual(['proposal', 'thesis'])
+
+    const proposing = thesis([PROPOSAL], { researchGroup })
+    expect(upcomingPhasesOf(proposing, student).join()).not.toMatch(/presentation/i)
+  })
+})

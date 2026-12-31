@@ -2,6 +2,7 @@ package de.tum.cit.aet.thesis.core.group.service;
 
 import de.tum.cit.aet.thesis.core.dto.MailVariableDto;
 import de.tum.cit.aet.thesis.core.exception.request.AccessDeniedException;
+import de.tum.cit.aet.thesis.core.exception.request.ResourceInvalidParametersException;
 import de.tum.cit.aet.thesis.core.exception.request.ResourceNotFoundException;
 import de.tum.cit.aet.thesis.core.group.entity.EmailTemplate;
 import de.tum.cit.aet.thesis.core.group.entity.ResearchGroup;
@@ -71,6 +72,7 @@ public class EmailTemplateService {
 			"THESIS_PROPOSAL_REJECTED",
 			"THESIS_COMMENT_POSTED",
 			"THESIS_PRESENTATION_DELETED",
+			"THESIS_PRESENTATION_DRAFT_REMINDER",
 			"THESIS_PROPOSAL_ACCEPTED",
 			"APPLICATION_REJECTED",
 			"APPLICATION_REJECTED_TITLE_NOT_INTERESTING",
@@ -93,7 +95,8 @@ public class EmailTemplateService {
 			"INTERVIEW_INVITATION_REMINDER",
 			"INTERVIEW_SLOT_BOOKED_CONFORMATION",
 			"INTERVIEW_SLOT_BOOKED_CANCELLATION",
-			"THESIS_ANONYMIZATION_REMINDER"
+			"THESIS_ANONYMIZATION_REMINDER",
+			"DATA_EXPORT_READY"
 	);
 	/**
 	 * Returns a paginated and filtered list of email templates for the current user's research group.
@@ -192,7 +195,7 @@ public class EmailTemplateService {
 		}
 
 		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
-		validateTemplateCase(templateCase);
+		validateTemplateCase(templateCase, researchGroup);
 		TemplateValidator.validateTemplateContent(subject);
 		TemplateValidator.validateTemplateContent(bodyHtml);
 
@@ -240,7 +243,7 @@ public class EmailTemplateService {
 		}
 
 		currentUserProvider().assertCanAccessResearchGroup(emailTemplate.getResearchGroup());
-		validateTemplateCase(templateCase);
+		validateTemplateCase(templateCase, emailTemplate.getResearchGroup());
 		TemplateValidator.validateTemplateContent(subject);
 		TemplateValidator.validateTemplateContent(bodyHtml);
 
@@ -274,9 +277,13 @@ public class EmailTemplateService {
 		emailTemplateRepository.deleteById(emailTemplateId);
 	}
 
-	private void validateTemplateCase(String templateCase) {
+	private void validateTemplateCase(String templateCase, ResearchGroup researchGroup) {
 		if (!VALID_TEMPLATE_CASES.contains(templateCase)) {
 			throw new IllegalArgumentException("Invalid template case: " + templateCase);
+		}
+		// A data export does not belong to a research group, so a group's own template would never be used
+		if (researchGroup != null && "DATA_EXPORT_READY".equals(templateCase)) {
+			throw new ResourceInvalidParametersException("Research groups cannot have their own template for data exports.");
 		}
 	}
 

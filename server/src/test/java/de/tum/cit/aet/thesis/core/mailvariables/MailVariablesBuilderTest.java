@@ -118,6 +118,14 @@ class MailVariablesBuilderTest {
 		}
 
 		@Test
+		void draftReminder_HasTheLinkToScheduleThePresentation() {
+			List<MailVariableDto> variables = builder.getMailVariables("THESIS_PRESENTATION_DRAFT_REMINDER");
+
+			assertThat(variables).extracting(MailVariableDto::templateVariable).contains(
+					"[[${schedulePresentationUrl}]]", "[[${presentation.scheduledAt}]]", "[[${thesis.title}]]");
+		}
+
+		@Test
 		void presentationDeleted_HasDeletingUserVariables() {
 			List<MailVariableDto> variables = builder.getMailVariables("THESIS_PRESENTATION_DELETED");
 
@@ -220,6 +228,17 @@ class MailVariablesBuilderTest {
 
 			assertThat(variables).extracting(MailVariableDto::templateVariable)
 					.contains("[[${researchGroupName}]]", "[[${anonymizationDate}]]", "[[${recipient.firstName}]]");
+		}
+	}
+
+	@Nested
+	class DataExport {
+		@Test
+		void returnsTheDownloadLink() {
+			List<MailVariableDto> variables = builder.getMailVariables("DATA_EXPORT_READY");
+
+			assertThat(variables).extracting(MailVariableDto::templateVariable)
+					.contains("[[${downloadUrl}]]", "[[${recipient.firstName}]]");
 		}
 	}
 

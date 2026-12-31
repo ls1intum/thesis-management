@@ -963,6 +963,10 @@ const AuthenticationProvider = (props: PropsWithChildren) => {
         return true
       },
       researchGroups: researchGroups,
+      updateResearchGroup: (groupId, changes) =>
+        setResearchGroups((groups) =>
+          groups.map((group) => (group.id === groupId ? { ...group, ...changes } : group)),
+        ),
       isPasskeySupported,
     }
   }, [isReady, user, hasSession, readySignal, researchGroups, isPasskeySupported])

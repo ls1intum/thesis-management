@@ -61,6 +61,8 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
 			"WHERE (:searchQuery IS NULL OR LOWER(t.title) LIKE :searchQuery) " +
 			"AND t.closedAt IS NULL " +
 			"AND t.publishedAt IS NOT NULL " +
+			"AND NOT EXISTS (SELECT 1 FROM ResearchGroupSettings s " +
+			"      WHERE s.researchGroupId = t.researchGroup.id AND s.interviewsEnabled = FALSE) " +
 			"AND (t.applicationDeadline IS NULL OR t.applicationDeadline >= :earliestOpenDeadline) " +
 			"AND ( :userId IS NULL " +
 			"      OR ( :excludeSupervised = true " +

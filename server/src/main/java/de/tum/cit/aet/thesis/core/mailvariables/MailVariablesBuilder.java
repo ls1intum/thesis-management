@@ -81,6 +81,12 @@ public class MailVariablesBuilder {
 				mailVariables.addAll(MailThesis.templateVariables());
 				mailVariables.addAll(userTemplateVariables(templateCase));
 			}
+			case "THESIS_PRESENTATION_DRAFT_REMINDER" -> {
+				mailVariables.addAll(MailThesisPresentation.templateVariables());
+				mailVariables.add(new MailVariableDto("Schedule Presentation URL", "[[${schedulePresentationUrl}]]",
+						"https://thesis-management.com/theses/123?phase=presentation", "Presentation"));
+				mailVariables.addAll(MailThesis.templateVariables());
+			}
 			case "THESIS_FINAL_SUBMISSION" -> mailVariables.addAll(MailThesis.templateVariables());
 			case "THESIS_FINAL_GRADE" -> {
 				mailVariables.addAll(MailThesis.templateVariables());
@@ -98,6 +104,8 @@ public class MailVariablesBuilder {
 			case "APPLICATION_AUTOMATIC_REJECT_REMINDER" -> mailVariables.addAll(automaticRejectReminderTemplateVariables());
 			case "APPLICATION_DIGEST" -> mailVariables.addAll(MailApplicationDigestEntry.templateVariables());
 			case "THESIS_ANONYMIZATION_REMINDER" -> mailVariables.addAll(anonymizationReminderTemplateVariables());
+			case "DATA_EXPORT_READY" -> mailVariables.add(new MailVariableDto(
+					"Download Link", "[[${downloadUrl}]]", "https://thesis-management.com/data-export", "Data Export"));
 			case "INTERVIEW_INVITATION", "INTERVIEW_INVITATION_REMINDER" -> {
 				mailVariables.addAll(MailApplication.templateVariables());
 				mailVariables.addAll(MailInterview.templateVariables());

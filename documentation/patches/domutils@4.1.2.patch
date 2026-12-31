@@ -1,0 +1,11 @@
+diff --git a/dist/index.js b/dist/index.js
+index 6ad123e0a01223041414bdc70c94fc6e0815e1c2..a60bba1ad1b7151a0fe2195f2fbe5a85eb22ceaa 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -5,4 +5,4 @@ export * from "./manipulation.js";
+ export * from "./querying.js";
+ export * from "./stringify.js";
+ export * from "./traversal.js";
+-//# sourceMappingURL=index.js.map
+\ No newline at end of file
++export { hasChildren, isCDATA, isComment, isDocument, isTag, isText } from "domhandler";

@@ -13,6 +13,7 @@ import { useApplicationsContextUpdater } from '@/core/application/providers/Appl
 import type { IApplication } from '@/core/application/requests/responses/application'
 import { ApplicationState } from '@/core/application/requests/responses/application'
 import { useLoggedInUser } from '@/core/hooks/authentication'
+import { hasInterviews } from '@/core/hooks/group-features'
 import { useIsSmallerBreakpoint } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
@@ -50,6 +51,7 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
   }, [application])
 
   const isNew = state === ApplicationState.NOT_ASSESSED
+  const usesInterviews = hasInterviews(application.researchGroup)
   const isUndecided = isNew || state === ApplicationState.INTERVIEWING
   const size = isSmallScreen ? 'small' : 'default'
 
@@ -152,7 +154,7 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
           <Button size={size} onClick={(event) => openDialog('accept', event.currentTarget)}>
             Accept…
           </Button>
-          {isNew ? (
+          {isNew && usesInterviews && (
             <Button
               size={size}
               variant='outlined'
@@ -163,7 +165,8 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
             >
               Add to interviews
             </Button>
-          ) : (
+          )}
+          {!isNew && (
             <div className={classes.interviewsLink}>
               <Link
                 ref={interviewsLink}
@@ -182,7 +185,7 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
           >
             Reject…
           </Button>
-          {isNew && !topic && (
+          {isNew && usesInterviews && !topic && (
             <p className={classes.note}>Interviews are not available for suggested topics.</p>
           )}
           <div className={classes.review}>

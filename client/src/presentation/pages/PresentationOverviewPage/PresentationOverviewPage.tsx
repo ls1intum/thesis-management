@@ -1,20 +1,24 @@
 import { useEffect, useState } from 'react'
 import { CalendarXIcon } from '@phosphor-icons/react'
 import { EmptyState, Tab, TabIndicator, TabList, TabPanel, Tabs } from '@tumaet/ui-react'
+import { useSearchParams } from 'react-router'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import { useAuthenticationContext } from '@/core/hooks/authentication'
+import { hasPresentations } from '@/core/hooks/group-features'
 import { useIsSmallerBreakpoint, usePageTitle } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import type { PaginationResponse } from '@/core/requests/responses/pagination'
 import { Disclosure } from '@/core/ui/Disclosure'
+import { ListPaginator } from '@/core/ui/ListPaginator'
 import { Loading } from '@/core/ui/Loading'
 import { LoadingFailed } from '@/core/ui/LoadingFailed'
 import { MonthCalendar } from '@/core/ui/MonthCalendar'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { SearchSelectField } from '@/core/ui/SearchSelectField'
 import { Section } from '@/core/ui/Section'
+import { Segments } from '@/core/ui/Segments'
 import { Stack } from '@/core/ui/Stack'
 import { formatWeekday } from '@/core/utils/date'
 import { formatDate, pluralize } from '@/core/utils/format'
@@ -38,11 +42,19 @@ const showDay = (day: string) => {
   section?.querySelector('a')?.focus({ preventScroll: true })
 }
 
-/** Public presentations from today on, with a calendar to get to a day. */
+const PAGE_SIZE = 50
+
+const PERIODS = [
+  { value: 'upcoming', label: 'Upcoming' },
+  { value: 'past', label: 'Past' },
+] as const
+
+/** Public presentations from today on or before today, with a calendar to get to a day. */
 const PresentationOverviewPage = () => {
   usePageTitle('Presentations')
 
-  const { researchGroups } = useAuthenticationContext()
+  const { researchGroups: allGroups } = useAuthenticationContext()
+  const researchGroups = allGroups.filter(hasPresentations)
   const isSmaller = useIsSmallerBreakpoint('md')
 
   // The first group is shown until the user chooses another one, or `null` for all of them
@@ -53,11 +65,22 @@ const PresentationOverviewPage = () => {
       : researchGroups.find(({ id }) => id === chosenGroupId)
   const groupId = group?.id
 
+  // Part of the address, so that the browser gets back to the past ones after one was opened
+  const [searchParams, setSearchParams] = useSearchParams()
+  const isPast = searchParams.get('period') === 'past'
+
+  // The pages belong to a list: another group or period starts with its first page
+  const list = `${groupId ?? ''} ${isPast ? 'past' : 'upcoming'}`
+  const [chosenPage, setChosenPage] = useState({ list, page: 0 })
+  const page = chosenPage.list === list ? chosenPage.page : 0
+  const request = `${list} ${page}`
+
   const [version, setVersion] = useState(0)
   const [result, setResult] = useState<{
-    groupId: string | undefined
+    request: string
     /** Missing if they could not be loaded. */
     presentations?: IPublishedPresentation[]
+    total?: number
   }>()
 
   useEffect(
@@ -67,24 +90,45 @@ const PresentationOverviewPage = () => {
         {
           method: 'GET',
           requiresAuth: true,
-          params: { includeDrafts: true, ...(groupId ? { researchGroupId: groupId } : {}) },
+          params: {
+            // A draft from the past never took place
+            ...(isPast ? { past: true, sortOrder: 'desc' } : { includeDrafts: true }),
+            ...(groupId ? { researchGroupId: groupId } : {}),
+            page,
+            limit: PAGE_SIZE,
+          },
         },
         (res) => {
           if (res.ok) {
-            setResult({ groupId, presentations: res.data.content ?? [] })
+            const lastPage = Math.max(0, (res.data.totalPages ?? 0) - 1)
+            if (page > lastPage) {
+              // The last presentation of the last page was deleted
+              setChosenPage({ list, page: lastPage })
+              return
+            }
+            setResult({
+              request,
+              presentations: res.data.content ?? [],
+              total: res.data.totalElements,
+            })
           } else {
-            // What is already shown for the group stays
-            setResult((prev) => (prev && prev.groupId === groupId ? prev : { groupId }))
+            // What is already shown stays
+            setResult((prev) => (prev?.request === request ? prev : { request }))
             showSimpleError(getApiResponseErrorMessage(res))
           }
         },
       ),
-    [groupId, version],
+    [groupId, isPast, list, page, request, version],
   )
 
-  // Until the answer is there, the result still belongs to the previous group
-  const current = result?.groupId === groupId ? result : undefined
+  // Until the answer is there, the result still belongs to the previous list
+  const current = result?.request === request ? result : undefined
   const days = current?.presentations && groupByDay(current.presentations)
+  const earliestFirst = [...(days ?? [])]
+  const shownDays = isPast
+    ? earliestFirst.reverse().map(([day, items]) => [day, items.toReversed()] as const)
+    : earliestFirst
+  const newestPast = isPast && shownDays.at(0)?.[1].at(0)?.scheduledAt
 
   const calendarUrl =
     group && `${GLOBAL_CONFIG.server_host}/api/v2/calendar/presentations/${group.abbreviation}`
@@ -92,6 +136,9 @@ const PresentationOverviewPage = () => {
   const calendar = (
     <Stack>
       <MonthCalendar
+        // Past ones start with the month of the newest one that is shown
+        key={newestPast ? request : 'upcoming'}
+        defaultMonth={newestPast ? new Date(newestPast) : undefined}
         label='Days with presentations'
         dayProps={(date) => {
           const count = days?.get(formatDate(date))?.length ?? 0
@@ -101,6 +148,9 @@ const PresentationOverviewPage = () => {
         }}
         onSelect={(date) => showDay(formatDate(date))}
       />
+      {(current?.total ?? 0) > PAGE_SIZE && (
+        <p className={classes.hint}>Only shows the presentations on this page of the list.</p>
+      )}
       {calendarUrl && (
         <div>
           <LabeledItem label='Calendar address' value={calendarUrl} copyText={calendarUrl} />
@@ -135,12 +185,16 @@ const PresentationOverviewPage = () => {
         <EmptyState
           variant='plain'
           icon={<CalendarXIcon />}
-          title='No presentations planned'
-          description='Public presentations appear here as soon as there is a draft.'
+          title={isPast ? 'No past presentations' : 'No presentations planned'}
+          description={
+            isPast
+              ? 'Public presentations appear here from the day after they took place.'
+              : 'Public presentations appear here as soon as there is a draft.'
+          }
         />
       ) : (
         <Stack>
-          {[...days].map(([day, presentations]) => {
+          {shownDays.map(([day, presentations]) => {
             const title = `${formatWeekday(new Date(presentations[0].scheduledAt))}, ${day}`
             return (
               <div key={day} id={idOf(day)} className={classes.day}>
@@ -160,6 +214,14 @@ const PresentationOverviewPage = () => {
               </div>
             )
           })}
+          <ListPaginator
+            label='Pages of the presentations'
+            total={current.total ?? 0}
+            page={page}
+            pageSize={PAGE_SIZE}
+            onPageChange={(next) => setChosenPage({ list, page: next })}
+            hideSingleTotal
+          />
         </Stack>
       )}
     </div>
@@ -167,7 +229,19 @@ const PresentationOverviewPage = () => {
 
   return (
     <Stack className='tumaet-ui-root'>
-      <PageHeader title='Presentations' />
+      <PageHeader
+        title='Presentations'
+        actions={
+          <Segments
+            label='Period'
+            options={PERIODS}
+            value={isPast ? 'past' : 'upcoming'}
+            onChange={(period) =>
+              setSearchParams(period === 'past' ? { period } : {}, { replace: true })
+            }
+          />
+        }
+      />
       {researchGroups.length > MAX_TABS && (
         <div className={classes.groupField}>
           <SearchSelectField

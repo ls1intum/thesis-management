@@ -26,6 +26,7 @@ import java.util.UUID;
  * @param presentationCount the number of presentations of the thesis
  * @param draftedPresentationCount the number of presentations of the thesis that are still drafts
  * @param writingGuideLink the scientific writing guide of the research group, may be {@code null}
+ * @param presentationsEnabled whether the research group uses presentations, {@code null} if it has no settings
  */
 public record ThesisTaskRow(
 		UUID thesisId,
@@ -41,10 +42,16 @@ public record ThesisTaskRow(
 		Long proposalCount,
 		Long presentationCount,
 		Long draftedPresentationCount,
-		String writingGuideLink
+		String writingGuideLink,
+		Boolean presentationsEnabled
 ) {
 	/** The number of characters of a text that are read; longer texts are only read in full when this is not enough. */
 	public static final int PREFIX_LENGTH = 64;
+
+	/** Whether presentations are part of the thesis: groups use them until they turn them off. */
+	public boolean hasPresentations() {
+		return !Boolean.FALSE.equals(presentationsEnabled);
+	}
 
 	/** Whether the first characters of a text settle whether it is blank: it is short, or those characters are not blank. */
 	private static boolean decided(String start, Integer length) {

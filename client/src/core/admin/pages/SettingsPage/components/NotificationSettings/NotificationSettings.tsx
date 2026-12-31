@@ -1,6 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react'
 import { useEffect, useState } from 'react'
 import { useLoggedInUser, useManagementAccess } from '@/core/hooks/authentication'
+import { useHasPresentations } from '@/core/hooks/group-features'
 import type { INotificationSetting } from '@/core/hooks/notification'
 import { useNotificationForm } from '@/core/hooks/notification'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
@@ -55,6 +56,7 @@ interface INotificationFormProps {
 
 const NotificationForm = ({ settings, setSettings }: INotificationFormProps) => {
   const managementAccess = useManagementAccess()
+  const hasPresentations = useHasPresentations()
   const { formProps, notifications } = useNotificationForm(settings, setSettings)
 
   return (
@@ -100,12 +102,22 @@ const NotificationForm = ({ settings, setSettings }: INotificationFormProps) => 
         )}
         <Section title='Emails about theses'>
           <Stack>
-            <NotificationSwitch
-              name='presentation-invitations'
-              label='Presentation invitations'
-              hint='Get invitations to public thesis presentations when they are scheduled.'
-              notifications={notifications}
-            />
+            {hasPresentations && (
+              <NotificationSwitch
+                name='presentation-invitations'
+                label='Presentation invitations'
+                hint='Get invitations to public thesis presentations when they are scheduled.'
+                notifications={notifications}
+              />
+            )}
+            {managementAccess && hasPresentations && (
+              <NotificationSwitch
+                name='presentation-draft-reminder'
+                label='Presentation draft reminder'
+                hint='Receive one reminder email if a presentation of a thesis you supervise takes place within the next seven days and is still a draft.'
+                notifications={notifications}
+              />
+            )}
             <NotificationSwitch
               name='thesis-comments'
               label='Thesis comments'

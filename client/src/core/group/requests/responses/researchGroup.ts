@@ -13,6 +13,9 @@ export interface IMinimalResearchGroup {
 export interface ILightResearchGroup extends IMinimalResearchGroup {
   head: IMinimalUser
   abbreviation: string
+  /** Groups use presentations and interviews until they turn them off. */
+  presentationsEnabled?: boolean
+  interviewsEnabled?: boolean
 }
 
 export interface IResearchGroup extends ILightResearchGroup {

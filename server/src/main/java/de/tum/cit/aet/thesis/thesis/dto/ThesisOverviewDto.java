@@ -65,6 +65,7 @@ public record ThesisOverviewDto(
 		List<ThesisDto.ThesisStateChangeDto> states = ThesisDto.computeStateChanges(thesis);
 
 		List<ThesisPresentationOverviewDto> presentations = thesis.getPresentations().stream()
+			.filter(presentation -> thesis.getResearchGroup().hasPresentations())
 			.map(ThesisPresentationOverviewDto::fromPresentationEntity).toList();
 
 		return new ThesisOverviewDto(

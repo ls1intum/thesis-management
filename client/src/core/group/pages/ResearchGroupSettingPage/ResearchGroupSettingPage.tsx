@@ -20,12 +20,13 @@ import EmailTemplatesOverview from '@/core/group/pages/ResearchGroupSettingPage/
 import GeneralResearchGroupSettings from '@/core/group/pages/ResearchGroupSettingPage/components/GeneralResearchGroupSettings'
 import GradingSchemeSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/GradingSchemeSettingsCard'
 import ResearchGroupMembers from '@/core/group/pages/ResearchGroupSettingPage/components/MemberSettings/ResearchGroupMembers'
+import InterviewSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/InterviewSettingsCard'
 import PresentationSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/PresentationSettingsCard'
 import ProposalSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/ProposalSettingsCard'
 import ScientificWritingGuideSettingsCard from '@/core/group/pages/ResearchGroupSettingPage/components/ScientificWritingGuideSettingsCard'
 import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import type { IResearchGroupSettings } from '@/core/group/requests/responses/researchGroupSettings'
-import { useHasGroupAccess, useUser } from '@/core/hooks/authentication'
+import { useAuthenticationContext, useHasGroupAccess, useUser } from '@/core/hooks/authentication'
 import { usePageTitle } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
@@ -93,6 +94,8 @@ const Settings = ({ researchGroupId }: { researchGroupId: string }) => {
     `/v2/research-group-settings/${researchGroupId}`,
   )
 
+  const { updateResearchGroup } = useAuthenticationContext()
+
   const [searchParams, setSearchParams] = useSearchParams()
   const setting = searchParams.get('setting')
   const tab = TABS.find(({ value }) => value === setting) ?? TABS[0]
@@ -112,9 +115,14 @@ const Settings = ({ researchGroupId }: { researchGroupId: string }) => {
     )
 
   const onSaved = useCallback(
-    (changes: Partial<IResearchGroupSettings>) =>
-      setSettings((current) => current && { ...current, ...changes }),
-    [setSettings],
+    (changes: Partial<IResearchGroupSettings>) => {
+      setSettings((current) => current && { ...current, ...changes })
+      if (changes.featureSettings) {
+        // The navigation shows the change at once
+        updateResearchGroup(researchGroupId, changes.featureSettings)
+      }
+    },
+    [setSettings, updateResearchGroup, researchGroupId],
   )
 
   if (group === undefined || settings === undefined) {
@@ -165,6 +173,7 @@ const Settings = ({ researchGroupId }: { researchGroupId: string }) => {
                   <AIReviewGuidelinesSettingsCard />
                   <AutomaticRejectionSettingsCard settings={settings} onSaved={onSaved} />
                   <ApplicationLimitSettingsCard settings={settings} onSaved={onSaved} />
+                  <InterviewSettingsCard settings={settings} onSaved={onSaved} />
                   <ProposalSettingsCard settings={settings} onSaved={onSaved} />
                   <PresentationSettingsCard settings={settings} onSaved={onSaved} />
                   <GradingSchemeSettingsCard settings={settings} onSaved={onSaved} />
@@ -186,6 +195,7 @@ const Settings = ({ researchGroupId }: { researchGroupId: string }) => {
                   includeApplicationDataInEmail={
                     settings.applicationEmailSettings.includeApplicationDataInEmail
                   }
+                  presentationsEnabled={settings.featureSettings?.presentationsEnabled}
                   applicationDigestEnabled={
                     settings.applicationDigestSettings?.applicationDigestEnabled ?? false
                   }

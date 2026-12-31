@@ -37,6 +37,7 @@ For local development, all emails are captured by [Mailpit](https://github.com/a
 | THESIS_FINAL_GRADE                                                 | Students                       | Examiners, Supervisors|                       | Final grade was added to a thesis                                              |
 | THESIS_FINAL_SUBMISSION                                       | Supervisors                    | Examiners             |                       | Student submitted final thesis                                                 |
 | THESIS_PRESENTATION_DELETED                               | Students                       | Examiners, Supervisors|                       | Scheduled presentation was deleted                                             |
+| THESIS_PRESENTATION_DRAFT_REMINDER                 | Supervisors                    |                       |                       | Presentation takes place within seven days and is still a draft. See [Presentation Draft Reminder](#presentation-draft-reminder) |
 | THESIS_PRESENTATION_SCHEDULED                           | Students                       | Examiners, Supervisors|                       | New presentation was scheduled                                                 |
 | THESIS_PRESENTATION_UPDATED                               | Students                       | Examiners, Supervisors|                       | Presentation was updated                                                       |
 | THESIS_PRESENTATION_INVITATION                         | Chair Members, Thesis Students |                       |                       | Public Presentation Invitation                                                 |
@@ -60,3 +61,13 @@ Research groups can turn on **Send application digest** in the section **Email s
 - Template variables: `${applicationCount}`, `${applicationsUrl}` (the applications page) and `${applications}`, a list whose entries have `studentName`, `thesisTitle` and `applicationUrl`. The default template loops over it with `<li th:each="app : ${applications}">`.
 - The emails are sent before the applications are marked as sent: if the update fails, they are sent again at the next run instead of being lost. If the template is missing, no email is sent and the applications wait for the next run.
 - Like the other scheduled jobs, the job runs in every application server instance without a lock.
+
+## Presentation Draft Reminder
+
+The `PresentationDraftReminder` job runs every day at 8:00 Europe/Berlin and reminds the supervisors of a thesis (not the examiners) of a presentation that is still `DRAFTED`.
+
+- `ThesisPresentationRepository.findIdsForDraftReminder` selects the presentations: they take place later today or within the next seven calendar days, were created at least 24 hours ago (or take place before the next run), and belong to a thesis that is neither finished nor dropped out, in a research group that is not archived. The job looks at the whole week, so a missed run is made up for by the next one.
+- `thesis_presentations.draft_reminder_sent_for` stores the presentation date the reminder was sent for. There is one reminder per presentation and date; a draft that is moved to another date is reminded of again.
+- The date is stored before the emails are sent, so a second server instance or a failed update cannot repeat them. Each email is tried once, without the retry queue of `MailDeliveryService`. If none of a presentation's emails is delivered, the stored date is removed and the next run tries again. If only some fail, the failures are logged and the others are not sent again. The date is also removed if nobody was to be reminded, so that a supervisor who joins later still gets the email. If the server stops between storing the date and sending, this one reminder is lost.
+- Supervisors can turn the reminder off with **Presentation draft reminder** in their notification settings, or together with all emails about one thesis.
+- Template variables: those of the other presentation emails and `${schedulePresentationUrl}`, the presentation section of the thesis page with the button **Schedule presentation**.

@@ -4,6 +4,7 @@ import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsApplicationDige
 import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsApplicationEmailDTO;
 import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsApplicationLimitDTO;
 import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsEmailDTO;
+import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsFeaturesDTO;
 import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsGradingSchemeDTO;
 import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsPhasesDTO;
 import de.tum.cit.aet.thesis.core.group.dto.ResearchGroupSettingsPresentationDTO;
@@ -20,6 +21,7 @@ public record UpdateResearchGroupSettingsPayload(
 		ResearchGroupSettingsApplicationEmailDTO applicationEmailSettings,
 		ResearchGroupSettingsGradingSchemeDTO gradingSchemeSettings,
 		ResearchGroupSettingsApplicationLimitDTO applicationLimitSettings,
-		ResearchGroupSettingsApplicationDigestDTO applicationDigestSettings
+		ResearchGroupSettingsApplicationDigestDTO applicationDigestSettings,
+		ResearchGroupSettingsFeaturesDTO featureSettings
 ) {
 }

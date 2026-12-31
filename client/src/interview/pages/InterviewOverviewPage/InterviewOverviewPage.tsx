@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button } from '@tumaet/ui-react'
+import { useHasInterviews } from '@/core/hooks/group-features'
 import { usePageTitle } from '@/core/hooks/theme'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { Stack } from '@/core/ui/Stack'
@@ -20,6 +21,9 @@ const PAGE_SIZE = 20
 
 const InterviewOverviewPage = () => {
   usePageTitle('Interviews')
+
+  // Interviews that were already running can still be completed, but there are no new ones
+  const hasInterviews = useHasInterviews()
 
   const [page, setPage] = useState(0)
   const [processes, setProcesses] = useState<PaginationResponse<IInterviewProcess> | 'failed'>()
@@ -71,9 +75,11 @@ const InterviewOverviewPage = () => {
         <PageHeader
           title='Interviews'
           actions={
-            <Button size='small' onClick={() => setCreateOpened(true)}>
-              New interview process
-            </Button>
+            hasInterviews && (
+              <Button size='small' onClick={() => setCreateOpened(true)}>
+                New interview process
+              </Button>
+            )
           }
         />
         <div className={classes.columns}>
