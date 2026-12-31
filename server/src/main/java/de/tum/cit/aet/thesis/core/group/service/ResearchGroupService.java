@@ -338,6 +338,14 @@ public class ResearchGroupService {
 		//If user has group-admin rights he still needs to be part of the specific research group
 		currentUserProvider().assertIsAdminOfResearchGroup(researchGroup);
 
+		// Checked before anything is written: a refused change must not hand over work or change roles
+		if (researchGroupRepository.existsByNameAndIdNot(name, researchGroup.getId())) {
+			throw new ResourceAlreadyExistsException("A research group with this name already exists.");
+		}
+		if (researchGroupRepository.existsByAbbreviationAndIdNot(abbreviation, researchGroup.getId())) {
+			throw new ResourceAlreadyExistsException("A research group with this abbreviation already exists.");
+		}
+
 		User oldHead = researchGroup.getHead();
 		//When headUsername is not provided, keep the existing head unchanged. Admin
 		//edit forms omit it when the user did not touch the head autocomplete, so

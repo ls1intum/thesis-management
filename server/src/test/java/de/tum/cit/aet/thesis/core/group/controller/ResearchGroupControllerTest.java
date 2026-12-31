@@ -817,6 +817,9 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 					.andExpect(jsonPath("$.theses[*].id", contains(thesis.toString())));
 			mockMvc.perform(MockMvcRequestBuilders.get("/v2/theses/{id}", thesis).header("Authorization", authenticationOfHead()))
 					.andExpect(status().isOk());
+			// The comments stay between the people of the thesis
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/theses/{id}/comments", thesis).header("Authorization", authenticationOfHead()))
+					.andExpect(status().isForbidden());
 		}
 
 		private ResultActions removeMember(String authorization, String examiner, String supervisor) throws Exception {
@@ -958,11 +961,35 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 			TestUser otherHead = createRandomTestUser(List.of("supervisor"));
 			createTestResearchGroup("Other Group", otherHead.universityId());
 			String authorization = generateTestAuthenticationHeader(otherHead.universityId(), List.of("student", "group-admin"));
+			// The roles come from the database, and becoming the head removed this one
+			testJdbcTemplate.update("INSERT INTO user_groups (user_id, \"group\") VALUES (?, 'student') ON CONFLICT DO NOTHING", otherHead.userId());
 
 			getOpenWork(authorization).andExpect(status().isForbidden());
 			removeMember(authorization, null, null).andExpect(status().isForbidden());
 			changeHead(authorization, otherHead, null).andExpect(status().isForbidden());
 			assertThat(isMember(member)).isTrue();
+		}
+
+		@Test
+		void changeHead_WithTakenNameOrAbbreviation_ChangesNothing() throws Exception {
+			TestUser newHead = createRandomTestUser(List.of("student"));
+			UUID thesis = createThesis("Thesis of the head", createRandomTestUser(List.of("student")), head, head);
+			UUID other = createTestResearchGroup("Taken Group", createRandomTestUser(List.of("supervisor")).universityId());
+			var taken = testJdbcTemplate.queryForMap("SELECT name, abbreviation FROM research_groups WHERE research_group_id = ?", other);
+			String free = UUID.randomUUID().toString();
+
+			for (List<Object> names : List.of(List.of(taken.get("name"), free), List.of(free, taken.get("abbreviation")))) {
+				mockMvc.perform(MockMvcRequestBuilders.put("/v2/research-groups/{id}", groupId)
+								.header("Authorization", authenticationOfHead())
+								.contentType(MediaType.APPLICATION_JSON)
+								.content(objectMapper.writeValueAsString(new CreateResearchGroupPayload(newHead.universityId(),
+										(String) names.get(0), (String) names.get(1), null, null, null, null, null,
+										new WorkSuccessorsPayload(newHead.universityId(), newHead.universityId())))))
+						.andExpect(status().isConflict());
+			}
+
+			assertThat(staffOfThesis(thesis)).containsExactly("EXAMINER:" + head.userId(), "SUPERVISOR:" + head.userId());
+			assertThat(isMember(newHead)).isFalse();
 		}
 
 		@Test

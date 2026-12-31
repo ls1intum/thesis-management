@@ -37,7 +37,15 @@ const GeneralResearchGroupSettings = ({ group, onSaved }: IGeneralResearchGroupS
 
   const reportDeparture = useOwnDeparture()
 
-  useEffect(() => () => finish.current?.(), [])
+  const isShown = useRef(false)
+
+  useEffect(() => {
+    isShown.current = true
+    return () => {
+      isShown.current = false
+      finish.current?.()
+    }
+  }, [])
 
   const path = `/v2/research-groups/${group.id}`
   const headId = group.head?.userId
@@ -72,8 +80,16 @@ const GeneralResearchGroupSettings = ({ group, onSaved }: IGeneralResearchGroupS
       requiresAuth: true,
       params: { limit: MAX_MEMBERS },
     })
-    // Without the members, the new head can still take over
-    const members = response.ok ? (response.data.content ?? []) : []
+    // Nobody could answer the question anymore
+    if (!isShown.current) {
+      return undefined
+    }
+    // Only the members tell whether the chosen person already is the head
+    if (!response.ok) {
+      showSimpleError(getApiResponseErrorMessage(response))
+      return undefined
+    }
+    const members = response.data.content ?? []
     const oldHead = members.find(({ userId }) => userId === headId)
     // Somebody chose the current head again
     if (oldHead?.universityId === payload.headUsername) {

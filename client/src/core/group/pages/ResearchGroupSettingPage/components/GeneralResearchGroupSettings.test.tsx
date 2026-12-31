@@ -171,6 +171,17 @@ describe('GeneralResearchGroupSettings', () => {
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled())
   })
 
+  test('saves nothing when the members cannot be loaded', async () => {
+    doRequest.mockResolvedValue({ ok: false, status: 500 })
+    await click('Choose Ada')
+    await click('Save changes')
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Save changes' })).toBeEnabled())
+    expect(doRequest).toHaveBeenCalledOnce()
+    expect(puts()).toHaveLength(0)
+    expect(question()).not.toBeInTheDocument()
+  })
+
   test.each(['Choose Ada', 'Rename'])('saves without a question: %s', async (change) => {
     await click(change)
     await click('Save changes')

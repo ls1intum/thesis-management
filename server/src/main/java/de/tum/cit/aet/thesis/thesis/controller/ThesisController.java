@@ -863,7 +863,7 @@ public class ThesisController {
 			throw new AccessDeniedException("You need to be a supervisor of this thesis to view supervisor comments");
 		}
 
-		if (!thesis.hasReadAccess(currentUser)) {
+		if (!thesis.hasStudentAccess(currentUser)) {
 			throw new AccessDeniedException("You do not have the required permissions to view comments on this thesis");
 		}
 
@@ -926,7 +926,7 @@ public class ThesisController {
 			throw new AccessDeniedException("You need to be a supervisor of this thesis to view a supervisor file");
 		}
 
-		if (!comment.getThesis().hasReadAccess(currentUser)) {
+		if (!comment.getThesis().hasStudentAccess(currentUser)) {
 			throw new AccessDeniedException("You do not have the required permissions to view this comment");
 		}
 
