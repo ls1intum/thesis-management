@@ -20,11 +20,7 @@ const ManageTopicsPage = () => {
       <Stack className='tumaet-ui-root'>
         <PageHeader
           title='Manage topics'
-          actions={
-            <Button size='small' onClick={() => setCreateTopicModal(true)}>
-              Create topic
-            </Button>
-          }
+          actions={<Button onClick={() => setCreateTopicModal(true)}>Create topic</Button>}
         />
         <TopicsFilters />
         <TopicList onEdit={setEditingTopicId} />

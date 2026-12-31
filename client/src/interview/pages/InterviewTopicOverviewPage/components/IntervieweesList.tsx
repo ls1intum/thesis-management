@@ -104,7 +104,6 @@ const IntervieweesList = ({ disabled = false, onDecided }: IIntervieweesListProp
         actions={
           <>
             <Button
-              size='small'
               variant='outlined'
               severity='secondary'
               icon={selected ? undefined : <PaperPlaneTiltIcon />}
@@ -114,7 +113,6 @@ const IntervieweesList = ({ disabled = false, onDecided }: IIntervieweesListProp
               {selected ? 'Cancel selection' : 'Select for invitations'}
             </Button>
             <Button
-              size='small'
               variant='outlined'
               severity='secondary'
               icon={<PlusIcon />}
@@ -147,7 +145,6 @@ const IntervieweesList = ({ disabled = false, onDecided }: IIntervieweesListProp
               {`${selected.length} selected`}
             </span>
             <Button
-              size='small'
               variant='text'
               severity='secondary'
               disabled={selectable.length === 0}
@@ -156,7 +153,6 @@ const IntervieweesList = ({ disabled = false, onDecided }: IIntervieweesListProp
               {areAllSelected ? 'Deselect all' : 'Select all'}
             </Button>
             <Button
-              size='small'
               icon={<PaperPlaneTiltIcon />}
               disabled={selected.length === 0}
               onClick={() => setConfirming(true)}

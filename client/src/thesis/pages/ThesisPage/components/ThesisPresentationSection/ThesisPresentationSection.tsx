@@ -22,11 +22,7 @@ const ThesisPresentationSection = () => {
   }
 
   const createButton = canCreate && (
-    <Button
-      size='small'
-      variant={isEmpty ? 'solid' : 'outlined'}
-      onClick={() => setIsCreating(true)}
-    >
+    <Button variant={isEmpty ? 'solid' : 'outlined'} onClick={() => setIsCreating(true)}>
       Create presentation draft
     </Button>
   )

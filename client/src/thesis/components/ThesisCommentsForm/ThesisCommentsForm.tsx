@@ -43,7 +43,6 @@ const ThesisCommentsForm = () => {
             <Button
               severity='secondary'
               variant='text'
-              size='small'
               icon={<XIcon />}
               aria-label={`Remove ${file.name}`}
               onClick={() => setFile(undefined)}
@@ -59,19 +58,13 @@ const ThesisCommentsForm = () => {
           confirmLabel='Attach'
           severity='secondary'
           variant='text'
-          size='small'
           icon={<PaperclipIcon />}
           disabled={Boolean(file)}
           title={file && 'Only one file per comment'}
         >
           Attach file
         </UploadFileButton>
-        <Button
-          size='small'
-          disabled={!message.trim() && !file}
-          loading={posting}
-          onClick={() => void onPost()}
-        >
+        <Button disabled={!message.trim() && !file} loading={posting} onClick={() => void onPost()}>
           Post comment
         </Button>
       </Row>

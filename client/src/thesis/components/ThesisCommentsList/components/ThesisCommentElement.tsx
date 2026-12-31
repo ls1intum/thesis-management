@@ -30,7 +30,6 @@ const ThesisCommentElement = ({ comment, thesisId, deleteComment }: IThesisComme
         <ConfirmationButton
           severity='danger'
           variant='text'
-          size='small'
           icon={<TrashIcon />}
           aria-label='Delete comment'
           confirmationTitle='Delete comment?'
@@ -51,7 +50,6 @@ const ThesisCommentElement = ({ comment, thesisId, deleteComment }: IThesisComme
                   type='any'
                   severity='secondary'
                   variant='text'
-                  size='small'
                   icon={<EyeIcon />}
                   aria-label={`Show ${comment.uploadName}`}
                 />
@@ -60,7 +58,6 @@ const ThesisCommentElement = ({ comment, thesisId, deleteComment }: IThesisComme
                   filename={comment.uploadName}
                   severity='secondary'
                   variant='text'
-                  size='small'
                   icon={<DownloadSimpleIcon />}
                   aria-label={`Download ${comment.uploadName}`}
                 />

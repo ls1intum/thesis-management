@@ -79,7 +79,6 @@ const FileActions = ({ file }: { file: IFileVersion }) => {
         type={type}
         severity='secondary'
         variant='text'
-        size='small'
         icon={<Eye />}
         aria-label={`Show ${name}`}
       />
@@ -88,7 +87,6 @@ const FileActions = ({ file }: { file: IFileVersion }) => {
         filename={filename}
         severity='secondary'
         variant='text'
-        size='small'
         icon={<DownloadSimple />}
         aria-label={`Download ${name}`}
       />
@@ -96,7 +94,6 @@ const FileActions = ({ file }: { file: IFileVersion }) => {
         <ConfirmationButton
           severity='danger'
           variant='text'
-          size='small'
           icon={<Trash />}
           aria-label={`Delete ${name}`}
           confirmationTitle='Delete file?'

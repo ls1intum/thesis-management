@@ -76,9 +76,7 @@ const InterviewOverviewPage = () => {
           title='Interviews'
           actions={
             hasInterviews && (
-              <Button size='small' onClick={() => setCreateOpened(true)}>
-                New interview process
-              </Button>
+              <Button onClick={() => setCreateOpened(true)}>New interview process</Button>
             )
           }
         />

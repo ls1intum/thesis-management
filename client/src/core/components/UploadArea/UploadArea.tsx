@@ -122,7 +122,6 @@ const UploadArea = (props: IUploadAreaProps) => {
             <Button
               severity='secondary'
               variant='outlined'
-              size='small'
               onClick={() => inputRef.current?.click()}
             >
               Choose another file
@@ -130,7 +129,6 @@ const UploadArea = (props: IUploadAreaProps) => {
             <Button
               severity='secondary'
               variant='text'
-              size='small'
               onClick={() => {
                 removed.current = true
                 setRefusal(undefined)

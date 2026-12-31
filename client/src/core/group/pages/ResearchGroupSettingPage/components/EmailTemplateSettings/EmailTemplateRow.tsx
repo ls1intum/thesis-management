@@ -57,7 +57,6 @@ const EmailTemplateRow = ({ versions, unusedReason }: IEmailTemplateRowProps) =>
       </div>
       <Row>
         <Button
-          size='small'
           variant='text'
           severity='secondary'
           icon={<EyeIcon />}
@@ -69,7 +68,6 @@ const EmailTemplateRow = ({ versions, unusedReason }: IEmailTemplateRowProps) =>
         </Button>
         {unusedReason ? (
           <Button
-            size='small'
             variant='outlined'
             severity='secondary'
             icon={<NotePencilIcon />}
@@ -82,7 +80,7 @@ const EmailTemplateRow = ({ versions, unusedReason }: IEmailTemplateRowProps) =>
           <Link
             to={editPath}
             aria-label={`Edit ${subject}`}
-            {...buttonAttributes({ size: 'small', variant: 'outlined', severity: 'secondary' })}
+            {...buttonAttributes({ variant: 'outlined', severity: 'secondary' })}
           >
             <NotePencilIcon aria-hidden />
             Edit

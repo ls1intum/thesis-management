@@ -180,7 +180,6 @@ const DependencyOverviewPage = () => {
           sbom !== 'missing' && (
             <>
               <Button
-                size='small'
                 variant='outlined'
                 severity='secondary'
                 icon={<EnvelopeIcon />}
@@ -190,7 +189,6 @@ const DependencyOverviewPage = () => {
                 Send report by email
               </Button>
               <Button
-                size='small'
                 icon={<ArrowClockwiseIcon />}
                 loading={refreshing}
                 onClick={() => void refresh()}

@@ -88,7 +88,7 @@ const LogoSettingsCard = ({ group, onSaved }: ILogoSettingsCardProps) => {
                 src={chosenFile ? chosenUrl : getLogoUrl(group)}
                 alt={chosenFile ? 'Chosen logo' : 'Current logo'}
               />
-              <Button severity='secondary' variant='outlined' size='small' onClick={remove}>
+              <Button severity='secondary' variant='outlined' onClick={remove}>
                 Remove logo
               </Button>
             </Row>

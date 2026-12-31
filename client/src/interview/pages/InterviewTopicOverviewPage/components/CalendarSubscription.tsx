@@ -83,7 +83,6 @@ const CalendarAddress = () => {
       </p>
       <div>
         <Button
-          size='small'
           variant='outlined'
           severity='secondary'
           loading={isBusy}
@@ -100,9 +99,7 @@ const CalendarAddress = () => {
 export const CalendarSubscription = () => (
   <Popover>
     <PopoverTrigger
-      render={
-        <Button size='small' variant='outlined' severity='secondary' icon={<CalendarDotsIcon />} />
-      }
+      render={<Button variant='outlined' severity='secondary' icon={<CalendarDotsIcon />} />}
     >
       Subscribe to calendar
     </PopoverTrigger>

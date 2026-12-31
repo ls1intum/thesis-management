@@ -32,7 +32,6 @@ export const CopyButton = ({ value, label }: ICopyButtonProps) => {
     <Button
       severity={copied ? 'success' : 'secondary'}
       variant='text'
-      size='small'
       icon={copied ? <CheckIcon /> : <CopyIcon />}
       aria-label={copied ? 'Copied' : label}
       title={copied ? 'Copied' : label}

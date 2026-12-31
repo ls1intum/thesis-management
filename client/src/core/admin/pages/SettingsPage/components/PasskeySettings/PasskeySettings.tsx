@@ -152,7 +152,6 @@ const PasskeySettings = () => {
                       confirmationText={`You can no longer sign in with “${name}”. Your university login keeps working.`}
                       confirmLabel='Delete passkey'
                       aria-label={`Delete passkey ${name}`}
-                      size='small'
                       variant='outlined'
                       severity='danger'
                       loading={deletingCredentialId === credential.id}

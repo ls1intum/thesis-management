@@ -29,7 +29,6 @@ const SelectApplicantsList = (props: ISelectApplicantsListProps) => {
         <span role='status'>{selectedApplicants.length} selected</span>
         {available.length > 0 && (
           <Button
-            size='small'
             variant='text'
             onClick={() =>
               setSelectedApplicants(

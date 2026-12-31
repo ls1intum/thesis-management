@@ -134,7 +134,6 @@ export const PresentationItem = (props: IPresentationItemProps) => {
       <div className={classes.actions}>
         {canSchedule && (
           <Button
-            size='small'
             variant='outlined'
             icon={<CalendarCheckIcon />}
             onClick={() => setDialog('schedule')}

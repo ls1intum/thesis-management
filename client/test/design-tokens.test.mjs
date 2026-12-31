@@ -121,6 +121,67 @@ test('only colors and font sizes from the list are used', () => {
   )
 })
 
+/** The text from `start` to the end of the tag or object, without everything in nested brackets and quotes. */
+const ownText = (text, start, end) => {
+  let own = ''
+  let depth = 0
+  let quote
+  for (const char of text.slice(start)) {
+    if (quote) {
+      if (char === quote) quote = undefined
+    } else if (/['"`]/.test(char)) {
+      quote = char
+    } else if (depth === 0 && char === end) {
+      return own
+    } else if (/[{([]/.test(char)) {
+      depth++
+    } else if (/[})\]]/.test(char)) {
+      depth--
+    } else if (depth === 0) {
+      own += char
+    }
+  }
+  return own
+}
+
+const hasNoSize = (end, size) => (match) =>
+  !size.test(ownText(match.input, match.index + match[0].length, end))
+
+test('buttons do not choose a size of their own', () => {
+  // All have the one from src/app/styles/global.css
+  assert.deepEqual(find(scripts, /<(?:\w*Button|Segments)\b/g, hasNoSize('>', /\ssize\s*=/)), [])
+  // Links that look like buttons
+  assert.deepEqual(
+    find(scripts, /\bbuttonAttributes\(\{/g, hasNoSize('}', /(?:^|,)\s*size\s*(?:[:,]|$)/)),
+    [],
+  )
+})
+
+test('the check for sizes looks only at the button itself', () => {
+  const sized = (code) => {
+    const sources = [{ file: 'x.tsx', text: code }]
+    return (
+      find(sources, /<(?:\w*Button|Segments)\b/g, hasNoSize('>', /\ssize\s*=/)).length +
+      find(sources, /\bbuttonAttributes\(\{/g, hasNoSize('}', /(?:^|,)\s*size\s*(?:[:,]|$)/)).length
+    )
+  }
+  for (const code of [
+    "<Button size='small'>",
+    '<DeleteButton onClick={() => a > b} size={size} />',
+    "buttonAttributes({ variant: f({ a: 1 }), size: 'small' })",
+    "buttonAttributes({ size, variant: 'text' })",
+    "buttonAttributes({ variant: 'text', size })",
+  ])
+    assert.equal(sized(code), 1, code)
+  for (const code of [
+    '<Button icon={<XIcon size={20} />}>',
+    "<Button title='size=1'><Modal size='large'>",
+    "<SelectTrigger size='small'>",
+    "buttonAttributes({ variant: isCompact(size) ? 'solid' : 'outlined' })",
+  ])
+    assert.equal(sized(code), 0, code)
+})
+
 test('every variable of our own exists and is used', () => {
   const defined = new Set(
     readFileSync(path.join(client, TOKENS), 'utf8').match(/--app-[\w-]+(?=\s*:)/g),

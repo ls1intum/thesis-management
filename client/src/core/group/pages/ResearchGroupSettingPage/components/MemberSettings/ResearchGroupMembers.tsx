@@ -210,7 +210,7 @@ const ResearchGroupMembers = ({ group }: { group: IResearchGroup }) => {
       title='Members'
       flush
       actions={
-        <Button size='small' icon={<PlusIcon />} onClick={() => setIsAdding(true)}>
+        <Button icon={<PlusIcon />} onClick={() => setIsAdding(true)}>
           Add member
         </Button>
       }

@@ -150,7 +150,6 @@ const RejectForm = ({ application, onClose, onRejected }: RejectFormProps) => {
               <Button
                 variant='text'
                 severity='secondary'
-                size='small'
                 icon={<PlusIcon />}
                 onClick={() => setWritesMessage(true)}
               >

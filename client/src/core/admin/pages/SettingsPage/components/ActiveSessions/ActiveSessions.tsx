@@ -129,7 +129,6 @@ const ActiveSessions = () => {
                 action={
                   !session.current && (
                     <Button
-                      size='small'
                       variant='outlined'
                       severity='secondary'
                       onClick={() => void endSession(session.id)}

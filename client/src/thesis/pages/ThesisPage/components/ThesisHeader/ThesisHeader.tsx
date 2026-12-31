@@ -43,7 +43,7 @@ const ThesisHeader = () => {
             {access.configuration && (
               <Link
                 to={`/theses/${thesis.thesisId}/configuration`}
-                {...buttonAttributes({ size: 'small', variant: 'outlined', severity: 'secondary' })}
+                {...buttonAttributes({ variant: 'outlined', severity: 'secondary' })}
               >
                 <GearSixIcon aria-hidden />
                 Configuration

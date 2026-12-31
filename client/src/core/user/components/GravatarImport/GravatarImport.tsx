@@ -48,7 +48,6 @@ const GravatarImport = ({ disabled, onLoadingChange }: IGravatarImportProps) => 
       <Button
         variant='outlined'
         severity='secondary'
-        size='small'
         onClick={() => void importPicture()}
         loading={loading}
         disabled={disabled || !user?.email}

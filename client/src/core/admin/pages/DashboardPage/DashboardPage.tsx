@@ -128,7 +128,7 @@ const OwnApplications = () => {
             <Link
               to={`/edit-application/${row.applicationId}`}
               aria-label={`Edit the application for ${row.thesisTitle ?? row.topic?.title}`}
-              {...buttonAttributes({ size: 'small', variant: 'outlined' })}
+              {...buttonAttributes({ variant: 'outlined' })}
             >
               Edit
             </Link>

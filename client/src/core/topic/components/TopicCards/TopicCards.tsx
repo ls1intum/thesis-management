@@ -155,7 +155,7 @@ const ApplyLink = ({ topic }: { topic: ITopicOverview }) =>
     <Link
       to={`/submit-application/${topic.topicId}`}
       aria-label={`Apply for ${topic.title}`}
-      {...buttonAttributes({ size: 'small' })}
+      {...buttonAttributes()}
     >
       Apply
     </Link>

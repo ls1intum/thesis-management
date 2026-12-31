@@ -88,7 +88,6 @@ const FeedbackItem = (props: IFeedbackItemProps) => {
       </div>
       {onDelete && (
         <ConfirmationButton
-          size='small'
           severity='danger'
           variant='text'
           icon={<TrashIcon />}

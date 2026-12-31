@@ -171,7 +171,6 @@ const CategoryRules = ({ rules, onChange }: ICategoryRulesProps) => (
       </div>
     ))}
     <Button
-      size='small'
       variant='outlined'
       severity='secondary'
       icon={<PlusIcon />}

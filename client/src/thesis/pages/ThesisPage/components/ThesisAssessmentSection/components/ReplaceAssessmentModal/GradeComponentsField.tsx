@@ -58,7 +58,6 @@ const GradeComponentsField = ({ value, onChange, showsErrors }: IGradeComponents
         <Button
           severity='secondary'
           variant='outlined'
-          size='small'
           icon={<PlusIcon />}
           onClick={() => onChange([...value, emptyComponent()])}
         >

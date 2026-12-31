@@ -32,7 +32,6 @@ export const BookableSlot = ({ slot, disabled }: IBookableSlotProps) => {
         )}
         {isAssignable && (
           <Button
-            size='small'
             variant='text'
             severity='secondary'
             aria-label={

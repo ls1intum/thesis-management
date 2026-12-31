@@ -79,7 +79,7 @@ const PresentationPage = () => {
           canOpenThesis && (
             <Link
               to={`/theses/${thesis.thesisId}`}
-              {...buttonAttributes({ size: 'small', variant: 'outlined', severity: 'secondary' })}
+              {...buttonAttributes({ variant: 'outlined', severity: 'secondary' })}
             >
               Open thesis
             </Link>
