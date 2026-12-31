@@ -654,16 +654,19 @@ public class MailingService {
 	 * If only some supervisors' emails fail, the failures are logged and the others are not reminded twice.</p>
 	 *
 	 * @param presentation the drafted presentation
+	 * @return whether there was somebody to remind
 	 * @throws MailSendException if there were emails to send and none of them was delivered
 	 */
-	public void sendPresentationDraftReminderEmail(ThesisPresentation presentation) {
+	public boolean sendPresentationDraftReminderEmail(ThesisPresentation presentation) {
 		Thesis thesis = presentation.getThesis();
 		List<User> recipients = thesis.getSupervisors().stream()
-				.filter(user -> user.isNotificationEnabled(NOTIFICATION_PRESENTATION_DRAFT_REMINDER)
+				// Deleted accounts keep their role but have no address anymore
+				.filter(user -> user.getEmail() != null
+						&& user.isNotificationEnabled(NOTIFICATION_PRESENTATION_DRAFT_REMINDER)
 						&& user.isNotificationEnabled(NOTIFICATION_NAME_START + thesis.getId()))
 				.toList();
 		if (recipients.isEmpty()) {
-			return;
+			return false;
 		}
 
 		EmailTemplate emailTemplate = loadTemplate(
@@ -684,6 +687,7 @@ public class MailingService {
 			throw new MailSendException(String.format("None of the %d draft reminders of presentation %s could be delivered",
 					failed, presentation.getId()));
 		}
+		return true;
 	}
 
 	/**

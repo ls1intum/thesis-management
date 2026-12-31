@@ -51,13 +51,14 @@ public interface ThesisPresentationRepository extends JpaRepository<ThesisPresen
 	 * @param after only presentations after this time
 	 * @param before only presentations before this time
 	 * @param createdBefore only presentations created at or before this time
+	 * @param nextRun presentations before this time are found even if they were created later than that
 	 * @return the IDs of the presentations, the earliest presentation first
 	 */
 	@Query("""
 			SELECT p.id FROM ThesisPresentation p
 			WHERE p.state = ThesisPresentationState.DRAFTED
 			AND p.scheduledAt > :after AND p.scheduledAt < :before
-			AND p.createdAt <= :createdBefore
+			AND (p.createdAt <= :createdBefore OR p.scheduledAt < :nextRun)
 			AND (p.draftReminderSentFor IS NULL OR p.draftReminderSentFor <> p.scheduledAt)
 			AND p.thesis.state NOT IN (ThesisState.FINISHED, ThesisState.DROPPED_OUT)
 			AND p.thesis.researchGroup.archived = FALSE
@@ -66,7 +67,8 @@ public interface ThesisPresentationRepository extends JpaRepository<ThesisPresen
 	List<UUID> findIdsForDraftReminder(
 			@Param("after") Instant after,
 			@Param("before") Instant before,
-			@Param("createdBefore") Instant createdBefore
+			@Param("createdBefore") Instant createdBefore,
+			@Param("nextRun") Instant nextRun
 	);
 
 	/**

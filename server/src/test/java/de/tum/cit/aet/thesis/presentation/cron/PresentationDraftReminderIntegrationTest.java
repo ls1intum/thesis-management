@@ -249,6 +249,45 @@ class PresentationDraftReminderIntegrationTest extends BaseIntegrationTest {
 	}
 
 	@Test
+	void newDraft_IsRemindedOfAtOnceIfItTakesPlaceBeforeTheNextRun() throws Exception {
+		Instant created = Instant.now();
+		createDraft(thesisId, created.plus(Duration.ofHours(20)));
+
+		runAt(created.plus(Duration.ofHours(1)));
+
+		assertThat(getReceivedEmails()).hasSize(1);
+	}
+
+	@Test
+	void draftWithoutPlace_IsRemindedOf() throws Exception {
+		UUID presentationId = createDraft(thesisId, at(3, "10:00"));
+		jdbcTemplateUpdate("UPDATE thesis_presentations SET location = NULL, stream_url = NULL WHERE presentation_id = ?", presentationId);
+
+		runAt(at(0, "08:00"));
+
+		assertThat(getReceivedEmails()).hasSize(1);
+		assertThat(body(getReceivedEmails()[0])).contains("Not available").doesNotContain("null");
+	}
+
+	@Test
+	void onlyOneOfTwoServersMaySendTheReminder() throws Exception {
+		UUID presentationId = createDraft(thesisId, at(3, "10:00"));
+
+		assertThat(presentationRepository.claimDraftReminder(presentationId, at(3, "10:00"), at(0, "08:00"), at(8, "00:00"))).isEqualTo(1);
+		assertThat(presentationRepository.claimDraftReminder(presentationId, at(3, "10:00"), at(0, "08:00"), at(8, "00:00"))).isZero();
+	}
+
+	@Test
+	void deletedSupervisor_IsLeftOut() throws Exception {
+		createDraft(thesisId, at(3, "10:00"));
+		jdbcTemplateUpdate("UPDATE users SET email = NULL WHERE user_id = ?", supervisor.userId());
+
+		runAt(at(0, "08:00"));
+
+		assertThat(getReceivedEmails()).isEmpty();
+	}
+
+	@Test
 	void scheduledPresentation_IsNotRemindedOf() throws Exception {
 		UUID presentationId = createDraft(thesisId, at(3, "10:00"));
 		jdbcTemplateUpdate("UPDATE thesis_presentations SET state = 'SCHEDULED' WHERE presentation_id = ?", presentationId);
@@ -350,6 +389,12 @@ class PresentationDraftReminderIntegrationTest extends BaseIntegrationTest {
 		runAt(at(0, "08:00"));
 
 		assertThat(getReceivedEmails()).isEmpty();
+
+		// Turned on again before the presentation
+		jdbcTemplateUpdate("DELETE FROM notification_settings WHERE user_id = ?", supervisor.userId());
+		runAt(at(1, "08:00"));
+
+		assertThat(getReceivedEmails()).hasSize(1);
 	}
 
 	@Test

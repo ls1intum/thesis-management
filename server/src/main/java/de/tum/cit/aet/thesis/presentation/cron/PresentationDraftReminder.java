@@ -22,8 +22,8 @@ import java.util.UUID;
  *
  * <p>There is one reminder per presentation and date ({@link ThesisPresentation#getDraftReminderSentFor()}). The task
  * looks at the whole week and not only at its last day, so a missed run is made up for by the next one. A presentation
- * created less than a day ago waits for a later run: somebody who drafts a presentation at short notice is still
- * working on it.</p>
+ * created less than a day ago waits for a later run, because somebody is probably still working on it, unless it takes
+ * place before the next run.</p>
  */
 @Component
 public class PresentationDraftReminder {
@@ -31,6 +31,7 @@ public class PresentationDraftReminder {
 	private static final ZoneId ZONE = ZoneId.of("Europe/Berlin");
 	private static final int DAYS_AHEAD = 7;
 	private static final Duration MINIMUM_AGE = Duration.ofDays(1);
+	private static final Duration TIME_BETWEEN_RUNS = Duration.ofDays(1);
 
 	private final ThesisPresentationRepository presentationRepository;
 	private final MailingService mailingService;
@@ -59,7 +60,8 @@ public class PresentationDraftReminder {
 		Instant now = Instant.now(clock);
 		Instant endOfLastDay = LocalDate.ofInstant(now, ZONE).plusDays(DAYS_AHEAD + 1).atStartOfDay(ZONE).toInstant();
 
-		for (UUID presentationId : presentationRepository.findIdsForDraftReminder(now, endOfLastDay, now.minus(MINIMUM_AGE))) {
+		for (UUID presentationId : presentationRepository.findIdsForDraftReminder(
+				now, endOfLastDay, now.minus(MINIMUM_AGE), now.plus(TIME_BETWEEN_RUNS))) {
 			try {
 				sessionRunner.run(() -> sendReminder(presentationId, now, endOfLastDay));
 			} catch (RuntimeException exception) {
@@ -82,7 +84,10 @@ public class PresentationDraftReminder {
 		}
 
 		try {
-			mailingService.sendPresentationDraftReminderEmail(presentation);
+			if (!mailingService.sendPresentationDraftReminderEmail(presentation)) {
+				// Somebody may turn the reminder on or become supervisor before the presentation
+				presentationRepository.releaseDraftReminder(presentationId, scheduledAt);
+			}
 		} catch (RuntimeException exception) {
 			presentationRepository.releaseDraftReminder(presentationId, scheduledAt);
 			throw exception;
