@@ -237,10 +237,17 @@ describe('The comments of a finished public thesis', () => {
     expect(server.respond).not.toHaveBeenCalledWith('GET /v2/theses/t1/comments', undefined)
   })
 
-  test('are shown to staff of the same research group', () => {
+  test('are shown to the examiner, but not to others in the same research group', () => {
     user.researchGroupId = 'g1'
-    open(publicThesis(), '?phase=thesis')
+    const { unmount } = open(publicThesis(), '?phase=thesis')
+    expect(screen.queryByRole('region', { name: 'Comments' })).not.toBeInTheDocument()
+    expect(server.respond).not.toHaveBeenCalledWith('GET /v2/theses/t1/comments', undefined)
+    unmount()
 
+    open(
+      { ...publicThesis(), examiners: [person('examiner', 'Grace')] } as IThesis,
+      '?phase=thesis',
+    )
     expect(screen.getByRole('region', { name: 'Comments' })).toBeInTheDocument()
     expect(server.respond).toHaveBeenCalledWith('GET /v2/theses/t1/comments', undefined)
   })
