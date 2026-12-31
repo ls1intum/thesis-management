@@ -72,9 +72,10 @@ const NotificationForm = ({ settings, setSettings }: INotificationFormProps) => 
               <NotificationSelect
                 name='new-applications'
                 label='New applications'
-                hint='Receive a summary email on every new application.'
+                hint='Receive a summary email on every new application. Your topics are those that you supervise or examine.'
                 options={[
                   { value: 'none', label: 'No topics' },
+                  { value: 'supervised', label: 'Only topics I supervise' },
                   { value: 'own', label: 'Only my topics' },
                   { value: 'all', label: 'All topics' },
                 ]}

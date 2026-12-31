@@ -274,7 +274,8 @@ public class MailBuilder {
 
 	/**
 	 * Returns whether a chair member is notified about a new application, following their new-application
-	 * notification settings: none, only their own topics or all topics, each with or without suggested topics.
+	 * notification settings: none, only topics they supervise, all their own topics (supervised or examined) or all
+	 * topics, each with or without suggested topics.
 	 *
 	 * @param user the chair member, with their notification settings loaded
 	 * @param topic the topic of the application, or null for a suggested topic
@@ -289,6 +290,9 @@ public class MailBuilder {
 			case "all" -> topic != null || includeSuggested;
 			case "own" -> topic == null ? includeSuggested
 					: topic.getRoles().stream().anyMatch(r -> r.getId().getUserId().equals(user.getId()));
+			case "supervised" -> topic == null ? includeSuggested
+					: topic.getRoles().stream().anyMatch(r -> r.getId().getUserId().equals(user.getId())
+							&& r.getId().getRole() == ThesisRoleName.SUPERVISOR);
 			case "none" -> false;
 			default -> {
 				// Unknown value (e.g. legacy 'yes'/'no') — treat as enabled to avoid silently dropping emails
