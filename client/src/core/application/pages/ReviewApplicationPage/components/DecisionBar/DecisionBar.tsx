@@ -14,7 +14,6 @@ import type { IApplication } from '@/core/application/requests/responses/applica
 import { ApplicationState } from '@/core/application/requests/responses/application'
 import { useLoggedInUser } from '@/core/hooks/authentication'
 import { hasInterviews } from '@/core/hooks/group-features'
-import { useIsSmallerBreakpoint } from '@/core/hooks/theme'
 import { getApiResponseErrorMessage } from '@/core/requests/handler'
 import { doRequest } from '@/core/requests/request'
 import { SelectField } from '@/core/ui/SelectField'
@@ -35,7 +34,6 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
   const { applicationId, topic, state } = application
 
   const user = useLoggedInUser()
-  const isSmallScreen = useIsSmallerBreakpoint('md')
   const updateApplicationContext = useApplicationsContextUpdater()
 
   // These belong to one application: the next one takes its place without a new component
@@ -53,7 +51,6 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
   const isNew = state === ApplicationState.NOT_ASSESSED
   const usesInterviews = hasInterviews(application.researchGroup)
   const isUndecided = isNew || state === ApplicationState.INTERVIEWING
-  const size = isSmallScreen ? 'small' : 'default'
 
   const [added, setAdded] = useState<{ applicationId: string; interviewProcessId: string }>()
   const interviewsPath = useInterviewsPath(
@@ -151,12 +148,9 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
     <>
       {isUndecided && (
         <div className={classes.bar} role='group' aria-label='Decision'>
-          <Button size={size} onClick={(event) => openDialog('accept', event.currentTarget)}>
-            Accept…
-          </Button>
+          <Button onClick={(event) => openDialog('accept', event.currentTarget)}>Accept…</Button>
           {isNew && usesInterviews && (
             <Button
-              size={size}
               variant='outlined'
               className={classes.interviews}
               disabled={!topic}
@@ -171,14 +165,13 @@ export const DecisionBar = ({ application, onChange, afterDecision }: IDecisionB
               <Link
                 ref={interviewsLink}
                 to={interviewsPath}
-                {...buttonAttributes({ size, variant: 'outlined' })}
+                {...buttonAttributes({ variant: 'outlined' })}
               >
                 Open interviews
               </Link>
             </div>
           )}
           <Button
-            size={size}
             variant='text'
             severity='danger'
             onClick={(event) => openDialog('reject', event.currentTarget)}

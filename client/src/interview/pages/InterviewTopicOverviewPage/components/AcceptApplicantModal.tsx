@@ -43,7 +43,6 @@ const AcceptApplicantModal = ({ interviewee, onAcceptSuccessfull }: AcceptApplic
   return (
     <Row wrap>
       <Button
-        size='small'
         variant='outlined'
         icon={<CheckIcon />}
         loading={loading === 'accept'}
@@ -52,7 +51,6 @@ const AcceptApplicantModal = ({ interviewee, onAcceptSuccessfull }: AcceptApplic
         Accept applicant
       </Button>
       <Button
-        size='small'
         variant='outlined'
         severity='danger'
         icon={<XIcon />}

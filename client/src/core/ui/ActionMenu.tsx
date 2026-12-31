@@ -47,7 +47,6 @@ export const ActionMenu = ({ label, actions, buttonRef, loading }: IActionMenuPr
         ref={buttonRef}
         render={
           <Button
-            size='small'
             variant='text'
             severity='secondary'
             icon={<DotsThreeIcon weight='bold' size={20} />}

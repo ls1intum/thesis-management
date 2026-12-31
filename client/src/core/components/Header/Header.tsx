@@ -111,7 +111,7 @@ const Header = ({
             variant='text'
             severity='secondary'
             className={classes.menu}
-            icon={<ListIcon size={22} />}
+            icon={<ListIcon size={20} />}
             aria-label='Open navigation'
             onClick={openNavigation}
           />

@@ -122,7 +122,7 @@ export const SlotRangeEditor = (props: ISlotRangeEditorProps) => {
       </div>
       {onUsePlaceForDay && range.location !== '' && (
         <Row>
-          <Button size='small' variant='text' severity='secondary' onClick={onUsePlaceForDay}>
+          <Button variant='text' severity='secondary' onClick={onUsePlaceForDay}>
             Use this place for the whole day
           </Button>
         </Row>

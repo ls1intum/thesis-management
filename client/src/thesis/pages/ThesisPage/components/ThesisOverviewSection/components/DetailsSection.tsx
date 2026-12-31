@@ -37,7 +37,6 @@ const DetailsSection = () => {
         canEdit && (
           <Button
             ref={editButton}
-            size='small'
             variant='text'
             icon={<PencilSimpleIcon />}
             aria-label='Edit details'
@@ -112,7 +111,6 @@ const ShortenedText = ({ label, value }: { label: string; value: string | undefi
       </div>
       {isLong && (
         <Button
-          size='small'
           variant='text'
           severity='secondary'
           aria-expanded={isOpen}

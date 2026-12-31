@@ -127,11 +127,7 @@ const ResearchGroupAdminPage = () => {
     <Stack className='tumaet-ui-root'>
       <PageHeader
         title='Research groups'
-        actions={
-          <Button size='small' onClick={() => setIsCreating(true)}>
-            Create research group
-          </Button>
-        }
+        actions={<Button onClick={() => setIsCreating(true)}>Create research group</Button>}
       />
       <SearchField
         placeholder='Search research groups'

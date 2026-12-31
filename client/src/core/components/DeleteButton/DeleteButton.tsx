@@ -27,7 +27,6 @@ const DeleteButton = ({ label, onClick, blockedBy }: IDeleteButtonProps) => {
           <Button
             severity='danger'
             variant='text'
-            size='small'
             icon={<TrashIcon />}
             aria-label={label}
             aria-disabled={blockedBy ? true : undefined}

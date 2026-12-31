@@ -30,7 +30,7 @@ const SchoolsTab = ({ schools, onChanged }: ISchoolsTabProps) => {
     <Section
       title='Schools'
       actions={
-        <Button size='small' icon={<PlusIcon />} onClick={() => setSchoolModal({})}>
+        <Button icon={<PlusIcon />} onClick={() => setSchoolModal({})}>
           Add school
         </Button>
       }
@@ -124,7 +124,6 @@ const SchoolDetails = ({ school, onChanged, onEdit, onEditDepartment }: ISchoolD
         <Button
           variant='outlined'
           severity='secondary'
-          size='small'
           icon={<PencilSimpleIcon />}
           onClick={onEdit}
         >
@@ -150,7 +149,6 @@ const SchoolDetails = ({ school, onChanged, onEdit, onEditDepartment }: ISchoolD
           <Button
             variant='text'
             severity='secondary'
-            size='small'
             icon={<PlusIcon />}
             onClick={() => onEditDepartment()}
           >

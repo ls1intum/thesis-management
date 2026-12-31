@@ -79,7 +79,6 @@ const IntervieweeCard = (props: IIntervieweeCardProps) => {
       <div className={classes.actions}>
         {canInvite && (
           <Button
-            size='small'
             variant='outlined'
             severity='secondary'
             icon={<PaperPlaneTiltIcon />}
@@ -92,7 +91,6 @@ const IntervieweeCard = (props: IIntervieweeCardProps) => {
         )}
         {canCancel && (
           <Button
-            size='small'
             variant='outlined'
             severity='secondary'
             icon={<XIcon />}

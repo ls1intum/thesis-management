@@ -22,11 +22,7 @@ const BrowseThesesPage = () => {
         <PageHeader
           title='Browse theses'
           actions={
-            managementAccess && (
-              <Button size='small' onClick={() => setIsCreating(true)}>
-                Create thesis
-              </Button>
-            )
+            managementAccess && <Button onClick={() => setIsCreating(true)}>Create thesis</Button>
           }
         />
         <ThesesFilters />

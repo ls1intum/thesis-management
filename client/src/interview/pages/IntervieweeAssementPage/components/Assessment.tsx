@@ -68,12 +68,7 @@ export const Assessment = ({ url, interviewee }: IAssessmentProps) => {
             onChange={(next) => changeScore(Number(next))}
           />
           {score >= 0 && (
-            <Button
-              size='small'
-              variant='text'
-              severity='secondary'
-              onClick={() => changeScore(NO_SCORE)}
-            >
+            <Button variant='text' severity='secondary' onClick={() => changeScore(NO_SCORE)}>
               Remove score
             </Button>
           )}
@@ -107,7 +102,7 @@ const SaveStatus = ({ state, onRetry }: { state: SaveState; onRetry: () => Promi
       {STATE_LABELS[state]}
     </span>
     {state === 'failed' && (
-      <Button size='small' variant='outlined' onClick={() => void onRetry()}>
+      <Button variant='outlined' onClick={() => void onRetry()}>
         Save again
       </Button>
     )}

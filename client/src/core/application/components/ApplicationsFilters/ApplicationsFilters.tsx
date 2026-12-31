@@ -114,7 +114,6 @@ const StudentFilter = () => {
       </p>
       {clearStudentFilter && (
         <Button
-          size='small'
           variant='outlined'
           severity='secondary'
           icon={<XIcon />}

@@ -34,7 +34,6 @@ export const TopicActions = ({ topic, onEdit }: ITopicActionsProps) => {
     <>
       <Row>
         <Button
-          size='small'
           variant='outlined'
           severity='secondary'
           icon={<PencilSimpleIcon />}
@@ -48,7 +47,6 @@ export const TopicActions = ({ topic, onEdit }: ITopicActionsProps) => {
             ref={menuButton}
             render={
               <Button
-                size='small'
                 variant='text'
                 severity='secondary'
                 icon={<DotsThreeIcon weight='bold' size={20} />}

@@ -130,7 +130,7 @@ const ThesesTable = (props: IThesesTableProps) => {
       />
       {isShortened ? (
         <div className={classes.more}>
-          <Button variant='text' size='small' onClick={() => setShowsAll(true)}>
+          <Button variant='text' onClick={() => setShowsAll(true)}>
             Show all {content.length} theses
           </Button>
         </div>

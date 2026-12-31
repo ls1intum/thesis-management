@@ -36,15 +36,7 @@ export const LinkButton = ({ editor, opened, onOpenedChange, ...props }: ILinkBu
   return (
     <Popover open={opened} onOpenChange={onOpenedChange}>
       <PopoverTrigger
-        render={
-          <Button
-            size='small'
-            variant='text'
-            severity='secondary'
-            icon={<LinkSimpleIcon />}
-            {...props}
-          />
-        }
+        render={<Button variant='text' severity='secondary' icon={<LinkSimpleIcon />} {...props} />}
         aria-label='Link'
         aria-pressed={isActive}
       />
@@ -95,11 +87,9 @@ const LinkForm = ({ editor, onDone }: { editor: Editor; onDone: () => void }) =>
     <form onSubmit={(event) => void form.onSubmit(save)(event)} className={classes.linkForm}>
       <TextField label='Address' placeholder='https://example.org' {...form.field('href')} />
       <Row>
-        <Button type='submit' size='small'>
-          Save link
-        </Button>
+        <Button type='submit'>Save link</Button>
         {currentHref && (
-          <Button size='small' variant='outlined' severity='secondary' onClick={remove}>
+          <Button variant='outlined' severity='secondary' onClick={remove}>
             Remove link
           </Button>
         )}

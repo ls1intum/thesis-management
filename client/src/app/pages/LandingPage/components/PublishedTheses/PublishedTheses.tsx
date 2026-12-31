@@ -235,7 +235,7 @@ const DownloadLink = ({ thesis }: { thesis: IPublishedThesis }) => (
     target='_blank'
     rel='noreferrer'
     aria-label={`Download ${thesis.title}`}
-    {...buttonAttributes({ size: 'small', variant: 'outlined' })}
+    {...buttonAttributes({ variant: 'outlined' })}
   >
     Download
   </a>

@@ -74,7 +74,6 @@ export const SubscribeButton = ({ groupId }: { groupId: string }) => {
     <Button
       variant='outlined'
       severity='secondary'
-      size='small'
       icon={<BellIcon />}
       loading={isSaving}
       onClick={() => void toggle()}

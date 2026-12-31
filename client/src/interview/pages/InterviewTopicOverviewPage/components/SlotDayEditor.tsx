@@ -64,7 +64,6 @@ export const SlotDayEditor = (props: ISlotDayEditorProps) => {
       ))}
       <Row wrap>
         <Button
-          size='small'
           variant='outlined'
           severity='secondary'
           icon={<PlusIcon />}
@@ -73,7 +72,6 @@ export const SlotDayEditor = (props: ISlotDayEditorProps) => {
           Add range
         </Button>
         <Button
-          size='small'
           variant='outlined'
           severity='secondary'
           icon={<PlusIcon />}

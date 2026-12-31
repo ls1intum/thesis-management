@@ -16,6 +16,11 @@
     min-height: 1.75rem;
   }
 
+  /* In a line of text: the full size would make the lines uneven */
+  .value > button {
+    min-height: 0;
+  }
+
   .value > div {
     min-width: 0;
     overflow-wrap: anywhere;

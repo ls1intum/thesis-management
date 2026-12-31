@@ -74,7 +74,7 @@ const EntriesForm = (props: IEntriesFormProps) => {
           {restoredAt !== undefined && (
             <span className={classes.restored}>
               Your draft from {formatDateTime(new Date(restoredAt))} was restored.
-              <Button severity='secondary' variant='outlined' size='small' onClick={onDiscard}>
+              <Button severity='secondary' variant='outlined' onClick={onDiscard}>
                 Discard draft
               </Button>
             </span>
@@ -124,7 +124,6 @@ const EntriesForm = (props: IEntriesFormProps) => {
         <Button
           severity='secondary'
           variant='outlined'
-          size='small'
           icon={<PlusIcon />}
           onClick={batch.addEntry}
         >
@@ -136,7 +135,6 @@ const EntriesForm = (props: IEntriesFormProps) => {
             <Button
               severity='secondary'
               variant='outlined'
-              size='small'
               icon={<ListBulletsIcon />}
               onClick={onImportNotes}
             >
@@ -145,7 +143,6 @@ const EntriesForm = (props: IEntriesFormProps) => {
             <Button
               severity='secondary'
               variant='outlined'
-              size='small'
               icon={<RobotIcon />}
               loading={generating}
               onClick={() => void aiDrafts.generate()}
@@ -157,7 +154,6 @@ const EntriesForm = (props: IEntriesFormProps) => {
               <Button
                 severity='secondary'
                 variant='outlined'
-                size='small'
                 icon={<MagicWandIcon />}
                 loading={classification.classifyingAll}
                 onClick={() => void classification.classifyAll()}

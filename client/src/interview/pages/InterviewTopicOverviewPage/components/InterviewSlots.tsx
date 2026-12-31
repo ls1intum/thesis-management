@@ -29,7 +29,6 @@ export const InterviewSlots = ({ disabled = false }: IInterviewSlotsProps) => {
         <>
           <CalendarSubscription />
           <Button
-            size='small'
             icon={<PlusIcon />}
             disabled={disabled || interviewSlotsFailed}
             // Saving replaces all slots, so the dialog has to know the ones that are there. After it

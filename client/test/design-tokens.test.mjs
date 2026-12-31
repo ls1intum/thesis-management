@@ -121,6 +121,15 @@ test('only colors and font sizes from the list are used', () => {
   )
 })
 
+test('buttons do not choose a size of their own', () => {
+  // All have the one from src/app/styles/global.css. Attributes inside braces belong to icons.
+  const buttons =
+    /<(?:Button|IconButton|Segments)\b(?:'[^']*'|"[^"]*"|\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}|[^'"{}>])*?\ssize=/g
+  assert.deepEqual(find(scripts, buttons), [])
+  // Links that look like buttons
+  assert.deepEqual(find(scripts, /buttonAttributes\(\{[^}]*\bsize\b/g), [])
+})
+
 test('every variable of our own exists and is used', () => {
   const defined = new Set(
     readFileSync(path.join(client, TOKENS), 'utf8').match(/--app-[\w-]+(?=\s*:)/g),

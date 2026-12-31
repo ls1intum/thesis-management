@@ -291,9 +291,7 @@ const PresentationOverviewPage = () => {
               }
             />
             {theses.length > 0 && (
-              <Button size='small' onClick={() => setIsCreating(true)}>
-                Create presentation draft
-              </Button>
+              <Button onClick={() => setIsCreating(true)}>Create presentation draft</Button>
             )}
           </>
         }

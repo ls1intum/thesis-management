@@ -18,9 +18,7 @@ interface IIconButtonProps extends Omit<ComponentProps<typeof Button>, 'children
 export const IconButton = ({ label, ...props }: IIconButtonProps) => (
   <Tooltip>
     <TooltipTrigger
-      render={
-        <Button size='small' variant='text' severity='secondary' {...props} aria-label={label} />
-      }
+      render={<Button variant='text' severity='secondary' {...props} aria-label={label} />}
     />
     <TooltipPortal>
       <TooltipPositioner>

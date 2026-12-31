@@ -62,7 +62,7 @@ const TaskList = () => {
       </ul>
       {!showsAll && tasks.length > SHORT_LENGTH && (
         <div className={classes.more}>
-          <Button variant='text' size='small' onClick={() => setShowsAll(true)}>
+          <Button variant='text' onClick={() => setShowsAll(true)}>
             Show all {tasks.length} tasks
           </Button>
         </div>
@@ -72,7 +72,7 @@ const TaskList = () => {
 }
 
 const TaskLink = ({ task, main }: { task: ITask; main: boolean }) => {
-  const attributes = buttonAttributes({ size: 'small', variant: main ? undefined : 'outlined' })
+  const attributes = buttonAttributes({ variant: main ? undefined : 'outlined' })
 
   return task.link.startsWith('http') ? (
     <a href={task.link} target='_blank' rel='noreferrer' {...attributes}>
