@@ -72,6 +72,20 @@ describe('LogoSettingsCard', () => {
     await waitFor(() => expect(saveButton()).not.toBeInTheDocument())
   })
 
+  test('shows a logo again whose missing file was uploaded once more', async () => {
+    render(<Card stored='v2' />)
+    fireEvent.error(screen.getByRole('img', { name: 'Current logo' }))
+    expect(screen.queryByRole('img')).not.toBeInTheDocument()
+
+    await userEvent.upload(input(), png)
+    await click('Save changes')
+    // The same image has the same version, and so the same address
+    expect(await screen.findByRole('img', { name: 'Current logo' })).toHaveAttribute(
+      'src',
+      expect.stringContaining('version=v2'),
+    )
+  })
+
   test('has no unsaved changes after the stored logo was chosen again', async () => {
     render(<Card stored='v2' />)
     await userEvent.upload(input(), png)
