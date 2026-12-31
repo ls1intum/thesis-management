@@ -72,7 +72,7 @@ When the user has no completed theses (or all thesis retention periods have expi
 1. All uploaded files (CV, degree report, examination report, avatar) are deleted from disk.
 2. Rejected/unassessed applications and data exports are deleted.
 3. Topic roles, thesis roles, and remaining applications are deleted.
-4. The user record is deleted (FK cascades remove notification settings, user groups, data exports, and all session rows including ended ones with their IP addresses and User-Agent strings).
+4. The user record is deleted (FK cascades remove notification settings, subscriptions to new topics, user groups, data exports, and all session rows including ended ones with their IP addresses and User-Agent strings).
 
 ### Scenario B: Thesis Data Under Retention
 
@@ -81,7 +81,7 @@ When the user has completed theses within the 5-year retention window, the accou
 1. The account is disabled and marked with `deletion_requested_at` and `deletion_scheduled_for`.
 2. Non-essential data is cleared: avatar, projects, interests, special skills, custom data.
 3. **Profile data (name, email, university ID) and thesis-related files (CV, degree report, examination report) are preserved** so that professors can still find and reference thesis records by student name during the retention period.
-4. Notification settings and user groups are deleted. All sessions of the user are ended with the reason `REVOKED`; their rows, including IP address and User-Agent, are deleted after the 30-day session retention (`SESSION_ENDED_RETENTION`), at the latest with the full deletion.
+4. Notification settings, subscriptions to new topics and user groups are deleted. All sessions of the user are ended with the reason `REVOKED`; their rows, including IP address and User-Agent, are deleted after the 30-day session retention (`SESSION_ENDED_RETENTION`), at the latest with the full deletion.
 5. The authentication guard prevents the user from logging back in (SSO sync is blocked).
 
 The **nightly job** (`DataRetentionService`) checks all soft-deleted accounts. Once all retention periods have expired for a user, it performs the full deletion (Scenario A).

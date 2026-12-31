@@ -20,6 +20,7 @@ export const TopicSearch = (props: ITopicSearchProps) => {
 
   return (
     <SearchFilters
+      compact
       search={{ label: 'Search topics', value: search.text, onChange: search.setText }}
       filters={[
         {

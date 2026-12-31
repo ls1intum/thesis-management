@@ -6,6 +6,26 @@
     gap: 0.5rem 1rem;
   }
 
+  /* Next to a filter, if there is space */
+  @media (max-width: 48em) {
+    .switches {
+      flex: none;
+    }
+  }
+
+  .checkFirst {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    margin: 0;
+    font-size: var(--tumaet-ui-font-size-sm);
+    color: var(--tumaet-ui-muted-color);
+  }
+
+  .checkFirst svg {
+    flex: none;
+  }
+
   .layout {
     margin-inline-start: auto;
   }

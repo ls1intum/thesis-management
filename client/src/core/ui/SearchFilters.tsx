@@ -12,12 +12,20 @@ interface ISearchFiltersProps {
   filters: readonly IFilter[]
   /** For lists without columns to sort by. */
   sort?: ISort
+  /** On phones, everything shares as few lines as possible. For at most two short filters. */
+  compact?: boolean
   /** Shown below, such as the choice between two lists. */
   children?: ReactNode
 }
 
 /** Search field of a list with its filters next to it. Each shows what is chosen and keeps its size, so nothing moves. */
-export const SearchFilters = ({ search, filters, sort, children }: ISearchFiltersProps) => {
+export const SearchFilters = ({
+  search,
+  filters,
+  sort,
+  compact,
+  children,
+}: ISearchFiltersProps) => {
   const widths = [
     ...filters.map(({ searchable }) => (searchable ? 17 : 12.5)),
     ...(sort ? [12.5] : []),
@@ -25,7 +33,7 @@ export const SearchFilters = ({ search, filters, sort, children }: ISearchFilter
   const width = widths.reduce((sum, next) => sum + next + GAP, -GAP)
 
   return (
-    <div className={classes.search}>
+    <div className={classes.search} data-compact={compact || undefined}>
       <div className={classes.bar}>
         <SearchField
           value={search.value}

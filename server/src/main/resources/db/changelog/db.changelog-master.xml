@@ -72,6 +72,7 @@
     <include file="changes/62_group_features.sql" relativeToChangelogFile="true" />
     <include file="changes/63_research_group_logo.sql" relativeToChangelogFile="true" />
     <include file="changes/64_clearer_rejection_emails.sql" relativeToChangelogFile="true" />
+    <include file="changes/65_topic_subscriptions.sql" relativeToChangelogFile="true" />
 
     <!-- Dev/test seed data — must be last so it can reference all columns from prior migrations -->
     <include file="changes/23_seed_dev_test_data.xml" relativeToChangelogFile="true" />

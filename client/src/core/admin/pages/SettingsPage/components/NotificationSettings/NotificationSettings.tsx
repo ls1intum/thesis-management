@@ -12,6 +12,7 @@ import { Stack } from '@/core/ui/Stack'
 import { showSimpleError } from '@/core/utils/notification'
 import ThesesTable from '@/thesis/components/ThesesTable/ThesesTable'
 import ThesesProvider from '@/thesis/providers/ThesesProvider/ThesesProvider'
+import { NewTopicsSettings } from './NewTopicsSettings'
 import {
   NotificationSelect,
   NotificationSwitch,
@@ -43,7 +44,10 @@ const NotificationSettings = () => {
   }, [user.userId])
 
   return settings ? (
-    <NotificationForm settings={settings} setSettings={setSettings} />
+    <Stack>
+      <NewTopicsSettings />
+      <NotificationForm settings={settings} setSettings={setSettings} />
+    </Stack>
   ) : (
     <Loading>Loading notifications</Loading>
   )

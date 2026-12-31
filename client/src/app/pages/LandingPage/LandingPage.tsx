@@ -4,23 +4,26 @@ import { InfoIcon } from '@phosphor-icons/react'
 import { Message } from '@tumaet/ui-react'
 import { Link, useParams, useSearchParams } from 'react-router'
 import PublishedTheses from '@/app/pages/LandingPage/components/PublishedTheses/PublishedTheses'
+import { SubscribeButton } from '@/app/pages/LandingPage/components/SubscribeButton/SubscribeButton'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import {
   getLogoUrl,
   ResearchGroupLogo,
 } from '@/core/group/components/ResearchGroupLogo/ResearchGroupLogo'
 import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
+import { useManagementAccess, useUser } from '@/core/hooks/authentication'
 import { useResearchGroups } from '@/core/hooks/fetcher'
 import { useLocalStorage } from '@/core/hooks/local-storage'
 import { useIsSmallerBreakpoint, usePageTitle } from '@/core/hooks/theme'
 import { doRequest } from '@/core/requests/request'
-import { CHECK_FIRST } from '@/core/topic/checkFirst'
+import { CHECK_FIRST, CHECK_FIRST_SHORT } from '@/core/topic/checkFirst'
 import { TopicCards } from '@/core/topic/components/TopicCards/TopicCards'
 import { TopicSearch } from '@/core/topic/components/TopicSearch/TopicSearch'
 import type { TopicView } from '@/core/topic/hooks/useTopicSearch'
 import { useTopicSearch } from '@/core/topic/hooks/useTopicSearch'
 import TopicsProvider from '@/core/topic/providers/TopicsProvider/TopicsProvider'
 import type { CardLayout } from '@/core/ui/CardList'
+import { ClampedText } from '@/core/ui/ClampedText'
 import { Loading } from '@/core/ui/Loading'
 import { PageHeader } from '@/core/ui/PageHeader'
 import { Segments } from '@/core/ui/Segments'
@@ -33,6 +36,12 @@ const PAGE_SIZE = 12
 const VIEWS = Object.entries(GLOBAL_CONFIG.topic_views_options).map(([value, label]) => ({
   value: value as TopicView,
   label,
+}))
+
+/** For phones, where they are next to a filter. */
+const SHORT_VIEWS = VIEWS.map((view) => ({
+  ...view,
+  label: { OPEN: 'Open', PUBLISHED: 'Published' }[view.value as string] ?? view.label,
 }))
 
 const LAYOUTS: { value: CardLayout; label: string }[] = [
@@ -58,8 +67,7 @@ const LandingPage = () => {
 
   const [storedLayout, setLayout] = useLocalStorage('landing_page_layout')
   const layout = storedLayout === 'list' ? 'list' : 'grid'
-  // On phones there is one card per row in any case
-  const hasLayouts = !useIsSmallerBreakpoint('sm')
+  const isPhone = useIsSmallerBreakpoint('sm')
 
   const isUnknownGroup = Boolean(researchGroupAbbreviation && researchGroups && !group)
   useEffect(() => {
@@ -83,20 +91,28 @@ const LandingPage = () => {
   return (
     <Stack gap='md'>
       <Introduction groupId={groupId} supervisor={supervisor} />
-      <Message severity='info' icon={<InfoIcon />}>
-        {CHECK_FIRST}
-      </Message>
+      {isPhone ? (
+        <p className={classes.checkFirst}>
+          <InfoIcon aria-hidden />
+          {CHECK_FIRST_SHORT}
+        </p>
+      ) : (
+        <Message severity='info' icon={<InfoIcon />}>
+          {CHECK_FIRST}
+        </Message>
+      )}
       <TopicSearch search={search} researchGroups={researchGroups} withGroupFilter={!group}>
         <div className={classes.switches}>
           {VIEWS.length > 1 && (
             <Segments
               label='What to show'
-              options={VIEWS}
+              options={isPhone ? SHORT_VIEWS : VIEWS}
               value={search.view}
               onChange={search.setView}
             />
           )}
-          {hasLayouts && (
+          {/* On phones there is one card per row in any case */}
+          {!isPhone && (
             <Segments
               label='Layout'
               className={classes.layout}
@@ -128,6 +144,8 @@ interface IIntroductionProps {
 /** Says whose topics the page shows. */
 const Introduction = ({ groupId, supervisor }: IIntroductionProps) => {
   const [group, setGroup] = useState<IResearchGroup>()
+  const user = useUser()
+  const managementAccess = useManagementAccess()
 
   useEffect(() => {
     setGroup(undefined)
@@ -150,7 +168,8 @@ const Introduction = ({ groupId, supervisor }: IIntroductionProps) => {
       <PageHeader
         title={group.name}
         image={<ResearchGroupLogo src={getLogoUrl(group)} />}
-        meta={group.description}
+        meta={group.description && <ClampedText>{group.description}</ClampedText>}
+        actions={user && !managementAccess && <SubscribeButton groupId={group.id} />}
       />
     )
   }

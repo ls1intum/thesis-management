@@ -96,8 +96,13 @@ public class EmailTemplateService {
 			"INTERVIEW_SLOT_BOOKED_CONFORMATION",
 			"INTERVIEW_SLOT_BOOKED_CANCELLATION",
 			"THESIS_ANONYMIZATION_REMINDER",
-			"DATA_EXPORT_READY"
+			"DATA_EXPORT_READY",
+			"TOPIC_DIGEST"
 	);
+
+	/** Emails that do not belong to a single research group, so a group's own template would never be used. */
+	private static final Set<String> DEFAULT_ONLY_TEMPLATE_CASES = Set.of("DATA_EXPORT_READY", "TOPIC_DIGEST");
+
 	/**
 	 * Returns a paginated and filtered list of email templates for the current user's research group.
 	 *
@@ -281,9 +286,8 @@ public class EmailTemplateService {
 		if (!VALID_TEMPLATE_CASES.contains(templateCase)) {
 			throw new IllegalArgumentException("Invalid template case: " + templateCase);
 		}
-		// A data export does not belong to a research group, so a group's own template would never be used
-		if (researchGroup != null && "DATA_EXPORT_READY".equals(templateCase)) {
-			throw new ResourceInvalidParametersException("Research groups cannot have their own template for data exports.");
+		if (researchGroup != null && DEFAULT_ONLY_TEMPLATE_CASES.contains(templateCase)) {
+			throw new ResourceInvalidParametersException("Research groups cannot have their own template for this email.");
 		}
 	}
 

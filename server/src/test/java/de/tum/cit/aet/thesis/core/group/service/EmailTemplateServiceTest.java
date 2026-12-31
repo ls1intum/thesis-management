@@ -25,6 +25,8 @@ import de.tum.cit.aet.thesis.core.user.entity.User;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -202,24 +204,26 @@ class EmailTemplateServiceTest {
 		assertEquals(updater, result.getUpdatedBy());
 	}
 
-	@Test
-	void updateEmailTemplate_AsAdmin_AcceptsTheDataExportTemplate() {
+	@ParameterizedTest
+	@ValueSource(strings = {"DATA_EXPORT_READY", "TOPIC_DIGEST"})
+	void updateEmailTemplate_AsAdmin_AcceptsTemplatesWithoutResearchGroup(String templateCase) {
 		when(currentUserProvider.isAdmin()).thenReturn(true);
 		when(emailTemplateRepository.save(any(EmailTemplate.class))).thenAnswer(inv -> inv.getArgument(0));
 
 		EmailTemplate result = emailTemplateService.updateEmailTemplate(
-				new EmailTemplate(), "DATA_EXPORT_READY", "description", "subject", "body", "en");
+				new EmailTemplate(), templateCase, "description", "subject", "body", "en");
 
-		assertEquals("DATA_EXPORT_READY", result.getTemplateCase());
+		assertEquals(templateCase, result.getTemplateCase());
 	}
 
-	@Test
-	void updateEmailTemplate_OfAResearchGroup_RefusesTheDataExportTemplate() {
+	@ParameterizedTest
+	@ValueSource(strings = {"DATA_EXPORT_READY", "TOPIC_DIGEST"})
+	void updateEmailTemplate_OfAResearchGroup_RefusesTemplatesWithoutResearchGroup(String templateCase) {
 		EmailTemplate groupTemplate = new EmailTemplate();
 		groupTemplate.setResearchGroup(new ResearchGroup());
 
 		assertThrows(ResourceInvalidParametersException.class, () -> emailTemplateService.updateEmailTemplate(
-				groupTemplate, "DATA_EXPORT_READY", "description", "subject", "body", "en"));
+				groupTemplate, templateCase, "description", "subject", "body", "en"));
 	}
 
 	@Test
