@@ -9,6 +9,7 @@ import de.tum.cit.aet.thesis.core.upload.constants.ImageType;
 import de.tum.cit.aet.thesis.core.upload.service.UploadService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -47,7 +48,13 @@ public class ResearchGroupLogoService {
 		// Files are named after their content. With the additional ID, no upload shares its file with the same picture
 		// elsewhere, such as the logo of another group or an avatar, so deleting one never affects the others.
 		String extension = "logo-" + UUID.randomUUID() + "." + type.getExtension();
-		return replaceLogo(researchGroup, uploadService.storeBytes(content, extension, MAX_LOGO_SIZE));
+		String filename = uploadService.storeBytes(content, extension, MAX_LOGO_SIZE);
+		try {
+			return replaceLogo(researchGroup, filename);
+		} catch (DataAccessException e) {
+			uploadService.deleteFile(filename);
+			throw e;
+		}
 	}
 
 	/**
