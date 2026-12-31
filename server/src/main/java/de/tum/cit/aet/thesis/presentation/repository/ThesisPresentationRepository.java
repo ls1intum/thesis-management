@@ -21,13 +21,18 @@ import java.util.UUID;
 public interface ThesisPresentationRepository extends JpaRepository<ThesisPresentation, UUID> {
 	@Query("""
 			SELECT p FROM ThesisPresentation p WHERE
-			p.scheduledAt >= :time AND
+			p.scheduledAt >= :from AND p.scheduledAt < :until AND
 			(:states IS NULL OR p.state IN :states) AND
 			(:visibilities IS NULL OR p.visibility IN :visibilities)
 			AND (:researchGroupId IS NULL OR p.thesis.researchGroup.id = :researchGroupId)
+			AND NOT EXISTS (
+				SELECT 1 FROM ResearchGroupSettings s
+				WHERE s.researchGroupId = p.thesis.researchGroup.id AND s.presentationsEnabled = FALSE
+			)
 			""")
-	Page<ThesisPresentation> findFuturePresentations(
-			@Param("time") Instant time,
+	Page<ThesisPresentation> findPresentationsBetween(
+			@Param("from") Instant from,
+			@Param("until") Instant until,
 			@Param("states") Set<ThesisPresentationState> states,
 			@Param("visibilities") Set<ThesisPresentationVisibility> visibilities,
 			@Param("researchGroupId") UUID researchGroupId,
@@ -38,6 +43,10 @@ public interface ThesisPresentationRepository extends JpaRepository<ThesisPresen
 	SELECT p FROM ThesisPresentation p
 	WHERE (:visibilities IS NULL OR p.visibility IN :visibilities)
 	AND (:researchGroupId IS NULL OR p.thesis.researchGroup.id = :researchGroupId)
+	AND NOT EXISTS (
+		SELECT 1 FROM ResearchGroupSettings s
+		WHERE s.researchGroupId = p.thesis.researchGroup.id AND s.presentationsEnabled = FALSE
+	)
 """)
 	List<ThesisPresentation> findAllPresentations(
 			@Param("researchGroupId") UUID researchGroupId,
@@ -62,6 +71,10 @@ public interface ThesisPresentationRepository extends JpaRepository<ThesisPresen
 			AND (p.draftReminderSentFor IS NULL OR p.draftReminderSentFor <> p.scheduledAt)
 			AND p.thesis.state NOT IN (ThesisState.FINISHED, ThesisState.DROPPED_OUT)
 			AND p.thesis.researchGroup.archived = FALSE
+			AND NOT EXISTS (
+				SELECT 1 FROM ResearchGroupSettings s
+				WHERE s.researchGroupId = p.thesis.researchGroup.id AND s.presentationsEnabled = FALSE
+			)
 			ORDER BY p.scheduledAt
 			""")
 	List<UUID> findIdsForDraftReminder(

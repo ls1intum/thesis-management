@@ -300,6 +300,50 @@ class ResearchGroupSettingsControllerTest extends BaseIntegrationTest {
 	}
 
 	@Nested
+	class FeatureSettings {
+		private JsonNode saveFeatures(UUID groupId, Map<String, Object> features) throws Exception {
+			String response = mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)
+							.header("Authorization", createRandomAdminAuthentication())
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(Map.of("featureSettings", features))))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			return objectMapper.readTree(response).path("featureSettings");
+		}
+
+		private JsonNode activeGroup(UUID groupId) throws Exception {
+			String response = mockMvc.perform(MockMvcRequestBuilders.get("/v2/research-groups/light/active")
+							.header("Authorization", createRandomAdminAuthentication()))
+					.andExpect(status().isOk())
+					.andReturn().getResponse().getContentAsString();
+			for (JsonNode group : objectMapper.readTree(response)) {
+				if (groupId.toString().equals(group.path("id").asString())) {
+					return group;
+				}
+			}
+			throw new AssertionError("The group is missing");
+		}
+
+		@Test
+		void presentationsAndInterviewsAreOnUntilTheyAreTurnedOff() throws Exception {
+			TestUser head = createRandomTestUser(List.of("supervisor"));
+			UUID groupId = createTestResearchGroup("Feature Group", head.universityId());
+			assertThat(activeGroup(groupId).path("presentationsEnabled").asBoolean()).isTrue();
+			assertThat(activeGroup(groupId).path("interviewsEnabled").asBoolean()).isTrue();
+
+			JsonNode withoutPresentations = saveFeatures(groupId, Map.of("presentationsEnabled", false));
+			assertThat(withoutPresentations.path("presentationsEnabled").asBoolean(true)).isFalse();
+			assertThat(withoutPresentations.path("interviewsEnabled").asBoolean()).isTrue();
+
+			JsonNode withoutBoth = saveFeatures(groupId, Map.of("interviewsEnabled", false));
+			assertThat(withoutBoth.path("presentationsEnabled").asBoolean(true)).isFalse();
+			assertThat(withoutBoth.path("interviewsEnabled").asBoolean(true)).isFalse();
+			assertThat(activeGroup(groupId).path("presentationsEnabled").asBoolean(true)).isFalse();
+			assertThat(activeGroup(groupId).path("interviewsEnabled").asBoolean(true)).isFalse();
+		}
+	}
+
+	@Nested
 	class ApplicationDigestSettings {
 		private JsonNode saveDigest(UUID groupId, Map<String, Object> digestSettings) throws Exception {
 			String response = mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", groupId)

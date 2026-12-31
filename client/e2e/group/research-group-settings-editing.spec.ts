@@ -84,7 +84,7 @@ test.describe('Research Group Settings Editing - Admin', () => {
     await duration.fill(target)
     await saveChanges(page)
     expect((await savePromise).ok(), 'Save POST should return 2xx').toBe(true)
-    await expect(toast(page, 'Length of presentations saved.')).toBeVisible()
+    await expect(toast(page, 'Presentations saved.')).toBeVisible()
 
     // The value is still there after a reload
     duration = await durationField()

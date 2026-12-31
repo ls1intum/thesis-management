@@ -37,6 +37,7 @@ public class PublishedPresentationController {
 	/**
 	 * Retrieves a paginated list of published thesis presentations.
 	 *
+	 * @param past whether to return the presentations before today instead of those from today on
 	 * @param includeDrafts whether to include draft presentations
 	 * @param page the page number for pagination
 	 * @param limit the maximum number of results per page
@@ -47,6 +48,7 @@ public class PublishedPresentationController {
 	 */
 	@GetMapping()
 	public ResponseEntity<PaginationDto<PublishedPresentationDto>> getPresentations(
+			@RequestParam(required = false, defaultValue = "false") boolean past,
 			@RequestParam(required = false, defaultValue = "false") boolean includeDrafts,
 			@RequestParam(required = false, defaultValue = "0") Integer page,
 			@RequestParam(required = false, defaultValue = "50") Integer limit,
@@ -56,6 +58,7 @@ public class PublishedPresentationController {
 	) {
 		limit = RequestValidator.clampPageSize(limit);
 		Page<ThesisPresentation> presentations = thesisPresentationService.getPublicPresentations(
+				past,
 				includeDrafts,
 				page,
 				limit,

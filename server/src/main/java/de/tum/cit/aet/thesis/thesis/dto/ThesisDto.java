@@ -112,7 +112,8 @@ public static ThesisDto fromThesisEntity(Thesis thesis, boolean supervisorAccess
 
 	List<ThesisProposal> proposals = thesis.getProposals();
 	List<ThesisAssessment> assessments = thesis.getAssessments();
-	List<ThesisPresentation> presentations = thesis.getPresentations();
+	// They are kept, so they are back if the research group turns presentations on again
+	List<ThesisPresentation> presentations = thesis.getResearchGroup().hasPresentations() ? thesis.getPresentations() : List.of();
 
 	return new ThesisDto(
 		thesis.getId(),

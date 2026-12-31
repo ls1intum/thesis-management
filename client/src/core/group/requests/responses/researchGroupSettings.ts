@@ -8,6 +8,13 @@ export interface IResearchGroupSettings {
   gradingSchemeSettings?: IResearchGroupSettingsGradingScheme
   applicationLimitSettings: IResearchGroupSettingsApplicationLimit
   applicationDigestSettings?: IResearchGroupSettingsApplicationDigest
+  featureSettings?: IResearchGroupSettingsFeatures
+}
+
+/** Parts of the application that a group can turn off. What is missing stays as it is. */
+export interface IResearchGroupSettingsFeatures {
+  presentationsEnabled?: boolean
+  interviewsEnabled?: boolean
 }
 
 export interface IResearchGroupSettingsReject {

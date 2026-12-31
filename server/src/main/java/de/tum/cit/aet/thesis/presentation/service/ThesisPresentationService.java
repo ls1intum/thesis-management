@@ -51,6 +51,9 @@ import java.util.UUID;
 /** Manages thesis presentations, including scheduling, calendar integration, and email invitations. */
 @Service
 public class ThesisPresentationService {
+	/** Later than every presentation, and still a date that the database can store. */
+	private static final Instant END_OF_TIME = Instant.parse("9999-12-31T00:00:00Z");
+
 	private static final Logger log = LoggerFactory.getLogger(ThesisPresentationService.class);
 	private final CalendarService calendarService;
 	private final ThesisRepository thesisRepository;
@@ -111,8 +114,10 @@ public class ThesisPresentationService {
 	}
 
 	/**
-	 * Returns a paginated list of future public presentations, optionally including drafts.
+	 * Returns a paginated list of the public presentations from today on, or of those before today, optionally
+	 * including drafts.
 	 *
+	 * @param past whether to return the presentations before today instead of those from today on
 	 * @param includeDrafts whether to include drafted presentations
 	 * @param page the page number
 	 * @param limit the number of items per page
@@ -121,7 +126,7 @@ public class ThesisPresentationService {
 	 * @param researchGroupId the research group ID to filter by
 	 * @return a page of thesis presentations
 	 */
-	public Page<ThesisPresentation> getPublicPresentations(boolean includeDrafts, Integer page,
+	public Page<ThesisPresentation> getPublicPresentations(boolean past, boolean includeDrafts, Integer page,
 		Integer limit, String sortBy, String sortOrder, UUID researchGroupId) {
 		Sort.Order order = new Sort.Order(sortOrder.equals("asc") ? Sort.Direction.ASC : Sort.Direction.DESC,
 				HibernateHelper.validateSortField(ThesisPresentation.class, sortBy));
@@ -131,12 +136,14 @@ public class ThesisPresentationService {
 				.atStartOfDay(zone)
 				.toInstant();
 
-		return thesisPresentationRepository.findFuturePresentations(
-				startOfToday,
+		return thesisPresentationRepository.findPresentationsBetween(
+				past ? Instant.EPOCH : startOfToday,
+				past ? startOfToday : END_OF_TIME,
 				includeDrafts ? Set.of(ThesisPresentationState.DRAFTED, ThesisPresentationState.SCHEDULED) : Set.of(ThesisPresentationState.SCHEDULED),
 				Set.of(ThesisPresentationVisibility.PUBLIC),
 				researchGroupId,
-				PageRequest.of(page, limit, Sort.by(order))
+				// The ID keeps the pages stable if several presentations take place at the same time
+				PageRequest.of(page, limit, Sort.by(order, Sort.Order.asc("id")))
 		);
 	}
 
@@ -220,6 +227,7 @@ public class ThesisPresentationService {
 			Instant date
 	) {
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
+		assertUsesPresentations(thesis.getResearchGroup());
 		ThesisPresentation presentation = new ThesisPresentation();
 
 		presentation.setThesis(thesis);
@@ -241,6 +249,13 @@ public class ThesisPresentationService {
 		thesis.setPresentations(presentations);
 
 		return thesisRepository.save(thesis);
+	}
+
+	// Nobody could see or cancel a presentation of a group that turned presentations off
+	private static void assertUsesPresentations(ResearchGroup researchGroup) {
+		if (!researchGroup.hasPresentations()) {
+			throw new ResourceInvalidParametersException("This research group does not use presentations.");
+		}
 	}
 
 	/**
@@ -266,6 +281,7 @@ public class ThesisPresentationService {
 	) {
 		Thesis thesis = presentation.getThesis();
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
+		assertUsesPresentations(thesis.getResearchGroup());
 		presentation = thesis.getPresentation(presentation.getId()).orElseThrow();
 
 		presentation.setType(type);
@@ -326,6 +342,7 @@ public class ThesisPresentationService {
 		Thesis thesis = presentation.getThesis();
 		ResearchGroup researchGroup = thesis.getResearchGroup();
 		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
+		assertUsesPresentations(researchGroup);
 		presentation = thesis.getPresentation(presentation.getId()).orElseThrow();
 
 		if (presentation.getState() == ThesisPresentationState.SCHEDULED) {

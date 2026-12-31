@@ -315,6 +315,28 @@ class PresentationDraftReminderIntegrationTest extends BaseIntegrationTest {
 	}
 
 	@Test
+	void groupWithoutPresentations_IsNotRemindedUntilItTurnsThemOnAgain() throws Exception {
+		createDraft(thesisId, at(3, "10:00"));
+		setPresentationsEnabled(false);
+
+		runAt(at(0, "08:00"));
+		assertThat(getReceivedEmails()).isEmpty();
+
+		setPresentationsEnabled(true);
+		runAt(at(1, "08:00"));
+		assertThat(getReceivedEmails()).hasSize(1);
+	}
+
+	private void setPresentationsEnabled(boolean isEnabled) throws Exception {
+		mockMvc.perform(MockMvcRequestBuilders.post("/v2/research-group-settings/{id}", researchGroupId)
+						.header("Authorization", adminAuth)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(objectMapper.writeValueAsString(
+								Map.of("featureSettings", Map.of("presentationsEnabled", isEnabled)))))
+				.andExpect(status().isOk());
+	}
+
+	@Test
 	void scheduledPresentation_IsNotRemindedOf() throws Exception {
 		UUID presentationId = createDraft(thesisId, at(3, "10:00"));
 		jdbcTemplateUpdate("UPDATE thesis_presentations SET state = 'SCHEDULED' WHERE presentation_id = ?", presentationId);

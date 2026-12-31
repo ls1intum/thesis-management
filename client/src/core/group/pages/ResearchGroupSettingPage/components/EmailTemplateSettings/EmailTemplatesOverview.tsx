@@ -16,6 +16,7 @@ import classes from './EmailTemplateSettings.module.css'
 interface IEmailTemplatesOverviewProps {
   includeApplicationDataInEmail?: boolean
   applicationDigestEnabled?: boolean
+  presentationsEnabled?: boolean
 }
 
 const TEMPLATE_CASES_TO_FETCH: string[] = [
@@ -95,6 +96,7 @@ const matches = (
 const EmailTemplatesOverview = ({
   includeApplicationDataInEmail = true,
   applicationDigestEnabled = false,
+  presentationsEnabled = true,
 }: IEmailTemplatesOverviewProps) => {
   const { researchGroupId } = useParams<{ researchGroupId: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -146,8 +148,13 @@ const EmailTemplatesOverview = ({
 
   const found = useMemo(() => {
     const key = searchKey.trim().toLowerCase()
-    return templates?.filter((versions) => !key || matches(versions, key))
-  }, [templates, searchKey])
+    return templates
+      ?.filter(
+        ({ templateCase }) =>
+          presentationsEnabled || !templateCase.startsWith('THESIS_PRESENTATION'),
+      )
+      .filter((versions) => !key || matches(versions, key))
+  }, [templates, searchKey, presentationsEnabled])
 
   return (
     <Section title='Email templates' flush>

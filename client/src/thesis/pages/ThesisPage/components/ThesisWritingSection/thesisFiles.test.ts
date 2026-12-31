@@ -19,6 +19,8 @@ import {
   getThesisFiles,
 } from '@/thesis/pages/ThesisPage/components/ThesisWritingSection/thesisFiles'
 
+import type { IThesis } from '@/thesis/requests/responses/thesis'
+
 const uploaded = (fileId: string, type: string) => ({
   fileId,
   type,
@@ -39,6 +41,15 @@ describe('files of a thesis', () => {
       ['t1', 1],
     ])
     expect(presentation.versions.map(({ version }) => version)).toEqual([1])
+  })
+
+  test('do not ask for a presentation if the group has none, but keep an uploaded one', () => {
+    const researchGroup = { presentationsEnabled: false } as IThesis['researchGroup']
+    const types = (files: IThesis['files']) =>
+      getThesisFiles({ files, researchGroup }).map(({ type }) => type)
+
+    expect(types([])).toEqual(['THESIS', 'LOG'])
+    expect(types([uploaded('p1', 'PRESENTATION')])).toEqual(['THESIS', 'PRESENTATION', 'LOG'])
   })
 
   test('name what is missing for the final submission', () => {

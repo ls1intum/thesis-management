@@ -23,6 +23,7 @@ import {
 } from '@tumaet/ui-react'
 import { Link, useLocation } from 'react-router'
 import { useAuthenticationContext } from '@/core/hooks/authentication'
+import { hasPresentations, useHasInterviews } from '@/core/hooks/group-features'
 import classes from './Navigation.module.css'
 
 interface INavigationItem {
@@ -36,6 +37,7 @@ const MANAGEMENT = ['admin', 'advisor', 'supervisor']
 /** Pages that the user may open: the daily ones first, then the ones to administrate. */
 const useNavigationItems = (): INavigationItem[][] => {
   const { user, researchGroups } = useAuthenticationContext()
+  const hasInterviews = useHasInterviews()
   const isIn = (...groups: string[]) => user?.groups?.some((x) => groups.includes(x)) ?? false
 
   const pages: Array<INavigationItem & { visible?: boolean }> = [
@@ -44,7 +46,7 @@ const useNavigationItems = (): INavigationItem[][] => {
       link: '/presentations',
       label: 'Presentations',
       icon: PresentationIcon,
-      visible: researchGroups.length > 0,
+      visible: researchGroups.some(hasPresentations),
     },
     {
       link: '/submit-application',
@@ -75,7 +77,7 @@ const useNavigationItems = (): INavigationItem[][] => {
       link: '/interviews',
       label: 'Interviews',
       icon: ChatsCircleIcon,
-      visible: isIn(...MANAGEMENT),
+      visible: isIn(...MANAGEMENT) && hasInterviews,
     },
   ]
   const administration: typeof pages = [
