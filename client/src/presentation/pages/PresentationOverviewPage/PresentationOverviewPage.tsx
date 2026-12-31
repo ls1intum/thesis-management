@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CalendarXIcon } from '@phosphor-icons/react'
-import { EmptyState, Tab, TabIndicator, TabList, TabPanel, Tabs } from '@tumaet/ui-react'
-import { useSearchParams } from 'react-router'
+import { Button, EmptyState, Tab, TabIndicator, TabList, TabPanel, Tabs } from '@tumaet/ui-react'
+import { useNavigate, useSearchParams } from 'react-router'
 import LabeledItem from '@/core/components/LabeledItem/LabeledItem'
 import { GLOBAL_CONFIG } from '@/core/config/global'
 import { useAuthenticationContext } from '@/core/hooks/authentication'
@@ -23,10 +23,13 @@ import { Stack } from '@/core/ui/Stack'
 import { formatWeekday } from '@/core/utils/date'
 import { formatDate, pluralize } from '@/core/utils/format'
 import { showSimpleError } from '@/core/utils/notification'
+import { CreatePresentationModal } from '@/presentation/components/CreatePresentationModal/CreatePresentationModal'
 import { PresentationItem } from '@/presentation/components/PresentationList/PresentationItem'
 import { PresentationList } from '@/presentation/components/PresentationList/PresentationList'
+import type { IPresentationValues } from '@/presentation/components/ReplacePresentationModal/PresentationForm'
+import { useThesesForPresentation } from '@/presentation/hooks/useThesesForPresentation'
 import { groupByDay } from '@/presentation/utils/presentation'
-import type { IPublishedPresentation } from '@/thesis/requests/responses/thesis'
+import type { IPublishedPresentation, IThesis } from '@/thesis/requests/responses/thesis'
 import classes from './PresentationOverviewPage.module.css'
 
 /** Up to this number, all research groups are visible as tabs. */
@@ -120,6 +123,27 @@ const PresentationOverviewPage = () => {
       ),
     [groupId, isPast, list, page, request, version],
   )
+
+  const navigate = useNavigate()
+  const theses = useThesesForPresentation()
+  const [isCreating, setIsCreating] = useState(false)
+
+  /** Shows the new draft: in this list if it belongs there, otherwise on the page of its thesis. */
+  const showDraft = (thesis: IThesis, { visibility, date }: IPresentationValues) => {
+    const isUpcoming = formatDate(date) >= formatDate(new Date())
+    const hasList =
+      researchGroups.length === 0 || researchGroups.some(({ id }) => id === thesis.researchGroup.id)
+
+    if (visibility !== 'PUBLIC' || !isUpcoming || !hasList) {
+      void navigate(`/theses/${thesis.thesisId}?phase=presentation`)
+      return
+    }
+    setChosenGroupId(thesis.researchGroup.id)
+    if (isPast) {
+      setSearchParams({}, { replace: true })
+    }
+    setVersion((prev) => prev + 1)
+  }
 
   // Until the answer is there, the result still belongs to the previous list
   const current = result?.request === request ? result : undefined
@@ -232,15 +256,28 @@ const PresentationOverviewPage = () => {
       <PageHeader
         title='Presentations'
         actions={
-          <Segments
-            label='Period'
-            options={PERIODS}
-            value={isPast ? 'past' : 'upcoming'}
-            onChange={(period) =>
-              setSearchParams(period === 'past' ? { period } : {}, { replace: true })
-            }
-          />
+          <>
+            <Segments
+              label='Period'
+              options={PERIODS}
+              value={isPast ? 'past' : 'upcoming'}
+              onChange={(period) =>
+                setSearchParams(period === 'past' ? { period } : {}, { replace: true })
+              }
+            />
+            {theses.length > 0 && (
+              <Button size='small' onClick={() => setIsCreating(true)}>
+                Create presentation draft
+              </Button>
+            )}
+          </>
         }
+      />
+      <CreatePresentationModal
+        theses={theses}
+        opened={isCreating}
+        onClose={() => setIsCreating(false)}
+        onCreated={showDraft}
       />
       {researchGroups.length > MAX_TABS && (
         <div className={classes.groupField}>

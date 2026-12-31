@@ -6,7 +6,7 @@ import { PresentationList } from '@/presentation/components/PresentationList/Pre
 import ReplacePresentationModal from '@/presentation/components/ReplacePresentationModal/ReplacePresentationModal'
 import { useLoadedThesisContext } from '@/thesis/providers/ThesisProvider/hooks'
 import { ThesisState } from '@/thesis/requests/responses/thesis'
-import { checkMinimumThesisState, isThesisClosed } from '@/thesis/utils/thesis'
+import { canCreatePresentation, checkMinimumThesisState } from '@/thesis/utils/thesis'
 
 const ThesisPresentationSection = () => {
   const { thesis, access } = useLoadedThesisContext()
@@ -15,7 +15,7 @@ const ThesisPresentationSection = () => {
 
   const presentations = thesis.presentations ?? []
   const isEmpty = presentations.length === 0
-  const canCreate = access.student && !isThesisClosed(thesis)
+  const canCreate = canCreatePresentation(thesis, access)
 
   if (!checkMinimumThesisState(thesis, ThesisState.WRITING) || (isEmpty && !canCreate)) {
     return null
