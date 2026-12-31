@@ -6,6 +6,13 @@
     gap: 0.125rem;
   }
 
+  /* A title may break anywhere, so without a minimum its column would give way to all others */
+  @media (min-width: 701px) {
+    .thesis {
+      min-width: 11.5rem;
+    }
+  }
+
   .type {
     font-size: var(--tumaet-ui-font-size-sm);
     color: var(--tumaet-ui-muted-color);

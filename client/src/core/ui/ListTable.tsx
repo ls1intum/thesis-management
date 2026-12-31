@@ -12,6 +12,8 @@ export interface IListColumn<Row> {
   sortable?: boolean
   /** For dates and numbers. */
   nowrap?: boolean
+  /** Left out while the table is too narrow for all columns. Phones show it, because they have a line per column. */
+  optional?: boolean
 }
 
 export interface IListSort {
@@ -65,13 +67,13 @@ export const ListTable = <Row,>(props: IListTableProps<Row>) => {
       >
         <thead>
           <tr>
-            {columns.map(({ key, title, titleHidden, sortable }) =>
+            {columns.map(({ key, title, titleHidden, sortable, optional }) =>
               sortable ? (
-                <SortableColumnHeader key={key} field={key}>
+                <SortableColumnHeader key={key} field={key} data-optional={optional || undefined}>
                   {title}
                 </SortableColumnHeader>
               ) : (
-                <th key={key} scope='col'>
+                <th key={key} scope='col' data-optional={optional || undefined}>
                   {titleHidden ? <span className={classes.hidden}>{title}</span> : title}
                 </th>
               ),
@@ -85,12 +87,13 @@ export const ListTable = <Row,>(props: IListTableProps<Row>) => {
               data-clickable={onRowClick ? true : undefined}
               onClick={onRowClick && openRow(row)}
             >
-              {columns.map(({ key, title, render, nowrap }, index) => (
+              {columns.map(({ key, title, render, nowrap, optional }, index) => (
                 <td
                   key={key}
                   data-label={index === 0 || key === 'actions' ? undefined : title}
                   data-actions={key === 'actions' ? true : undefined}
                   data-nowrap={nowrap ? true : undefined}
+                  data-optional={optional || undefined}
                 >
                   {render(row)}
                 </td>

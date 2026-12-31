@@ -4,6 +4,7 @@
     /* Contains the hidden column headings, which would widen the page otherwise */
     position: relative;
     overflow-x: auto;
+    container-type: inline-size;
   }
 
   .table td {
@@ -22,6 +23,14 @@
 
     .table tr > :last-child {
       padding-inline-end: 1.125rem;
+    }
+  }
+
+  @media (min-width: 701px) {
+    @container (max-width: 68rem) {
+      .table [data-optional] {
+        display: none;
+      }
     }
   }
 
