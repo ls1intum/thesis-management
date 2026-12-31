@@ -26,6 +26,7 @@ const PresentationSettingsCard = ({ settings, onSaved }: ISettingsCardProps) => 
     }),
   )
   const { value: enabled, onChange: setEnabled } = form.field('enabled')
+  const lengthField = form.field('duration')
 
   const formProps = useSaveBar(form, async ({ enabled: presentationsEnabled, duration }) => {
     const saved = await save({
@@ -51,14 +52,20 @@ const PresentationSettingsCard = ({ settings, onSaved }: ISettingsCardProps) => 
             label='The group uses presentations'
             hint='Turn this off if your group does not plan presentations here: they are then hidden for its theses, members and students, and students do not have to upload a presentation file. Nothing is deleted.'
             checked={enabled}
-            onChange={setEnabled}
+            onChange={(isOn) => {
+              setEnabled(isOn)
+              if (!isOn) {
+                // The length is hidden now and is not saved
+                lengthField.onChange(settings.presentationSettings.presentationSlotDuration)
+              }
+            }}
           />
           {enabled && (
             <NumberField
               label='Usual length of a presentation in minutes'
               hint='Suggested for every new presentation slot of this group.'
               required
-              {...form.field('duration')}
+              {...lengthField}
             />
           )}
         </Stack>

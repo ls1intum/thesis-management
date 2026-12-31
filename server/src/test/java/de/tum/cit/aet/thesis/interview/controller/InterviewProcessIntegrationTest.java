@@ -156,6 +156,16 @@ class InterviewProcessIntegrationTest extends BaseIntegrationTest {
 							.content(objectMapper.writeValueAsString(new CreateInterviewProcessPayload(otherTopicId, List.of()))))
 					.andExpect(status().isBadRequest())
 					.andExpect(content().string(containsString("does not use interviews")));
+			mockMvc.perform(MockMvcRequestBuilders.get("/v2/topics/interview-topics")
+							.header("Authorization", setup.advisorAuth))
+					.andExpect(status().isOk())
+					.andExpect(content().string(not(containsString("Another topic"))));
+			// Running interviews can still get further interviewees
+			mockMvc.perform(MockMvcRequestBuilders.post("/v2/interview-process")
+							.header("Authorization", setup.advisorAuth)
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(new CreateInterviewProcessPayload(setup.topicId, List.of()))))
+					.andExpect(status().isOk());
 			mockMvc.perform(MockMvcRequestBuilders.get("/v2/interview-process/{id}", setup.processId)
 							.header("Authorization", setup.advisorAuth))
 					.andExpect(status().isOk());

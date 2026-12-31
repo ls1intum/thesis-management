@@ -80,6 +80,10 @@ describe('Features that a group can turn off', () => {
 
     await waitFor(() => expect(doRequest).toHaveBeenCalledTimes(1))
     expect(sentData()).toEqual({ featureSettings: { presentationsEnabled: false } })
+    // Nothing is left to save
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument(),
+    )
   })
 
   test('turns interviews on again', async () => {

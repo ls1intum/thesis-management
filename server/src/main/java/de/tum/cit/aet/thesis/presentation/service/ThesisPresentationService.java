@@ -220,9 +220,7 @@ public class ThesisPresentationService {
 			Instant date
 	) {
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
-		if (!thesis.getResearchGroup().hasPresentations()) {
-			throw new ResourceInvalidParametersException("This research group does not use presentations.");
-		}
+		assertUsesPresentations(thesis.getResearchGroup());
 		ThesisPresentation presentation = new ThesisPresentation();
 
 		presentation.setThesis(thesis);
@@ -244,6 +242,13 @@ public class ThesisPresentationService {
 		thesis.setPresentations(presentations);
 
 		return thesisRepository.save(thesis);
+	}
+
+	// Nobody could see or cancel a presentation of a group that turned presentations off
+	private static void assertUsesPresentations(ResearchGroup researchGroup) {
+		if (!researchGroup.hasPresentations()) {
+			throw new ResourceInvalidParametersException("This research group does not use presentations.");
+		}
 	}
 
 	/**
@@ -269,6 +274,7 @@ public class ThesisPresentationService {
 	) {
 		Thesis thesis = presentation.getThesis();
 		currentUserProvider().assertCanAccessResearchGroup(thesis.getResearchGroup());
+		assertUsesPresentations(thesis.getResearchGroup());
 		presentation = thesis.getPresentation(presentation.getId()).orElseThrow();
 
 		presentation.setType(type);
@@ -329,6 +335,7 @@ public class ThesisPresentationService {
 		Thesis thesis = presentation.getThesis();
 		ResearchGroup researchGroup = thesis.getResearchGroup();
 		currentUserProvider().assertCanAccessResearchGroup(researchGroup);
+		assertUsesPresentations(researchGroup);
 		presentation = thesis.getPresentation(presentation.getId()).orElseThrow();
 
 		if (presentation.getState() == ThesisPresentationState.SCHEDULED) {

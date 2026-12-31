@@ -1285,7 +1285,7 @@ public class ThesisService {
 			}
 		}
 
-		if (presentation != null) {
+		if (presentation != null && thesis.getResearchGroup().hasPresentations()) {
 			builder.addOverviewItem("Presentation Date", DataFormatter.formatDateTimeWithoutZone(presentation.getScheduledAt()));
 		}
 

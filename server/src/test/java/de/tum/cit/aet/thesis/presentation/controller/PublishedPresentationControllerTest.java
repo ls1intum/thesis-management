@@ -29,6 +29,7 @@ import tools.jackson.databind.JsonNode;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.UUID;
 
 @Testcontainers
@@ -95,7 +96,7 @@ class PublishedPresentationControllerTest extends BaseIntegrationTest {
 		}
 
 		@Test
-		void presentationsOfAGroupThatTurnedThemOff_AreHiddenAndCannotBeCreated() throws Exception {
+		void presentationsOfAGroupThatTurnedThemOff_AreHiddenAndCannotBeCreatedOrChanged() throws Exception {
 			UUID presentationId = createPublicScheduledPresentation();
 			UUID thesisId = testJdbcTemplate.queryForObject(
 					"SELECT thesis_id FROM thesis_presentations WHERE presentation_id = ?", UUID.class, presentationId);
@@ -115,15 +116,22 @@ class PublishedPresentationControllerTest extends BaseIntegrationTest {
 							.header("Authorization", createRandomAdminAuthentication()))
 					.andExpect(status().isOk())
 					.andExpect(jsonPath("$.presentations").doesNotExist());
-			mockMvc.perform(MockMvcRequestBuilders.post("/v2/theses/{id}/presentations", thesisId)
-							.header("Authorization", createRandomAdminAuthentication())
-							.contentType(MediaType.APPLICATION_JSON)
-							.content("""
-									{"type": "FINAL", "visibility": "PUBLIC", "location": "Room 101",
-									"streamUrl": "", "language": "ENGLISH", "date": "%s"}
-									""".formatted(Instant.now().plus(7, ChronoUnit.DAYS))))
-					.andExpect(status().isBadRequest())
-					.andExpect(content().string(containsString("does not use presentations")));
+			String payload = """
+					{"type": "FINAL", "visibility": "PUBLIC", "location": "Room 101",
+					"streamUrl": "", "language": "ENGLISH", "date": "%s"}
+					""".formatted(Instant.now().plus(7, ChronoUnit.DAYS));
+			// A page that was opened before must not send invitations either
+			for (var request : List.of(
+					MockMvcRequestBuilders.post("/v2/theses/{id}/presentations", thesisId).content(payload),
+					MockMvcRequestBuilders.put("/v2/theses/{id}/presentations/{presentationId}", thesisId, presentationId).content(payload),
+					MockMvcRequestBuilders.post("/v2/theses/{id}/presentations/{presentationId}/schedule", thesisId, presentationId)
+							.content("{\"inviteChairMembers\": true, \"inviteThesisStudents\": true, \"optionalAttendees\": []}"))) {
+				mockMvc.perform(request
+								.header("Authorization", createRandomAdminAuthentication())
+								.contentType(MediaType.APPLICATION_JSON))
+						.andExpect(status().isBadRequest())
+						.andExpect(content().string(containsString("does not use presentations")));
+			}
 			// The link in the invitations that were already sent keeps working
 			mockMvc.perform(MockMvcRequestBuilders.get("/v2/published-presentations/{id}", presentationId))
 					.andExpect(status().isOk());
