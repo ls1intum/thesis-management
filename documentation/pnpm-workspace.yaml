@@ -77,4 +77,4 @@ overrides:
 
 patchedDependencies:
   domutils@4.1.2: patches/domutils@4.1.2.patch
-  html-minifier@5.6.5: patches/html-minifier@5.6.5.patch
+  html-minifier@5.8.3: patches/html-minifier@5.8.3.patch
