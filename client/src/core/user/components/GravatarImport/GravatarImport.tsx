@@ -13,7 +13,7 @@ interface IGravatarImportProps {
 }
 
 /** Imports the profile picture that belongs to the email address of the user. It is saved right away. */
-const GravatarImport = ({ disabled, onLoadingChange }: IGravatarImportProps) => {
+const GravatarImport = ({ disabled = false, onLoadingChange }: IGravatarImportProps) => {
   const { user, updateUser } = useAuthenticationContext()
   const [loading, setLoading] = useState(false)
 

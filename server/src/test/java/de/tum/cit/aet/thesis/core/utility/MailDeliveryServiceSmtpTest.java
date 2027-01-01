@@ -62,7 +62,7 @@ class MailDeliveryServiceSmtpTest {
 		when(config.isEnabled()).thenReturn(true);
 
 		scheduler = mock(ScheduledExecutorService.class);
-		when(scheduler.schedule(any(Runnable.class), anyLong(), any(TimeUnit.class))).thenReturn((ScheduledFuture) mock(ScheduledFuture.class));
+		when(scheduler.schedule(any(Runnable.class), anyLong(), any(TimeUnit.class))).thenReturn(mock(ScheduledFuture.class));
 
 		service = new MailDeliveryService(mailSender, config, new MailRetryProperties(List.of(Duration.ofMinutes(1), Duration.ofMinutes(5)), 10), scheduler);
 	}

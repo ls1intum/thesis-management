@@ -859,14 +859,6 @@ public class ThesisService {
 	}
 
 	/**
-	 * Resolves the id of the currently-latest revision of the document a feedback item refers to.
-	 * PROPOSAL feedback points at {@code thesis_proposals}, THESIS feedback at {@code thesis_files},
-	 * PRESENTATION feedback is not versioned and returns {@code null}. Returns {@code null} when
-	 * the thesis has no matching document yet — callers save the row anyway; the field just stays
-	 * unset until a document exists.
-	 */
-	/** The opening of a feedback text, for naming an entry in an error message. */
-	/**
 	 * Whether a failed write violated the named constraint. Reads Hibernate's constraint name where
 	 * it has one, and otherwise the database's message, which names the constraint as well.
 	 */

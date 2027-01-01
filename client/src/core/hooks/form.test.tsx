@@ -37,7 +37,7 @@ const Field = (props: {
 const Example = ({ onSave }: { onSave: (values: IValues) => unknown }) => {
   const form = useForm({ initialValues, validate })
   return (
-    <form onSubmit={form.onSubmit(onSave)}>
+    <form onSubmit={(event) => void form.onSubmit(onSave)(event)}>
       <Field label='Title' {...form.field('title')} />
       <Field label='Location' {...form.field('location')} />
       <Field label='Stream' {...form.field('streamUrl')} />

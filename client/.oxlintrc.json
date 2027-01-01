@@ -51,14 +51,12 @@
     // Type-aware rules (see `options.typeAware` above).
     // These catch entire classes of bugs that the type system alone can't detect.
     // `await-thenable` is `error` because awaiting a non-Promise is always wrong.
-    // `no-floating-promises` and `no-misused-promises` are `warn` for now: the legacy
-    // codebase has many fire-and-forget calls (`doRequest` with callback) that need
-    // case-by-case review. Promote to `error` once the warning backlog is cleared.
     "typescript/await-thenable": "error",
-    "typescript/no-floating-promises": "warn",
-    "typescript/no-misused-promises": "warn",
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": "error",
     "typescript/no-unnecessary-type-assertion": "warn",
-    "typescript/prefer-nullish-coalescing": "warn",
+    // Not for strings: the server omits empty ones, and a blank text needs the fallback as well, which `??` would skip.
+    "typescript/prefer-nullish-coalescing": ["warn", { "ignorePrimitives": { "string": true } }],
     "typescript/prefer-optional-chain": "warn",
 
     // Code-quality rules (no type info needed)

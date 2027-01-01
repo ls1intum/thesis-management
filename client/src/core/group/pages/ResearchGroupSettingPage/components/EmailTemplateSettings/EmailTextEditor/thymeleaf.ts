@@ -85,7 +85,7 @@ export const ThymeleafLink = Link.extend({
       )
       return ['a', attributes, 0]
     }
-    return this.parent!({ mark, HTMLAttributes })
+    return this.parent?.({ mark, HTMLAttributes }) ?? ['a', HTMLAttributes, 0]
   },
 }).configure({ openOnClick: false, defaultProtocol: 'https' })
 

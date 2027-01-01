@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { fireEvent, render, screen, userEvent, waitFor } from '@/../test/render'
+import { find, fireEvent, render, screen, userEvent, waitFor } from '@/../test/render'
 import SaveBar from '@/core/components/SaveBar/SaveBar'
 import type { IResearchGroup } from '@/core/group/requests/responses/researchGroup'
 import LogoSettingsCard from './LogoSettingsCard'
@@ -31,7 +31,7 @@ const Card = ({ stored }: { stored: string | undefined }) => {
 }
 
 const png = new File(['png'], 'logo.png', { type: 'image/png' })
-const input = () => document.querySelector<HTMLInputElement>('input[type="file"]')!
+const input = () => find<HTMLInputElement>('input[type="file"]')
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }))
 const saveButton = () => screen.queryByRole('button', { name: 'Save changes' })
 

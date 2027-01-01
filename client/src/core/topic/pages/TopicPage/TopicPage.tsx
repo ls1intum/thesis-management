@@ -33,9 +33,9 @@ const TopicPage = () => {
   const [updatedTopic, setUpdatedTopic] = useState<ITopic>()
   const topic = updatedTopic && updatedTopic.topicId === topicId ? updatedTopic : fetchedTopic
 
-  const isOpen = topic && topic.state === TopicState.OPEN
+  const isOpen = topic ? topic.state === TopicState.OPEN : false
   const applicationLimit = useApplicationLimit(
-    isOpen && !managementAccess ? topic.researchGroup.id : undefined,
+    topic && isOpen && !managementAccess ? topic.researchGroup.id : undefined,
   )
 
   usePageTitle(topic ? topic.title : 'Topic')

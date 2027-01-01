@@ -263,19 +263,27 @@ test {
 	systemProperty "spring.profiles.active", "test"
 	systemProperty "postgres.image.tag", postgresImageTag
 
-	afterSuite { desc, result ->
-		if (!desc.parent) {
-			println ""
-			println "==============================================================="
-			println " Test Results: ${result.resultType}"
-			println "==============================================================="
-			println " Total:   ${result.testCount}"
-			println " Passed:  ${result.successfulTestCount}"
-			println " Failed:  ${result.failedTestCount}"
-			println " Skipped: ${result.skippedTestCount}"
-			println "==============================================================="
+	addTestListener(new TestListener() {
+		void beforeSuite(TestDescriptor suite) {}
+
+		void beforeTest(TestDescriptor test) {}
+
+		void afterTest(TestDescriptor test, TestResult result) {}
+
+		void afterSuite(TestDescriptor suite, TestResult result) {
+			if (!suite.parent) {
+				println ""
+				println "==============================================================="
+				println " Test Results: ${result.resultType}"
+				println "==============================================================="
+				println " Total:   ${result.testCount}"
+				println " Passed:  ${result.successfulTestCount}"
+				println " Failed:  ${result.failedTestCount}"
+				println " Skipped: ${result.skippedTestCount}"
+				println "==============================================================="
+			}
 		}
-	}
+	})
 }
 
 jacoco {
@@ -378,7 +386,7 @@ processResources {
 // `./gradlew cyclonedxBom` explicitly (CI does this before the Docker
 // build). The output directory is gitignored.
 cyclonedxBom {
-	projectType = "application"
+	projectType = org.cyclonedx.model.Component.Type.APPLICATION
 	schemaVersion = org.cyclonedx.Version.VERSION_16
 	includeBomSerialNumber = false
 	includeLicenseText = false

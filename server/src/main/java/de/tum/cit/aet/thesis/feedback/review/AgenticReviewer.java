@@ -179,7 +179,7 @@ public class AgenticReviewer implements ThesisReviewer {
 		chatClient.prompt()
 				.system(AgentPrompt.systemPrompt(type, toolbox.compares()))
 				.user(openingMessage(type, pages, toolbox.compares()))
-				.toolCallbacks(toolbox.callbacks())
+				.tools(toolbox.callbacks())
 				.advisors(ToolCallingAdvisor.builder()
 						.toolCallingManager(toolCallingManager)
 						.toolExecutionEligibilityChecker(response -> continueLoop(response, toolbox, meter))

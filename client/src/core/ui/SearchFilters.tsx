@@ -33,7 +33,7 @@ export const SearchFilters = ({
   const width = widths.reduce((sum, next) => sum + next + GAP, -GAP)
 
   return (
-    <div className={classes.search} data-compact={compact || undefined}>
+    <div className={classes.search} data-compact={compact ? true : undefined}>
       <div className={classes.bar}>
         <SearchField
           value={search.value}

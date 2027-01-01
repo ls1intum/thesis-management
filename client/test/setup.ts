@@ -18,6 +18,9 @@ if (!('matchMedia' in window) || typeof window.matchMedia !== 'function') {
   })
 }
 
+// scrollTo: exists in jsdom, but only logs that it is not implemented
+window.scrollTo = () => {}
+
 // ResizeObserver: popups and everything else that follows the size of an element
 class ResizeObserverMock {
   observe(): void {}

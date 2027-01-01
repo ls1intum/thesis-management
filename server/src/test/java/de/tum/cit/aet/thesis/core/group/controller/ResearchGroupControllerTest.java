@@ -148,7 +148,7 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 			boolean foundA = false;
 			boolean foundB = false;
 			for (JsonNode entry : json.get("content")) {
-				String id = entry.get("id").asText();
+				String id = entry.get("id").asString();
 				if (groupA.toString().equals(id)) {
 					foundA = true;
 				}
@@ -312,7 +312,7 @@ class ResearchGroupControllerTest extends BaseIntegrationTest {
 			JsonNode listJson = objectMapper.readTree(list);
 			JsonNode found = null;
 			for (JsonNode entry : listJson.get("content")) {
-				if (groupId.toString().equals(entry.get("id").asText())) {
+				if (groupId.toString().equals(entry.get("id").asString())) {
 					found = entry;
 					break;
 				}

@@ -158,6 +158,9 @@ public final class EvalApplication {
 		}
 	}
 
+	/** Per-request timeout, the same as the server's {@code spring.ai.openai.timeout}. */
+	static final String REQUEST_TIMEOUT = "10m";
+
 	/**
 	 * Boots one cell's context. The model, temperature and seed are set as ordinary Spring
 	 * properties, which is all it takes: they are the chat model's default options, so every call the pipeline makes inherits them without either
@@ -175,9 +178,6 @@ public final class EvalApplication {
 	 * repetitions measure run-to-run variance either way; they just measure less of it when the
 	 * endpoint honours it.
 	 */
-	/** Per-request timeout, the same as the server's {@code spring.ai.openai.timeout}. */
-	static final String REQUEST_TIMEOUT = "10m";
-
 	private static ConfigurableApplicationContext boot(EvalPlan plan, String model, String approach, int seed) {
 		EvalApproach arm = EvalApproach.fromId(approach);
 		List<String> args = new ArrayList<>(List.of(

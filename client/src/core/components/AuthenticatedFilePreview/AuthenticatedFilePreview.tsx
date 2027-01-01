@@ -136,7 +136,7 @@ export const AuthenticatedFilePreview = (props: IAuthenticatedFilePreviewProps) 
     </>
   )
 
-  const actions = (allowDownload || actionButton || canEnlarge) && (
+  const actions = [allowDownload, actionButton, canEnlarge].some(Boolean) && (
     <div className={classes.actions}>
       {actionButton}
       {canEnlarge && (

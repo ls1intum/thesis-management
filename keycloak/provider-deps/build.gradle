@@ -16,7 +16,6 @@ configurations {
     keycloakProvider {
         canBeConsumed = false
         canBeResolved = true
-        visible = false
     }
 }
 

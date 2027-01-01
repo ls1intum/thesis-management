@@ -128,7 +128,7 @@ export const MonthCalendar = (props: IMonthCalendarProps) => {
                       // Not `disabled`, so the arrow keys can pass
                       aria-disabled={disabled}
                       data-other-month={!isInMonth(date) || undefined}
-                      data-marked={marked || undefined}
+                      data-marked={marked ? true : undefined}
                       tabIndex={isSameDay(date, tabStop) ? 0 : -1}
                       onKeyDown={(event) => onKeyDown(event, date)}
                       onClick={() => !disabled && onSelect(date)}

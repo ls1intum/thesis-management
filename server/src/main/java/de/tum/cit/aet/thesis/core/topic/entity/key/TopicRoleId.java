@@ -11,6 +11,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.validation.constraints.NotNull;
 
+import java.io.Serial;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -18,6 +19,9 @@ import java.util.UUID;
 @Setter
 @Embeddable
 public class TopicRoleId implements java.io.Serializable {
+	@Serial
+	private static final long serialVersionUID = 1L;
+
 	@NotNull
 	@Column(name = "topic_id", nullable = false)
 	private UUID topicId;
