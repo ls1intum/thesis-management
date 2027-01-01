@@ -1,7 +1,7 @@
 import type { ComponentProps } from 'react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { act, fireEvent, render, screen, userEvent, waitFor, within } from '@/../test/render'
+import { act, find, fireEvent, render, screen, userEvent, waitFor, within } from '@/../test/render'
 import type { IStudyProgram } from '@/core/organization/requests/responses/organization'
 import type { IAuthenticationContext } from '@/core/providers/AuthenticationContext/context'
 import { AuthenticationContext } from '@/core/providers/AuthenticationContext/context'
@@ -208,7 +208,7 @@ describe('Entries', () => {
         studyDegree: 'BACHELOR',
         studyProgramId: 'p1',
         // Only whole semesters are shown. Saving must not turn 4.4 semesters into 4.
-        enrolledAt: new Date(completeUser.enrolledAt!),
+        enrolledAt: new Date(completeUser.enrolledAt ?? ''),
         interests: '<p>Engines</p>',
         projects: '<p>Notes</p>',
         specialSkills: '<p>Mathematics</p>',
@@ -299,7 +299,7 @@ describe('Stored documents', () => {
     renderForm(completeUser, settings)
     const cv = screen.getByRole('group', { name: 'CV' })
     expect(within(cv).getByText('Loading your stored file')).toBeInTheDocument()
-    fireEvent.change(cv.querySelector('input')!, {
+    fireEvent.change(find('input', cv), {
       target: { files: [new File(['new'], 'new.pdf', { type: 'application/pdf' })] },
     })
     expect(within(cv).queryByRole('button', { name: 'Remove file' })).not.toBeInTheDocument()
@@ -317,7 +317,7 @@ describe('Stored documents', () => {
 
     const upload = (name: string) =>
       userEvent.upload(
-        screen.getByRole('group', { name }).querySelector('input')!,
+        find<HTMLInputElement>('input', screen.getByRole('group', { name })),
         new File(['new'], 'new.pdf', { type: 'application/pdf' }),
       )
     await upload('CV')
@@ -371,7 +371,7 @@ describe('Stored documents', () => {
     changeUser({ ...completeUser, hasCv: false })
 
     await userEvent.upload(
-      cv.querySelector('input')!,
+      find<HTMLInputElement>('input', cv),
       new File(['new'], 'new.pdf', { type: 'application/pdf' }),
     )
     await save()

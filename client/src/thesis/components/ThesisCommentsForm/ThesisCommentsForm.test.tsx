@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, userEvent, waitFor, within } from '@/../test/render'
+import { find, render, screen, userEvent, waitFor, within } from '@/../test/render'
 
 const comments = vi.hoisted(() => ({ postComment: vi.fn(), posting: false }))
 vi.mock('@/thesis/providers/ThesisCommentsProvider/hooks', () => ({
@@ -38,7 +38,7 @@ describe('ThesisCommentsForm', () => {
     await user.click(screen.getByRole('button', { name: 'Attach file' }))
     const dialog = await screen.findByRole('dialog', { name: 'Attach file' })
     const file = new File(['x'], 'notes.pdf', { type: 'application/pdf' })
-    await user.upload(dialog.querySelector<HTMLInputElement>('input[type="file"]')!, file)
+    await user.upload(find('input[type="file"]', dialog), file)
     await user.click(within(dialog).getByRole('button', { name: 'Attach' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(screen.getByRole('button', { name: 'Attach file' })).toBeDisabled()

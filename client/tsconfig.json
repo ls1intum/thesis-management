@@ -26,6 +26,6 @@
     "test/**/*.ts",
     "test/**/*.tsx",
     "vite.config.mts",
-    "vitest.config.ts"
+    "vitest.config.mts"
   ]
 }

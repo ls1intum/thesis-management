@@ -1,10 +1,11 @@
+import type { Mock } from 'vitest'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { doRequest } from '@/core/requests/request'
 import { clearAvatarCache, loadAvatar } from '@/core/components/CustomAvatar/avatarCache'
 
 vi.mock('@/core/requests/request', () => ({ doRequest: vi.fn() }))
 
-const doRequestMock = vi.mocked(doRequest) as unknown as ReturnType<typeof vi.fn>
+const doRequestMock = vi.mocked(doRequest) as unknown as Mock<() => Promise<unknown>>
 
 const ok = () => Promise.resolve({ ok: true, status: 200, data: new Blob(['x']) })
 const failed = (status: number) => Promise.resolve({ ok: false, status, data: undefined })

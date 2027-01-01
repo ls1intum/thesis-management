@@ -15,7 +15,7 @@ vi.mock('@/thesis/components/ThesisData/ThesisData', () => ({
   default: ({ thesis }: { thesis: { abstractText?: string } }) => <p>{thesis.abstractText}</p>,
 }))
 
-import { fireEvent, render, screen, userEvent, waitFor, within } from '@/../test/render'
+import { find, fireEvent, render, screen, userEvent, waitFor, within } from '@/../test/render'
 import LandingPage from './LandingPage'
 
 const person = (userId: string, firstName: string, lastName: string) => ({
@@ -185,7 +185,7 @@ describe('Open topics', () => {
   test('of a research group show its logo, which has no text of its own', () => {
     logoVersion = 'v1'
     const { container } = open('/ase')
-    const logo = container.querySelector('img')!
+    const logo = find('img', container)
     expect(logo).toHaveAttribute(
       'src',
       expect.stringContaining('/api/v2/research-groups/g1/logo?version=v1'),

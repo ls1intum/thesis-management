@@ -14,10 +14,10 @@ test('follows a value once it has stopped changing', () => {
     initialProps: { text: '' },
   })
   rerender({ text: 'a' })
-  act(() => vi.advanceTimersByTime(400))
+  act(() => void vi.advanceTimersByTime(400))
   rerender({ text: 'ab' })
-  act(() => vi.advanceTimersByTime(400))
+  act(() => void vi.advanceTimersByTime(400))
   expect(result.current).toBe('')
-  act(() => vi.advanceTimersByTime(100))
+  act(() => void vi.advanceTimersByTime(100))
   expect(result.current).toBe('ab')
 })

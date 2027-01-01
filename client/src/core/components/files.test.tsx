@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, userEvent, waitFor, within } from '@/../test/render'
+import { find, fireEvent, render, screen, userEvent, waitFor, within } from '@/../test/render'
 import FileElement from '@/core/components/FileElement/FileElement'
 import UploadArea from '@/core/components/UploadArea/UploadArea'
 import { UploadFileButton } from '@/core/components/UploadFileButton/UploadFileButton'
@@ -26,8 +26,7 @@ const Area = ({ onChange }: { onChange?: (file?: File) => void }) => {
   )
 }
 
-const input = (container: ParentNode = document) =>
-  container.querySelector<HTMLInputElement>('input[type="file"]')!
+const input = (container?: ParentNode) => find<HTMLInputElement>('input[type="file"]', container)
 
 beforeEach(() => {
   URL.createObjectURL = vi.fn(() => 'blob:document')

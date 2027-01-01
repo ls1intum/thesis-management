@@ -17,5 +17,6 @@ export const RichText = ({ value }: IRichTextProps) => {
     [value],
   )
 
+  // eslint-disable-next-line react/no-danger -- built anew above, only from what the editor knows
   return html ? <div className={classes.text} dangerouslySetInnerHTML={{ __html: html }} /> : null
 }

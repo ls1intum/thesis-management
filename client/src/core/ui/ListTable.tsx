@@ -56,7 +56,7 @@ export const ListTable = <Row,>(props: IListTableProps<Row>) => {
       <Table
         aria-label={label}
         aria-busy={busy}
-        data-centered={centered || undefined}
+        data-centered={centered ? true : undefined}
         className={classes.table}
         rowHover={Boolean(onRowClick)}
         sortField={sort?.column}
@@ -69,11 +69,15 @@ export const ListTable = <Row,>(props: IListTableProps<Row>) => {
           <tr>
             {columns.map(({ key, title, titleHidden, sortable, optional }) =>
               sortable ? (
-                <SortableColumnHeader key={key} field={key} data-optional={optional || undefined}>
+                <SortableColumnHeader
+                  key={key}
+                  field={key}
+                  data-optional={optional ? true : undefined}
+                >
                   {title}
                 </SortableColumnHeader>
               ) : (
-                <th key={key} scope='col' data-optional={optional || undefined}>
+                <th key={key} scope='col' data-optional={optional ? true : undefined}>
                   {titleHidden ? <span className={classes.hidden}>{title}</span> : title}
                 </th>
               ),
@@ -93,7 +97,7 @@ export const ListTable = <Row,>(props: IListTableProps<Row>) => {
                   data-label={index === 0 || key === 'actions' ? undefined : title}
                   data-actions={key === 'actions' ? true : undefined}
                   data-nowrap={nowrap ? true : undefined}
-                  data-optional={optional || undefined}
+                  data-optional={optional ? true : undefined}
                 >
                   {render(row)}
                 </td>

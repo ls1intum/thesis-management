@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { render, screen, userEvent, waitFor } from '@/../test/render'
+import { find, render, screen, userEvent, waitFor } from '@/../test/render'
 import { clearAvatarCache } from '@/core/components/CustomAvatar/avatarCache'
 import AvatarInput from '@/core/user/components/UserInformationForm/components/AvatarInput/AvatarInput'
 import { AuthenticationContext } from '@/core/providers/AuthenticationContext/context'
@@ -80,7 +80,7 @@ describe('AvatarInput', () => {
 
   test('lets people crop a picture they chose', async () => {
     renderInput()
-    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
+    const input = find('input[type="file"]')
     await userEvent.upload(input, new File(['1'], 'me.png', { type: 'image/png' }))
     expect(await screen.findByRole('dialog', { name: 'Crop the picture' })).toBeVisible()
   })

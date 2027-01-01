@@ -153,7 +153,7 @@ describe('RichTextField', () => {
     expect(buttons[0].tabIndex).toBe(-1)
     fireEvent.keyDown(buttons[1], { key: 'End' })
     expect(buttons.at(-1)).toHaveFocus()
-    fireEvent.keyDown(buttons.at(-1)!, { key: 'ArrowRight' })
+    fireEvent.keyDown(buttons[buttons.length - 1], { key: 'ArrowRight' })
     expect(buttons[0]).toHaveFocus()
   })
 

@@ -22,7 +22,7 @@ export function useLoggedInUser() {
   const auth = useAuthenticationContext()
 
   if (!user) {
-    auth.login()
+    void auth.login()
 
     throw new Error('Authentication required')
   }

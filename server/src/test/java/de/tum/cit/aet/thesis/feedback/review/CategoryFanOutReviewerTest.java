@@ -399,7 +399,7 @@ public class CategoryFanOutReviewerTest {
 		assertThat(traced).hasSize(ReviewCategory.values().length)
 				.allSatisfy(candidates -> assertThat(candidates.rejected()).singleElement()
 						.satisfies(rejected -> assertThat(rejected.reason()).isEqualTo("No such rule.")));
-		ArgumentCaptor<Consumer<ChatClient.PromptUserSpec>> userCaptor = org.mockito.ArgumentCaptor.forClass((Class) Consumer.class);
+		ArgumentCaptor<Consumer<ChatClient.PromptUserSpec>> userCaptor = ArgumentCaptor.captor();
 		verify(chatClientRequestSpec).user(userCaptor.capture());
 	}
 
