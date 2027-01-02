@@ -72,7 +72,7 @@ overrides:
   # html-minifier-terser is not maintained anymore and has no fixed version (XSS, denial of service).
   # html-minifier is its maintained successor with the same minify(html, options). The patch
   # only lets CommonJS packages such as Docusaurus load it.
-  html-minifier-terser: npm:html-minifier@5.8.3
+  html-minifier-terser: npm:html-minifier@5.8.6
 
 patchedDependencies:
   domutils@4.1.2: patches/domutils@4.1.2.patch
